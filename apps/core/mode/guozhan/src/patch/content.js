@@ -49,7 +49,7 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 	if (_status.brawl && _status.brawl.chooseCharacter) {
 		chooseList = _status.brawl.chooseCharacter(characterList, game.me);
 	} else {
-		chooseList = game.getCharacterChoice(characterList, parseInt(get.config("choice_num")));
+		chooseList = game.getCharacterChoice(characterList, parseInt(get.config("choice_num")), game.players.length);
 	}
 
 	// 如果托管，则自动选择
@@ -150,16 +150,26 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 		}
 	}
 
+	// Unpicked offers can still form pairs for later seats.
+	characterList.addArray(chooseList.filter(name => _status.characterlist.includes(name)));
+	characterList.removeArray([game.me.name1, game.me.name2]);
+	characterList.randomSort();
+
 	Reflect.set(_status, "_startPlayerNames", {
 		name: game.me.name,
 		name1: game.me.name1,
 		name2: game.me.name2,
 	});
 
-	for (const player of game.players) {
-		if (player != game.me) {
-			event.ai?.(player, game.getCharacterChoice(characterList, parseInt(get.config("choice_num"))), characterList);
+	const otherPlayers = game.players.filter(player => player !== game.me);
+	for (const [index, player] of otherPlayers.entries()) {
+		const factionCounts = {};
+		for (const current of game.players) {
+			if (!current.name1 || !current.name2) continue;
+			const group = current.getGuozhanGroup(2);
+			factionCounts[group] = (factionCounts[group] || 0) + 1;
 		}
+		event.ai?.(player, game.getCharacterChoice(characterList, parseInt(get.config("choice_num")), otherPlayers.length - index, factionCounts), characterList);
 	}
 
 	for (let i = 0; i < game.players.length; ++i) {
@@ -549,7 +559,7 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 			characterList = characterList.concat(chooseList);
 			characterList.randomSort();
 			// list=event.list.splice(0,parseInt(get.config('choice_num')));
-			chooseList = game.getCharacterChoice(characterList, parseInt(get.config("choice_num")));
+			chooseList = game.getCharacterChoice(characterList, parseInt(get.config("choice_num")), game.players.length);
 			var buttons = ui.create.div(".buttons");
 			// @ts-expect-error 祖宗之法就是这么写的
 			var node = _status.event.dialog.buttons[0].parentNode;
@@ -587,19 +597,21 @@ export const chooseCharacterOLContent = async (event, _trigger, _player) => {
 	Reflect.set(_status, "yeidentity", []);
 
 	const list2 = [];
-	let num;
-	if (lib.configOL.number * 6 > characterList.length) {
-		num = 5;
-	} else if (lib.configOL.number * 7 > characterList.length) {
-		num = 6;
-	} else {
-		num = 7;
-	}
-
 	characterList.randomSort();
 	const choiceHint = get.guozhanChoiceHint();
-	for (const player of game.players) {
-		const dialog = choiceHint.length ? ["选择角色", `<div class="text center">${choiceHint.join("<br>")}</div>`, [game.getCharacterChoice(characterList, num), "character"]] : ["选择角色", [game.getCharacterChoice(characterList, num), "character"]];
+	const offered = new Map();
+	const offerCounts = {};
+	for (const [index, player] of game.players.entries()) {
+		const choices = game.getCharacterChoice(characterList, 7, game.players.length - index, offerCounts);
+		offered.set(player.playerid, choices);
+		const pair = get.guozhanBestChoice(choices, player, offerCounts);
+		if (pair) {
+			const group = get.guozhanPairFaction(pair);
+			offerCounts[group] = (offerCounts[group] || 0) + 1;
+		}
+		const dialog = ["选择角色"];
+		if (choiceHint.length) dialog.push(`<div class="text center">${choiceHint.join("<br>")}</div>`);
+		dialog.push([choices, "character"]);
 		list2.push([player, dialog, 2, true, () => Math.random(), filterButton]);
 	}
 
@@ -618,39 +630,32 @@ export const chooseCharacterOLContent = async (event, _trigger, _player) => {
 		Reflect.set(get.event(), "result", "ai");
 	});
 
-	const chooseCharacterResult = await next.forResult();
-
-	let sort = true;
+	const selections = await next.forResult();
+	const chooseCharacterResult = {};
 	const chosen = [];
 	const chosenCharacter = [];
 	const selectGroup = ["ye", ...lib.selectGroup];
-
-	for (const i in chooseCharacterResult) {
-		if (chooseCharacterResult[i] && chooseCharacterResult[i].links) {
-			for (var j = 0; j < chooseCharacterResult[i].links.length; j++) {
-				characterList.remove(chooseCharacterResult[i].links[j]);
-			}
-		}
+	const factionCounts = {};
+	const countFaction = pair => {
+		const group = get.guozhanPairFaction(pair);
+		factionCounts[group] = (factionCounts[group] || 0) + 1;
+	};
+	for (const [id, choices] of offered) {
+		const result = selections[id];
+		const pair = result?.links;
+		if (result?.autoGuozhan || pair?.length !== 2 || pair[0] === pair[1]
+			|| !pair.every(name => choices.includes(name)) || !get.guozhanCanChoosePair(...pair)) continue;
+		chooseCharacterResult[id] = pair;
+		countFaction(pair);
 	}
-
+	for (const [id, choices] of offered) {
+		if (chooseCharacterResult[id]) continue;
+		const pair = get.guozhanBestChoice(choices, lib.playerOL[id], factionCounts);
+		if (!pair) continue;
+		chooseCharacterResult[id] = pair;
+		countFaction(pair);
+	}
 	for (const i in chooseCharacterResult) {
-		if (chooseCharacterResult[i] == "ai" || !chooseCharacterResult[i].links || chooseCharacterResult[i].links.length < 1) {
-			if (sort) {
-				sort = false;
-				characterList.randomSort();
-			}
-			chooseCharacterResult[i] = [characterList.shift()];
-			const group = lib.character[chooseCharacterResult[i][0]][1];
-			for (let j = 0; j < characterList.length; j++) {
-				if (lib.character[characterList[j]][1] == group) {
-					chooseCharacterResult[i].push(characterList[j]);
-					characterList.splice(j--, 1);
-					break;
-				}
-			}
-		} else {
-			chooseCharacterResult[i] = chooseCharacterResult[i].links;
-		}
 		const name1 = chooseCharacterResult[i][0];
 		const name2 = chooseCharacterResult[i][1];
 		// @ts-expect-error 祖宗之法就是这么写的
@@ -864,6 +869,7 @@ export const chooseCharacterOLContent = async (event, _trigger, _player) => {
 			return {
 				bool: true,
 				links: pair,
+				autoGuozhan: true,
 			};
 		}
 	}

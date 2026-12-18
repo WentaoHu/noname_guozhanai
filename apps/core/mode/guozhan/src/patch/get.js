@@ -572,6 +572,20 @@ export class GetGuozhan extends Get {
 		return score;
 	}
 
+	guozhanPairFaction([main, vice]) {
+		const first = lib.character[main].group;
+		if (first === "ye") return first;
+		const second = lib.character[vice].group;
+		const mainGroups = get.is.double(main, true);
+		const viceGroups = get.is.double(vice, true);
+		if (mainGroups) {
+			if (viceGroups) return mainGroups.find(group => viceGroups.includes(group)) || first;
+			return mainGroups.includes(second) ? second : mainGroups[0];
+		}
+		if (lib.selectGroup.includes(first)) return viceGroups ? viceGroups[0] : second;
+		return first;
+	}
+
 	/**
 	 * 从候选列表中选择评分最高的国战武将组合。
 	 *
@@ -579,9 +593,10 @@ export class GetGuozhan extends Get {
 	 * @param {Player} [player]
 	 * @returns {[string, string] | null}
 	 */
-	guozhanBestChoice(list, player) {
+	guozhanBestChoice(list, player, factionCounts = {}) {
 		let best = null,
-			bestScore = -Infinity;
+			bestScore = -Infinity,
+			bestPopulation = Infinity;
 		for (let i = 0; i < list.length - 1; i++) {
 			for (let j = i + 1; j < list.length; j++) {
 				const pair = get.guozhanGetOrderedPair(list[i], list[j]);
@@ -589,7 +604,9 @@ export class GetGuozhan extends Get {
 					continue;
 				}
 				const score = get.guozhanChoiceScore(pair[0], pair[1], player);
-				if (score > bestScore) {
+				const population = factionCounts[get.guozhanPairFaction(pair)] || 0;
+				if (population < bestPopulation || (population === bestPopulation && score > bestScore)) {
+					bestPopulation = population;
 					best = pair;
 					bestScore = score;
 				}

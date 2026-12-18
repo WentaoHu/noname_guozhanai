@@ -38,102 +38,50 @@ export class GameGuozhan extends Game {
 		return next;
 	}
 
-	/**
-	 * 获取武将选择
-	 *
-	 * @author Spmario233
-	 * @param {string[]} list - 所有武将的数组
-	 * @param {number} num - 选择武将的数量
-	 * @returns {string[]} - 最终武将的数组
-	 */
-	getCharacterChoice(list, num) {
-		const choice = list.splice(0, num).sort(function (a, b) {
-			return (get.is.double(a) ? 1 : -1) - (get.is.double(b) ? 1 : -1);
-		});
-		const map = { wei: [], shu: [], wu: [], qun: [], key: [], jin: [], ye: [] };
-		for (let i = 0; i < choice.length; ++i) {
-			if (get.is.double(choice[i])) {
-				// @ts-expect-error 祖宗之法就是这么写的
-				var group = get.is.double(choice[i], true);
-				// @ts-expect-error 祖宗之法就是这么写的
-				for (var ii of group) {
-					if (map[ii] && map[ii].length) {
-						map[ii].push(choice[i]);
-						lib.character[choice[i]][1] = ii;
-						group = false;
-						break;
-					}
-				}
-				if (group) {
-					choice.splice(i--, 1);
-				}
-			} else {
-				// @ts-expect-error 祖宗之法就是这么写的
-				var group = lib.character[choice[i]][1];
-				if (map[group]) {
-					map[group].push(choice[i]);
+	/** Deal distinct legal pairs before filling the remaining candidate slots. */
+	getCharacterChoice(list, num, seats = 1, factionCounts = {}) {
+		const limit = Math.min(num || 7, Math.max(2, Math.floor(list.length / seats)));
+		const compatible = new Map(list.map(name => [name, new Set()]));
+		for (let i = 0; i < list.length; i++) {
+			for (let j = i + 1; j < list.length; j++) {
+				const a = list[i], b = list[j];
+				if (get.guozhanCanChoosePair(a, b) || get.guozhanCanChoosePair(b, a)) {
+					compatible.get(a).add(b);
+					compatible.get(b).add(a);
 				}
 			}
 		}
-		if (map.ye.length) {
-			for (const i in map) {
-				if (i != "ye" && map[i].length) {
-					return choice.randomSort();
-				}
-			}
-			choice.remove(map.ye[0]);
-			map.ye.remove(map.ye[0]);
-			for (var i = 0; i < list.length; i++) {
-				if (lib.character[list[i]][1] != "ye") {
-					choice.push(list[i]);
-					list.splice(i--, 1);
-					return choice.randomSort();
-				}
+		const pairs = [];
+		while (compatible.size > 1) {
+			const available = [...compatible].filter(([, partners]) => partners.size).sort((a, b) => a[1].size - b[1].size);
+			if (!available.length) break;
+			const [name, partners] = available[0];
+			const [partner] = available.find(([other]) => partners.has(other));
+			pairs.push(get.guozhanGetOrderedPair(name, partner));
+			for (const removed of [name, partner]) {
+				compatible.delete(removed);
+				for (const remaining of compatible.values()) remaining.delete(removed);
 			}
 		}
-		for (const i in map) {
-			if (map[i].length < 2) {
-				if (map[i].length == 1) {
-					choice.remove(map[i][0]);
-					list.push(map[i][0]);
-				}
-				map[i] = false;
-			}
+
+		const choice = [];
+		const represented = new Set();
+		const limitPairs = Math.min(Math.floor(limit / 2), pairs.length - seats + 1);
+		for (let i = 0; i < Math.max(1, limitPairs) && pairs.length; i++) {
+			const group = pair => get.guozhanPairFaction(pair);
+			pairs.sort((a, b) => Number(represented.has(group(a))) - Number(represented.has(group(b)))
+				|| (factionCounts[group(a)] || 0) - (factionCounts[group(b)] || 0));
+			const pair = pairs.shift();
+			choice.push(...pair);
+			represented.add(group(pair));
 		}
-		if (choice.length == num - 1) {
-			for (let i = 0; i < list.length; ++i) {
-				if (map[lib.character[list[i]][1]]) {
-					choice.push(list[i]);
-					list.splice(i--, 1);
-					break;
-				}
-			}
-		} else if (choice.length < num - 1) {
-			let group = null;
-			for (let i = 0; i < list.length; ++i) {
-				if (group) {
-					if (lib.character[list[i]][1] == group || lib.character[list[i]][1] == "ye") {
-						choice.push(list[i]);
-						list.splice(i--, 1);
-						if (choice.length >= num) {
-							break;
-						}
-					}
-				} else {
-					if (!map[lib.character[list[i]][1]] && !get.is.double(list[i])) {
-						group = lib.character[list[i]][1];
-						if (group == "ye") {
-							group = null;
-						}
-						choice.push(list[i]);
-						list.splice(i--, 1);
-						if (choice.length >= num) {
-							break;
-						}
-					}
-				}
-			}
-		}
+		if (!choice.length) return choice;
+		const reserved = new Set(pairs.slice(0, seats - 1).flat());
+		const chosen = new Set(choice);
+		const extras = list.filter(name => !reserved.has(name) && !chosen.has(name));
+		extras.sort((a, b) => Number(represented.has(lib.character[a].group)) - Number(represented.has(lib.character[b].group)));
+		choice.push(...extras.slice(0, limit - choice.length));
+		list.removeArray(choice);
 		return choice.randomSort();
 	}
 
@@ -484,7 +432,13 @@ export class GameGuozhan extends Game {
 					return;
 				}
 			}
-			const pair = get.guozhanBestChoice(list, player);
+			const factionCounts = {};
+			for (const current of game.players) {
+				if (current === player || !current.name1 || !current.name2) continue;
+				const group = current.getGuozhanGroup(2);
+				factionCounts[group] = (factionCounts[group] || 0) + 1;
+			}
+			const pair = get.guozhanBestChoice(list, player, factionCounts);
 			if (pair) {
 				const mainx = pair[0],
 					vicex = pair[1];
