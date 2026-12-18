@@ -155,15 +155,15 @@ Reflect.defineProperty(HTMLDivElement.prototype, "setBackground", {
 				modeimage: string | null = null,
 				nameinfo,
 				gzbool = false;
-			const mode = get.mode();
 			if (type === "character") {
 				nameinfo = get.character(name);
-				if (lib.characterPack[`mode_${mode}`] && lib.characterPack[`mode_${mode}`][name]) {
+				const mode = get.characterImageMode(name);
+				if (mode) {
 					if (mode === "guozhan") {
 						if (name.startsWith("gz_shibing")) {
 							name = name.slice(3, 11);
 						} else {
-							if (lib.config.mode_config.guozhan.guozhanSkin && nameinfo && nameinfo.hasSkinInGuozhan) {
+							if (get.config("guozhanSkin", "guozhan") !== false && nameinfo?.hasSkinInGuozhan) {
 								gzbool = true;
 							}
 							name = name.slice(3);

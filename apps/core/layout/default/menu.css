@@ -2320,3 +2320,35 @@ div.popup-container.editor2 > div {
 		max-height: 940px;
 	}
 }
+
+.connect-address-actions {
+	position: absolute;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	width: min(420px, calc(100% - 32px));
+	left: 50%;
+	top: calc(50% + 60px);
+	transform: translateX(-50%);
+}
+
+.connect-address-actions > .menubutton,
+.connect-address-actions > select {
+	box-sizing: border-box;
+	min-height: 44px;
+}
+
+.connect-address-actions > .menubutton {
+	position: relative;
+	flex: 0 0 auto;
+	padding: 6px 14px;
+}
+
+.connect-address-actions > select {
+	min-width: 0;
+	max-width: 65%;
+	padding-inline: 8px;
+	border-radius: 6px;
+	font-size: 16px;
+}
