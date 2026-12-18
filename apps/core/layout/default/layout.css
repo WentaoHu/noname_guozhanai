@@ -3021,6 +3021,10 @@ div.select-all:not(.card):not(.player) {
 	background-image: radial-gradient(circle at bottom left, rgb(100, 74, 139), rgb(96, 72, 136));
 }
 
+.identitycircle > div > div[data-color="han"] {
+	background-image: radial-gradient(circle at bottom left, rgb(255, 146, 68), rgb(193, 91, 41));
+}
+
 .identitycircle > div > div[data-color="key"] {
 	background-image: radial-gradient(circle at bottom left, rgb(203, 177, 255), rgb(203, 177, 255));
 }
@@ -4062,6 +4066,7 @@ div[data-nature="zhu"],
 span[data-nature="zhu"],
 div[data-nature="enemy"],
 span[data-nature="enemy"],
+.player .identity[data-color="han"],
 div[data-nature="fire"],
 span[data-nature="fire"] {
 	text-shadow: black 0 0 1px, rgba(232, 53, 53, 1) 0 0 2px, rgba(232, 53, 53, 1) 0 0 5px, rgba(232, 53, 53, 1) 0 0 10px, rgba(232, 53, 53, 1) 0 0 10px, rgba(232, 53, 53, 1) 0 0 20px, rgba(232, 53, 53, 1) 0 0 20px;

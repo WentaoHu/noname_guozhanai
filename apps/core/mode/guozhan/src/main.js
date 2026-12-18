@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
 import { broadcastAll } from "./patch/game.js";
+import { guozhanFactions, guozhanCharacterFactions } from "./pool.js";
 
 /**
  * @type {ContentFuncByAll}
@@ -62,8 +63,6 @@ export const start = async (event, trigger, player) => {
 			_status.separatism = true;
 		}
 
-		delete _status.bannedGroup;
-		delete _status.guozhanYexinjiaPool;
 
 		// 决定当前模式下的牌堆
 		switch (_status.mode) {
@@ -133,11 +132,7 @@ export const start = async (event, trigger, player) => {
 			_status.separatism
 		);
 
-		const groups = ["wei", "shu", "wu", "qun", "jin"];
-		if (lib.configOL.banGroup && get.guozhanHasJinPool()) {
-			await applyGuozhanBanGroup(event, groups.randomGet());
-		}
-		get.guozhanYexinjiaPool();
+		if (!await prepareGuozhanPool(Number(lib.configOL.number))) return;
 
 		await game.randomMapOL();
 	} else {
@@ -207,14 +202,7 @@ export const start = async (event, trigger, player) => {
 			game.players[i].getId();
 		}
 
-		const groups = ["wei", "shu", "wu", "qun", "jin"];
-		const chosen = lib.config.continue_name || [];
-		delete _status.bannedGroup;
-		delete _status.guozhanYexinjiaPool;
-		if (get.config("banGroup") && !chosen.length && get.guozhanHasJinPool()) {
-			await applyGuozhanBanGroup(event, groups.randomGet());
-		}
-		get.guozhanYexinjiaPool();
+		if (!await prepareGuozhanPool(game.players.length)) return;
 
 		if (_status.brawl && _status.brawl.chooseCharacterBefore) {
 			await _status.brawl.chooseCharacterBefore();
@@ -293,47 +281,73 @@ export const start = async (event, trigger, player) => {
 	await game.phaseLoop(playerFirst);
 };
 
-const applyGuozhanBanGroup = async (event, group) => {
-	const groupCard = `group_${group}`;
-	event.videoId = lib.status.videoId++;
-	let createDialog = function (groupCard, id) {
-		_status.bannedGroup = groupCard;
-		var dialog = ui.create.dialog(`本局禁用势力：${get.translation(groupCard)}`, [[["", "", groupCard]], "vcard"], "forcebutton");
-		dialog.videoId = id;
-	};
-	game.log("本局", `<span data-nature=${get.groupnature(group, "raw")}m>${get.translation(group)}势力</span>`, "遭到了禁用");
-	game.broadcastAll(createDialog, groupCard, event.videoId);
-	for (const character in lib.character) {
-		const original = get.character(character);
-		if (original.group !== group && !original.doubleGroup?.includes(group)) {
-			continue;
+async function prepareGuozhanPool(count) {
+	delete _status.guozhanPoolSettings;
+	delete _status.guozhanActiveFactions;
+	delete _status.guozhanBannedFactions;
+	delete _status.guozhanYexinjiaPool;
+	_status.guozhanPoolSettings = get.guozhanPoolSettings();
+	const names = get.guozhanPrepareChoicePool(get.guozhanEnabledCharacters());
+	const factions = guozhanFactions.filter(group => get.guozhanActiveFactions().includes(group)
+		&& names.some(name => guozhanCharacterFactions(lib.character[name]).includes(group)));
+	let active = factions;
+	const chosen = _status.connectMode ? [] : lib.config.continue_name || [];
+	const canDeal = (groups, pool = names, seats = count) => get.guozhanReservePairs(pool, seats, groups).length === seats;
+	const canReuse = groups => chosen.length === 2 && chosen.every(name => names.includes(name) && guozhanCharacterFactions(lib.character[name])
+		.some(group => !guozhanFactions.includes(group) || groups.includes(group)))
+		&& canDeal(groups, names.filter(name => !chosen.includes(name)), count - 1);
+
+	if (factions.length > 4) {
+		const candidates = [];
+		for (let mask = 0; mask < 1 << factions.length; mask++) {
+			const groups = factions.filter((_, index) => mask & (1 << index));
+			if (groups.length === 4 && canDeal(groups)) candidates.push(groups);
 		}
-		// Keep character-pack entries intact for the settings menu.
-		const info = new lib.element.Character({ ...original, doubleGroup: original.doubleGroup?.slice() });
-		lib.character[character] = info;
-		if (info?.doubleGroup?.includes(group)) {
-			info.doubleGroup.remove(group);
-			if (info.group == group && info.doubleGroup?.length) {
-				info.group = info.doubleGroup[0];
-			}
-			if (info.doubleGroup.length == 1) {
-				info.doubleGroup = [];
-			}
-		}
-		if (info.group == group && !get.is.double(character, true)) {
-			info.isUnseen = true;
-		}
-		game.broadcast(
-			(name, info) => {
-				lib.character[name] = info;
-			},
-			character,
-			info
-		);
+		active = candidates.filter(canReuse).randomGet() || candidates.randomGet();
 	}
-	await game.delay(5);
-	game.broadcastAll("closeDialog", event.videoId);
-};
+	if (!active || !canDeal(active)) {
+		const message = "当前将池不足以为每位玩家分配两名可搭配的武将，请开启更多势力或扩展，或减少游戏人数。";
+		game.broadcastAll(message => {
+			ui.create.dialog(message);
+			if (!game.online || game.onlinezhu) ui.create.system("返回设置", () => game.restartOnlineRoom(), true);
+		}, message);
+		return false;
+	}
+
+	const banned = factions.filter(group => !active.includes(group));
+	const changes = {};
+	for (const [name, info] of Object.entries(lib.character)) {
+		if (!info.doubleGroup?.length) continue;
+		const groups = info.doubleGroup.filter(group => !guozhanFactions.includes(group) || active.includes(group));
+		if (!groups.length || groups.length === info.doubleGroup.length) continue;
+		changes[name] = { group: groups.includes(info.group) ? info.group : groups[0], doubleGroup: groups.length > 1 ? groups : [] };
+	}
+	const round = { active, banned, changes, wild: get.guozhanYexinjiaPool() };
+	if (_status.connectMode) lib.configOL.guozhanRound = round;
+	game.broadcastAll(applyGuozhanRound, round);
+
+	if (chosen.length && (!canReuse(active) || !get.guozhanCanChoosePair(...chosen))) game.saveConfig("continue_name");
+	if (banned.length) {
+		const label = `本局随机禁用势力：${banned.map(group => get.translation(group)).join("、")}`;
+		game.log(label);
+		const id = lib.status.videoId++;
+		game.broadcastAll((label, id) => {
+			ui.create.dialog(label, "forcebutton").videoId = id;
+		}, label, id);
+		await game.delay(2);
+		game.broadcastAll("closeDialog", id);
+	}
+	return true;
+}
+
+function applyGuozhanRound({ active, banned, changes, wild }) {
+	_status.guozhanActiveFactions = active;
+	_status.guozhanBannedFactions = banned;
+	_status.guozhanYexinjiaPool = wild;
+	for (const [name, change] of Object.entries(changes)) {
+		if (lib.character[name]) lib.character[name] = new lib.element.Character({ ...lib.character[name], ...change });
+	}
+}
 
 export const startBefore = () => {
 	const playback = localStorage.getItem(lib.configprefix + "playback");
@@ -390,4 +404,5 @@ export const onreinit = () => {
 			lib.character[character].group = lib.character[character].groupInGuozhan;
 		}
 	}
+	if (lib.configOL.guozhanRound) applyGuozhanRound(lib.configOL.guozhanRound);
 };

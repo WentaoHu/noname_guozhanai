@@ -384,36 +384,10 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 			if (lib.character[button.link].hasHiddenSkill) {
 				return false;
 			}
-			var filterChoice = function (name1, name2) {
-				// @ts-expect-error 祖宗之法就是这么写的
-				if (_status.separatism) {
-					return true;
-				}
-				var group1 = lib.character[name1][1];
-				var group2 = lib.character[name2][1];
-				// @ts-expect-error 祖宗之法就是这么写的
-				var doublex = get.is.double(name1, true);
-				if (doublex) {
-					// @ts-expect-error 祖宗之法就是这么写的
-					var double = get.is.double(name2, true);
-					// @ts-expect-error 祖宗之法就是这么写的
-					if (double) {
-						return doublex.some(group => double.includes(group));
-					}
-					// @ts-expect-error 祖宗之法就是这么写的
-					return doublex.includes(group2) || lib.selectGroup.includes(group2);
-				} else {
-					if (group1 == "ye" || lib.selectGroup.includes(group1)) {
-						return group2 != "ye";
-					}
-					// @ts-expect-error 祖宗之法就是这么写的
-					var double = get.is.double(name2, true);
-					// @ts-expect-error 祖宗之法就是这么写的
-					if (double) {
-						return double.includes(group1);
-					}
-					return group1 == group2 || lib.selectGroup.includes(group2);
-				}
+			const filterChoice = (name1, name2) => {
+				if (!get.guozhanCanChoosePair(name1, name2)) return false;
+				const remaining = characterList.filter(name => name !== name1 && name !== name2);
+				return get.guozhanReservePairs(remaining, game.players.length - 1).length === game.players.length - 1;
 			};
 			if (!ui.selected.buttons.length) {
 				return ui.dialog.buttons.some(but => {
@@ -452,26 +426,11 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 	}
 
 	function createCharacterDialog() {
+		const eligible = new Set(get.guozhanPrepareChoicePool(get.guozhanEnabledCharacters({ ignoreAI: true })));
 		const dialogxx = ui.create.characterDialog(
 			"heightset",
-			function (i) {
-				if (i.indexOf("gz_shibing") == 0) {
-					return true;
-				}
-				if (get.config("onlyguozhan")) {
-					if (!lib.characterGuozhanFilter.some(pack => lib.characterPack[pack][i])) {
-						return true;
-					}
-					if (get.is.jun(i)) {
-						return true;
-					}
-				}
-				if (get.guozhanIsBannedChoice(i)) {
-					return true;
-				}
-			},
-			get.config("onlyguozhanexpand") ? "expandall" : undefined,
-			get.config("onlyguozhan") ? "onlypack:mode_guozhan" : undefined
+			name => !eligible.has(name),
+			get.config("onlyguozhanexpand") ? "expandall" : undefined
 		);
 		Reflect.set(event, "dialogxx", dialogxx);
 
@@ -816,37 +775,7 @@ export const chooseCharacterOLContent = async (event, _trigger, _player) => {
 				}
 			}
 		}
-		const filterChoice = (name1, name2) => {
-			// @ts-expect-error 祖宗之法就是这么写的
-			if (_status.separatism) {
-				return true;
-			}
-			const group1 = lib.character[name1][1];
-			const group2 = lib.character[name2][1];
-			// @ts-expect-error 祖宗之法就是这么写的
-			const doublex = get.is.double(name1, true);
-			if (doublex) {
-				// @ts-expect-error 祖宗之法就是这么写的
-				const double = get.is.double(name2, true);
-				// @ts-expect-error 祖宗之法就是这么写的
-				if (double) {
-					return doublex.some(group => double.includes(group));
-				}
-				// @ts-expect-error 祖宗之法就是这么写的
-				return doublex.includes(group2) || lib.selectGroup.includes(group2);
-			} else {
-				if (group1 === "ye" || lib.selectGroup.includes(group1)) {
-					return group2 !== "ye";
-				}
-				// @ts-expect-error 祖宗之法就是这么写的
-				const double = get.is.double(name2, true);
-				// @ts-expect-error 祖宗之法就是这么写的
-				if (double) {
-					return double.includes(group1);
-				}
-				return group1 === group2 || lib.selectGroup.includes(group2);
-			}
-		};
+		const filterChoice = (name1, name2) => get.guozhanCanChoosePair(name1, name2);
 		if (!ui.selected.buttons.length) {
 			return ui.dialog.buttons.some(but => {
 				if (but === button) {

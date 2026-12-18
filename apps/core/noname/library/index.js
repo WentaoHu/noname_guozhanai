@@ -6636,9 +6636,6 @@ export class Library {
 				get connect_separatism() {
 					return lib.mode.guozhan.config.separatism;
 				},
-				get connect_banGroup() {
-					return lib.mode.guozhan.config.banGroup;
-				},
 				get connect_shenInGuozhan() {
 					return lib.mode.guozhan.config.shenInGuozhan;
 				},
@@ -6686,11 +6683,6 @@ export class Library {
 			},
 			config: {
 				update: function (config, map) {
-					if (config.onlyguozhan) {
-						map.junzhu.show();
-					} else {
-						map.junzhu.hide();
-					}
 					ui.aozhan_bgm = map.aozhan_bgm;
 					map.aozhan_bgm._link.config.updatex.call(map.aozhan_bgm, []);
 				},
@@ -6735,13 +6727,6 @@ export class Library {
 					frequent: true,
 					restart: true,
 					intro: "开放不同势力组合，以优先亮出的武将牌作为自己的势力，双势力武将则使用列表的第一个势力",
-				},
-				banGroup: {
-					name: "势力禁用",
-					init: true,
-					frequent: true,
-					restart: true,
-					intro: "本局启用的将池含晋势力武将时，随机禁用一个势力。",
 				},
 				shenInGuozhan: {
 					name: "神武将选择势力",
@@ -13547,7 +13532,7 @@ export class Library {
 		red: ["diamond", "heart"],
 		none: ["none"],
 	};
-	group = ["wei", "shu", "wu", "qun", "jin", "shen"];
+	group = ["wei", "shu", "wu", "qun", "jin", "han", "shen"];
 	//数值代表各元素在名称中排列的先后顺序
 	nature = new Map([
 		["fire", 20],
@@ -14613,6 +14598,7 @@ export class Library {
 		western: "thunder",
 		key: "key",
 		jin: "thunder",
+		han: "fire",
 		ye: "thunder",
 		devil: "devil",
 	};

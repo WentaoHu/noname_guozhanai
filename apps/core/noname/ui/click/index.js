@@ -774,14 +774,10 @@ export class Click {
 			}
 		} else {
 			if (get.mode() == "guozhan") {
-				list = { wei: "魏", shu: "蜀", wu: "吴", qun: "群", jin: "晋", ye: "野" };
+				list = Object.fromEntries(get.guozhanActiveFactions().map(group => [group, get.translation(group)]));
+				list.ye = "野";
 				if (_status.forceKey) {
 					list.key = "键";
-				}
-				for (let i in list) {
-					if (_status.bannedGroup?.slice(6) == i) {
-						delete list[i];
-					}
 				}
 			}
 			var list2 = get.copy(list);

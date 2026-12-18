@@ -1,4 +1,9 @@
 window.noname_character_perfectPairs = {
+	han_liuxie: ["han_fuhuanghou", "han_dongcheng"],
+	han_liubian: ["han_tangji"],
+	han_caiyong: ["dongzhuo"],
+	han_liuchong: ["han_luojun"],
+
 	bailingyun: ["jin_simayi", "new_jin_simayi"],
 	bulianshi: ["sunquan"],
 	caifuren: ["liubiao"],

@@ -133,7 +133,7 @@ export class GameGuozhan extends Game {
 			num = { mark: "标记", draw: "摸牌" }[lib.configOL.initshow_draw];
 		}
 		uiintro.add('<div class="text chat">群雄割据：' + (lib.configOL.separatism ? "开启" : "关闭"));
-		uiintro.add('<div class="text chat">势力禁用：' + (lib.configOL.banGroup ? "开启" : "关闭"));
+		uiintro.add('<div class="text chat">超过四个势力时随机保留四个</div>');
 		uiintro.add('<div class="text chat">首亮奖励：' + num);
 		uiintro.add('<div class="text chat">珠联璧合：' + (lib.configOL.zhulian ? "开启" : "关闭"));
 		uiintro.add('<div class="text chat">出牌时限：' + lib.configOL.choose_timeout + "秒");
@@ -208,14 +208,17 @@ export class GameGuozhan extends Game {
 			wu: "吴",
 			qun: "群",
 			jin: "晋",
+			han: "汉",
 			ye: "野",
 			unknown: "猜",
 		};
 		const maxPlayer = (_status.separatism ? Math.max(get.population() / 2 - 1, 1) : get.population() / 2);
-		for ( let group of ["wei", "shu", "wu", "qun", "jin"]) {
-			if (group == _status.bannedGroup?.slice(6) || get.population(group) >= maxPlayer && !game.hasPlayer(current => {
+		const active = get.guozhanActiveFactions();
+		for (const group of Object.keys(list)) {
+			if (group === "ye" || group === "unknown") continue;
+			if (!active.includes(group) || (get.population(group) >= maxPlayer && !game.hasPlayer(current => {
 				return get.is.jun(current) && current.identity == group;
-			})) {
+			}))) {
 				// @ts-expect-error 祖宗之法就是这么写的
 				delete list[group];
 			}
@@ -242,6 +245,7 @@ export class GameGuozhan extends Game {
 					list[i] = "Key";
 					break;
 				case "jin":
+				case "han":
 					list[i] += "朝";
 					break;
 				default:

@@ -11,6 +11,7 @@
  */
 
 import { _status, lib, get, ai, ui } from "noname";
+import { readGuozhanPoolSettings } from "../../mode/guozhan/src/pool.js";
 import { isClass, userAgentLowerCase, GeneratorFunction, AsyncFunction, delay } from "@/util/index.js";
 
 import { DynamicStyle } from "./dynamic-style/index.js";
@@ -7947,6 +7948,7 @@ ${e instanceof Error ? e.stack : String(e)}`);
 						lib.configOL.cardPack.remove(lib.config.connect_cards[i]);
 					}
 					lib.configOL.banned = lib.config["connect_" + name + "_banned"];
+					if (name === "guozhan") lib.configOL.guozhanPool = readGuozhanPoolSettings(true);
 					lib.configOL.bannedcards = lib.config["connect_" + name + "_bannedcards"];
 				}
 				lib.configOL.version = lib.versionOL;

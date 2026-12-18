@@ -6292,7 +6292,7 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 		return uiintro;
 	}
 	groups() {
-		return ["wei", "shu", "wu", "qun", "jin", "western", "key"];
+		return ["wei", "shu", "wu", "qun", "jin", "han", "western", "key"];
 	}
 	selectGroup(name, type) {
 		if (get.itemtype(name) == "player") {

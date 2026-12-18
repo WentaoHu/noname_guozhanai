@@ -1,3 +1,4 @@
+import han from "./han.js";
 import normal from "./normal.js";
 import zhen from "./zhen.js";
 import shi from "./shi.js";
@@ -9,6 +10,7 @@ import wushuang from "./wushuang.js";
 import rest from "./rest.js";
 
 export default {
+	...han,
 	...rest,
 	...normal,
 	...zhen,

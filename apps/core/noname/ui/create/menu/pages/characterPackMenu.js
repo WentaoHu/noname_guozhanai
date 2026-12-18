@@ -1,16 +1,10 @@
 import { menuContainer, popupContainer, updateActive, setUpdateActive, updateActiveCard, setUpdateActiveCard, menux, menuxpages, menuUpdates, openMenu, clickToggle, clickSwitcher, clickContainer, clickMenuItem, createMenu, createConfig } from "../index.js";
 import { ui, game, get, ai, lib, _status } from "noname";
 
-const guozhanCategories = [
-	{ label: "国战标准包", packs: ["guozhan_default"] },
-	{ label: "阵势变权", packs: ["guozhan_zhen", "guozhan_shi", "guozhan_bian", "guozhan_quan"] },
-	{ label: "不臣篇单势力", packs: ["guozhan_single"] },
-	{ label: "不臣篇双势力", packs: ["guozhan_double"] },
-	{ label: "野心家", packs: ["guozhan_yexinjia"] },
-	{ label: "晋国", packs: ["guozhan_jin", "guozhan_jinEX1"] },
-	{ label: "EX", packs: null },
-];
-const mainGuozhanPacks = new Set(guozhanCategories.flatMap(category => category.packs || []));
+import {
+	guozhanCategories, guozhanFactions, guozhanPoolConfigKey, readGuozhanPoolSettings, guozhanFactionEnabled,
+	guozhanPackEnabled, guozhanPackMembership, guozhanCharacterEnabled,
+} from "../../../../../mode/guozhan/src/pool.js";
 
 export const characterPackMenu = function (connectMenu) {
 	/**
@@ -38,7 +32,7 @@ export const characterPackMenu = function (connectMenu) {
 		}
 		this.classList.add("active");
 		if (this.hasAttribute("aria-pressed")) this.setAttribute("aria-pressed", "true");
-		updateActive(this);
+		refreshActive(this);
 		if (this.link) {
 			rightPane.appendChild(this.link);
 		} else {
@@ -47,7 +41,7 @@ export const characterPackMenu = function (connectMenu) {
 		}
 		rightPane.scrollTop = 0;
 	};
-	setUpdateActive(function (node) {
+	function refreshActive(node) {
 		if (!node) {
 			node = start.firstChild.querySelector(".active");
 			if (!node) {
@@ -57,12 +51,13 @@ export const characterPackMenu = function (connectMenu) {
 		if (!node.link) {
 			node._initLink();
 		}
-		for (const item of node.link.querySelectorAll(".character, .guozhan-pack-toggle")) {
+		for (const item of node.link.querySelectorAll(".character, .guozhan-pool-toggle")) {
 			item.updateBanned?.();
 		}
-	});
+	}
+	setUpdateActive(refreshActive);
 	var usesConnectPackConfig = function (mode) {
-		return connectMenu || (mode == "mode_guozhan" && lib.config.mode == "connect");
+		return connectMenu || (mode === "mode_guozhan" && (_status.connectMode || lib.config.mode === "connect"));
 	};
 	var updateNodes = function () {
 		for (var i = 0; i < start.firstChild.childNodes.length; i++) {
@@ -193,12 +188,77 @@ export const characterPackMenu = function (connectMenu) {
 			if (activeMode && activeMode.mode) {
 				return "connect_" + activeMode.mode + "_banned";
 			}
-		} else if (packMode == "mode_guozhan" && lib.config.mode == "connect") {
+		} else if (packMode === "mode_guozhan" && usesConnectPackConfig(packMode)) {
 			return "connect_guozhan_banned";
 		} else if (!_status.connectMode) {
 			return get.mode() + "_banned";
 		}
 	};
+
+	function renderPoolSettings(page, mode) {
+		const online = usesConnectPackConfig(mode);
+		const read = () => readGuozhanPoolSettings(online);
+		const title = text => ui.create.div(".guozhan-section-title", text, page);
+		function addToggle(name, readValue, writeValue) {
+			const toggle = createConfig({
+				name,
+				init: readValue(read()),
+				onclick(enabled) {
+					const settings = read();
+					writeValue(settings, enabled);
+					game.saveConfig(guozhanPoolConfigKey(online), settings);
+					refreshActive();
+				},
+			}, page);
+			toggle.classList.add("guozhan-pool-toggle");
+			toggle.tabIndex = 0;
+			toggle.setAttribute("role", "switch");
+			toggle.updateBanned = () => {
+				const enabled = readValue(read());
+				toggle.classList.toggle("on", enabled);
+				toggle.setAttribute("aria-checked", String(enabled));
+			};
+			toggle.addEventListener("keydown", event => {
+				if (event.key === "Enter" || event.key === " ") {
+					event.preventDefault();
+					clickToggle.call(toggle);
+				}
+			});
+			toggle.updateBanned();
+		}
+		const setSwitch = (key, name) => (settings, enabled) => {
+			settings[key] = { ...settings[key], [name]: enabled };
+		};
+		ui.create.div(".guozhan-pool-note", "开关在下一局生效。启用超过四个势力时，每局随机保留四个。", page);
+		title("按势力");
+		for (const faction of guozhanFactions) {
+			addToggle(get.translation(faction), settings => guozhanFactionEnabled(settings, faction), setSwitch("factions", faction));
+		}
+		addToggle("野心家", settings => settings.wild !== false, (settings, enabled) => { settings.wild = enabled; });
+		addToggle("君主武将", settings => settings.jun !== false, (settings, enabled) => { settings.jun = enabled; });
+
+		title("按扩展");
+		const sort = lib.characterSort[mode] || {};
+		for (const category of guozhanCategories) {
+			if (category.packs) {
+				if (category.packs.some(pack => pack === "guozhan_jun" || pack === "guozhan_yexinjia")) continue;
+				for (const pack of category.packs) {
+					addToggle(lib.translate[pack] || pack, settings => guozhanPackEnabled(settings, pack), setSwitch("packs", pack));
+				}
+			} else {
+				title("EX");
+				const main = new Set(guozhanCategories.flatMap(category => category.packs || []));
+				const ex = Object.keys(sort).filter(pack => !main.has(pack));
+				const membership = guozhanPackMembership(sort);
+				if (Object.keys(lib.characterPack[mode]).some(name => !name.startsWith("gz_shibing") && !membership[name])) ex.push("guozhan_other");
+				ex.push(...Object.keys(lib.characterPack).filter(pack => pack.startsWith("mode_extension_") || (pack !== mode && lib.characterGuozhanFilter.includes(pack))));
+				for (const pack of new Set(ex)) {
+					const label = pack === "guozhan_other" ? "其他" : lib.translate[pack] || lib.translate[pack + "_character_config"] || pack;
+					addToggle(label, settings => guozhanPackEnabled(settings, pack), setSwitch("packs", pack));
+				}
+			}
+		}
+	}
 
 	var createModeConfig = function (mode, position, position2, category) {
 		var _info = lib.characterPack[mode];
@@ -226,11 +286,16 @@ export const characterPackMenu = function (connectMenu) {
 		node._initLink = function () {
 			node.link = page;
 			page.node = node;
+			if (category?.settings) {
+				page.classList.add("menu-buttons", "leftbutton");
+				renderPoolSettings(page, mode);
+				return;
+			}
 			var list = [];
 			var boolAI = lib.config[`forbidai_user_${mode}`];
 			for (var i in _info) {
 				const characterInfo = _info[i];
-				if (characterInfo.isUnseen) {
+				if (characterInfo.isUnseen || (category && i.startsWith("gz_shibing"))) {
 					continue;
 				}
 				if (connectMenu && lib.connectBanned.includes(i)) {
@@ -281,7 +346,7 @@ export const characterPackMenu = function (connectMenu) {
 					// game.saveConfig("forbidai_user", lib.config.forbidai_user);
 				},
 			});
-			if (category || !mode.startsWith("mode_")) {
+			if (category?.label === "国战标准包" || (!category && !mode.startsWith("mode_"))) {
 				cfgnodeAI.style.marginTop = "0px";
 				if (!category) page.appendChild(createPackToggle());
 				page.appendChild(cfgnodeAI);
@@ -324,7 +389,10 @@ export const characterPackMenu = function (connectMenu) {
 			var updateBanned = function () {
 				var bannedConfigName = getBannedConfigName(mode);
 				var _list = bannedConfigName && lib.config[bannedConfigName];
-				if (_list && _list.includes(this.link)) {
+				const settings = category && readGuozhanPoolSettings(usesConnectPackConfig(mode));
+				const info = _info[this.link];
+				const disabledByPool = settings && !guozhanCharacterEnabled(settings, this.link, info, membership[this.link] || "guozhan_other");
+				if (disabledByPool || _list?.includes(this.link)) {
 					this.classList.add("banned");
 				} else {
 					this.classList.remove("banned");
@@ -345,12 +413,33 @@ export const characterPackMenu = function (connectMenu) {
 			}
 
 			const sortedPacks = lib.characterSort[mode];
-			if (sortedPacks || category) {
+			const membership = guozhanPackMembership(sortedPacks);
+			const heading = label => ui.create.div(".guozhan-section-title", label, page);
+			if (category) {
+				if (category.label === "国战标准包") {
+					for (const group of guozhanFactions.filter(faction => faction !== "jin")) {
+						const ids = list2.filter(id => category.packs.includes(membership[id]) && _info[id].group === group);
+						if (!ids.length) continue;
+						heading(get.translation(group));
+						renderCharacters(ids);
+					}
+				} else {
+					if (category.label === "晋国") heading("晋国武将重做预留");
+					const packs = category.packs || [...new Set(list2.map(id => membership[id] || "guozhan_other"))].filter(pack =>
+						!guozhanCategories.some(item => item.packs?.includes(pack))
+					);
+					for (const pack of packs) {
+						const ids = list2.filter(id => (membership[id] || "guozhan_other") === pack);
+						if (!ids.length) continue;
+						if (packs.length > 1) heading(lib.translate[pack] || (pack === "guozhan_other" ? "其他" : pack));
+						renderCharacters(ids);
+					}
+				}
+			} else if (sortedPacks) {
 				const remaining = new Set(list2);
 				for (const [pack, members] of Object.entries(sortedPacks || {})) {
 					const ids = list2.filter(id => members.includes(id) && remaining.delete(id));
-					const belongsInCategory = !category || (category.packs ? category.packs.includes(pack) : !mainGuozhanPacks.has(pack));
-					if (!ids.length || !belongsInCategory) {
+					if (!ids.length) {
 						continue;
 					}
 					const readBans = () => lib.config[getBannedConfigName(mode)] || [];
@@ -374,14 +463,10 @@ export const characterPackMenu = function (connectMenu) {
 							},
 						} : { clear: true }),
 					});
-					if (category) {
-						section.classList.add("guozhan-pack-toggle");
-						section.updateBanned = () => section.classList.toggle("on", ids.some(id => !readBans().includes(id)));
-					}
 					page.appendChild(section);
 					renderCharacters(ids);
 				}
-				if (remaining.size && (!category || !category.packs)) {
+				if (remaining.size) {
 					page.appendChild(createConfig({ name: "其他", _name: "others", clear: true }));
 					renderCharacters([...remaining]);
 				}
@@ -479,7 +564,7 @@ export const characterPackMenu = function (connectMenu) {
 		if (packName === "mode_guozhan") {
 			start.classList.add("guozhan-character-page");
 			const first = position.firstChild;
-			for (const category of guozhanCategories) {
+			for (const category of [{ label: "将池开关", settings: true }, ...guozhanCategories]) {
 				createModeConfig(packName, position, first, category);
 			}
 		} else {

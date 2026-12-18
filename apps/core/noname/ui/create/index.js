@@ -990,7 +990,7 @@ export class Create {
 	}
 
 	groupControl(dialog) {
-		return ui.create.control("wei", "shu", "wu", "qun", "jin", "western", "key", function (link, node) {
+		return ui.create.control("wei", "shu", "wu", "qun", "jin", "han", "western", "key", function (link, node) {
 			if (link == "全部") {
 				dialog.currentcapt = "";
 				dialog.currentgroup = "";
