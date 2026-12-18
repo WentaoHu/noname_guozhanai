@@ -134,7 +134,7 @@ export const start = async (event, trigger, player) => {
 		);
 
 		const groups = ["wei", "shu", "wu", "qun", "jin"];
-		if (lib.configOL.banGroup && groups.length && get.guozhanHasJinPool()) {
+		if (lib.configOL.banGroup && get.guozhanHasJinPool()) {
 			await applyGuozhanBanGroup(event, groups.randomGet());
 		}
 		get.guozhanYexinjiaPool();
@@ -211,7 +211,7 @@ export const start = async (event, trigger, player) => {
 		const chosen = lib.config.continue_name || [];
 		delete _status.bannedGroup;
 		delete _status.guozhanYexinjiaPool;
-		if (get.config("banGroup") && groups.length && !chosen.length && get.guozhanHasJinPool()) {
+		if (get.config("banGroup") && !chosen.length && get.guozhanHasJinPool()) {
 			await applyGuozhanBanGroup(event, groups.randomGet());
 		}
 		get.guozhanYexinjiaPool();
@@ -304,7 +304,13 @@ const applyGuozhanBanGroup = async (event, group) => {
 	game.log("本局", `<span data-nature=${get.groupnature(group, "raw")}m>${get.translation(group)}势力</span>`, "遭到了禁用");
 	game.broadcastAll(createDialog, groupCard, event.videoId);
 	for (const character in lib.character) {
-		const info = get.character(character);
+		const original = get.character(character);
+		if (original.group !== group && !original.doubleGroup?.includes(group)) {
+			continue;
+		}
+		// Keep character-pack entries intact for the settings menu.
+		const info = new lib.element.Character({ ...original, doubleGroup: original.doubleGroup?.slice() });
+		lib.character[character] = info;
 		if (info?.doubleGroup?.includes(group)) {
 			info.doubleGroup.remove(group);
 			if (info.group == group && info.doubleGroup?.length) {

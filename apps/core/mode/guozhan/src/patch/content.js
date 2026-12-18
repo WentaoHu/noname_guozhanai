@@ -30,30 +30,7 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 
 	// 获取可选择的角色
 	/** @type {string[]} */
-	let characterList = [];
-	for (const character in lib.character) {
-		if (character.indexOf("gz_shibing") == 0) {
-			continue;
-		}
-		if (chosen.includes(character)) {
-			continue;
-		}
-		if (lib.filter.characterDisabled(character)) {
-			continue;
-		}
-		if (get.config("onlyguozhan")) {
-			if (!lib.characterGuozhanFilter.some(pack => lib.characterPack[pack][character])) {
-				continue;
-			}
-			if (get.is.jun(character)) {
-				continue;
-			}
-		}
-		if (lib.character[character].hasHiddenSkill) {
-			continue;
-		}
-		characterList.push(character);
-	}
+	let characterList = get.guozhanEnabledCharacters().filter(character => !chosen.includes(character));
 	Reflect.set(_status, "characterlist", characterList.slice(0));
 	Reflect.set(_status, "yeidentity", []);
 
@@ -605,13 +582,7 @@ export const chooseCharacterOLContent = async (event, _trigger, _player) => {
 		}
 	});
 
-	/** @type {Record<string, Character>} */
-	const pack = Reflect.get(lib.characterPack, "mode_guozhan");
-	const banned = _status.connectMode ? lib.configOL.banned || [] : lib.config.guozhan_banned || [];
-	const characterList = Object.keys(pack).filter(character => {
-		return !character.startsWith("gz_shibing") && !get.is.jun(character) && !banned.includes(character);
-	});
-	characterList.splice(0, characterList.length, ...get.guozhanPrepareChoicePool(characterList));
+	const characterList = get.guozhanPrepareChoicePool(get.guozhanEnabledCharacters());
 	Reflect.set(_status, "characterlist", characterList.slice(0));
 	Reflect.set(_status, "yeidentity", []);
 

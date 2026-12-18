@@ -332,23 +332,26 @@ export class GetGuozhan extends Get {
 		return ["wei", "shu", "wu", "qun", "jin"].includes(group) ? group : null;
 	}
 
-	/**
-	 * 判断国战可用将池中是否存在晋势力武将。
-	 *
-	 * @returns {boolean}
-	 */
+	/** 获取本局启用的武将，在应用随机禁势力前使用。 */
+	guozhanEnabledCharacters() {
+		const online = _status.connectMode;
+		const onlyGuozhan = online || get.config("onlyguozhan");
+		const source = online ? lib.characterPack.mode_guozhan : lib.character;
+		const banned = online ? lib.configOL.banned || [] : lib.config.guozhan_banned || [];
+		return Object.keys(source).filter(name => {
+			if (name.startsWith("gz_shibing") || banned.includes(name) || lib.filter.characterDisabled(name) || lib.character[name].hasHiddenSkill) {
+				return false;
+			}
+			return !onlyGuozhan || (!get.is.jun(name) && lib.characterGuozhanFilter.some(pack => lib.characterPack[pack]?.[name]));
+		});
+	}
+
+	/** 判断实际启用的将池中是否含有晋势力武将。 */
 	guozhanHasJinPool() {
-		const banned = _status.connectMode ? lib.configOL.banned || [] : lib.config.guozhan_banned || [];
-		for (const name in lib.characterPack.mode_guozhan) {
-			const info = lib.characterPack.mode_guozhan[name];
-			if (!info || name.indexOf("gz_shibing") == 0 || get.is.jun(name) || banned.includes(name) || lib.filter.characterDisabled(name)) {
-				continue;
-			}
-			if (info.group == "jin" || info.doubleGroup?.includes("jin")) {
-				return true;
-			}
-		}
-		return false;
+		return get.guozhanEnabledCharacters().some(name => {
+			const info = lib.character[name];
+			return info.group === "jin" || info.doubleGroup?.includes("jin");
+		});
 	}
 
 	/**
