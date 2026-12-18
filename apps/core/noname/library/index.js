@@ -8960,6 +8960,7 @@ export class Library {
 		}
 	}
 	placePoppedDialog(dialog, e) {
+		if (dialog.classList.contains("player-skill-reader")) return;
 		if (dialog._place_text) {
 			if (dialog._place_text.firstChild.offsetWidth >= 190 || dialog._place_text.firstChild.offsetHeight >= 30) {
 				dialog._place_text.style.marginLeft = "14px";

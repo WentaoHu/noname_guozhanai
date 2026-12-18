@@ -1822,6 +1822,55 @@ div.select-all:not(.card):not(.player) {
 	border-radius: 6px;
 	transition: opacity 0.3s;
 }
+#window > .dialog.popped.player-skill-reader {
+	inset: 12px;
+	margin: auto;
+	width: min(760px, calc(100% - 24px));
+	height: fit-content;
+	max-height: min(720px, calc(100% - 24px));
+	background: rgba(30, 29, 27, 0.97);
+}
+#window > .dialog.popped.player-skill-reader > .content-container {
+	position: relative;
+	height: auto;
+	max-height: inherit;
+	overflow: auto;
+	overscroll-behavior: contain;
+	touch-action: pan-y;
+}
+.player-skill-reader .content > .player-skill-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 8px;
+	box-sizing: border-box;
+	width: auto;
+	margin: 8px 12px 12px;
+	padding: 0;
+	text-align: left;
+}
+.player-skill-entry {
+	position: relative;
+	min-width: 0;
+	padding: 9px 12px;
+	border-radius: 5px;
+	background: rgba(255, 255, 255, 0.07);
+	font-size: 15px;
+	line-height: 1.55;
+	overflow-wrap: anywhere;
+}
+.player-skill-entry .skill {
+	position: relative;
+	display: block;
+	width: auto;
+	margin: 0 0 3px;
+	font-weight: 600;
+}
+@media (min-width: 720px) {
+	.player-skill-reader .content > .player-skill-grid.many-skills {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-items: start;
+	}
+}
 #window[data-radius_size="reduce"] > .dialog.popped {
 	border-radius: 4px;
 }
