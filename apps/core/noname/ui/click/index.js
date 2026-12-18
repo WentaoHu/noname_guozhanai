@@ -2913,7 +2913,26 @@ export class Click {
 			custom.replace.target(this, e);
 			return;
 		}
-		if (this.classList.contains("selectable") == false) {
+		if (!this.classList.contains("selectable")) {
+			const selectingTarget = ui.arena.classList.contains("selecting")
+				&& (ui.selected.cards.length > 0 || (_status.event.filterTarget && !_status.event.filterCard));
+			if (
+				e?.type === "touchend" &&
+				e.changedTouches.length === 1 &&
+				e.touches.length === 0 &&
+				get.mode() === "guozhan" &&
+				!selectingTarget &&
+				!_status.mousedragging &&
+				!_status.longpressed &&
+				(game.players.includes(this) || game.dead.includes(this))
+			) {
+				const { avatar, avatar2, name, name2 } = this.node;
+				const tappedDeputy = avatar2.contains(e.target) || name2.contains(e.target);
+				const tappedMain = avatar.contains(e.target) || name.contains(e.target);
+				if (tappedDeputy ? this.name2 && !this.isUnseen(1) : tappedMain && !this.isUnseen(0)) {
+					ui.click.touchintro.call(this);
+				}
+			}
 			return;
 		}
 		this.unprompt();
