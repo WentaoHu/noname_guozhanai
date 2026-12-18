@@ -602,10 +602,12 @@ export class UI {
 		var width = document.documentElement.offsetWidth;
 		var height = document.documentElement.offsetHeight;
 		var zoom = game.documentZoom;
+		const scale = Math.floor(zoom * 100) / 100;
+		document.body.style.setProperty("--game-ui-scale", scale);
 		if (zoom != 1) {
 			document.body.style.width = Math.round(width / zoom) + "px";
 			document.body.style.height = Math.round(height / zoom) + "px";
-			document.body.style.transform = "scale(" + Math.floor(zoom * 100) / 100 + ")";
+			document.body.style.transform = "scale(" + scale + ")";
 		} else {
 			document.body.style.width = width + "px";
 			document.body.style.height = height + "px";

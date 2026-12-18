@@ -2177,3 +2177,105 @@ div.popup-container.editor2 > div {
 #window:not(.nopointer) .popup-container > .prompt-container > div > div > div > .menubutton {
 	cursor: pointer;
 }
+
+/* The character browser grows with the available screen, keeping its sidebar in view. */
+.menu-container > .menu.main:has(> .menu-content > .guozhan-character-page) {
+	--guozhan-sidebar-width: 112px;
+	zoom: calc(1 / var(--game-ui-scale, 1));
+	--guozhan-card-width: 72px;
+	--guozhan-gap: 8px;
+	inset: 0;
+	margin: auto;
+	width: calc(100% - 16px);
+	height: calc(100% - 16px);
+	max-width: 680px;
+	max-height: 620px;
+	transform-origin: center;
+}
+
+.guozhan-character-page > .left.pane {
+	box-sizing: border-box;
+	width: var(--guozhan-sidebar-width) !important;
+	padding: 8px;
+	border-right: 1px solid rgba(255, 255, 255, 0.14);
+	overflow: auto !important;
+}
+
+.menu.main > .menu-content > .guozhan-character-page > .left.pane > .guozhan-category {
+	display: flex;
+	align-items: center;
+	box-sizing: border-box;
+	width: 100%;
+	height: auto;
+	min-height: 44px;
+	margin: 0 0 4px;
+	padding: 7px 8px;
+	border-radius: 6px;
+	font-size: 15px;
+	line-height: 1.25;
+	white-space: normal;
+	cursor: pointer;
+}
+
+.guozhan-category.active {
+	background: rgba(0, 133, 255, 0.22);
+	box-shadow: inset 3px 0 rgb(62, 162, 255);
+}
+
+.guozhan-category:focus-visible {
+	outline: 2px solid rgb(115, 190, 255);
+	outline-offset: -2px;
+}
+
+.menu.main > .menu-content > .guozhan-character-page > .right.pane {
+	left: var(--guozhan-sidebar-width);
+	width: calc(100% - var(--guozhan-sidebar-width));
+	overflow: auto;
+}
+
+.menu.main > .menu-content > .guozhan-character-page > .right.pane > .menu-buttons {
+	box-sizing: border-box;
+	width: 100% !important;
+	margin-left: 0;
+	padding: 8px 12px 16px !important;
+}
+
+.guozhan-character-page .guozhan-card-grid {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--guozhan-card-width)), 1fr));
+	gap: var(--guozhan-gap);
+	margin: 6px 0 14px;
+}
+
+.guozhan-card-grid > .button.character {
+	box-sizing: border-box;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 1;
+	margin: 0;
+}
+
+@media (min-width: 768px) and (min-height: 540px) {
+	.menu-container > .menu.main:has(> .menu-content > .guozhan-character-page) {
+		--guozhan-sidebar-width: 156px;
+		--guozhan-card-width: 86px;
+		--guozhan-gap: 10px;
+		width: calc(100% - 40px);
+		height: calc(100% - 48px);
+		max-width: 960px;
+		max-height: 840px;
+	}
+}
+
+@media (min-width: 1100px) and (min-height: 650px) and (pointer: fine) {
+	.menu-container > .menu.main:has(> .menu-content > .guozhan-character-page) {
+		--guozhan-sidebar-width: 184px;
+		--guozhan-card-width: 96px;
+		--guozhan-gap: 12px;
+		width: calc(100% - 80px);
+		height: calc(100% - 80px);
+		max-width: 1260px;
+		max-height: 940px;
+	}
+}

@@ -168,7 +168,7 @@ export function createMenu(connectMenu, tabs, config) {
 		}
 		this.classList.add("active");
 		menuTabBar.style.transform =
-			"translateX(" + (this.getBoundingClientRect().left - this.parentNode.firstChild.getBoundingClientRect().left) / get.menuZoom() + "px)";
+			"translateX(" + (this.offsetLeft - this.parentNode.firstChild.offsetLeft) + "px)";
 		menuContent.appendChild(this._link);
 	};
 	ui.click.menuTab = function (tab) {
