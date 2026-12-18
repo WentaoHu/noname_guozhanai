@@ -6741,7 +6741,7 @@ export class Library {
 					init: true,
 					frequent: true,
 					restart: true,
-					intro: "有晋时随机禁用一个势力",
+					intro: "本局启用的将池含晋势力武将时，随机禁用一个势力。",
 				},
 				shenInGuozhan: {
 					name: "神武将选择势力",
