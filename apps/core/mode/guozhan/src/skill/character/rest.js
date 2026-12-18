@@ -19340,7 +19340,7 @@ export default {
 			return player.isUnseen(2) && !player.hasSkillTag("nomingzhi", false, null, true);
 		},
 		async content(event, trigger, player) {
-			const junzhu = get.guozhanPoolSettings().jun !== false;
+			const junzhu = get.guozhanPoolSettings().jun === true;
 			if (player.phaseNumber == 1 && player.isUnseen(0) && junzhu) {
 				let name = player.name1;
 				if (name.indexOf("gz_") == 0 && (lib.junList.includes(name.slice(3)) || get.character(name)?.junName)) {

@@ -329,7 +329,7 @@ export class GetGuozhan extends Get {
 
 	guozhanPoolSettings() {
 		return _status.guozhanPoolSettings || (_status.connectMode
-			? { jun: lib.configOL.junzhu ?? true, ...lib.configOL.guozhanPool }
+			? (lib.configOL.guozhanPool || {})
 			: readGuozhanPoolSettings(false));
 	}
 

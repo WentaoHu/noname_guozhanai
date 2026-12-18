@@ -2366,3 +2366,13 @@ div.popup-container.editor2 > div {
 	font-size: 1em;
 	font-weight: 600;
 }
+
+.guozhan-character-page > .left.pane > .guozhan-category-divider {
+	position: relative;
+	display: block;
+	margin: 9px 0 5px;
+	padding: 6px 8px 2px;
+	border-top: 1px solid rgba(255, 255, 255, 0.22);
+	font-size: 12px;
+	opacity: 0.72;
+}
