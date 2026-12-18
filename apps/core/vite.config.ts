@@ -17,6 +17,10 @@ export default defineConfig({
 		},
 	},
 	plugins: [vue()],
+	optimizeDeps: {
+		// Electron modules are loaded only by the desktop runtime.
+		exclude: ["electron", "@electron/remote"],
+	},
 	server: {
 		host: "127.0.0.1",
 		port: port.client,
