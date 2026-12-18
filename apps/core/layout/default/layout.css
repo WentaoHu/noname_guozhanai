@@ -2660,23 +2660,24 @@ div.select-all:not(.card):not(.player) {
 }
 
 .equips {
-	width: 96px;
-	height: 96px;
-	right: 14px;
-	top: 12px;
+	width: 112px;
+	height: 77px;
+	right: 10px;
+	top: auto;
+	bottom: 0;
 }
 .equips > div {
-	width: 42px;
-	height: 42px;
+	width: 35px;
+	height: 35px;
 	margin: 0;
 	position: absolute;
 }
 .equips > .equip1 {
-	top: 0;
+	top: 7px;
 	left: 0;
 }
 .equips > .equip2 {
-	top: 0;
+	top: 7px;
 	right: 0;
 }
 .equips > .equip3 {
@@ -2688,14 +2689,15 @@ div.select-all:not(.card):not(.player) {
 	right: 0;
 }
 .equips > .equip5 {
-	top: calc(50% - 21px);
-	left: calc(50% - 21px);
-	border-radius: 21px;
+	top: auto;
+	bottom: 0;
+	left: calc(50% - 17.5px);
+	border-radius: 50%;
 	z-index: 1;
 }
 .equips > .equip6 {
-	bottom: 3;
-	left: calc(50% - 21px);
+	bottom: 0;
+	left: 0;
 }
 .equips > div > div:not(.image),
 .judges > div > div:not(.image),
