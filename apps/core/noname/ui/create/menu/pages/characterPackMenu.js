@@ -142,14 +142,7 @@ export const characterPackMenu = function (connectMenu) {
 		updateNodes();
 	};
 
-	var getCharacterList = function () {
-		var list = (connectMenu ? lib.connectCharacterPack : lib.config.all.characters).slice(0);
-		if (lib.characterPack.mode_guozhan) {
-			list.remove("mode_guozhan");
-			list.unshift("mode_guozhan");
-		}
-		return list;
-	};
+	const isVisiblePack = name => name == "mode_guozhan" || name.startsWith("mode_extension_");
 	var loadConnectModeCharacterPacks = function () {
 		if (!connectMenu && lib.config.mode != "connect") {
 			return;
@@ -171,8 +164,12 @@ export const characterPackMenu = function (connectMenu) {
 						lib.connectCharacterPack.unshift(packName);
 						lib.characterPack[packName] = modeConfig.characterPack[packName];
 						for (var characterName in modeConfig.characterPack[packName]) {
-							lib.character[characterName] = lib.character[characterName] || modeConfig.characterPack[packName][characterName];
+							lib.character[characterName] ||= modeConfig.characterPack[packName][characterName];
+							if (characterName.startsWith("gz_")) {
+								lib.translate[characterName] ||= lib.translate[characterName.slice(3)];
+							}
 						}
+						addCharacterPack(packName);
 					}
 				}
 			});
@@ -477,81 +474,35 @@ export const characterPackMenu = function (connectMenu) {
 		}
 		delete lib.characterPack.mode_banned;
 	}
+	for (const packName of Object.keys(lib.characterPack)) {
+		addCharacterPack(packName);
+	}
+	activateFirstPack();
 	loadConnectModeCharacterPacks();
-	var characterlist = getCharacterList();
-	for (var i = 0; i < characterlist.length; i++) {
-		createModeConfig(characterlist[i], start.firstChild);
-	}
-	if (!connectMenu) {
-		Object.keys(lib.characterPack).forEach(key => {
-			// 单机模式下显示不在lib.config.all.characters里的武将包
-			if (!characterlist.includes(key)) {
-				createModeConfig(key, start.firstChild);
-			}
-			if (connectMenu) {
-				lib.connectCharacterPack.add(key);
-			}
-		});
-	}
-	var active = start.firstChild.querySelector(".active");
-	if (!active) {
-		active = start.firstChild.firstChild;
-		if (active.style.display == "none") {
-			active = active.nextSibling;
-			if (active.style.display == "none") {
-				active = active.nextSibling;
-			}
-		}
-		active.classList.add("active");
-		updateActive(active);
-	}
-	if (!active.link) {
-		active._initLink();
-	}
-	rightPane.appendChild(active.link);
-
-	if (!connectMenu) {
-		// 下面使用了var的特性，请不要在这里直接改为let
-		var node1 = ui.create.div(".lefttext", "全部开启", start.firstChild, function () {
-			game.saveConfig(
-				"characters",
-				Object.keys(lib.characterPack).filter(mode => {
-					return !mode.startsWith("mode_") || (mode.startsWith("mode_extension_") && lib.config.all.stockextension.includes(mode.slice(15)));
-				})
-			);
-			updateNodes();
-		});
-		var node3 = ui.create.div(".lefttext", "全部关闭", start.firstChild, function () {
-			game.saveConfig("characters", []);
-			updateNodes();
-		});
-		var node2 = ui.create.div(".lefttext", "恢复默认", start.firstChild, function () {
-			game.saveConfig("characters", lib.config.defaultcharacters);
-			updateNodes();
-		});
-		node1.style.marginTop = "12px";
-		node3.style.marginTop = "7px";
-		node2.style.marginTop = "2px";
-	}
-
 	updateNodes();
 
-	/**
-	 * 在菜单栏初始化完成后，如果又加载了武将包，进行刷新
-	 *
-	 * @param { string } packName
-	 */
-	return function (packName) {
-		// 判断菜单栏有没有加载过这个武将包
-		if ([...start.firstChild.children].map(node => node.mode).includes(packName)) {
+	function activateFirstPack() {
+		if (start.firstChild.querySelector(".active")) {
 			return;
 		}
-		// 显示不是无名杀自带的武将包
-		if (!lib.config.all.characters.includes(packName)) {
-			createModeConfig(packName, start.firstChild, packName == "mode_guozhan" ? start.firstChild.firstChild : node1);
-			if (connectMenu) {
-				lib.connectCharacterPack.add(packName);
-			}
+		const node = Array.from(start.firstChild.children).find(node => node.style.display != "none");
+		if (node) {
+			clickMode.call(node);
 		}
-	};
+	}
+
+	function addCharacterPack(packName) {
+		if (!isVisiblePack(packName) || Array.from(start.firstChild.children).some(node => node.mode == packName)) {
+			return;
+		}
+		const position = start.firstChild;
+		createModeConfig(packName, position, packName == "mode_guozhan" ? position.firstChild : null);
+		if (connectMenu) {
+			lib.connectCharacterPack.add(packName);
+		}
+		activateFirstPack();
+		updateNodes();
+	}
+
+	return addCharacterPack;
 };
