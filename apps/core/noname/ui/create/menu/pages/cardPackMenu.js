@@ -14,6 +14,7 @@ export const cardPackMenu = function (connectMenu) {
 	var start = cacheMenuxpages.shift();
 	var rightPane = start.lastChild;
 	var pileCreated = false;
+	const isBrowsablePack = name => name !== "zhanfa" && name !== "mode_derivation";
 	var recreatePile = function () {
 		lib.config.customcardpile["当前牌堆"] = [lib.config.bannedpile, lib.config.addedpile];
 		game.saveConfig("customcardpile", lib.config.customcardpile);
@@ -491,15 +492,15 @@ export const cardPackMenu = function (connectMenu) {
 		}
 		delete lib.cardPack.mode_banned;
 	}
-	for (var i = 0; i < lib.config.all.cards.length; i++) {
-		if (connectMenu && !lib.connectCardPack.includes(lib.config.all.cards[i])) {
+	for (const packName of lib.config.all.cards) {
+		if (!isBrowsablePack(packName) || (connectMenu && !lib.connectCardPack.includes(packName))) {
 			continue;
 		}
-		createModeConfig(lib.config.all.cards[i], start.firstChild);
+		createModeConfig(packName, start.firstChild);
 	}
 	if (!connectMenu) {
 		Object.keys(lib.cardPack).forEach(key => {
-			if (!lib.config.all.cards.includes(key)) {
+			if (isBrowsablePack(key) && !lib.config.all.cards.includes(key)) {
 				createModeConfig(key, start.firstChild);
 			}
 			if (connectMenu) {
@@ -674,13 +675,16 @@ export const cardPackMenu = function (connectMenu) {
 	 * @param { string } packName
 	 */
 	return function (packName) {
+		if (!isBrowsablePack(packName)) {
+			return;
+		}
 		// 判断菜单栏有没有加载过这个卡牌包
 		if ([...start.firstChild.children].map(node => node.mode).includes(packName)) {
 			return;
 		}
 		// 显示不是无名杀自带的卡牌包
 		if (!lib.connectCardPack.includes(packName) && !lib.config.all.cards.includes(packName)) {
-			if (!(connectMenu && ["mode_derivation", "mode_banned"].includes(packName))) {
+			if (!(connectMenu && packName === "mode_banned")) {
 				createModeConfig(packName, start.firstChild, node1);
 			}
 			if (connectMenu) {

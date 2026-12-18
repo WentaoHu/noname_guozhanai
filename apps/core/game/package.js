@@ -41,11 +41,6 @@ window.noname_package = {
 		extra: "军争",
 		guozhan: "国战",
 		yingbian: "应变篇",
-		yongjian: "用间篇",
-		sp: "忠胆英杰",
-		zhulu: "逐鹿天下",
-		huodong: "活动卡牌",
-		xianxia: "线下卡牌",
 	},
 	play: {
 		boss: "诸神降临",
