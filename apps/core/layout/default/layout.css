@@ -1825,18 +1825,24 @@ div.select-all:not(.card):not(.player) {
 #window > .dialog.popped.player-skill-reader {
 	inset: 12px;
 	margin: auto;
+	display: flex;
+	flex-direction: column;
 	width: min(760px, calc(100% - 24px));
-	height: fit-content;
+	height: max-content;
 	max-height: min(720px, calc(100% - 24px));
 	background: rgba(30, 29, 27, 0.97);
 }
 #window > .dialog.popped.player-skill-reader > .content-container {
 	position: relative;
 	height: auto;
-	max-height: inherit;
+	min-height: 0;
 	overflow: auto;
 	overscroll-behavior: contain;
 	touch-action: pan-y;
+}
+.player-skill-reader > .content-container > .content,
+.player-skill-entry > .caption {
+	position: relative;
 }
 .player-skill-reader .content > .player-skill-grid {
 	display: grid;
@@ -1861,9 +1867,12 @@ div.select-all:not(.card):not(.player) {
 .player-skill-entry .skill {
 	position: relative;
 	display: block;
-	width: auto;
 	margin: 0 0 3px;
 	font-weight: 600;
+}
+.player-skill-entry .skill + div {
+	display: block;
+	width: auto;
 }
 @media (min-width: 720px) {
 	.player-skill-reader .content > .player-skill-grid.many-skills {
