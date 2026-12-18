@@ -1,5 +1,6 @@
 import { menuContainer, popupContainer, updateActive, setUpdateActive, updateActiveCard, setUpdateActiveCard, menux, menuxpages, menuUpdates, openMenu, clickToggle, clickSwitcher, clickContainer, clickMenuItem, createMenu, createConfig } from "../index.js";
 import { ui, game, get, ai, lib, _status } from "noname";
+import { readGuozhanPoolSettings } from "../../../../../mode/guozhan/src/pool.js";
 
 export const startMenu = function (connectMenu) {
 	/**
@@ -33,6 +34,7 @@ export const startMenu = function (connectMenu) {
 						config[i.slice(8)] = get.config(i, lib.configOL.mode);
 					}
 					config.zhinang_tricks = lib.config.connect_zhinang_tricks;
+					if (lib.configOL.mode === "guozhan") config.guozhanPool = readGuozhanPoolSettings(true);
 					if (game.online) {
 						if (game.onlinezhu) {
 							game.send("changeRoomConfig", config);
@@ -78,6 +80,7 @@ export const startMenu = function (connectMenu) {
 							config.cardPack.remove(lib.config.connect_cards[i]);
 						}
 						config.banned = lib.config["connect_" + active.mode + "_banned"];
+						if (active.mode === "guozhan") config.guozhanPool = readGuozhanPoolSettings(true);
 						config.bannedcards = lib.config["connect_" + active.mode + "_bannedcards"];
 						game.send("server", "create", game.onlineKey, get.connectNickname(), lib.config.connect_avatar, config, active.mode);
 					} else {
@@ -203,7 +206,7 @@ export const startMenu = function (connectMenu) {
 					};
 				}
 				for (var j in infoconfig) {
-					if (j === "update") {
+					if (j === "update" || (mode === "guozhan" && (j === "junzhu" || j === "connect_junzhu"))) {
 						continue;
 					}
 					var cfg = get.copy(infoconfig[j]);

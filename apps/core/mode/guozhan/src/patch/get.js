@@ -3,6 +3,11 @@
 import { lib, game, ui, get, Get, ai, _status } from "noname";
 import { showYexingsContent, chooseCharacterContent, chooseCharacterOLContent } from "./content.js";
 
+import {
+	guozhanFactions, readGuozhanPoolSettings, guozhanFactionEnabled, guozhanPackMembership,
+	guozhanCharacterFactions, guozhanCharacterEnabled,
+} from "../pool.js";
+
 export class GetGuozhan extends Get {
 	/**
 	 * > ?.?
@@ -233,34 +238,6 @@ export class GetGuozhan extends Get {
 	}
 
 	/**
-	 * 计算国战武将组合的选将分。
-	 *
-	 * @param {string} mainx
-	 * @param {string} vicex
-	 * @param {Player} [player]
-	 * @returns {number}
-	 */
-	guozhanChoiceScore(mainx, vicex, player) {
-		const mainRank = get.guozhanRank(mainx, player);
-		const viceRank = get.guozhanRank(vicex, player);
-		let score = mainRank * 1.1 + viceRank + get.guozhanPairSynergy(mainx, vicex);
-		const mainDouble = get.is.double(mainx, true);
-		const viceDouble = get.is.double(vicex, true);
-		const mainGroup = lib.character[mainx][1];
-		const viceGroup = lib.character[vicex][1];
-		if (mainDouble && viceDouble && mainDouble.some(group => viceDouble.includes(group))) {
-			score += 0.4;
-		} else if (mainDouble && mainDouble.includes(viceGroup)) {
-			score += 0.3;
-		} else if (viceDouble && viceDouble.includes(mainGroup)) {
-			score += 0.3;
-		} else if (mainGroup == viceGroup && mainGroup != "ye" && !lib.selectGroup.includes(mainGroup)) {
-			score += 0.2;
-		}
-		return score;
-	}
-
-	/**
 	 * 获取国战武将组合的技能联动加分。
 	 *
 	 * @param {string} name1
@@ -322,108 +299,90 @@ export class GetGuozhan extends Get {
 		return synergy[pair] || 0;
 	}
 
-	/**
-	 * 获取本局禁用势力。
-	 *
-	 * @returns {string | null}
-	 */
-	guozhanBannedGroup() {
-		const group = _status.bannedGroup?.slice(6);
-		return ["wei", "shu", "wu", "qun", "jin"].includes(group) ? group : null;
+	guozhanPoolSettings() {
+		return _status.guozhanPoolSettings || (_status.connectMode
+			? (lib.configOL.guozhanPool || {})
+			: readGuozhanPoolSettings(false));
 	}
 
-	/** 获取本局启用的武将，在应用随机禁势力前使用。 */
-	guozhanEnabledCharacters() {
+	guozhanEnabledCharacters({ includeJun = false, ignoreAI = false } = {}) {
 		const online = _status.connectMode;
-		const onlyGuozhan = online || get.config("onlyguozhan");
-		const source = online ? lib.characterPack.mode_guozhan : lib.character;
-		const banned = online ? lib.configOL.banned || [] : lib.config.guozhan_banned || [];
-		return Object.keys(source).filter(name => {
-			if (name.startsWith("gz_shibing") || banned.includes(name) || lib.filter.characterDisabled(name) || lib.character[name].hasHiddenSkill) {
-				return false;
+		const settings = get.guozhanPoolSettings();
+		const core = "mode_guozhan";
+		const guozhanPacks = [...new Set([core, ...lib.characterGuozhanFilter, ...Object.keys(lib.characterPack).filter(pack => pack.startsWith("mode_extension_"))])];
+		const available = new Set(guozhanPacks.filter(pack => !online || lib.configOL.characterPack?.includes(pack) || (!lib.configOL.characterPack && pack === core)));
+		const individualBans = online ? lib.configOL.banned || [] : lib.config.guozhan_banned || [];
+		const membership = guozhanPackMembership(lib.characterSort[core]);
+		const packs = new Map();
+		for (const pack of guozhanPacks) {
+			for (const name of Object.keys(lib.characterPack[pack] || {})) {
+				if (!packs.has(name)) packs.set(name, []);
+				packs.get(name).push(pack);
 			}
-			return !onlyGuozhan || (!get.is.jun(name) && lib.characterGuozhanFilter.some(pack => lib.characterPack[pack]?.[name]));
-		});
-	}
-
-	/** 判断实际启用的将池中是否含有晋势力武将。 */
-	guozhanHasJinPool() {
-		return get.guozhanEnabledCharacters().some(name => {
+		}
+		return Object.keys(lib.character).filter(name => {
 			const info = lib.character[name];
-			return info.group === "jin" || info.doubleGroup?.includes("jin");
+			if (name.startsWith("gz_shibing") || (!includeJun && get.is.jun(name)) || individualBans.includes(name)
+				|| info.hasHiddenSkill || lib.filter.characterDisabled(name, undefined, ...(ignoreAI ? ["ignoreForibidden"] : []))) return false;
+			const memberPacks = packs.get(name);
+			if (memberPacks) {
+				return memberPacks.some(pack => available.has(pack) && guozhanCharacterEnabled(settings, name, info,
+					pack === core ? membership[name] || "guozhan_other" : pack));
+			}
+			return !online && get.config("onlyguozhan") === false && guozhanCharacterEnabled(settings, name, info);
 		});
 	}
 
-	/**
-	 * 获取本局随机保留的野心家。
-	 *
-	 * @returns {string[]}
-	 */
+	guozhanActiveFactions() {
+		return _status.guozhanActiveFactions || guozhanFactions.filter(group => guozhanFactionEnabled(get.guozhanPoolSettings(), group));
+	}
+
 	guozhanYexinjiaPool() {
-		if (_status.guozhanYexinjiaPool) {
-			return _status.guozhanYexinjiaPool;
-		}
-		const sort = lib.characterSort?.mode_guozhan?.guozhan_yexinjia;
-		if (!sort?.length) {
-			_status.guozhanYexinjiaPool = [];
-			return _status.guozhanYexinjiaPool;
-		}
-		const banned = _status.connectMode ? lib.configOL.banned || [] : lib.config.guozhan_banned || [];
-		_status.guozhanYexinjiaPool = sort
-			.filter(name => lib.character[name] && !banned.includes(name) && !lib.filter.characterDisabled(name))
-			.randomGets(2);
-		return _status.guozhanYexinjiaPool;
+		return _status.guozhanYexinjiaPool ??= get.guozhanEnabledCharacters()
+			.filter(name => lib.character[name].group === "ye").randomGets(2);
 	}
 
-	/**
-	 * 判断武将是否被本局禁势力或野心家限量规则排除。
-	 *
-	 * @param {string} name
-	 * @returns {boolean}
-	 */
-	guozhanIsBannedChoice(name) {
-		const info = lib.character[name];
-		if (!info) {
-			return true;
-		}
-		const banned = _status.connectMode ? lib.configOL.banned || [] : lib.config.guozhan_banned || [];
-		if (banned.includes(name)) {
-			return true;
-		}
-		if (info.group == "ye" && !get.guozhanYexinjiaPool().includes(name)) {
-			return true;
-		}
-		const bannedGroup = get.guozhanBannedGroup();
-		if (!bannedGroup) {
-			return false;
-		}
-		const double = get.is.double(name, true);
-		if (double) {
-			return double.every(group => group == bannedGroup);
-		}
-		return info.group == bannedGroup;
-	}
-
-	/**
-	 * 准备本局选将池。
-	 *
-	 * @param {string[]} list
-	 * @returns {string[]}
-	 */
 	guozhanPrepareChoicePool(list) {
-		return list.filter(name => !get.guozhanIsBannedChoice(name));
+		const active = get.guozhanActiveFactions();
+		const wild = get.guozhanYexinjiaPool();
+		return list.filter(name => {
+			const info = lib.character[name];
+			if (info.group === "ye") return wild.includes(name);
+			return guozhanCharacterFactions(info).some(group => !guozhanFactions.includes(group) || active.includes(group));
+		});
 	}
 
-	/**
-	 * 获取选将界面的本局规则提示。
-	 *
-	 * @returns {string[]}
-	 */
+	guozhanReservePairs(names, count, active) {
+		if (count === 0) return [];
+		const allowed = name => guozhanCharacterFactions(lib.character[name]).filter(group => !active || !guozhanFactions.includes(group) || active.includes(group));
+		const groups = new Map(names.map(name => [name, allowed(name)]));
+		const free = [...names].filter(name => groups.get(name).length);
+		const wildcard = group => group === "ye" || lib.selectGroup.includes(group);
+		const compatible = (a, b) => !active
+			? get.guozhanCanChoosePair(a, b) || get.guozhanCanChoosePair(b, a)
+			: _status.separatism || groups.get(a).some(first => groups.get(b).some(second =>
+			(first === second && first !== "ye") || (first !== "ye" && wildcard(second)) || (second !== "ye" && wildcard(first))
+		));
+		const pairs = [];
+		while (free.length >= 2 && pairs.length < count) {
+			const options = free.map(name => [name, free.filter(other => other !== name && compatible(name, other))])
+				.filter(([, partners]) => partners.length)
+				.sort((a, b) => a[1].length - b[1].length);
+			if (!options.length) break;
+			const [name, partners] = options[0];
+			const partner = options.find(([candidate]) => partners.includes(candidate))[0];
+			pairs.push([name, partner]);
+			free.remove(name);
+			free.remove(partner);
+		}
+		return pairs;
+	}
+
 	guozhanChoiceHint() {
 		const hints = [];
-		const bannedGroup = get.guozhanBannedGroup();
-		if (bannedGroup) {
-			hints.push(`本局禁用势力：${get.translation(bannedGroup)}`);
+		const bannedGroups = _status.guozhanBannedFactions || [];
+		if (bannedGroups.length) {
+			hints.push(`本局随机禁用势力：${bannedGroups.map(group => get.translation(group)).join("、")}`);
 		}
 		const yexinjiaPool = get.guozhanYexinjiaPool();
 		if (yexinjiaPool.length) {
@@ -480,7 +439,7 @@ export class GetGuozhan extends Get {
 		if (hint) {
 			let best = "unknown",
 				bestScore = 0;
-			for (const group of ["wei", "shu", "wu", "qun", "jin", "ye"]) {
+			for (const group of ["wei", "shu", "wu", "qun", "jin", "han", "ye"]) {
 				const score = hint[group] || 0;
 				if (score > bestScore) {
 					best = group;
@@ -572,30 +531,19 @@ export class GetGuozhan extends Get {
 		return score;
 	}
 
-	/**
-	 * 从候选列表中选择评分最高的国战武将组合。
-	 *
-	 * @param {string[]} list
-	 * @param {Player} [player]
-	 * @returns {[string, string] | null}
-	 */
-	guozhanBestChoice(list, player) {
-		let best = null,
-			bestScore = -Infinity;
+	guozhanLegalPairs(list) {
+		const pairs = [];
 		for (let i = 0; i < list.length - 1; i++) {
 			for (let j = i + 1; j < list.length; j++) {
 				const pair = get.guozhanGetOrderedPair(list[i], list[j]);
-				if (!pair) {
-					continue;
-				}
-				const score = get.guozhanChoiceScore(pair[0], pair[1], player);
-				if (score > bestScore) {
-					best = pair;
-					bestScore = score;
-				}
+				if (pair) pairs.push(pair);
 			}
 		}
-		return best;
+		return pairs;
+	}
+
+	guozhanRandomChoice(list) {
+		return get.guozhanLegalPairs(list).randomGet();
 	}
 
 	/**

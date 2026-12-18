@@ -1,0 +1,66 @@
+import { lib } from "noname";
+
+export const guozhanFactions = ["wei", "shu", "wu", "qun", "han", "jin"];
+
+export const guozhanCategories = [
+	{ label: "标准", packs: ["guozhan_default", "guozhan_han"], standard: true },
+	{ label: "阵势变权", packs: ["guozhan_zhen", "guozhan_shi", "guozhan_bian", "guozhan_quan"] },
+	{ label: "不臣", packs: ["guozhan_double"] },
+	{ label: "纵横", packs: ["guozhan_single"] },
+	{ label: "分壁", packs: ["guozhan_fenbi"], localSwitch: true },
+	{ label: "野心家", packs: ["guozhan_yexinjia"] },
+	{ label: "君主", packs: ["guozhan_jun"] },
+	{ label: "晋国", packs: ["guozhan_jin", "guozhan_jinEX1"], localSwitch: true, unmaintained: true },
+	{ label: "EX", localSwitch: true },
+];
+
+export const guozhanExpansionSwitches = [
+	["国战标准", "guozhan_default"],
+	["阵", "guozhan_zhen"],
+	["势", "guozhan_shi"],
+	["变", "guozhan_bian"],
+	["权", "guozhan_quan"],
+	["不臣", "guozhan_double"],
+	["纵横捭阖", "guozhan_single"],
+];
+
+const defaultPacks = new Set(["guozhan_default", "guozhan_jun", "guozhan_yexinjia"]);
+
+export function guozhanPoolConfigKey(online) {
+	return online ? "connect_guozhan_pool" : "guozhan_pool";
+}
+
+export function readGuozhanPoolSettings(online) {
+	return lib.config[guozhanPoolConfigKey(online)] || {};
+}
+
+export function guozhanFactionEnabled(settings, faction) {
+	return settings.factions?.[faction] ?? faction !== "jin";
+}
+
+export function guozhanPackEnabled(settings, pack) {
+	// The Han roster is one section of the standard pack.
+	const key = pack === "guozhan_han" ? "guozhan_default" : pack;
+	return settings.packs?.[key] ?? defaultPacks.has(key);
+}
+
+export function guozhanPackMembership(sort) {
+	const membership = {};
+	for (const [pack, members] of Object.entries(sort || {})) {
+		for (const name of members) {
+			membership[name] ??= pack;
+		}
+	}
+	return membership;
+}
+
+export function guozhanCharacterFactions(info) {
+	return info.doubleGroup?.length ? info.doubleGroup : [info.group];
+}
+
+export function guozhanCharacterEnabled(settings, name, info, pack) {
+	if (name.startsWith("gz_jun_") && settings.jun !== true) return false;
+	if (info.group === "ye" && settings.wild !== true) return false;
+	if (pack && !guozhanPackEnabled(settings, pack)) return false;
+	return guozhanCharacterFactions(info).some(group => !guozhanFactions.includes(group) || guozhanFactionEnabled(settings, group));
+}

@@ -1,3 +1,4 @@
+import han from "./han.js";
 import normal, { sort as normalSort } from "./normal.js";
 import zhen, { sort as zhenSort } from "./zhen.js";
 import shi, { sort as shiSort } from "./shi.js";
@@ -6,6 +7,8 @@ import quan, { sort as quanSort } from "./quan.js";
 
 export default {
 	[normalSort]: Object.keys(normal),
+	guozhan_han: Object.keys(han).filter(name => name !== "gz_han_luojun"),
+	guozhan_fenbi: ["gz_han_luojun"],
 	[zhenSort]: Object.keys(zhen),
 	[shiSort]: Object.keys(shi),
 	[bianSort]: Object.keys(bian),

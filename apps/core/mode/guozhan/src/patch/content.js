@@ -46,10 +46,12 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 	// 获取玩家能选择的角色
 	/** @type {string[]} */
 	let chooseList;
-	if (_status.brawl && _status.brawl.chooseCharacter) {
+	if (chosen.length) {
+		chooseList = chosen;
+	} else if (_status.brawl && _status.brawl.chooseCharacter) {
 		chooseList = _status.brawl.chooseCharacter(characterList, game.me);
 	} else {
-		chooseList = game.getCharacterChoice(characterList, parseInt(get.config("choice_num")));
+		chooseList = game.getCharacterChoice(characterList, Number(get.config("choice_num")), game.players.length);
 	}
 
 	// 如果托管，则自动选择
@@ -150,16 +152,19 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 		}
 	}
 
+	characterList.removeArray([game.me.name1, game.me.name2]);
+	characterList.randomSort();
+
 	Reflect.set(_status, "_startPlayerNames", {
 		name: game.me.name,
 		name1: game.me.name1,
 		name2: game.me.name2,
 	});
 
-	for (const player of game.players) {
-		if (player != game.me) {
-			event.ai?.(player, game.getCharacterChoice(characterList, parseInt(get.config("choice_num"))), characterList);
-		}
+	const otherPlayers = game.players.filter(player => player !== game.me);
+	for (const [index, player] of otherPlayers.entries()) {
+		const offers = game.getCharacterChoice(characterList, Number(get.config("choice_num")), otherPlayers.length - index);
+		event.ai?.(player, offers, _status.brawl ? characterList : undefined);
 	}
 
 	for (let i = 0; i < game.players.length; ++i) {
@@ -374,36 +379,10 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 			if (lib.character[button.link].hasHiddenSkill) {
 				return false;
 			}
-			var filterChoice = function (name1, name2) {
-				// @ts-expect-error 祖宗之法就是这么写的
-				if (_status.separatism) {
-					return true;
-				}
-				var group1 = lib.character[name1][1];
-				var group2 = lib.character[name2][1];
-				// @ts-expect-error 祖宗之法就是这么写的
-				var doublex = get.is.double(name1, true);
-				if (doublex) {
-					// @ts-expect-error 祖宗之法就是这么写的
-					var double = get.is.double(name2, true);
-					// @ts-expect-error 祖宗之法就是这么写的
-					if (double) {
-						return doublex.some(group => double.includes(group));
-					}
-					// @ts-expect-error 祖宗之法就是这么写的
-					return doublex.includes(group2) || lib.selectGroup.includes(group2);
-				} else {
-					if (group1 == "ye" || lib.selectGroup.includes(group1)) {
-						return group2 != "ye";
-					}
-					// @ts-expect-error 祖宗之法就是这么写的
-					var double = get.is.double(name2, true);
-					// @ts-expect-error 祖宗之法就是这么写的
-					if (double) {
-						return double.includes(group1);
-					}
-					return group1 == group2 || lib.selectGroup.includes(group2);
-				}
+			const filterChoice = (name1, name2) => {
+				if (!get.guozhanCanChoosePair(name1, name2)) return false;
+				const remaining = characterList.filter(name => name !== name1 && name !== name2);
+				return get.guozhanReservePairs(remaining, game.players.length - 1).length === game.players.length - 1;
 			};
 			if (!ui.selected.buttons.length) {
 				return ui.dialog.buttons.some(but => {
@@ -442,26 +421,11 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 	}
 
 	function createCharacterDialog() {
+		const eligible = new Set(get.guozhanPrepareChoicePool(get.guozhanEnabledCharacters({ ignoreAI: true })));
 		const dialogxx = ui.create.characterDialog(
 			"heightset",
-			function (i) {
-				if (i.indexOf("gz_shibing") == 0) {
-					return true;
-				}
-				if (get.config("onlyguozhan")) {
-					if (!lib.characterGuozhanFilter.some(pack => lib.characterPack[pack][i])) {
-						return true;
-					}
-					if (get.is.jun(i)) {
-						return true;
-					}
-				}
-				if (get.guozhanIsBannedChoice(i)) {
-					return true;
-				}
-			},
-			get.config("onlyguozhanexpand") ? "expandall" : undefined,
-			get.config("onlyguozhan") ? "onlypack:mode_guozhan" : undefined
+			name => !eligible.has(name),
+			get.config("onlyguozhanexpand") ? "expandall" : undefined
 		);
 		Reflect.set(event, "dialogxx", dialogxx);
 
@@ -548,8 +512,7 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 			}
 			characterList = characterList.concat(chooseList);
 			characterList.randomSort();
-			// list=event.list.splice(0,parseInt(get.config('choice_num')));
-			chooseList = game.getCharacterChoice(characterList, parseInt(get.config("choice_num")));
+			chooseList = game.getCharacterChoice(characterList, Number(get.config("choice_num")), game.players.length);
 			var buttons = ui.create.div(".buttons");
 			// @ts-expect-error 祖宗之法就是这么写的
 			var node = _status.event.dialog.buttons[0].parentNode;
@@ -587,19 +550,15 @@ export const chooseCharacterOLContent = async (event, _trigger, _player) => {
 	Reflect.set(_status, "yeidentity", []);
 
 	const list2 = [];
-	let num;
-	if (lib.configOL.number * 6 > characterList.length) {
-		num = 5;
-	} else if (lib.configOL.number * 7 > characterList.length) {
-		num = 6;
-	} else {
-		num = 7;
-	}
-
 	characterList.randomSort();
 	const choiceHint = get.guozhanChoiceHint();
-	for (const player of game.players) {
-		const dialog = choiceHint.length ? ["选择角色", `<div class="text center">${choiceHint.join("<br>")}</div>`, [game.getCharacterChoice(characterList, num), "character"]] : ["选择角色", [game.getCharacterChoice(characterList, num), "character"]];
+	const offered = new Map();
+	for (const [index, player] of game.players.entries()) {
+		const choices = game.getCharacterChoice(characterList, Number(lib.configOL.choice_num), game.players.length - index);
+		offered.set(player.playerid, choices);
+		const dialog = ["选择角色"];
+		if (choiceHint.length) dialog.push(`<div class="text center">${choiceHint.join("<br>")}</div>`);
+		dialog.push([choices, "character"]);
 		list2.push([player, dialog, 2, true, () => Math.random(), filterButton]);
 	}
 
@@ -618,39 +577,19 @@ export const chooseCharacterOLContent = async (event, _trigger, _player) => {
 		Reflect.set(get.event(), "result", "ai");
 	});
 
-	const chooseCharacterResult = await next.forResult();
-
-	let sort = true;
+	const selections = await next.forResult();
+	const chooseCharacterResult = {};
 	const chosen = [];
 	const chosenCharacter = [];
 	const selectGroup = ["ye", ...lib.selectGroup];
-
-	for (const i in chooseCharacterResult) {
-		if (chooseCharacterResult[i] && chooseCharacterResult[i].links) {
-			for (var j = 0; j < chooseCharacterResult[i].links.length; j++) {
-				characterList.remove(chooseCharacterResult[i].links[j]);
-			}
-		}
+	for (const [id, choices] of offered) {
+		const selected = selections[id]?.links;
+		const isLegal = selected?.length === 2 && selected[0] !== selected[1]
+			&& selected.every(name => choices.includes(name)) && get.guozhanCanChoosePair(...selected);
+		const pair = isLegal ? selected : get.guozhanRandomChoice(choices);
+		if (pair) chooseCharacterResult[id] = pair;
 	}
-
 	for (const i in chooseCharacterResult) {
-		if (chooseCharacterResult[i] == "ai" || !chooseCharacterResult[i].links || chooseCharacterResult[i].links.length < 1) {
-			if (sort) {
-				sort = false;
-				characterList.randomSort();
-			}
-			chooseCharacterResult[i] = [characterList.shift()];
-			const group = lib.character[chooseCharacterResult[i][0]][1];
-			for (let j = 0; j < characterList.length; j++) {
-				if (lib.character[characterList[j]][1] == group) {
-					chooseCharacterResult[i].push(characterList[j]);
-					characterList.splice(j--, 1);
-					break;
-				}
-			}
-		} else {
-			chooseCharacterResult[i] = chooseCharacterResult[i].links;
-		}
 		const name1 = chooseCharacterResult[i][0];
 		const name2 = chooseCharacterResult[i][1];
 		// @ts-expect-error 祖宗之法就是这么写的
@@ -811,37 +750,7 @@ export const chooseCharacterOLContent = async (event, _trigger, _player) => {
 				}
 			}
 		}
-		const filterChoice = (name1, name2) => {
-			// @ts-expect-error 祖宗之法就是这么写的
-			if (_status.separatism) {
-				return true;
-			}
-			const group1 = lib.character[name1][1];
-			const group2 = lib.character[name2][1];
-			// @ts-expect-error 祖宗之法就是这么写的
-			const doublex = get.is.double(name1, true);
-			if (doublex) {
-				// @ts-expect-error 祖宗之法就是这么写的
-				const double = get.is.double(name2, true);
-				// @ts-expect-error 祖宗之法就是这么写的
-				if (double) {
-					return doublex.some(group => double.includes(group));
-				}
-				// @ts-expect-error 祖宗之法就是这么写的
-				return doublex.includes(group2) || lib.selectGroup.includes(group2);
-			} else {
-				if (group1 === "ye" || lib.selectGroup.includes(group1)) {
-					return group2 !== "ye";
-				}
-				// @ts-expect-error 祖宗之法就是这么写的
-				const double = get.is.double(name2, true);
-				// @ts-expect-error 祖宗之法就是这么写的
-				if (double) {
-					return double.includes(group1);
-				}
-				return group1 === group2 || lib.selectGroup.includes(group2);
-			}
-		};
+		const filterChoice = (name1, name2) => get.guozhanCanChoosePair(name1, name2);
 		if (!ui.selected.buttons.length) {
 			return ui.dialog.buttons.some(but => {
 				if (but === button) {
@@ -859,7 +768,7 @@ export const chooseCharacterOLContent = async (event, _trigger, _player) => {
 		// @ts-expect-error 祖宗之法就是这么写的
 		const buttons = _status.event.dialog.buttons;
 		const list = buttons.map(button => button.link);
-		const pair = get.guozhanBestChoice(list, _status.event.player);
+		const pair = get.guozhanRandomChoice(list);
 		if (pair) {
 			return {
 				bool: true,

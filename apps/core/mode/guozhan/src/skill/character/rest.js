@@ -19340,13 +19340,15 @@ export default {
 			return player.isUnseen(2) && !player.hasSkillTag("nomingzhi", false, null, true);
 		},
 		async content(event, trigger, player) {
-			const junzhu = _status.connectMode ? lib.configOL.junzhu : get.config("junzhu");
+			const junzhu = get.guozhanPoolSettings().jun === true;
 			if (player.phaseNumber == 1 && player.isUnseen(0) && junzhu) {
 				let name = player.name1;
 				if (name.indexOf("gz_") == 0 && (lib.junList.includes(name.slice(3)) || get.character(name)?.junName)) {
 					const junzhu_name = get.character(name).junName ?? `gz_jun_${name.slice(3)}`,
 						group = lib.character[junzhu_name][1];
-					const notChange = game.hasPlayer(current => get.is.jun(current) && current.identity == group);
+					const notChange = !get.guozhanEnabledCharacters({ includeJun: true, ignoreAI: true }).includes(junzhu_name)
+						|| !get.guozhanActiveFactions().includes(group)
+						|| game.hasPlayer(current => get.is.jun(current) && current.identity == group);
 					const result = notChange
 						? {
 								bool: false,
@@ -19607,10 +19609,7 @@ export default {
 			if (!lib.selectGroup.includes(player.identity) && !get.nameList(player).every(name => checkChange(name))) {
 				return;
 			}
-			const groups = ["wei", "shu", "wu", "qun", "jin"];
-			if (_status.bannedGroup) {
-				groups.remove(_status.bannedGroup?.slice(6));
-			}
+			const groups = get.guozhanActiveFactions();
 			const willBeYe = groups.filter(group => {
 				if (_status.yeidentity && _status.yeidentity.includes(group)) {
 					return true;

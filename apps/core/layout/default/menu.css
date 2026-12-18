@@ -2352,3 +2352,27 @@ div.popup-container.editor2 > div {
 	border-radius: 6px;
 	font-size: 16px;
 }
+
+.guozhan-character-page :is(.guozhan-section-title, .guozhan-pool-note) {
+	position: relative;
+	display: block;
+	margin: 12px 0 6px;
+	padding: 5px 0;
+	white-space: normal;
+}
+
+.guozhan-character-page .guozhan-section-title {
+	border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+	font-size: 1em;
+	font-weight: 600;
+}
+
+.guozhan-character-page > .left.pane > .guozhan-category-divider {
+	position: relative;
+	display: block;
+	margin: 9px 0 5px;
+	padding: 6px 8px 2px;
+	border-top: 1px solid rgba(255, 255, 255, 0.22);
+	font-size: 12px;
+	opacity: 0.72;
+}

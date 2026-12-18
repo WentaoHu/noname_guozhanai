@@ -1822,6 +1822,64 @@ div.select-all:not(.card):not(.player) {
 	border-radius: 6px;
 	transition: opacity 0.3s;
 }
+#window > .dialog.popped.player-skill-reader {
+	inset: 12px;
+	margin: auto;
+	display: flex;
+	flex-direction: column;
+	width: min(760px, calc(100% - 24px));
+	height: max-content;
+	max-height: min(720px, calc(100% - 24px));
+	background: rgba(30, 29, 27, 0.97);
+}
+#window > .dialog.popped.player-skill-reader > .content-container {
+	position: relative;
+	height: auto;
+	min-height: 0;
+	overflow: auto;
+	overscroll-behavior: contain;
+	touch-action: pan-y;
+}
+.player-skill-reader > .content-container > .content,
+.player-skill-entry > .caption {
+	position: relative;
+}
+.player-skill-reader .content > .player-skill-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 8px;
+	box-sizing: border-box;
+	width: auto;
+	margin: 8px 12px 12px;
+	padding: 0;
+	text-align: left;
+}
+.player-skill-entry {
+	position: relative;
+	min-width: 0;
+	padding: 9px 12px;
+	border-radius: 5px;
+	background: rgba(255, 255, 255, 0.07);
+	font-size: 15px;
+	line-height: 1.55;
+	overflow-wrap: anywhere;
+}
+.player-skill-entry .skill {
+	position: relative;
+	display: block;
+	margin: 0 0 3px;
+	font-weight: 600;
+}
+.player-skill-entry .skill + div {
+	display: block;
+	width: auto;
+}
+@media (min-width: 720px) {
+	.player-skill-reader .content > .player-skill-grid.many-skills {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-items: start;
+	}
+}
 #window[data-radius_size="reduce"] > .dialog.popped {
 	border-radius: 4px;
 }
@@ -2660,23 +2718,24 @@ div.select-all:not(.card):not(.player) {
 }
 
 .equips {
-	width: 96px;
-	height: 96px;
-	right: 14px;
-	top: 12px;
+	width: 112px;
+	height: 77px;
+	right: 10px;
+	top: auto;
+	bottom: 0;
 }
 .equips > div {
-	width: 42px;
-	height: 42px;
+	width: 35px;
+	height: 35px;
 	margin: 0;
 	position: absolute;
 }
 .equips > .equip1 {
-	top: 0;
+	top: 7px;
 	left: 0;
 }
 .equips > .equip2 {
-	top: 0;
+	top: 7px;
 	right: 0;
 }
 .equips > .equip3 {
@@ -2688,14 +2747,15 @@ div.select-all:not(.card):not(.player) {
 	right: 0;
 }
 .equips > .equip5 {
-	top: calc(50% - 21px);
-	left: calc(50% - 21px);
-	border-radius: 21px;
+	top: auto;
+	bottom: 0;
+	left: calc(50% - 17.5px);
+	border-radius: 50%;
 	z-index: 1;
 }
 .equips > .equip6 {
-	bottom: 3;
-	left: calc(50% - 21px);
+	bottom: 0;
+	left: 0;
 }
 .equips > div > div:not(.image),
 .judges > div > div:not(.image),
@@ -2959,6 +3019,10 @@ div.select-all:not(.card):not(.player) {
 
 .identitycircle > div > div[data-color="jin"] {
 	background-image: radial-gradient(circle at bottom left, rgb(100, 74, 139), rgb(96, 72, 136));
+}
+
+.identitycircle > div > div[data-color="han"] {
+	background-image: radial-gradient(circle at bottom left, rgb(255, 146, 68), rgb(193, 91, 41));
 }
 
 .identitycircle > div > div[data-color="key"] {
@@ -4002,6 +4066,7 @@ div[data-nature="zhu"],
 span[data-nature="zhu"],
 div[data-nature="enemy"],
 span[data-nature="enemy"],
+.player .identity[data-color="han"],
 div[data-nature="fire"],
 span[data-nature="fire"] {
 	text-shadow: black 0 0 1px, rgba(232, 53, 53, 1) 0 0 2px, rgba(232, 53, 53, 1) 0 0 5px, rgba(232, 53, 53, 1) 0 0 10px, rgba(232, 53, 53, 1) 0 0 10px, rgba(232, 53, 53, 1) 0 0 20px, rgba(232, 53, 53, 1) 0 0 20px;

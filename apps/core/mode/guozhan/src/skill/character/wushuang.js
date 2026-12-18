@@ -1647,10 +1647,7 @@ export default {
 			return player.getExpansions("gz_qixing").length;
 		},
 		async cost(event, trigger, player) {
-			const groups = ["wei", "shu", "wu", "qun", "jin", "ye"];
-			if (_status.bannedGroup) {
-				groups.remove(_status.bannedGroup?.slice(6));
-			}
+			const groups = [...get.guozhanActiveFactions(), "ye"];
 			game.filterPlayer(current => {
 				if (current.identity != "unknown") {
 					groups.add(current.identity);

@@ -5145,6 +5145,7 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 					skills.add(i);
 				}
 			}
+			const skillRows = [];
 			for (i = 0; i < skills.length; i++) {
 				if (lib.skill[skills[i]] && (lib.skill[skills[i]].nopop || lib.skill[skills[i]].equipSkill)) {
 					continue;
@@ -5239,11 +5240,28 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 					} else {
 						uiintro.add('<div><div class="skill">' + translation + "</div><div>" + get.skillInfoTranslation(skills[i], node, false) + "</div></div>");
 					}
+					const description = uiintro.content.lastElementChild;
+					let appendix;
 					if (lib.translate[skills[i] + "_append"]) {
-						uiintro._place_text = uiintro.add('<div class="text">' + lib.translate[skills[i] + "_append"] + "</div>");
+						appendix = uiintro.add('<div class="text">' + lib.translate[skills[i] + "_append"] + "</div>");
 					}
+					if (appendix) uiintro._place_text = appendix;
+					skillRows.push({ description, appendix });
 				}
 			}
+			if (!simple && get.mode() === "guozhan" && skillRows.length) {
+				uiintro.classList.add("player-skill-reader");
+				uiintro.clickintro = true;
+				const grid = ui.create.div(".player-skill-grid");
+				skillRows[0].description.before(grid);
+				for (const { description, appendix } of skillRows) {
+					const row = ui.create.div(".player-skill-entry", grid);
+					row.appendChild(description);
+					if (appendix) row.appendChild(appendix);
+				}
+				if (skillRows.length >= 4) grid.classList.add("many-skills");
+			}
+
 			// if(get.is.phoneLayout()){
 			// 	var storage=node.storage;
 			// 	for(i in storage){
@@ -6274,7 +6292,7 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 		return uiintro;
 	}
 	groups() {
-		return ["wei", "shu", "wu", "qun", "jin", "western", "key"];
+		return ["wei", "shu", "wu", "qun", "jin", "han", "western", "key"];
 	}
 	selectGroup(name, type) {
 		if (get.itemtype(name) == "player") {

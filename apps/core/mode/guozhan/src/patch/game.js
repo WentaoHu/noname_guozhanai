@@ -38,103 +38,30 @@ export class GameGuozhan extends Game {
 		return next;
 	}
 
-	/**
-	 * 获取武将选择
-	 *
-	 * @author Spmario233
-	 * @param {string[]} list - 所有武将的数组
-	 * @param {number} num - 选择武将的数量
-	 * @returns {string[]} - 最终武将的数组
-	 */
-	getCharacterChoice(list, num) {
-		const choice = list.splice(0, num).sort(function (a, b) {
-			return (get.is.double(a) ? 1 : -1) - (get.is.double(b) ? 1 : -1);
-		});
-		const map = { wei: [], shu: [], wu: [], qun: [], key: [], jin: [], ye: [] };
-		for (let i = 0; i < choice.length; ++i) {
-			if (get.is.double(choice[i])) {
-				// @ts-expect-error 祖宗之法就是这么写的
-				var group = get.is.double(choice[i], true);
-				// @ts-expect-error 祖宗之法就是这么写的
-				for (var ii of group) {
-					if (map[ii] && map[ii].length) {
-						map[ii].push(choice[i]);
-						lib.character[choice[i]][1] = ii;
-						group = false;
-						break;
-					}
-				}
-				if (group) {
-					choice.splice(i--, 1);
-				}
-			} else {
-				// @ts-expect-error 祖宗之法就是这么写的
-				var group = lib.character[choice[i]][1];
-				if (map[group]) {
-					map[group].push(choice[i]);
-				}
-			}
+	/** Draw without replacement, reserving a legal pair for each remaining seat. */
+	getCharacterChoice(list, num, seats = 1) {
+		const limit = Math.min(num || 7, Math.max(2, Math.floor(list.length / seats)));
+		const remainingSeats = seats - 1;
+		const candidate = list.slice();
+		for (let attempt = 0; attempt < 12; attempt++) {
+			candidate.randomSort();
+			const choice = candidate.slice(0, limit);
+			if (!get.guozhanLegalPairs(choice).length) continue;
+			const remaining = candidate.slice(limit);
+			if (remainingSeats && get.guozhanReservePairs(remaining, remainingSeats).length < remainingSeats) continue;
+			list.removeArray(choice);
+			return choice;
 		}
-		if (map.ye.length) {
-			for (const i in map) {
-				if (i != "ye" && map[i].length) {
-					return choice.randomSort();
-				}
-			}
-			choice.remove(map.ye[0]);
-			map.ye.remove(map.ye[0]);
-			for (var i = 0; i < list.length; i++) {
-				if (lib.character[list[i]][1] != "ye") {
-					choice.push(list[i]);
-					list.splice(i--, 1);
-					return choice.randomSort();
-				}
-			}
-		}
-		for (const i in map) {
-			if (map[i].length < 2) {
-				if (map[i].length == 1) {
-					choice.remove(map[i][0]);
-					list.push(map[i][0]);
-				}
-				map[i] = false;
-			}
-		}
-		if (choice.length == num - 1) {
-			for (let i = 0; i < list.length; ++i) {
-				if (map[lib.character[list[i]][1]]) {
-					choice.push(list[i]);
-					list.splice(i--, 1);
-					break;
-				}
-			}
-		} else if (choice.length < num - 1) {
-			let group = null;
-			for (let i = 0; i < list.length; ++i) {
-				if (group) {
-					if (lib.character[list[i]][1] == group || lib.character[list[i]][1] == "ye") {
-						choice.push(list[i]);
-						list.splice(i--, 1);
-						if (choice.length >= num) {
-							break;
-						}
-					}
-				} else {
-					if (!map[lib.character[list[i]][1]] && !get.is.double(list[i])) {
-						group = lib.character[list[i]][1];
-						if (group == "ye") {
-							group = null;
-						}
-						choice.push(list[i]);
-						list.splice(i--, 1);
-						if (choice.length >= num) {
-							break;
-						}
-					}
-				}
-			}
-		}
-		return choice.randomSort();
+
+		// Tight or unusual pools can make a valid split hard to find by shuffling alone.
+		const pairs = get.guozhanReservePairs(candidate, seats);
+		if (pairs.length < seats) return [];
+		const [pair, ...reserved] = pairs;
+		const used = new Set([...pair, ...reserved.flat()]);
+		const extras = candidate.filter(name => !used.has(name)).slice(0, limit - pair.length);
+		const choice = [...pair, ...extras].randomSort();
+		list.removeArray(choice);
+		return choice;
 	}
 
 	/**
@@ -185,7 +112,7 @@ export class GameGuozhan extends Game {
 			num = { mark: "标记", draw: "摸牌" }[lib.configOL.initshow_draw];
 		}
 		uiintro.add('<div class="text chat">群雄割据：' + (lib.configOL.separatism ? "开启" : "关闭"));
-		uiintro.add('<div class="text chat">势力禁用：' + (lib.configOL.banGroup ? "开启" : "关闭"));
+		uiintro.add('<div class="text chat">超过四个势力时随机保留四个</div>');
 		uiintro.add('<div class="text chat">首亮奖励：' + num);
 		uiintro.add('<div class="text chat">珠联璧合：' + (lib.configOL.zhulian ? "开启" : "关闭"));
 		uiintro.add('<div class="text chat">出牌时限：' + lib.configOL.choose_timeout + "秒");
@@ -260,14 +187,17 @@ export class GameGuozhan extends Game {
 			wu: "吴",
 			qun: "群",
 			jin: "晋",
+			han: "汉",
 			ye: "野",
 			unknown: "猜",
 		};
 		const maxPlayer = (_status.separatism ? Math.max(get.population() / 2 - 1, 1) : get.population() / 2);
-		for ( let group of ["wei", "shu", "wu", "qun", "jin"]) {
-			if (group == _status.bannedGroup?.slice(6) || get.population(group) >= maxPlayer && !game.hasPlayer(current => {
+		const active = get.guozhanActiveFactions();
+		for (const group of Object.keys(list)) {
+			if (group === "ye" || group === "unknown") continue;
+			if (!active.includes(group) || (get.population(group) >= maxPlayer && !game.hasPlayer(current => {
 				return get.is.jun(current) && current.identity == group;
-			})) {
+			}))) {
 				// @ts-expect-error 祖宗之法就是这么写的
 				delete list[group];
 			}
@@ -294,6 +224,7 @@ export class GameGuozhan extends Game {
 					list[i] = "Key";
 					break;
 				case "jin":
+				case "han":
 					list[i] += "朝";
 					break;
 				default:
@@ -484,7 +415,7 @@ export class GameGuozhan extends Game {
 					return;
 				}
 			}
-			const pair = get.guozhanBestChoice(list, player);
+			const pair = get.guozhanRandomChoice(list);
 			if (pair) {
 				const mainx = pair[0],
 					vicex = pair[1];
