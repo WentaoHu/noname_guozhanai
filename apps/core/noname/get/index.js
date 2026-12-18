@@ -7333,6 +7333,15 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 	poptip(poptip) {
 		return lib.poptip.getElement(poptip);
 	}
+	/** 武将包决定原画来源，联机大厅和国战对局共用同一份国战原画。 */
+	characterImageMode(name) {
+		if (lib.characterPack.mode_guozhan?.[name]) {
+			return "guozhan";
+		}
+		const mode = get.mode();
+		return lib.characterPack[`mode_${mode}`]?.[name] ? mode : null;
+	}
+
 	/**
 	 * 获取角色原皮对应的图片路径
 	 * @param { string } name
@@ -7356,13 +7365,13 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 			}
 			return nameinfo.skinPath;
 		}
-		const mode = get.mode();
-		if (lib.characterPack[`mode_${mode}`] && lib.characterPack[`mode_${mode}`][name]) {
+		const mode = get.characterImageMode(name);
+		if (mode) {
 			if (mode === "guozhan") {
 				if (name.startsWith("gz_shibing")) {
 					name = name.slice(3, 11);
 				} else {
-					if (lib.config.mode_config.guozhan.guozhanSkin && nameinfo && nameinfo.hasSkinInGuozhan) {
+					if (get.config("guozhanSkin", "guozhan") !== false && nameinfo?.hasSkinInGuozhan) {
 						gzbool = true;
 					}
 					name = name.slice(3);

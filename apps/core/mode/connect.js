@@ -62,16 +62,40 @@ export default () => {
 					}
 					return address;
 				};
+				function recentAddresses() {
+					return lib.config.recentConnectAddresses ?? lib.config.recentIP;
+				}
+				function renderRecentAddresses() {
+					recent.replaceChildren(new Option("最近输入的地址", "", true, true));
+					recent.options[0].disabled = true;
+					const addresses = recentAddresses();
+					for (const address of addresses) {
+						recent.add(new Option(address, address));
+					}
+					recent.disabled = !addresses.length;
+					if (addresses.length) {
+						const clear = new Option("清除地址记录");
+						clear.dataset.clear = "true";
+						recent.add(clear);
+					}
+				}
+				function rememberAddress(input) {
+					const addresses = [input, ...recentAddresses().filter(address => address !== input)].slice(0, 5);
+					game.saveConfig("last_ip", input);
+					game.saveConfig("recentConnectAddresses", addresses);
+					renderRecentAddresses();
+				}
 				var connect = function (e) {
+					e?.preventDefault();
+					const input = node.textContent.trim();
+					if (!input) {
+						return;
+					}
 					event.textnode.textContent = "正在连接...";
 					clearTimeout(event.timeout);
-					if (e) {
-						e.preventDefault();
-					}
-					const input = node.textContent;
 					const ip = resolveConnectAddress(input);
+					rememberAddress(input);
 					game.requireSandboxOn(ip);
-					game.saveConfig("last_ip", input);
 					game.connect(ip, function (success) {
 						if (success) {
 							var info = lib.config.reconnect_info;
@@ -110,12 +134,22 @@ export default () => {
 				ui.window.appendChild(text);
 				ui.iptext = text;
 
-				var button = ui.create.div(".menubutton.highlight.large.pointerdiv", "连接", connect);
-				button.style.width = "70px";
-				button.style.left = "calc(50% - 35px)";
-				button.style.top = "calc(50% + 60px)";
-				ui.window.appendChild(button);
-				ui.ipbutton = button;
+				const actions = ui.create.div(".connect-address-actions", ui.window);
+				ui.create.div(".menubutton.highlight.large.pointerdiv", "连接", actions, connect);
+				ui.ipbutton = actions;
+
+				const recent = document.createElement("select");
+				recent.setAttribute("aria-label", "最近输入的联机地址");
+				recent.addEventListener("change", () => {
+					if (recent.selectedOptions[0]?.dataset.clear) {
+						game.saveConfig("recentConnectAddresses", []);
+					} else if (recent.value) {
+						node.textContent = recent.value;
+					}
+					renderRecentAddresses();
+				});
+				actions.appendChild(recent);
+				renderRecentAddresses();
 
 				ui.hall_button = ui.create.system(
 					"联机大厅",
@@ -128,38 +162,6 @@ export default () => {
 				if (!get.config("hall_button")) {
 					ui.hall_button.style.display = "none";
 				}
-				ui.recentIP = ui.create.system("最近连接", null, true);
-				var clickLink = function () {
-					node.textContent = this.textContent;
-					connect();
-				};
-				lib.setPopped(
-					ui.recentIP,
-					function () {
-						if (!lib.config.recentIP.length) {
-							return;
-						}
-						var uiintro = ui.create.dialog("hidden");
-						uiintro.listen(function (e) {
-							e.stopPropagation();
-						});
-						var list = ui.create.div(".caption");
-						for (var i = 0; i < lib.config.recentIP.length; i++) {
-							ui.create.div(".text.textlink", list, clickLink).textContent = get.trimip(lib.config.recentIP[i]);
-						}
-						uiintro.add(list);
-						var clear = uiintro.add('<div class="text center">清除</div>');
-						clear.style.paddingTop = 0;
-						clear.style.paddingBottom = "3px";
-						clear.listen(function () {
-							lib.config.recentIP.length = 0;
-							game.saveConfig("recentIP", []);
-							uiintro.delete();
-						});
-						return uiintro;
-					},
-					220
-				);
 				if (get.config("read_clipboard", "connect")) {
 					var read = text => {
 						try {
@@ -169,7 +171,7 @@ export default () => {
 								node.textContent = ip;
 								event.textnode.textContent = "正在连接...";
 								clearTimeout(event.timeout);
-								game.saveConfig("last_ip", ip);
+								rememberAddress(ip);
 								game.connect(ip, function (success) {
 									if (!success && event.textnode) {
 										alert("邀请链接解析失败");
