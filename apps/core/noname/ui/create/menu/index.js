@@ -143,7 +143,7 @@ export function createMenu(connectMenu, tabs, config) {
 		lib.setScroll(ui.create.div(".right.pane", node));
 		return node;
 	};
-	var menu = ui.create.div(".main.menu.dialog.popped.static", config.position, function (e) {
+	var menu = ui.create.div(".main.menu.dialog.popped.static.responsive-menu", config.position, function (e) {
 		e.stopPropagation();
 	});
 	if (connectMenu) {
@@ -151,11 +151,6 @@ export function createMenu(connectMenu, tabs, config) {
 		menuContainer.classList.add("centermenu");
 	}
 	var menuTab = ui.create.div(".menu-tab", menu);
-	var menuTabBar = ui.create.div(".menu-tab-bar", menu);
-	menuTabBar.style.left = (config.bar || 0) + "px";
-	if (Math.round(2 * get.menuZoom()) < 2) {
-		menuTabBar.style.height = "3px";
-	}
 	var menuContent = ui.create.div(".menu-content", menu);
 	var clickTab = function () {
 		if (this.classList.contains("disabled")) {
@@ -167,8 +162,6 @@ export function createMenu(connectMenu, tabs, config) {
 			active._link.remove();
 		}
 		this.classList.add("active");
-		menuTabBar.style.transform =
-			"translateX(" + (this.getBoundingClientRect().left - this.parentNode.firstChild.getBoundingClientRect().left) / get.menuZoom() + "px)";
 		menuContent.appendChild(this._link);
 	};
 	ui.click.menuTab = function (tab) {
@@ -469,14 +462,13 @@ export function menu(connectMenu) {
 		};
 		menux = createMenu(connectMenu, ["开始", "选项", "武将", "卡牌", "扩展", "其它"], {
 			position: cacheMenuContainer,
-			bar: 40,
 		});
 	} else {
 		ui.connectMenuContainer = cacheMenuContainer;
 		ui.click.connectMenu = function () {
 			if (cacheMenuContainer.classList.contains("hidden")) {
 				if (_status.waitingForPlayer) {
-					startButton.innerHTML = "设";
+					startButton.textContent = "应用设置";
 					var start = cacheMenux.pages[0].firstChild;
 					for (var i = 0; i < start.childNodes.length; i++) {
 						if (start.childNodes[i].mode != lib.configOL.mode) {
@@ -507,7 +499,6 @@ export function menu(connectMenu) {
 
 		menux = createMenu(connectMenu, ["模式", "武将", "卡牌"], {
 			position: cacheMenuContainer,
-			bar: 123,
 		});
 		// menu = menux.menu;
 		let cacheMenux = menux;

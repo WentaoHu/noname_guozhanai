@@ -542,16 +542,6 @@
 		0 1 100%;
 }
 
-.menu.main > .menu-tab-bar {
-	width: 45px;
-	height: 2px;
-	top: 35px;
-	position: absolute;
-	background-color: rgb(0, 133, 255);
-	transition: transform 0.3s;
-	left: 0;
-}
-
 .menu.main > .menu-tab > div {
 	display: inline-block;
 	height: 32px;
@@ -713,19 +703,6 @@
 #window.low_performance .menu.main > .menu-content > div > .right.pane > div > .config.hidden {
 	display: none;
 	transition-property: transform;
-}
-
-.menu.main > .menu-content > div > .menubutton.round {
-	left: 335px;
-	top: 197px;
-	z-index: 3;
-	transition-property: color, box-shadow;
-	transition-duration: 0.3s;
-	position: absolute;
-}
-
-.menu.main > .menu-content > div > .menubutton.round.glowing {
-	box-shadow: rgba(0, 0, 0, 0.3) 0 0 0 1px, rgba(0, 133, 255, 0.8) 0 0 10px, rgba(0, 133, 255, 0.8) 0 0 15px !important;
 }
 
 .popup-container.hidden {
@@ -2176,4 +2153,170 @@ div.popup-container.editor2 > div {
 
 #window:not(.nopointer) .popup-container > .prompt-container > div > div > div > .menubutton {
 	cursor: pointer;
+}
+
+/* Keep the options panel the same size across pages and independent of game zoom. */
+.menu-container > .menu.main.responsive-menu {
+	--menu-sidebar-width: 108px;
+	--menu-start-footer-height: 62px;
+	zoom: calc(1 / var(--game-ui-scale, 1));
+	--guozhan-card-width: 72px;
+	--guozhan-gap: 8px;
+	inset: 0;
+	margin: auto;
+	width: calc(100% - 16px);
+	height: calc(100% - 16px);
+	max-width: 680px;
+	max-height: 620px;
+	transform-origin: center;
+	transition-property: opacity, transform;
+}
+
+.menu.main.responsive-menu > .menu-tab {
+	display: flex;
+	justify-content: center;
+}
+
+.menu.main.responsive-menu > .menu-tab > div {
+	flex: 0 1 55px;
+	min-width: 0;
+	margin-inline: 0;
+	white-space: nowrap;
+}
+
+.menu.main.responsive-menu > .menu-tab > .active::after {
+	content: "";
+	position: absolute;
+	inset: auto 5px 0;
+	height: 2px;
+	background: rgb(0, 133, 255);
+}
+
+.menu.main.responsive-menu > .menu-content > div > .left.pane {
+	box-sizing: border-box;
+	width: var(--menu-sidebar-width);
+	padding: 8px;
+	border-right: 1px solid rgba(255, 255, 255, 0.14);
+	overflow: auto;
+}
+
+.menu.main.responsive-menu > .menu-content > div > .left.pane > :is(.menubutton, .lefttext) {
+	display: flex;
+	align-items: center;
+	box-sizing: border-box;
+	width: 100%;
+	height: auto;
+	min-height: 44px;
+	margin: 0 0 4px;
+	padding: 7px 8px;
+	border-radius: 6px;
+	font-size: 15px;
+	line-height: 1.25;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.menu.main.responsive-menu > .menu-content > div > .left.pane > .menubutton.smallfont {
+	/* Legacy long labels override the font size with !important. */
+	font-size: 15px !important;
+	text-indent: 0;
+}
+
+.menu.main.responsive-menu > .menu-content > div > .right.pane {
+	left: var(--menu-sidebar-width);
+	width: calc(100% - var(--menu-sidebar-width));
+	overflow: auto;
+}
+
+.menu.main.responsive-menu > .menu-content > .menu-start-page > .right.pane {
+	height: calc(100% - var(--menu-start-footer-height));
+}
+
+.menu.main.responsive-menu .menu-start-actions {
+	position: absolute;
+	inset: auto 0 0 var(--menu-sidebar-width);
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	box-sizing: border-box;
+	height: var(--menu-start-footer-height);
+	padding-inline: 12px;
+	border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.menu.main.responsive-menu .menu-start-button {
+	display: grid;
+	place-items: center;
+	min-width: 96px;
+	min-height: 44px;
+	padding-inline: 12px;
+	border-radius: 6px;
+	font-size: 17px;
+	line-height: 1.25;
+	cursor: pointer;
+}
+
+.menu.main.responsive-menu .menu-start-button.glowing {
+	box-shadow: 0 0 12px rgba(0, 133, 255, 0.8);
+}
+
+.guozhan-category {
+	cursor: pointer;
+}
+
+.guozhan-category.active {
+	background: rgba(0, 133, 255, 0.22);
+	box-shadow: inset 3px 0 rgb(62, 162, 255);
+}
+
+.guozhan-category:focus-visible {
+	outline: 2px solid rgb(115, 190, 255);
+	outline-offset: -2px;
+}
+
+.menu.main > .menu-content > .guozhan-character-page > .right.pane > .menu-buttons {
+	box-sizing: border-box;
+	width: 100% !important;
+	margin-left: 0;
+	padding: 8px 12px 16px !important;
+}
+
+.guozhan-character-page .guozhan-card-grid {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--guozhan-card-width)), 1fr));
+	gap: var(--guozhan-gap);
+	margin: 6px 0 14px;
+}
+
+.guozhan-card-grid > .button.character {
+	box-sizing: border-box;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 1;
+	margin: 0;
+}
+
+@media (min-width: 768px) and (min-height: 540px) {
+	.menu-container > .menu.main.responsive-menu {
+		--menu-sidebar-width: 124px;
+		--guozhan-card-width: 86px;
+		--guozhan-gap: 10px;
+		width: calc(100% - 40px);
+		height: calc(100% - 48px);
+		max-width: 960px;
+		max-height: 840px;
+	}
+}
+
+@media (min-width: 1100px) and (min-height: 650px) and (pointer: fine) {
+	.menu-container > .menu.main.responsive-menu {
+		--menu-sidebar-width: 144px;
+		--guozhan-card-width: 96px;
+		--guozhan-gap: 12px;
+		width: calc(100% - 80px);
+		height: calc(100% - 80px);
+		max-width: 1260px;
+		max-height: 940px;
+	}
 }
