@@ -238,34 +238,6 @@ export class GetGuozhan extends Get {
 	}
 
 	/**
-	 * 计算国战武将组合的选将分。
-	 *
-	 * @param {string} mainx
-	 * @param {string} vicex
-	 * @param {Player} [player]
-	 * @returns {number}
-	 */
-	guozhanChoiceScore(mainx, vicex, player) {
-		const mainRank = get.guozhanRank(mainx, player);
-		const viceRank = get.guozhanRank(vicex, player);
-		let score = mainRank * 1.1 + viceRank + get.guozhanPairSynergy(mainx, vicex);
-		const mainDouble = get.is.double(mainx, true);
-		const viceDouble = get.is.double(vicex, true);
-		const mainGroup = lib.character[mainx][1];
-		const viceGroup = lib.character[vicex][1];
-		if (mainDouble && viceDouble && mainDouble.some(group => viceDouble.includes(group))) {
-			score += 0.4;
-		} else if (mainDouble && mainDouble.includes(viceGroup)) {
-			score += 0.3;
-		} else if (viceDouble && viceDouble.includes(mainGroup)) {
-			score += 0.3;
-		} else if (mainGroup == viceGroup && mainGroup != "ye" && !lib.selectGroup.includes(mainGroup)) {
-			score += 0.2;
-		}
-		return score;
-	}
-
-	/**
 	 * 获取国战武将组合的技能联动加分。
 	 *
 	 * @param {string} name1
@@ -381,11 +353,14 @@ export class GetGuozhan extends Get {
 	}
 
 	guozhanReservePairs(names, count, active) {
+		if (count === 0) return [];
 		const allowed = name => guozhanCharacterFactions(lib.character[name]).filter(group => !active || !guozhanFactions.includes(group) || active.includes(group));
 		const groups = new Map(names.map(name => [name, allowed(name)]));
 		const free = [...names].filter(name => groups.get(name).length);
 		const wildcard = group => group === "ye" || lib.selectGroup.includes(group);
-		const compatible = (a, b) => _status.separatism || groups.get(a).some(first => groups.get(b).some(second =>
+		const compatible = (a, b) => !active
+			? get.guozhanCanChoosePair(a, b) || get.guozhanCanChoosePair(b, a)
+			: _status.separatism || groups.get(a).some(first => groups.get(b).some(second =>
 			(first === second && first !== "ye") || (first !== "ye" && wildcard(second)) || (second !== "ye" && wildcard(first))
 		));
 		const pairs = [];
@@ -556,47 +531,19 @@ export class GetGuozhan extends Get {
 		return score;
 	}
 
-	guozhanPairFaction([main, vice]) {
-		const first = lib.character[main].group;
-		if (first === "ye") return first;
-		const second = lib.character[vice].group;
-		const mainGroups = get.is.double(main, true);
-		const viceGroups = get.is.double(vice, true);
-		if (mainGroups) {
-			if (viceGroups) return mainGroups.find(group => viceGroups.includes(group)) || first;
-			return mainGroups.includes(second) ? second : mainGroups[0];
-		}
-		if (lib.selectGroup.includes(first)) return viceGroups ? viceGroups[0] : second;
-		return first;
-	}
-
-	/**
-	 * 从候选列表中选择评分最高的国战武将组合。
-	 *
-	 * @param {string[]} list
-	 * @param {Player} [player]
-	 * @returns {[string, string] | null}
-	 */
-	guozhanBestChoice(list, player, factionCounts = {}) {
-		let best = null,
-			bestScore = -Infinity,
-			bestPopulation = Infinity;
+	guozhanLegalPairs(list) {
+		const pairs = [];
 		for (let i = 0; i < list.length - 1; i++) {
 			for (let j = i + 1; j < list.length; j++) {
 				const pair = get.guozhanGetOrderedPair(list[i], list[j]);
-				if (!pair) {
-					continue;
-				}
-				const score = get.guozhanChoiceScore(pair[0], pair[1], player);
-				const population = factionCounts[get.guozhanPairFaction(pair)] || 0;
-				if (population < bestPopulation || (population === bestPopulation && score > bestScore)) {
-					bestPopulation = population;
-					best = pair;
-					bestScore = score;
-				}
+				if (pair) pairs.push(pair);
 			}
 		}
-		return best;
+		return pairs;
+	}
+
+	guozhanRandomChoice(list) {
+		return get.guozhanLegalPairs(list).randomGet();
 	}
 
 	/**

@@ -38,51 +38,30 @@ export class GameGuozhan extends Game {
 		return next;
 	}
 
-	/** Deal distinct legal pairs before filling the remaining candidate slots. */
-	getCharacterChoice(list, num, seats = 1, factionCounts = {}) {
+	/** Draw without replacement, reserving a legal pair for each remaining seat. */
+	getCharacterChoice(list, num, seats = 1) {
 		const limit = Math.min(num || 7, Math.max(2, Math.floor(list.length / seats)));
-		const compatible = new Map(list.map(name => [name, new Set()]));
-		for (let i = 0; i < list.length; i++) {
-			for (let j = i + 1; j < list.length; j++) {
-				const a = list[i], b = list[j];
-				if (get.guozhanCanChoosePair(a, b) || get.guozhanCanChoosePair(b, a)) {
-					compatible.get(a).add(b);
-					compatible.get(b).add(a);
-				}
-			}
-		}
-		const pairs = [];
-		while (compatible.size > 1) {
-			const available = [...compatible].filter(([, partners]) => partners.size).sort((a, b) => a[1].size - b[1].size);
-			if (!available.length) break;
-			const [name, partners] = available[0];
-			const [partner] = available.find(([other]) => partners.has(other));
-			pairs.push(get.guozhanGetOrderedPair(name, partner));
-			for (const removed of [name, partner]) {
-				compatible.delete(removed);
-				for (const remaining of compatible.values()) remaining.delete(removed);
-			}
+		const remainingSeats = seats - 1;
+		const candidate = list.slice();
+		for (let attempt = 0; attempt < 12; attempt++) {
+			candidate.randomSort();
+			const choice = candidate.slice(0, limit);
+			if (!get.guozhanLegalPairs(choice).length) continue;
+			const remaining = candidate.slice(limit);
+			if (remainingSeats && get.guozhanReservePairs(remaining, remainingSeats).length < remainingSeats) continue;
+			list.removeArray(choice);
+			return choice;
 		}
 
-		const choice = [];
-		const represented = new Set();
-		const limitPairs = Math.min(Math.floor(limit / 2), pairs.length - seats + 1);
-		for (let i = 0; i < Math.max(1, limitPairs) && pairs.length; i++) {
-			const group = pair => get.guozhanPairFaction(pair);
-			pairs.sort((a, b) => Number(represented.has(group(a))) - Number(represented.has(group(b)))
-				|| (factionCounts[group(a)] || 0) - (factionCounts[group(b)] || 0));
-			const pair = pairs.shift();
-			choice.push(...pair);
-			represented.add(group(pair));
-		}
-		if (!choice.length) return choice;
-		const reserved = new Set(pairs.slice(0, seats - 1).flat());
-		const chosen = new Set(choice);
-		const extras = list.filter(name => !reserved.has(name) && !chosen.has(name));
-		extras.sort((a, b) => Number(represented.has(lib.character[a].group)) - Number(represented.has(lib.character[b].group)));
-		choice.push(...extras.slice(0, limit - choice.length));
+		// Tight or unusual pools can make a valid split hard to find by shuffling alone.
+		const pairs = get.guozhanReservePairs(candidate, seats);
+		if (pairs.length < seats) return [];
+		const [pair, ...reserved] = pairs;
+		const used = new Set([...pair, ...reserved.flat()]);
+		const extras = candidate.filter(name => !used.has(name)).slice(0, limit - pair.length);
+		const choice = [...pair, ...extras].randomSort();
 		list.removeArray(choice);
-		return choice.randomSort();
+		return choice;
 	}
 
 	/**
@@ -436,13 +415,7 @@ export class GameGuozhan extends Game {
 					return;
 				}
 			}
-			const factionCounts = {};
-			for (const current of game.players) {
-				if (current === player || !current.name1 || !current.name2) continue;
-				const group = current.getGuozhanGroup(2);
-				factionCounts[group] = (factionCounts[group] || 0) + 1;
-			}
-			const pair = get.guozhanBestChoice(list, player, factionCounts);
+			const pair = get.guozhanRandomChoice(list);
 			if (pair) {
 				const mainx = pair[0],
 					vicex = pair[1];

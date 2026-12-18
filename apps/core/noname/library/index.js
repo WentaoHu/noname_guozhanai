@@ -6626,6 +6626,9 @@ export class Library {
 					frequent: true,
 					restart: true,
 				},
+				get connect_choice_num() {
+					return lib.mode.guozhan.config.choice_num;
+				},
 				connect_aozhan: {
 					name: "鏖战模式",
 					init: true,
