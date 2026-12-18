@@ -787,7 +787,6 @@ export default {
 		hp: 4,
 		skills: ["huoshou", "rezaiqi"],
 		tempname: ["re_menghuo"],
-		doubleGroup: ["shu", "qun"],
 	}),
 	gz_ol_sp_zhugeliang: new Character({
 		sex: "male",
