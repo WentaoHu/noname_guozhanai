@@ -13,13 +13,15 @@ export const startMenu = function (connectMenu) {
 	// @ts-expect-error ignore
 	var start = cacheMenuxpages.shift();
 	var rightPane = start.lastChild;
+	start.classList.add("menu-start-page");
+	const actions = ui.create.div(".menu-start-actions", start);
 
 	/** 启动按钮 */
-	let startButton = ui.create.div(".menubutton.round.highlight", "启", start, function () {
+	let startButton = ui.create.div(".menubutton.menu-start-button.highlight", "启动", actions, function () {
 		if (this.animating || this.classList.contains("dim")) {
 			return;
 		}
-		var active = this.parentNode.querySelector(".active");
+		var active = start.firstChild.querySelector(".active");
 		if (active) {
 			if (connectMenu) {
 				if (_status.waitingForPlayer) {
