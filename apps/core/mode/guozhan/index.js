@@ -9,6 +9,7 @@ import voices from "./src/voices/index.js";
 import * as info from "./src/info/index.js";
 import { gamePatch, getPatch, contentPatch, playerPatch } from "./src/patch/index.js";
 import help from "./src/help/index.js";
+import { commanderSkills, commanderTitles, commanderTranslations, followerCharacters } from "./src/commanders.js";
 
 export const type = "mode";
 
@@ -29,15 +30,17 @@ export default {
 		mode_guozhan: sort,
 	},
 	characterPack: {
-		mode_guozhan: pack,
+		mode_guozhan: { ...pack, ...followerCharacters },
 	},
 	characterIntro: intro,
+	characterTitle: commanderTitles,
 	card,
 	guozhanPile: info.pile.normal,
-	skill,
+	skill: { ...skill, ...commanderSkills },
 	translate: {
 		...translate,
 		...voices,
+		...commanderTranslations,
 	},
 	dynamicTranslate: dynamic,
 	characterSubstitute: info.substitute,
