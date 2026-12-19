@@ -3,6 +3,7 @@
     "version": "1.0.0",
     "type": "module",
     "scripts": {
+        "setup": "npx --yes pnpm@10.32.1 --filter . --filter noname... --filter @noname/server install --frozen-lockfile",
         "dev": "tsx scripts/dev.ts",
         "dev:lan": "tsx scripts/dev.ts --host=0.0.0.0",
         "build": "tsx scripts/build.ts",
