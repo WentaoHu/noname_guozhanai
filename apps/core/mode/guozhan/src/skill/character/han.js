@@ -153,7 +153,6 @@ const skills = {
 			const slot = player.name1 === name ? 0 : player.name2 === name ? 1 : -1;
 			return slot >= 0 && player.isUnseen(slot)
 				&& game.checkMod(player, name, "unchanged", "guozhanRevealEnabled", player) !== false
-				&& !player.hasSkill("gz_han_taoluan_used")
 				&& cardChoices(event, player, ["basic", "trick"]).length > 0;
 		},
 		chooseButton: {
