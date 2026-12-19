@@ -1,4 +1,5 @@
 export const normal = [
+	["heart", 9, "gz_han_chixiao"],
 	["spade", 1, "juedou"],
 	["spade", 1, "shandian"],
 	["spade", 2, "feilongduofeng"],
@@ -179,6 +180,9 @@ export const normal = [
 ];
 
 export const old = [
+	["heart", 9, "gz_han_chixiao"],
+	["club", 1, "yuxi"],
+	["club", 3, "chiling"],
 	["spade", 1, "juedou"],
 	["spade", 1, "shandian"],
 	["spade", 2, "cixiong"],
@@ -293,6 +297,7 @@ export const old = [
 ];
 
 export const yingbian = [
+	["heart", 9, "gz_han_chixiao"],
 	//黑桃普通
 	["spade", 1, "shandian"],
 	["spade", 1, "xietianzi"],

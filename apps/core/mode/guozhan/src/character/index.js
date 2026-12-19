@@ -2,6 +2,7 @@ import { lib } from "noname";
 const Character = lib.element.Character;
 
 import han from "./han.js";
+import hanExpansions from "./hanExpansions.js";
 import normal from "./normal.js";
 import zhen from "./zhen.js";
 import shi from "./shi.js";
@@ -129,6 +130,7 @@ export const pack = {
 
 	...restCharacter,
 	...han,
+	...hanExpansions,
 	...normal,
 	...zhen,
 	...shi,

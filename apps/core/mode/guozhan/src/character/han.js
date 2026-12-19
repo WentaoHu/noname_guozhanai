@@ -37,6 +37,7 @@ export default Object.fromEntries(
 				hp,
 				maxHp: hp,
 				skills: skills.map(skill => "gz_han_" + skill),
+				junName: name === "liuxie" ? "gz_jun_han_liuxie" : undefined,
 				img: "image/character/" + (portraits[name] || name) + ".jpg",
 			}),
 		];
