@@ -10,6 +10,7 @@ import { security, CodeSnippet, ErrorManager } from "@/util/sandbox.js";
 import JSZip from "jszip";
 import { HTMLPoptipElement } from "@/library/poptip.js";
 import { CacheContext } from "@/library/cache/cacheContext.js";
+import { configureSkillReader, createRuleNotes } from "@/ui/ruleNotes.js";
 
 // 用于标识Map、Set等对象在序列化中的类型
 // 使用了md5("__noname_type")的值作为键
@@ -5246,12 +5247,10 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 						appendix = uiintro.add('<div class="text">' + lib.translate[skills[i] + "_append"] + "</div>");
 					}
 					if (appendix) uiintro._place_text = appendix;
-					skillRows.push({ description, appendix });
+					skillRows.push({ id: skills[i], description, appendix });
 				}
 			}
 			if (!simple && get.mode() === "guozhan" && skillRows.length) {
-				uiintro.classList.add("player-skill-reader");
-				uiintro.clickintro = true;
 				const grid = ui.create.div(".player-skill-grid");
 				skillRows[0].description.before(grid);
 				for (const { description, appendix } of skillRows) {
@@ -5260,6 +5259,7 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 					if (appendix) row.appendChild(appendix);
 				}
 				if (skillRows.length >= 4) grid.classList.add("many-skills");
+				configureSkillReader(uiintro, createRuleNotes(skillRows.map(row => row.id)));
 			}
 
 			// if(get.is.phoneLayout()){
@@ -5822,6 +5822,10 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 						}
 					}
 				}
+				if (!simple && evt) {
+					const notes = createRuleNotes([name]);
+					if (notes) configureSkillReader(uiintro, notes, "卡牌说明");
+				}
 				uiintro.add(ui.create.div(".placeholder.slim"));
 			}
 		} else if (node.classList.contains("character")) {
@@ -6000,6 +6004,10 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 							uiintro._place_text = uiintro.add('<div class="text">' + lib.translate[skills[i] + "_append"] + "</div>");
 						}
 					}
+				}
+				if (!simple && evt) {
+					const notes = createRuleNotes(skills);
+					if (notes) configureSkillReader(uiintro, notes);
 				}
 				var modepack = lib.characterPack["mode_" + get.mode()];
 				if (lib.config.show_favourite && lib.character[node.link] && (!modepack || !modepack[node.link]) && (!simple || get.is.phoneLayout())) {

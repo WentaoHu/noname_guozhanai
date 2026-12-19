@@ -19359,7 +19359,7 @@ export default {
 								.forResult();
 					if (result.bool) {
 						const maxHp = player.maxHp;
-						player.reinit(name, junzhu_name, 4);
+						player.reinit(name, junzhu_name, junzhu_name === "gz_jun_han_liuxie" ? undefined : 4);
 						const map = {
 							gz_jun_liubei: "shouyue",
 							gz_jun_zhangjiao: "hongfa",
@@ -19367,9 +19367,9 @@ export default {
 							gz_jun_caocao: "jianan",
 							gz_jun_jin_simayi: "smyyingshi",
 						};
-						game.trySkillAudio(map[junzhu_name], player);
+						if (map[junzhu_name]) game.trySkillAudio(map[junzhu_name], player);
 
-						await player.showCharacter(0);
+						await player.showCharacter(0, undefined, junzhu_name === "gz_jun_han_liuxie");
 						const yelist = game.filterPlayer(function (current) {
 							if (current == player) {
 								return current.identity != group;

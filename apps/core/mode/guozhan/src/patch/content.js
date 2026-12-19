@@ -1372,6 +1372,20 @@ export const changeVice = [
 				}
 			}
 		}
+		if (event.extraFactions?.length) {
+			const pack = lib.characterPack.mode_guozhan;
+			const available = _status.characterlist.filter(name => !name.startsWith("gz_jun_")
+				&& !event.tochange.includes(name) && !game.hasPlayer2(current => get.nameList(current).includes(name)));
+			for (const faction of new Set(event.extraFactions)) {
+				const choices = available.filter(name => {
+					const info = pack[name] || get.character(name);
+					return info.doubleGroup?.length ? info.doubleGroup.includes(faction) : info.group === faction;
+				}).randomGets(3);
+				event.tochange.addArray(choices);
+				available.removeArray(choices);
+			}
+		}
+
 		if (!event.tochange.length) {
 			event.finish();
 		} else {
@@ -1411,7 +1425,11 @@ export const changeVice = [
 			game.log(player, "将副将从", "#g" + get.translation(player.name2), "变更为", "#g" + get.translation(name));
 		}
 		player.viceChanged = true;
-		player.reinitCharacter(player.name2, name, false);
+		const identity = player.identity;
+		await player.reinitCharacter(player.name2, name, false);
+		if (event.extraFactions?.length) {
+			game.broadcastAll((player, identity) => { player.trueIdentity = identity; }, player, identity);
+		}
 		if (event.hidden) {
 			if (!player.isUnseen(1)) {
 				player.hideCharacter(1, false);

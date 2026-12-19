@@ -1,4 +1,5 @@
 import han from "./han.js";
+import { hanExpansionSort } from "./hanExpansions.js";
 import normal, { sort as normalSort } from "./normal.js";
 import zhen, { sort as zhenSort } from "./zhen.js";
 import shi, { sort as shiSort } from "./shi.js";
@@ -9,11 +10,11 @@ export default {
 	[normalSort]: Object.keys(normal),
 	guozhan_han: Object.keys(han).filter(name => name !== "gz_han_luojun"),
 	guozhan_fenbi: ["gz_han_luojun"],
-	[zhenSort]: Object.keys(zhen),
-	[shiSort]: Object.keys(shi),
-	[bianSort]: Object.keys(bian),
-	[quanSort]: Object.keys(quan),
-	guozhan_jun: ["gz_jun_caocao", "gz_jun_sunquan", "gz_jun_liubei", "gz_jun_zhangjiao", "gz_jun_jin_simayi"],
+	[zhenSort]: [...Object.keys(zhen), ...hanExpansionSort[zhenSort]],
+	[shiSort]: [...Object.keys(shi), ...hanExpansionSort[shiSort]],
+	[bianSort]: [...Object.keys(bian), ...hanExpansionSort[bianSort]],
+	[quanSort]: [...Object.keys(quan), ...hanExpansionSort[quanSort]],
+	guozhan_jun: ["gz_jun_caocao", "gz_jun_sunquan", "gz_jun_liubei", "gz_jun_zhangjiao", "gz_jun_jin_simayi", ...hanExpansionSort.guozhan_jun],
 	guozhan_single: ["gz_re_xushu", "gz_yanbaihu", "gz_wujing", "gz_dongzhao", "gz_huangzu", "gz_zhugeke", "gz_liuba", "gz_zhuling"],
 	// 谷爱凌
 	guozhan_double: ["gz_db_wenyang", "gz_tangzi", "gz_liuqi", "gz_mengda", "gz_mifangfushiren", "gz_zhanglu", "gz_shixie", "gz_xuyou", "gz_xiahouba", "gz_panjun", "gz_xf_sufei", "gz_wenqin", "gz_pengyang"],

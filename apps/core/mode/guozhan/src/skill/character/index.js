@@ -1,4 +1,5 @@
 import han from "./han.js";
+import hanExpansions from "./hanExpansions.js";
 import normal from "./normal.js";
 import zhen from "./zhen.js";
 import shi from "./shi.js";
@@ -11,6 +12,7 @@ import rest from "./rest.js";
 
 export default {
 	...han,
+	...hanExpansions,
 	...rest,
 	...normal,
 	...zhen,

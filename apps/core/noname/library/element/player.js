@@ -2609,8 +2609,15 @@ export class Player extends HTMLDivElement {
 	 * 亮将函数，若num为0，则只亮主将，num为1，则只亮副将，num为2，则亮主将和副将
 	 * @param { 0 | 1 | 2 } num
 	 * @param { false } [log]
+	 * @param { boolean } [immediate] Run reveal triggers before continuing the current event.
 	 */
-	showCharacter(num, log) {
+	showCharacter(num, log, immediate = false) {
+		if (get.mode() === "guozhan") {
+			const main = (num === 0 || num === 2) && game.checkMod(this, this.name1, "unchanged", "guozhanRevealEnabled", this) !== false;
+			const vice = (num === 1 || num === 2) && game.checkMod(this, this.name2, "unchanged", "guozhanRevealEnabled", this) !== false;
+			if (!main && !vice) return;
+			num = main && vice ? 2 : main ? 0 : 1;
+		}
 		var toShow = [];
 		if ((num == 0 || num == 2) && this.isUnseen(0)) {
 			toShow.add(this.name1);
@@ -2627,10 +2634,10 @@ export class Player extends HTMLDivElement {
 		next.player = this;
 		next.num = num;
 		next.toShow = toShow;
-		next._args = Array.from(arguments);
+		next._args = immediate ? [num, log, immediate] : [num, log];
 		next.setContent("showCharacter");
 		var evt = _status.event;
-		if (!["useSkill", "trigger"].includes(evt.name)) {
+		if (!immediate && !["useSkill", "trigger"].includes(evt.name)) {
 			evt.next.remove(next);
 			if (evt.logSkill) {
 				evt = evt.getParent();
