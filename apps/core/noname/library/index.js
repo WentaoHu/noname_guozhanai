@@ -14601,7 +14601,7 @@ export class Library {
 		western: "thunder",
 		key: "key",
 		jin: "thunder",
-		han: "fire",
+		han: "han",
 		ye: "thunder",
 		devil: "devil",
 	};

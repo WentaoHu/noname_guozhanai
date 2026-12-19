@@ -4122,7 +4122,6 @@ div[data-nature="zhu"],
 span[data-nature="zhu"],
 div[data-nature="enemy"],
 span[data-nature="enemy"],
-.player .identity[data-color="han"],
 div[data-nature="fire"],
 span[data-nature="fire"] {
 	text-shadow: black 0 0 1px, rgba(232, 53, 53, 1) 0 0 2px, rgba(232, 53, 53, 1) 0 0 5px, rgba(232, 53, 53, 1) 0 0 10px, rgba(232, 53, 53, 1) 0 0 10px, rgba(232, 53, 53, 1) 0 0 20px, rgba(232, 53, 53, 1) 0 0 20px;
@@ -4139,6 +4138,14 @@ span[data-nature="firemx"] {
 div[data-nature="firemm"],
 span[data-nature="firemm"] {
 	text-shadow: black 0 0 1px, rgba(232, 53, 53, 1) 0 0 2px, rgba(232, 53, 53, 1) 0 0 2px, rgba(232, 53, 53, 1) 0 0 2px, rgba(232, 53, 53, 1) 0 0 2px, black 0 0 1px;
+}
+
+.player .identity[data-color="han"],
+[data-nature="han"],
+[data-nature="hanm"],
+[data-nature="hanmm"] {
+	color: #ffe19a;
+	text-shadow: 0 1px 1px #2b1b08, 0 0 2px #382307, 0 0 4px #95601b;
 }
 
 .player .identity[data-color="mingzhong"],
