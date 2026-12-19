@@ -21,7 +21,7 @@ const roster = {
 };
 
 const portraits = {
-	liuchong: "liuchongluojun",
+	liuchong: "gz_han_liuchong",
 	luojun: "zhangwen",
 	jianshuo: "tw_jianshuo",
 };
