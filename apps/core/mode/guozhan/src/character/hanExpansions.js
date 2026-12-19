@@ -3,7 +3,7 @@ import { lib } from "noname";
 const packs = {
 	guozhan_zhen: {
 		gz_han_zhujun: ["male", 4, "zhujun", ["cuipo", "huyi"]],
-		gz_han_luzhi: ["male", 4, "luzhi", ["yongliang", "beikou", "xiuti"]],
+		gz_han_luzhi: ["male", 4, "yl_luzhi", ["yongliang", "beikou", "xiuti"]],
 	},
 	guozhan_shi: {
 		gz_han_jiping: ["male", 3, "default_silhouette_male", ["lieyi", "gudu"]],
@@ -11,7 +11,7 @@ const packs = {
 	},
 	guozhan_bian: {
 		gz_han_lingju: ["female", 3, "lingju", ["jieyuan", "fenxin"]],
-		gz_han_wuqiongzhongji: ["male", 4, "default_silhouette_male", ["chujian", "xinji"]],
+		gz_han_wuqiongzhongji: ["male", 4, "ca_shen_lijueguosi", ["chujian", "xinji"]],
 	},
 	guozhan_quan: {
 		gz_han_liuhong: ["male", 4, "liuhong", ["yujue"]],
