@@ -215,7 +215,8 @@ const skills = {
 		ai: {
 			order: 4,
 			result: {
-				target(player, target) {
+				player(player, target) {
+					if (!target) return 0;
 					const cards = ui.selected.cards;
 					return Math.max(0, ...game.filterPlayer(other => other !== target && other !== player)
 						.map(other => mizhaoScore(player, target, other, cards)));
@@ -413,7 +414,11 @@ const skills = {
 		},
 		ai: {
 			order: 8,
-			result: { target(player, target) { return lianjiScore(player, target, ui.selected.cards[0]); } },
+			result: {
+				player(player, target) {
+					return target ? lianjiScore(player, target, ui.selected.cards[0]) : 0;
+				},
+			},
 		},
 	},
 	dingzhu: {
