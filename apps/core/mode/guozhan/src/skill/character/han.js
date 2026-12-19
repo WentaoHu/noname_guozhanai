@@ -149,7 +149,11 @@ const skills = {
 		enable: "chooseToUse",
 		preHidden: true,
 		filter(event, player) {
-			return [player.name1, player.name2].includes("gz_han_zhangrang") && !player.hasSkill("gz_han_taoluan_used") && cardChoices(event, player, ["basic", "trick"]).length > 0;
+			const name = "gz_han_zhangrang";
+			const slot = player.name1 === name ? 0 : player.name2 === name ? 1 : -1;
+			return slot >= 0 && player.isUnseen(slot)
+				&& game.checkMod(player, name, "unchanged", "guozhanRevealEnabled", player) !== false
+				&& cardChoices(event, player, ["basic", "trick"]).length > 0;
 		},
 		chooseButton: {
 			dialog(event, player) {

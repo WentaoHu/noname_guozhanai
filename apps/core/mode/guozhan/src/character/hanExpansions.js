@@ -2,20 +2,20 @@ import { lib } from "noname";
 
 const packs = {
 	guozhan_zhen: {
-		gz_han_zhujun: ["male", 4, "zhujun", ["cuipo", "huyi"]],
-		gz_han_luzhi: ["male", 4, "luzhi", ["yongliang", "beikou", "xiuti"]],
+		gz_han_zhujun: ["male", 4, "gz_han_zhujun", ["cuipo", "huyi"]],
+		gz_han_luzhi: ["male", 4, "yl_luzhi", ["yongliang", "beikou", "xiuti"]],
 	},
 	guozhan_shi: {
-		gz_han_jiping: ["male", 3, "default_silhouette_male", ["lieyi", "gudu"]],
-		gz_han_liuyu: ["male", 3, "liuyu", ["suifu", "anjing"]],
+		gz_han_jiping: ["male", 3, "gz_han_jiping", ["lieyi", "gudu"]],
+		gz_han_liuyu: ["male", 3, "gz_han_liuyu", ["suifu", "anjing"]],
 	},
 	guozhan_bian: {
-		gz_han_lingju: ["female", 3, "lingju", ["jieyuan", "fenxin"]],
-		gz_han_wuqiongzhongji: ["male", 4, "default_silhouette_male", ["chujian", "xinji"]],
+		gz_han_lingju: ["female", 3, "gz_han_lingju", ["jieyuan", "fenxin"]],
+		gz_han_wuqiongzhongji: ["male", 4, "gz_han_wuqiongzhongji", ["chujian", "xinji"]],
 	},
 	guozhan_quan: {
 		gz_han_liuhong: ["male", 4, "liuhong", ["yujue"]],
-		gz_han_caojie: ["female", 3, "caojie", ["xuanhu", "shouxi"]],
+		gz_han_caojie: ["female", 3, "gz_han_caojie", ["xuanhu", "shouxi"]],
 	},
 	guozhan_jun: {
 		gz_jun_han_liuxie: ["male", 3, "pe_jun_liuxie", ["chuping", "zhuanpeng", "tianshou"]],
