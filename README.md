@@ -22,7 +22,7 @@ npm run setup
 npx --yes pnpm@10.32.1 dev
 ```
 
-打开 <http://localhost:8080/> 即可玩单机国战。已经安装 pnpm 10 的话，也可以直接运行 `pnpm dev`。如果默认端口被占用，以终端里的 Vite 地址为准。
+打开 <http://localhost:8080/> 即可玩单机国战。已经安装 pnpm 10 的话，也可以直接运行 `pnpm dev:lan`。如果默认端口被占用，以终端里的 Vite 地址为准。
 
 ## 手机和平板访问
 
@@ -32,7 +32,8 @@ npx --yes pnpm@10.32.1 dev
 npx --yes pnpm@10.32.1 dev:lan
 ```
 
-在 Safari 打开电脑的局域网地址，例如 `http://192.168.1.159:8080/`。把示例 IP 换成电脑的实际 IPv4 地址，Windows 下可以用 `ipconfig` 查看。若手机打不开，检查电脑防火墙是否允许来自专用网络的访问。
+在 Safari 打开电脑的局域网地址，例如 `http://192.168.1.159:8080/`。把示例 IP 换成电脑的实际 IPv4 地址，Windows 下可以用 `ipconfig` 查看。若手机打不开，检查电脑防火墙是否允许来自专用网络的访问。启动成功会告诉你地址的
+<img width="325" height="92" alt="image" src="https://github.com/user-attachments/assets/3ddf01c6-221e-436a-85eb-6187f9e867f4" />
 
 ## 与朋友联机
 
@@ -46,8 +47,8 @@ npx --yes pnpm@10.32.1 --filter @noname/server dev
 
 | 游玩设备 | 大厅地址示例 |
 | --- | --- |
-| 开大厅的电脑 | `ws://localhost:8082` |
-| 同一 Wi-Fi 下的手机或电脑 | `ws://192.168.1.159:8082` |
+| 开大厅的电脑 | `localhost:8082` |
+| 同一 Wi-Fi 下的手机或电脑 | `192.168.1.159:8082` |
 
 网页默认用 `8080`，联机大厅用 `8082`。如果大厅启动时提示 `EADDRINUSE`，请检查是否已经有一个大厅或其他服务占用了 `8082`。跨网络游玩需要部署公网可访问的网页和大厅。网页使用 HTTPS 时，大厅也要用 `wss://` 地址。
 
