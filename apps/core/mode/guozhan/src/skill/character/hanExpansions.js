@@ -191,7 +191,7 @@ const skills = {
 		trigger: { global: "phaseUseBegin" },
 		filter: (event, player) => event.player !== player && (event.player.isMaxHp() || event.player.isMaxHandcard()),
 		logTarget: "player",
-		content(_event, trigger, player) {
+		async content(_event, trigger, player) {
 			trigger.player.addTempSkill("gz_han_chujian_due", phaseAfter);
 			trigger.player.markAuto("gz_han_chujian_due", [player]);
 		},
