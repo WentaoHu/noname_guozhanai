@@ -320,12 +320,6 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 		next.set("filterButton", filterButton);
 		next.set("switchToAuto", switchToAuto);
 
-		if (lib.onfree) {
-			lib.onfree.push(createCharacterDialog);
-		} else {
-			createCharacterDialog();
-		}
-
 		Reflect.set(ui.create, "cheat2", createCheat2);
 		Reflect.set(ui.create, "cheat", createCheat);
 
@@ -338,6 +332,27 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 			if (!ui.cheat2 && get.config("free_choose")) {
 				ui.create.cheat2();
 			}
+		}
+
+		let checkedPool;
+		let reservePairs = [];
+		const reserveChecks = new Map();
+
+		function canReserveOtherSeats(name1, name2) {
+			const seats = game.players.length - 1;
+			if (checkedPool !== characterList) {
+				checkedPool = characterList;
+				reserveChecks.clear();
+				reservePairs = get.guozhanReservePairs(characterList, seats + 2);
+			}
+			const intact = reservePairs.filter(pair => !pair.includes(name1) && !pair.includes(name2));
+			if (intact.length >= seats) return true;
+			const key = JSON.stringify([name1, name2].sort());
+			if (!reserveChecks.has(key)) {
+				const remaining = characterList.filter(name => name !== name1 && name !== name2);
+				reserveChecks.set(key, get.guozhanReservePairs(remaining, seats).length === seats);
+			}
+			return reserveChecks.get(key);
 		}
 
 		return next;
@@ -380,9 +395,7 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 				return false;
 			}
 			const filterChoice = (name1, name2) => {
-				if (!get.guozhanCanChoosePair(name1, name2)) return false;
-				const remaining = characterList.filter(name => name !== name1 && name !== name2);
-				return get.guozhanReservePairs(remaining, game.players.length - 1).length === game.players.length - 1;
+				return get.guozhanCanChoosePair(name1, name2) && canReserveOtherSeats(name1, name2);
 			};
 			if (!ui.selected.buttons.length) {
 				return ui.dialog.buttons.some(but => {
@@ -422,27 +435,17 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 
 	function createCharacterDialog() {
 		const eligible = new Set(get.guozhanPrepareChoicePool(get.guozhanEnabledCharacters({ ignoreAI: true })));
-		const dialogxx = ui.create.characterDialog(
+		return ui.create.characterDialog(
 			"heightset",
+			"onlypack:mode_guozhan",
 			name => !eligible.has(name),
 			get.config("onlyguozhanexpand") ? "expandall" : undefined
 		);
-		Reflect.set(event, "dialogxx", dialogxx);
-
-		const cheat2 = Reflect.get(ui, "cheat2");
-		if (cheat2 != null) {
-			cheat2.addTempClass("controlpressdownx", 500);
-			cheat2.classList.remove("disabled");
-		}
 	}
 
 	function createCheat2() {
 		const cheat2 = ui.create.control("自由选将", onClick);
 		Reflect.set(ui, "cheat2", cheat2);
-
-		if (lib.onfree) {
-			cheat2.classList.add("disabled");
-		}
 
 		/** @this {Control} */
 		function onClick() {
@@ -472,6 +475,9 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 				}
 			} else {
 				// @ts-expect-error 祖宗之法就是这么写的
+				const dialog = this.dialog || createCharacterDialog();
+				if (!dialog.buttons.length) return;
+				// @ts-expect-error 祖宗之法就是这么写的
 				if (game.changeCoin) {
 					// @ts-expect-error 祖宗之法就是这么写的
 					game.changeCoin(-10);
@@ -481,7 +487,7 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 				// @ts-expect-error 祖宗之法就是这么写的
 				_status.event.dialog.close();
 				// @ts-expect-error 祖宗之法就是这么写的
-				_status.event.dialog = _status.event.parent.dialogxx;
+				_status.event.dialog = dialog;
 				// @ts-expect-error 祖宗之法就是这么写的
 				this.dialog = _status.event.dialog;
 				// @ts-expect-error 祖宗之法就是这么写的

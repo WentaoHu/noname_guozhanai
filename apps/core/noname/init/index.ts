@@ -336,31 +336,39 @@ export async function boot() {
 		toLoad.push(importMode(config.get("mode")));
 	}
 
-	for (const cardPack of config.get("all").cards) {
-		toLoad.push(importCardPack(cardPack));
-	}
-	for (const characterPack of config.get("all").characters) {
-		toLoad.push(importCharacterPack(characterPack));
-	}
-	toLoad.push(lib.init.promises.js(`${lib.assetURL}character`, "rank"));
-	toLoad.push(lib.init.promises.js(`${lib.assetURL}character`, "replace"));
-	toLoad.push(lib.init.promises.js(`${lib.assetURL}character`, "perfectPairs"));
-
-	await Promise.allSettled(toLoad);
-
-	if (_status.importing) {
-		let promises = [];
-		for (const type in _status.importing) {
-			promises.addArray(_status.importing[type]);
-		}
-		await Promise.allSettled(promises);
-		delete _status.importing;
-	}
-
 	window.resetGameTimeout = resetGameTimeout;
-	const libOnload = lib.onload;
-	delete lib.onload;
-	libOnload.forEach(fn => fn());
+
+	// Leave the mode selector responsive while the packs load. Direct starts
+	// still finish importing before the existing onload hooks run.
+	const waitForModeChoice = !toLoad.length && !lib.imported.mode?.[lib.config.mode];
+	if (!waitForModeChoice) await loadPacks();
+
+	async function loadPacks() {
+		for (const cardPack of config.get("all").cards) {
+			toLoad.push(importCardPack(cardPack));
+		}
+		for (const characterPack of config.get("all").characters) {
+			toLoad.push(importCharacterPack(characterPack));
+		}
+		toLoad.push(lib.init.promises.js(`${lib.assetURL}character`, "rank"));
+		toLoad.push(lib.init.promises.js(`${lib.assetURL}character`, "replace"));
+		toLoad.push(lib.init.promises.js(`${lib.assetURL}character`, "perfectPairs"));
+
+		await Promise.allSettled(toLoad);
+
+		if (_status.importing) {
+			let promises = [];
+			for (const type in _status.importing) {
+				promises.addArray(_status.importing[type]);
+			}
+			await Promise.allSettled(promises);
+			delete _status.importing;
+		}
+
+		const libOnload = lib.onload;
+		delete lib.onload;
+		libOnload.forEach(fn => fn());
+	}
 
 	ui.updated();
 	game.documentZoom = game.deviceZoom;
@@ -490,14 +498,16 @@ export async function boot() {
 
 		let { promise, resolve } = Promise.withResolvers();
 		await splash.init(node, resolve);
+		const packsReady = waitForModeChoice ? loadPacks() : Promise.resolve();
 
 		let result = await promise;
+		window.resetGameTimeout = setTimeout(lib.init.reset, configLoadTime);
+		await packsReady;
 
 		let splashInRemoing = await splash.dispose(node);
 		if (!splashInRemoing) {
 			node.remove();
 		}
-		window.resetGameTimeout = setTimeout(lib.init.reset, configLoadTime);
 		delete window.inSplash;
 		game.saveConfig("mode", result);
 		await importMode(result);

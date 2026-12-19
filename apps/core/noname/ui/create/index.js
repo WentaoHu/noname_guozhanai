@@ -1632,34 +1632,36 @@ export class Create {
 				}
 			});
 			var packlist = [];
-			for (var i = 0; i < lib.config.all.characters.length; i++) {
-				if (!lib.config.characters.includes(lib.config.all.characters[i])) {
-					continue;
-				}
-				packlist.add(lib.config.all.characters[i]);
-			}
-			for (var i = 0; i < lib.config.characters.length; i++) {
-				if (lib.config.all.characters.includes(lib.config.characters[i])) {
-					continue;
-				}
-				if (!lib.characterPack[lib.config.characters[i]]) {
-					continue;
-				}
-				if (!lib.translate[lib.config.characters[i] + "_character_config"]) {
-					continue;
-				}
-				packlist.add(lib.config.characters[i]);
-			}
-			Object.keys(lib.characterPack)
-				.filter(key => {
-					if (key.indexOf("mode_extension") != 0) {
-						return false;
+			if (!onlypack) {
+				for (var i = 0; i < lib.config.all.characters.length; i++) {
+					if (!lib.config.characters.includes(lib.config.all.characters[i])) {
+						continue;
 					}
-					const extName = key.slice(15);
-					//if (!game.hasExtension(extName) || !game.hasExtensionLoaded(extName)) return false;
-					return lib.config[`extension_${extName}_characters_enable`] === true;
-				})
-				.forEach(key => packlist.add(key));
+					packlist.add(lib.config.all.characters[i]);
+				}
+				for (var i = 0; i < lib.config.characters.length; i++) {
+					if (lib.config.all.characters.includes(lib.config.characters[i])) {
+						continue;
+					}
+					if (!lib.characterPack[lib.config.characters[i]]) {
+						continue;
+					}
+					if (!lib.translate[lib.config.characters[i] + "_character_config"]) {
+						continue;
+					}
+					packlist.add(lib.config.characters[i]);
+				}
+				Object.keys(lib.characterPack)
+					.filter(key => {
+						if (key.indexOf("mode_extension") != 0) {
+							return false;
+						}
+						const extName = key.slice(15);
+						//if (!game.hasExtension(extName) || !game.hasExtensionLoaded(extName)) return false;
+						return lib.config[`extension_${extName}_characters_enable`] === true;
+					})
+					.forEach(key => packlist.add(key));
+			}
 			for (var i = 0; i < packlist.length; i++) {
 				var span = document.createElement("div");
 				span.style.display = "inline-block";
@@ -1927,9 +1929,13 @@ export class Create {
 				dialog.buttons[i].capt = getCapt(dialog.buttons[i].link);
 			}
 		}
-		if (!expandall) {
-			if (!thisiscard && (lib.characterDialogGroup[lib.config.character_dialog_tool] || lib.config.character_dialog_tool == "自创")) {
-				clickCapt.call(node[lib.config.character_dialog_tool]);
+		if (!expandall && !thisiscard) {
+			const defaultFilter = node[lib.config.character_dialog_tool];
+			if (defaultFilter) {
+				clickCapt.call(defaultFilter);
+				if (dialog.buttons.length && dialog.buttons.every(button => button.classList.contains("nodisplay"))) {
+					clickCapt.call(defaultFilter);
+				}
 			}
 		}
 		if (dialog.paginationMaxCount.get("character")) {

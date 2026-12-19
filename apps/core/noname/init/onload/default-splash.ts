@@ -11,10 +11,11 @@ export class DefaultSplash implements IOnloadSplash {
 	protected path: string = "image/splash/style1/";
 	private resolve: (mode: string) => void;
 	private app: any;
-	private clicked: HTMLDivElement;
+	private clicked?: HTMLDivElement;
 
 	async init(node: HTMLDivElement, resolve: (mode: string) => void): Promise<void> {
 		this.resolve = resolve;
+		this.clicked = undefined;
 
 		if (lib.config.touchscreen) {
 			node.classList.add("touch");
@@ -42,7 +43,8 @@ export class DefaultSplash implements IOnloadSplash {
 	async dispose(node: HTMLDivElement): Promise<boolean> {
 		node.delete(1000);
 
-		await new Promise<void>(resolve => this.clicked.listenTransition(resolve, 500));
+		const clicked = this.clicked;
+		if (clicked) await new Promise<void>(resolve => clicked.listenTransition(resolve, 500));
 
 		return true;
 	}
@@ -63,6 +65,7 @@ export class DefaultSplash implements IOnloadSplash {
 	}
 
 	click(mode: string, node: HTMLDivElement): void {
+		if (this.clicked) return;
 		node.classList.add("clicked");
 
 		if (game.layout !== "mobile" && lib.layoutfixed.indexOf(mode) !== -1) {
