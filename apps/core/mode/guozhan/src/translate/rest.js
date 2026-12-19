@@ -359,6 +359,8 @@ export default {
 	gz_shibing2wu: "吴兵",
 	gz_shibing1qun: "群兵",
 	gz_shibing2qun: "群兵",
+	gz_shibing1han: "汉兵",
+	gz_shibing2han: "汉兵",
 	gz_shibing1jin: "晋兵",
 	gz_shibing2jin: "晋兵",
 	gz_shibing1ye: "士兵",

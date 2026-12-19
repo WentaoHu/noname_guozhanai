@@ -79,6 +79,22 @@ export const pack = {
 		skills: [],
 		isUnseen: true,
 	}),
+	gz_shibing1han: new Character({
+		sex: "male",
+		group: "han",
+		hp: 0,
+		maxHp: 0,
+		skills: [],
+		isUnseen: true,
+	}),
+	gz_shibing2han: new Character({
+		sex: "female",
+		group: "han",
+		hp: 0,
+		maxHp: 0,
+		skills: [],
+		isUnseen: true,
+	}),
 	gz_shibing1jin: new Character({
 		sex: "male",
 		group: "jin",

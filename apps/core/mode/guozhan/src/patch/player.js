@@ -500,15 +500,16 @@ export class PlayerGuozhan extends lib.element.Player {
 	$removeCharacter(num) {
 		var name = this["name" + (num + 1)];
 		var info = lib.character[name];
-		if (!info) {
+		if (!info || name.startsWith("gz_shibing")) {
 			return;
 		}
-		var to = "gz_shibing" + (info[0] == "male" ? 1 : 2) + info[1];
+		const group = this.identity && this.identity !== "unknown" && this.identity !== "ye" ? this.identity : info[1];
+		var to = "gz_shibing" + (info[0] == "male" ? 1 : 2) + group;
 		game.log(this, "移除了" + (num ? "副将" : "主将"), "#b" + name);
 		if (!lib.character[to]) {
 			// @ts-expect-error 类型就是这么写的
-			lib.character[to] = [info[0], info[1], 0, [], [`character:${to.slice(3, 11)}`, "unseen"]];
-			lib.translate[to] = `${get.translation(info[1])}兵`;
+			lib.character[to] = [info[0], group, 0, [], [`character:${to.slice(3, 11)}`, "unseen"]];
+			lib.translate[to] = `${get.translation(group)}兵`;
 		}
 		this.reinit(name, to, false);
 		this.showCharacter(num, false);
