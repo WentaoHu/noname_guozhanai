@@ -1,4 +1,5 @@
 import { lib, game, get, _status, ui } from "noname";
+import { createRuleNotes } from "../ruleNotes.js";
 export class Click {
 	/**
 	 * @type {() => void}
@@ -4305,6 +4306,23 @@ export class Click {
 			dieaudio.linkname = audioName;
 		}
 
+		const notes = createRuleNotes(list);
+		if (notes) {
+			uiintro.classList.add("has-rule-notes");
+			const rules = document.createElement("button");
+			rules.type = "button";
+			rules.className = "menubutton large";
+			rules.textContent = "规则释疑";
+			rules.addEventListener("click", () => {
+				skills.querySelector(".active")?.classList.remove("active");
+				rules.classList.add("active");
+				const detail = uiintro.querySelector(".intro2");
+				detail.replaceChildren(notes);
+				detail.scrollTop = 0;
+			});
+			skills.append(rules);
+		}
+
 		uiintro.addEventListener(lib.config.touchscreen ? "touchend" : "click", ui.click.touchpop);
 		layer.addEventListener(lib.config.touchscreen ? "touchend" : "click", clicklayer);
 		ui.window.appendChild(layer);
@@ -4420,7 +4438,7 @@ export class Click {
 		} else if (uiintro.touchclose) {
 			uiintro.listen(clickintro);
 		}
-		uiintro._close = clicklayer;
+		uiintro._close = clicklayer.bind(layer);
 
 		game.pause2();
 		return uiintro;

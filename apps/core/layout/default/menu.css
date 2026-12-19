@@ -353,6 +353,33 @@
 	margin-right: 10px;
 }
 
+.menubg.charactercard.has-rule-notes {
+	zoom: calc(1 / var(--game-ui-scale, 1));
+	max-height: calc(100vh - 24px);
+	max-height: calc(100dvh - 24px);
+}
+.menubg.charactercard.has-rule-notes > .characterskill {
+	height: 54px;
+}
+.menubg.charactercard.has-rule-notes .intro2 {
+	bottom: 10px;
+	height: auto;
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+.menubg.charactercard > .characterskill > button.menubutton {
+	width: auto;
+	height: auto;
+	min-height: 34px;
+	border: 0;
+	color: inherit;
+	font: inherit;
+	vertical-align: middle;
+}
+.menubg.charactercard .intro2 > .rule-notes-list {
+	margin: 4px;
+}
+
 .menubg.charactercard .characterintro .character-group img,
 .menubg.charactercard .characterintro .character-sex img {
 	height: 1em;
