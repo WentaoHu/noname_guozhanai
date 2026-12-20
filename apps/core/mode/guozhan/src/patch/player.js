@@ -913,7 +913,22 @@ export class PlayerGuozhan extends lib.element.Player {
 			hulie: [],
 			wanghun: [],
 		};
-		const standardPairs = Object.assign({}, shuStandardPairs, weiStandardPairs, zhenStandardPairs, shiStandardPairs);
+		const bianStandardPairs = {
+			han_wuqiongzhongji: [],
+			han_lingju: [],
+			bianfuren: ["caocao"],
+			xunyou: ["xunyu", "han_wuqiongzhongji"],
+			masu: [],
+			shamoke: [],
+			lvfan: ["sunce"],
+			lingtong: ["sunquan", "ganning"],
+			zuoci: [],
+			lijue: ["jiaxu"],
+			guosi: ["lijue"],
+			xunxu: ["jin_jiachong"],
+			chenqian: ["shibao"],
+		};
+		const standardPairs = Object.assign({}, shuStandardPairs, weiStandardPairs, zhenStandardPairs, shiStandardPairs, bianStandardPairs);
 		if (Object.hasOwn(standardPairs, name1) || Object.hasOwn(standardPairs, name2)) {
 			return (standardPairs[name1] || []).includes(name2) || (standardPairs[name2] || []).includes(name1);
 		}

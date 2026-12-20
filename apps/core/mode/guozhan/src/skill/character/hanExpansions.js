@@ -188,7 +188,7 @@ const skills = {
 			return other && other !== player && other.hp >= player.hp && player.countCards("h", { color: "red" });
 		},
 		async cost(event, _trigger, player) {
-			event.result = await player.chooseToDiscard("h", { color: "red" }, "竭缘：弃置一张红色手牌，增加或减少1点伤害")
+			event.result = await player.chooseToDiscard("he", { color: "red" }, "竭缘：弃置一张红色牌，增加或减少1点伤害")
 				.set("chooseonly", true).forResult();
 		},
 		async content(event, trigger, player) {
@@ -222,7 +222,7 @@ const skills = {
 				charlotte: true,
 				onremove: true,
 				forced: true,
-				trigger: { player: "phaseEnd" },
+				trigger: { player: "phaseUseEnd" },
 				async content(_event, _trigger, player) {
 					for (const source of player.getStorage("gz_han_chujian_due")) {
 						if (source.isIn() && player.isIn()) await player.damage(source);
@@ -262,7 +262,7 @@ const skills = {
 	},
 	yujue: {
 		trigger: { global: "phaseUseBegin" },
-		filter: (event, player) => event.player !== player && player.countCards("he"),
+		filter: (_event, player) => player.countCards("he"),
 		async cost(event, _trigger, player) {
 			event.result = await player.chooseToDiscard("he", "鬻爵：弃置一张牌，向当前角色发起军令").set("chooseonly", true).forResult();
 		},
@@ -273,9 +273,7 @@ const skills = {
 			const { index } = await target.chooseJunlingControl(player, junling, targets)
 				.set("choiceList", ["执行军令，本回合首次造成伤害后摸两张牌", "拒绝军令"]).forResult();
 			if (index === 0) {
-				if (!target.getHistory("sourceDamage").length) {
-					target.addTempSkill("gz_han_yujue_reward", phaseAfter);
-				}
+				target.addTempSkill("gz_han_yujue_reward", phaseAfter);
 				await target.carryOutJunling(player, junling, targets);
 			} else if (target.isUnseen(0) || target.isUnseen(1)) {
 				await target.link(true);
@@ -308,7 +306,7 @@ const skills = {
 		},
 	},
 	xuanhu: {
-		trigger: { global: "phaseJieshuBegin" },
+		trigger: { global: "phaseEnd" },
 		filter(_event, player) {
 			const moves = game.getGlobalHistory("cardMove");
 			return moves.some(event => {
@@ -320,17 +318,19 @@ const skills = {
 			});
 		},
 		async cost(event, _trigger, player) {
-			event.result = await player.chooseTarget("悬壶：令一名角色摸一张牌").set("ai", target => get.attitude(get.player(), target)).forResult();
+			event.result = await player.chooseTarget("悬壶：令一名角色摸或弃置一张牌").set("ai", target => get.attitude(get.player(), target)).forResult();
 		},
 		async content(event) {
 			const target = event.targets[0];
-			await target.draw();
+			const control = await target.chooseControl("摸一张", "弃一张").set("prompt", "悬壶").forResult("control");
+			if (control === "弃一张" && target.countCards("he")) await target.chooseToDiscard("he", true);
+			else await target.draw();
 			if (target.countCards("h") === target.hp) await target.recover();
 		},
 	},
 	shouxi: {
 		trigger: { global: ["rewriteDiscardResult", "gainBefore", "loseBefore"] },
-		filter: (event, player) => (event.name !== "lose" || event.type === "discard") && protectedEquipment(event, player).length,
+		filter: (event, player) => event.type !== "discard" && protectedEquipment(event, player).length,
 		direct: true,
 		async content(_event, trigger, player) {
 			for (const card of protectedEquipment(trigger, player)) {

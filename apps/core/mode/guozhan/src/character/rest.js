@@ -322,7 +322,7 @@ export default {
 		group: "wu",
 		hp: 4,
 		maxHp: 4,
-		skills: ["jiahe", "lianzi", "jubao"],
+		skills: ["jiahe", "gz_hj_lianzi", "jubao"],
 	}),
 
 	gz_lingcao: new Character({
