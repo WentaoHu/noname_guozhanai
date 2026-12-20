@@ -68,6 +68,14 @@ async function placeGuanxing(player, cards, bottomCount) {
 	game.addCardKnower(bottom, player);
 }
 
+function qinbianTargets(player) {
+	const card = { name: "zhujinqiyuan" };
+	const legal = game.filterPlayer(current => current !== player && player.inRange(current) && lib.filter.targetEnabled2(card, player, current));
+	if (!legal.length) return [];
+	const farthest = Math.max(...legal.map(current => get.distance(player, current)));
+	return legal.filter(current => get.distance(player, current) === farthest);
+}
+
 async function yinghunEffect(player) {
 	const chosen = await player.chooseTarget("英魂：选择一名其他角色", (_card, source, target) => source !== target).set("ai", target => get.attitude(get.player(), target)).forResult();
 	if (!chosen.bool) return;
@@ -93,7 +101,7 @@ async function yinghunEffect(player) {
 export default {
 	gz_hj_xunxun: {
 		trigger: { player: "drawBegin" },
-		filter: (_event, player) => !player.hasHistory("draw"),
+		filter: (_event, player) => !player.hasHistory("gain", evt => evt.getParent()?.name == "draw"),
 		async content(_event, _trigger, player) {
 			const inside = _status.currentPhase === player;
 			const cards = get.cards(inside ? 4 : 2);
@@ -166,6 +174,10 @@ export default {
 			player.logSkill(trigger.card.name === "sha" ? "gz_hj_cunsi_sha" : "gz_hj_cunsi_tao");
 			const cards = (trigger.cards || []).filter(card => get.position(card, true) === "d");
 			if (cards.length) await player.gain(cards, "gain2");
+		},
+		subSkill: {
+			sha: { charlotte: true },
+			tao: { charlotte: true },
 		},
 	},
 	gz_hj_perfect: {
@@ -307,12 +319,25 @@ export default {
 	},
 	gz_hj_qinbian: {
 		trigger: { player: "phaseJieshuBegin" },
-		filter: (_event, player) => player.countCards("h"),
+		filter: (_event, player) => player.countCards("h") && qinbianTargets(player).length > 0,
 		async content(_event, _trigger, player) {
-			const targets = game.filterPlayer(current => current !== player && player.inRange(current));
-			if (!targets.length) return;
-			const farthest = targets.sort((a, b) => get.distance(player, b) - get.distance(player, a))[0];
-			await player.chooseToUse({ name: "zhujinqiyuan" }, farthest).set("filterCard", true).set("prompt", "勤边：将一张手牌当【逐近弃远】使用");
+			player.storage.gz_hj_qinbian_targets = qinbianTargets(player);
+			await player
+				.chooseToUse()
+				.set("openskilldialog", "勤边：将一张手牌当【逐近弃远】使用")
+				.set("norestore", true)
+				.set("_backupevent", "gz_hj_qinbian_backup")
+				.backup("gz_hj_qinbian_backup");
+			delete player.storage.gz_hj_qinbian_targets;
+		},
+		subSkill: {
+			backup: {
+				filterCard: card => get.position(card) === "h",
+				position: "h",
+				viewAs: { name: "zhujinqiyuan" },
+				filterTarget: (_card, player, target) => (player.storage.gz_hj_qinbian_targets || []).includes(target),
+				check: card => 6 - get.value(card),
+			},
 		},
 	},
 	gz_hj_miluan: {
@@ -384,8 +409,9 @@ export default {
 	gz_hj_wuxin: {
 		trigger: { player: ["addToExpansionAfter", "loseAfter"] },
 		filter(event, player) {
-			const cards = event.cards || event.getl?.(player)?.cards2 || [];
-			return cards.some(card => card.hasGaintag?.("huangjintianbingfu") || player.getExpansions("huangjintianbingfu").length === 0);
+			if (event.name === "addToExpansion") return event.gaintag?.includes("huangjintianbingfu");
+			const removed = Object.values(event.gaintag_map || {}).some(tags => tags?.includes("huangjintianbingfu"));
+			return removed && player.getExpansions("huangjintianbingfu").length === 0;
 		},
 		async content(_event, _trigger, player) {
 			const num = game.countPlayer(current => current.isMajor());
