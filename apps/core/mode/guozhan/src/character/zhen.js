@@ -23,7 +23,7 @@ export default {
 		group: "shu",
 		hp: 4,
 		maxHp: 4,
-		skills: ["tiaoxin", "yizhi", "tianfu"],
+		skills: ["gz_hj_tiaoxin", "gz_hj_tianfu", "gz_hj_chengzhi"],
 		hasSkinInGuozhan: true,
 	}),
 	gz_xusheng: new Character({
@@ -31,7 +31,7 @@ export default {
 		group: "wu",
 		hp: 4,
 		maxHp: 4,
-		skills: ["gz_yicheng_new"],
+		skills: ["gz_hj_yicheng", "gz_hj_pojun"],
 		hasSkinInGuozhan: true,
 	}),
 	gz_jiangqing: new Character({
@@ -39,7 +39,7 @@ export default {
 		group: "wu",
 		hp: 4,
 		maxHp: 4,
-		skills: ["gz_shangyi", "niaoxiang"],
+		skills: ["gz_hj_shangyi", "niaoxiang"],
 	}),
 	gz_hetaihou: new Character({
 		sex: "female",
@@ -49,12 +49,28 @@ export default {
 		skills: ["zhendu", "qiluan"],
 		hasSkinInGuozhan: true,
 	}),
+	gz_feiyi: new Character({
+		sex: "male",
+		group: "shu",
+		hp: 3,
+		maxHp: 3,
+		skills: ["gz_shengxi", "gz_hj_shoucheng"],
+		img: "image/character/default_silhouette_male.jpg",
+	}),
+	gz_jiangwan: new Character({
+		sex: "male",
+		group: "shu",
+		hp: 3,
+		maxHp: 3,
+		skills: ["gz_hj_beiwu", "gz_hj_liuzhu"],
+		img: "image/character/default_silhouette_male.jpg",
+	}),
 	gz_yuji: new Character({
 		sex: "male",
 		group: "qun",
 		hp: 3,
 		maxHp: 3,
-		skills: ["qianhuan"],
+		skills: ["gz_hj_qianhuan"],
 		hasSkinInGuozhan: true,
 	}),
 };

@@ -2,6 +2,7 @@ import han from "./han.js";
 import hanExpansions from "./hanExpansions.js";
 import normal from "./normal.js";
 import zhen from "./zhen.js";
+import hanjinZhen from "./hanjinZhen.js";
 import shi from "./shi.js";
 import bian from "./bian.js";
 import quan from "./quan.js";
@@ -16,6 +17,7 @@ export default {
 	...rest,
 	...normal,
 	...zhen,
+	...hanjinZhen,
 	...shi,
 	...bian,
 	...quan,

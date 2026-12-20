@@ -106,6 +106,24 @@ const commanders = {
 		portrait: "gz_shibing_niujin",
 		skills: ["gz_niujin"],
 	},
+	gz_jiangwei: {
+		follower: "gz_shibing_bazhen",
+		name: "八阵兵",
+		factions: ["shu"],
+		card: "shan",
+		cardName: "闪",
+		portrait: "gz_shibing_bazhen",
+		skills: ["gz_bazhen"],
+	},
+	gz_malong: {
+		follower: "gz_shibing_bazhen",
+		name: "八阵兵",
+		factions: ["jin"],
+		card: "shan",
+		cardName: "闪",
+		portrait: "gz_shibing_bazhen",
+		skills: ["gz_bazhen"],
+	},
 	gz_zhurong: {
 		follower: "gz_shibing_xiangbing",
 		name: "象兵",
@@ -184,6 +202,8 @@ export const commanderTranslations = {
 	gz_jinfan_info: "每回合每颜色限一次，你弃置任意角色的牌后，你可以弃置一张其中包含的颜色的牌，然后摸两张牌。",
 	gz_qua: "曲阿小将",
 	gz_qua_info: "每回合限一次，当你使用牌后，若此牌目标与你本回合上一张使用牌的目标不完全相同，你可以对这两张牌的重合目标各造成1点伤害。",
+	gz_bazhen: "八阵兵",
+	gz_bazhen_info: "轮次技，一名角色的出牌阶段开始时，你可以视为使用【调虎离山】。此牌结算中，其可以将【杀】当【无懈可击】使用。",
 };
 
 function applyLimit(kind, follower) {
@@ -690,6 +710,26 @@ export const commanderSkills = {
 			const previous = history[history.indexOf(trigger) - 1];
 			const shared = (trigger.targets || []).filter(target => previous.targets?.includes(target) && target.isIn());
 			for (const target of shared) await target.damage();
+		},
+	},
+	gz_bazhen: {
+		round: 1,
+		trigger: { global: "phaseUseBegin" },
+		filter: event => event.player.isIn() && game.hasPlayer(current => current.canUse({ name: "diaohulishan" }, event.player, false) || true),
+		async content(_event, trigger, player) {
+			const result = await player.chooseUseTarget({ name: "diaohulishan", isCard: true }, "八阵兵：是否视为使用【调虎离山】？").forResult();
+			if (result?.bool) trigger.player.addTempSkill("gz_bazhen_wuxie", "diaohulishanAfter");
+		},
+		subSkill: {
+			wuxie: {
+				charlotte: true,
+				enable: ["chooseToUse", "chooseToRespond"],
+				filterCard: card => card.name === "sha",
+				viewAs: { name: "wuxie" },
+				viewAsFilter: player => player.countCards("hs", { name: "sha" }),
+				prompt: "将【杀】当【无懈可击】使用",
+				check: card => 7 - get.value(card),
+			},
 		},
 	},
 	_gz_commander_badge: {

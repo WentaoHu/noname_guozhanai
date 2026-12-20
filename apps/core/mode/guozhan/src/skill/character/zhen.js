@@ -102,15 +102,15 @@ export default {
 						// @ts-expect-error 类型系统未来可期
 						_status.currentPhase == player &&
 						game.hasPlayer(target => {
-							return get.distance(event.player, target) <= 1 && target != event.player && target.countCards("hej") > 0;
+							return get.distance(event.player, target) == 1 && target != event.player && target.countCards("hej") > 0;
 						})
 					);
 				},
 				async cost(event, trigger, player) {
 					event.result = await player
-						.chooseTarget(get.prompt("fake_huyuan"), "弃置一名与" + get.translation(trigger.player) + "距离为1以内的另一名角色区域里的一张牌", (card, player, target) => {
+						.chooseTarget(get.prompt("fake_huyuan"), "弃置一名与" + get.translation(trigger.player) + "距离为1的另一名角色区域里的一张牌", (card, player, target) => {
 							const trigger = get.event().getTrigger();
-							return get.distance(trigger.player, target) <= 1 && target != trigger.player && target.countCards("hej");
+							return get.distance(trigger.player, target) == 1 && target != trigger.player && target.countCards("hej");
 						})
 						.set("ai", target => {
 							const player = get.event().player;
