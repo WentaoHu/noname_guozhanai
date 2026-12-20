@@ -357,6 +357,7 @@ export default {
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_zhijian", "gz_guzheng"],
+		hasSkinInGuozhan: true,
 	}),
 	gz_zhanghong: new Character({
 		sex: "male",
@@ -364,7 +365,7 @@ export default {
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_shuishan", "gz_roufu"],
-		img: "image/character/default_silhouette_male.jpg",
+		hasSkinInGuozhan: true,
 	}),
 	gz_dingfeng: new Character({
 		sex: "male",
