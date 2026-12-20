@@ -203,37 +203,7 @@ function mushunDiscarded(event, player) {
 	return discarder && discarder !== player ? event.getl(player)?.cards2 || [] : [];
 }
 
-function shownCommanderEntries(player) {
-	if (!player.isIn() || !guozhanCommandersEnabled(get.guozhanPoolSettings())) return [];
-	return names(player).flatMap((name, slot) => commanders[name] && !player.isUnseen(slot) ? [commanders[name]] : []);
-}
-
 export const commanderSkills = {
-	_gz_commander_badge: {
-		trigger: {
-			player: ["showCharacterAfter", "hideCharacterAfter", "removeCharacterAfter", "changeCharacterAfter", "dieAfter"],
-			global: "gameStart",
-		},
-		forced: true,
-		silent: true,
-		forceDie: true,
-		filter: (_event, player) => Boolean(shownCommanderEntries(player).length) !== player.hasSkill("gz_commander_badge"),
-		async content(_event, _trigger, player) {
-			if (shownCommanderEntries(player).length) player.addSkill("gz_commander_badge");
-			else player.removeSkill("gz_commander_badge");
-		},
-	},
-	gz_commander_badge: {
-		charlotte: true,
-		mark: true,
-		intro: {
-			content(_storage, player) {
-				return shownCommanderEntries(player).map(entry =>
-					`${entry.unique ? "偏将（限一）" : "翼从"}：${entry.name}｜【${entry.cardName}】`
-				).join("<br>");
-			},
-		},
-	},
 	_gz_commander: {
 		enable: "chooseToUse",
 		ai2: () => 1,
@@ -339,4 +309,34 @@ export const commanderSkills = {
 			used: { charlotte: true },
 		},
 	},
+	_gz_commander_badge: {
+		trigger: {
+			player: ["showCharacterAfter", "hideCharacterAfter", "removeCharacterAfter", "changeCharacterAfter", "dieAfter"],
+			global: "gameStart",
+		},
+		forced: true,
+		silent: true,
+		forceDie: true,
+		filter: (_event, player) => Boolean(shownCommanderEntries(player).length) !== player.hasSkill("gz_commander_badge"),
+		async content(_event, _trigger, player) {
+			if (shownCommanderEntries(player).length) player.addSkill("gz_commander_badge");
+			else player.removeSkill("gz_commander_badge");
+		},
+	},
+	gz_commander_badge: {
+		charlotte: true,
+		mark: true,
+		intro: {
+			content(_storage, player) {
+				return shownCommanderEntries(player).map(entry =>
+					`${entry.unique ? "偏将（限一）" : "翼从"}：${entry.name}｜【${entry.cardName}】`
+				).join("<br>");
+			},
+		},
+	},
 };
+
+function shownCommanderEntries(player) {
+	if (!player.isIn() || !guozhanCommandersEnabled(get.guozhanPoolSettings())) return [];
+	return names(player).flatMap((name, slot) => commanders[name] && !player.isUnseen(slot) ? [commanders[name]] : []);
+}
