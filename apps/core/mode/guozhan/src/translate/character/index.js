@@ -4,6 +4,7 @@ import sort from "./sort.js";
 import normal from "./normal.js";
 import zhen from "./zhen.js";
 import shi from "./shi.js";
+import bian from "./bian.js";
 import sp from "./sp.js";
 import yingbian from "./yingbian.js";
 import wushuang from "./wushuang.js";
@@ -15,6 +16,7 @@ export default {
 	...normal,
 	...zhen,
 	...shi,
+	...bian,
 	...sp,
 	...yingbian,
 	...wushuang,

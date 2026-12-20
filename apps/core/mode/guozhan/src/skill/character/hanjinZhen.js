@@ -37,13 +37,30 @@ export default {
 		trigger: { player: ["useCard", "respond"] },
 		filter: event => get.type(event.card) === "basic",
 		async cost(event, _trigger, player) {
-			event.result = await player.chooseTarget("疲攻：令一名角色交给其势力角色各一张手牌", (_card, _player, target) => target.isIn()).set("ai", target => -get.attitude(get.player(), target)).forResult();
+			event.result = await player.chooseTarget("疲攻：令一名角色交给其同势力的其他角色各一张手牌（郭淮除外）", (_card, _player, target) => target.isIn())
+				.set("ai", target => -get.attitude(get.player(), target)).forResult();
 		},
-		async content(event) {
-			const target = event.targets[0];
-			const mates = game.filterPlayer(current => current !== target && sameFaction(current, target)).sortBySeat();
-			for (const mate of mates) {
-				if (target.isIn() && target.countCards("h")) await target.chooseToGive(mate, "h", 1, true, `疲攻：交给${get.translation(mate)}一张手牌`);
+		async content(event, _trigger, player) {
+			const giver = event.targets[0];
+			const recipients = game.filterPlayer(current => current !== giver && current !== player && sameFaction(current, giver)).sortBySeat();
+			while (recipients.length && giver.isIn()) {
+				const count = giver.countCards("h");
+				if (!count) break;
+				if (count < recipients.length) {
+					const { targets } = await player.chooseTarget(
+						`疲攻：选择接收${get.translation(giver)}手牌的角色`,
+						count,
+						true,
+						(_card, _player, target) => get.event("recipients").includes(target)
+					).set("recipients", recipients.slice())
+						.set("ai", target => get.attitude(get.player(), target))
+						.forResult();
+					recipients.splice(0, recipients.length, ...(targets || []).sortBySeat());
+				}
+				const recipient = recipients.shift();
+				if (recipient?.isIn() && sameFaction(recipient, giver)) {
+					await giver.chooseToGive(recipient, "h", 1, true, `疲攻：交给${get.translation(recipient)}一张手牌`);
+				}
 			}
 		},
 	},
@@ -236,17 +253,10 @@ export default {
 			const limit = factionCount(target);
 			const result = await player.choosePlayerCard(target, "hej", [1, limit], `破军：扣置其至多${limit}张牌，本回合移出游戏`).forResult();
 			if (!result?.bool) return;
-			const equips = result.cards.filter(card => get.position(card) === "e");
-			const others = result.cards.filter(card => !equips.includes(card));
-			if (others.length) {
-				await target.addToExpansion(others, "giveAuto").gaintag.add("gz_hj_pojun");
-				target.addTempSkill("gz_hj_pojun_back", { global: "phaseAfter" });
-			}
-			if (equips.length) {
-				await target.lose(equips, ui.special, "visible");
-				target.markAuto("gz_hj_pojun_equip", equips);
-				target.addTempSkill("gz_hj_pojun_equip", { global: "phaseAfter" });
-			}
+			const removal = target.addToExpansion(result.cards, "giveAuto");
+			removal.gaintag.add("gz_hj_pojun");
+			await removal;
+			target.addTempSkill("gz_hj_pojun_back", { global: "phaseAfter" });
 		},
 		subSkill: {
 			back: {
@@ -256,17 +266,6 @@ export default {
 					if (cards.length) player.gain(cards, "gain2");
 				},
 				intro: { content: "expansion", markcount: "expansion" },
-			},
-			equip: {
-				charlotte: true,
-				onremove(player) {
-					const cards = player.getStorage("gz_hj_pojun_equip").filter(card => get.position(card, true) === "s");
-					player.unmarkAuto("gz_hj_pojun_equip", player.getStorage("gz_hj_pojun_equip"));
-					for (const card of cards) {
-						if (player.isIn()) player.equip(card);
-					}
-				},
-				intro: { content: "本回合失效，回合结束后装回", markcount: "storage" },
 			},
 		},
 	},
