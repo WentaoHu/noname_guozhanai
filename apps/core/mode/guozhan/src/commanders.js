@@ -751,8 +751,16 @@ export const commanderSkills = {
 		trigger: { global: "phaseUseBegin" },
 		filter: event => event.player.isIn() && game.hasPlayer(current => current.canUse({ name: "diaohulishan" }, event.player, false) || true),
 		async content(_event, trigger, player) {
-			const result = await player.chooseUseTarget({ name: "diaohulishan", isCard: true }, "八阵兵：是否视为使用【调虎离山】？").forResult();
-			if (result?.bool) trigger.player.addTempSkill("gz_bazhen_wuxie", "diaohulishanAfter");
+			const card = { name: "diaohulishan", isCard: true };
+			const actor = trigger.player;
+			const chosen = await player
+				.chooseTarget("八阵兵：是否视为使用【调虎离山】？", [1, 2], (_card, _player, target) => player.canUse(card, target, false))
+				.set("ai", target => get.effect(target, card, player, player))
+				.forResult();
+			if (!chosen.bool || !actor?.isIn()) return;
+			const use = player.useCard(card, chosen.targets).set("skill", "gz_bazhen");
+			actor.addTempSkill("gz_bazhen_wuxie", (event, _owner, name) => name === "useCardAfter" && event === use);
+			await use;
 		},
 		subSkill: {
 			wuxie: {
