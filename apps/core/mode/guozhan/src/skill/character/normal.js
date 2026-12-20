@@ -2409,30 +2409,31 @@ export default {
 		audio: "botu",
 		filter(event, player) {
 			const history = player.getHistory("useCard");
-			const suits = [];
-			const types = [];
-			for (let i = 0; i < history.length; i++) {
-				const suit = get.suit(history[i].card);
-				if (suit) {
-					suits.add(suit);
-				}
-				types.add(get.type(history[i].card));
+			const suits = new Set();
+			const types = new Set();
+			for (const evt of history) {
+				const suit = get.suit(evt.card);
+				if (suit) suits.add(suit);
+				const type = get.type(evt.card);
+				if (type) types.add(type);
 			}
-			return suits.length >= 4 || types.length >= 3;
+			return suits.size >= 4 || types.size >= 3;
 		},
 		check(event, player) {
 			return player.canMoveCard(true, void 0);
 		},
 		async content(event, trigger, player) {
 			const history = player.getHistory("useCard");
-			const suits = [];
-			const types = [];
+			const suits = new Set();
+			const types = new Set();
 			for (const evt of history) {
-				suits.add(get.suit(evt.card));
-				types.add(get.type2(evt.card));
+				const suit = get.suit(evt.card);
+				if (suit) suits.add(suit);
+				const type = get.type2(evt.card);
+				if (type) types.add(type);
 			}
 			if (player.canMoveCard()) await player.moveCard();
-			if (suits.length >= 4 && types.length >= 3 && !player.hasSkill("gz_shelie")) player.addSkill("gz_shelie");
+			if (suits.size >= 4 && types.size >= 3 && !player.hasSkill("gz_shelie")) player.addSkill("gz_shelie");
 		},
 	},
 

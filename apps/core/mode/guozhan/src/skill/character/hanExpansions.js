@@ -166,11 +166,18 @@ const skills = {
 		trigger: { global: "phaseEnd" },
 		filter: (event, player) => game.countPlayer(target => target.isMinor() && target.getHistory("damage").length > 0) >= 2,
 		logTarget: "player",
-		async content(_event, trigger) {
+		async content(_event, trigger, player) {
 			const target = trigger.player;
 			const cards = target.getCards("h");
 			if (cards.length) await target.lose(cards, ui.cardPile, "insert");
-			if (target.isIn()) await target.chooseUseTarget({ name: "wugu", isCard: true }, true, false);
+			if (!player.isIn()) return;
+			const chosen = await player.chooseTarget("绥抚：选择【五谷丰登】的结算起点", true).forResult();
+			const origin = chosen.targets?.[0];
+			if (!origin) return;
+			const targets = game.filterPlayer(current => current.isIn()).sortBySeat(origin);
+			const use = player.useCard({ name: "wugu", isCard: true }, targets);
+			use.fixedSeat = true;
+			await use;
 		},
 	},
 	anjing: {

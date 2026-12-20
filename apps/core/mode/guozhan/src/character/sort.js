@@ -8,10 +8,10 @@ import quan, { sort as quanSort } from "./quan.js";
 import sp, { sort as spSort } from "./sp.js";
 
 export default {
-	[normalSort]: Object.keys(normal),
+	[normalSort]: Object.keys(normal).filter(name => name !== "gz_zhanghong"),
 	guozhan_han: Object.keys(han).filter(name => name !== "gz_han_luojun"),
-	guozhan_fenbi: ["gz_han_luojun"],
-	[zhenSort]: [...Object.keys(zhen), ...hanExpansionSort[zhenSort]],
+	guozhan_fenbi: ["gz_han_luojun", "gz_jiangwan", "gz_zhanghong"],
+	[zhenSort]: [...Object.keys(zhen).filter(name => name !== "gz_jiangwan"), ...hanExpansionSort[zhenSort]],
 	[shiSort]: [...Object.keys(shi), ...hanExpansionSort[shiSort]],
 	[bianSort]: [...Object.keys(bian), ...hanExpansionSort[bianSort]],
 	[quanSort]: [...Object.keys(quan), ...hanExpansionSort[quanSort]],
