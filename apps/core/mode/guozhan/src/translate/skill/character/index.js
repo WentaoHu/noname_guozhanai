@@ -1,3 +1,4 @@
+import qun from "./qun.js";
 import normal from "./normal.js";
 import zhen from "./zhen.js";
 import shi from "./shi.js";
@@ -8,6 +9,7 @@ import wushuang from "./wushuang.js";
 
 export default {
 	...normal,
+	...qun,
 	...zhen,
 	...shi,
 	...bian,

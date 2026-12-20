@@ -1,3 +1,4 @@
+import qun from "./qun.js";
 import han from "./han.js";
 import hanExpansions from "./hanExpansions.js";
 import normal from "./normal.js";
@@ -15,6 +16,7 @@ export default {
 	...hanExpansions,
 	...rest,
 	...normal,
+	...qun,
 	...zhen,
 	...shi,
 	...bian,
