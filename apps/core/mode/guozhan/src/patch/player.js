@@ -860,14 +860,14 @@ export class PlayerGuozhan extends lib.element.Player {
 			zhangliao: ["lvbu"],
 			xuzhu: [],
 			guojia: ["caocao"],
-			zhenji: [],
+			zhenji: ["caopi"],
 			xiahouyuan: [],
 			zhanghe: [],
 			xuhuang: [],
 			caoren: [],
 			dianwei: [],
 			xunyu: [],
-			caopi: [],
+			caopi: ["zhenji"],
 			yuejin: [],
 		};
 		const standardPairs = Object.assign({}, shuStandardPairs, weiStandardPairs);
