@@ -243,7 +243,7 @@ export default {
 		group: "qun",
 		hp: 4,
 		maxHp: 4,
-		skills: ["gzxionghuo"],
+		skills: ["gz_hj_piaolu", "gz_hj_shajue"],
 	}),
 	gz_xianglang: new Character({
 		sex: "male",
@@ -308,7 +308,7 @@ export default {
 		group: "shu",
 		hp: 4,
 		maxHp: 4,
-		skills: ["zhangwu", "jizhao", "shouyue"],
+		skills: ["gz_hj_zhangwu", "gz_hj_tianyue", "gz_hj_jizhao"],
 	}),
 	gz_jun_zhangjiao: new Character({
 		sex: "male",
@@ -538,7 +538,7 @@ export default {
 		group: "wei",
 		hp: 4,
 		maxHp: 4,
-		skills: ["gzduanshi", "gzjingce"],
+		skills: ["gz_hj_jingce", "gz_hj_pigong", "gz_hj_pingyu"],
 		hasSkinInGuozhan: true,
 	}),
 	gz_guanqiujian: new Character({

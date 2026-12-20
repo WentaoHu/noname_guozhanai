@@ -1,5 +1,12 @@
 import { lib, game, ui, get, ai, _status } from "noname";
 
+function equipSlotOpen(target, card) {
+	if (!card || get.type(card) !== "equip") return false;
+	const types = get.subtypes(card);
+	if (get.is.mountCombined() && types.some(type => type === "equip3" || type === "equip4")) return target.hasEmptySlot("equip3_4");
+	return types.length > 0 && types.every(type => target.hasEmptySlot(type));
+}
+
 /** @type {Record<string, Skill>} */
 export default {
 	// gz_dengai
@@ -57,7 +64,7 @@ export default {
 					if (get.position(card) == "h" && _status.connectMode) {
 						return true;
 					}
-					return get.type(card) == "equip";
+					return get.type(card) == "equip" && game.hasPlayer(target => equipSlotOpen(target, card));
 				}) > 0
 			);
 		},
@@ -70,7 +77,7 @@ export default {
 					},
 					position: "he",
 					filterTarget(card, player, target) {
-						return target.canEquip(card);
+						return equipSlotOpen(target, card);
 					},
 					ai1(card) {
 						return 6 - get.value(card);
@@ -86,6 +93,7 @@ export default {
 		async content(event, trigger, player) {
 			const card = event.cards[0];
 			const target = event.targets[0];
+			if (!equipSlotOpen(target, card)) return;
 			if (target != player) {
 				player.$give(card, target, false, void 0, void 0);
 			}
@@ -108,7 +116,7 @@ export default {
 				},
 				async cost(event, trigger, player) {
 					event.result = await player
-						.chooseTarget(get.prompt("fake_huyuan"), "弃置一名与" + get.translation(trigger.player) + "距离为1以内的另一名角色区域里的一张牌", (card, player, target) => {
+						.chooseTarget(get.prompt("fake_huyuan"), "弃置一名与" + get.translation(trigger.player) + "距离为1的另一名角色区域里的一张牌", (card, player, target) => {
 							const trigger = get.event().getTrigger();
 							return get.distance(trigger.player, target) <= 1 && target != trigger.player && target.countCards("hej");
 						})

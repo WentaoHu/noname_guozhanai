@@ -1259,8 +1259,8 @@ export default {
 				charlotte: true,
 				onremove: true,
 				mod: {
-					globalFrom(from, to, distance) {
-						if (to === from.storage.gz_weikui_dist) return 1 - distance;
+					globalFrom(from, to) {
+						if (to === from.storage.gz_weikui_dist) return -Infinity;
 					},
 				},
 			},
@@ -2252,7 +2252,9 @@ export default {
 			return true;
 		},
 		async content(event, _trigger, player) {
-			const result = await player.chooseToGuanxing(game.countPlayer() < 4 ? 3 : 5).set("prompt", "观星：点击或拖动将牌移动到牌堆顶或牌堆底").forResult();
+			const mainSkills = lib.character[player.name1]?.[3] || [];
+			const bonus = player.hasSkill("gz_hj_chengzhi") && mainSkills.some(skill => ["gz_guanxing", "guanxing"].includes(skill)) ? 2 : 0;
+			const result = await player.chooseToGuanxing((game.countPlayer() < 4 ? 3 : 5) + bonus).set("prompt", "观星：点击或拖动将牌移动到牌堆顶或牌堆底").forResult();
 			if ((!result.bool || !result.moved[0].length) && event.triggername === "phaseZhunbeiBegin") player.addTempSkill("gz_guanxing_on");
 		},
 		subSkill: { on: { charlotte: true } },

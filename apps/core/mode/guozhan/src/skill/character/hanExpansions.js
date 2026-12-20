@@ -11,8 +11,8 @@ function siegeTargets(event, player) {
 }
 
 function revealCount() {
-	return new Set(game.getGlobalHistory("everything", event => event.name === "showCharacter" && event.toShow?.length)
-		.map(event => event.player)).size;
+	return game.getGlobalHistory("everything", event => event.name === "showCharacter")
+		.reduce((sum, event) => sum + (event.toShow?.length || 0), 0);
 }
 
 function protectedEquipment(event, player) {
@@ -27,21 +27,38 @@ function protectedEquipment(event, player) {
 
 const skills = {
 	cuipo: {
-		trigger: { player: "useCard1" },
+		trigger: { player: "useCardToPlayered" },
 		forced: true,
-		filter: (event, player) => get.cardNameLength(event.card, player) === player.getHistory("useCard").indexOf(event) + 1,
-		content(_event, trigger) { trigger.baseDamage = (trigger.baseDamage ?? 1) + 1; },
+		filter(event, player) {
+			if (!event.isFirstTarget) return false;
+			const use = event.getParent("useCard");
+			return get.cardNameLength(event.card, player) === player.getHistory("useCard").indexOf(use) + 1;
+		},
+		async content(_event, trigger, player) {
+			if (trigger.targets.includes(player)) {
+				await player.draw();
+				return;
+			}
+			const use = trigger.getParent("useCard");
+			use.baseDamage = (use.baseDamage || 1) + 1;
+		},
 	},
 	huyi: {
 		zhenfa: "siege",
+		usable: 1,
 		trigger: { global: "useCardAfter" },
-		filter: (event, player) => event.player !== player && event.card.name === "sha" && game.countPlayer() >= 4 && siegeTargets(event, player).length,
-		direct: true,
+		filter(event, player) {
+			if (event.card?.name !== "sha" || game.countPlayer() < 4) return false;
+			return siegeTargets(event, player).length > 0;
+		},
 		async content(_event, trigger, player) {
-			await player.chooseToUse("虎翼：可以向被围攻者使用一张【杀】", { name: "sha" })
-				.set("hanHuyiTargets", siegeTargets(trigger, player))
-				.set("filterTarget", (card, player, target) => get.event("hanHuyiTargets").includes(target) && lib.filter.filterTarget(card, player, target))
-				.set("logSkill", "gz_han_huyi");
+			const victims = siegeTargets(trigger, player);
+			const actor = trigger.player === player ? game.findPlayer(current => current !== player && victims.every(target => current.siege(target))) : player;
+			if (!actor?.isIn()) return;
+			await actor.chooseToUse("虎翼：可以对被围攻角色使用一张【杀】", { name: "sha" })
+				.set("hanHuyiTargets", victims)
+				.set("filterTarget", (card, source, target) => get.event("hanHuyiTargets").includes(target) && lib.filter.filterTarget(card, source, target))
+				.set("logSkill", ["gz_han_huyi", victims]);
 		},
 	},
 	yongliang: {
@@ -66,7 +83,8 @@ const skills = {
 			}
 		},
 		trigger: { global: "showCharacterAfter" },
-		filter: (event, player) => event.player !== player && event.toShow?.length && !event.player.isUnseen(0) && !event.player.isUnseen(1)
+		filter: (event, player) => event.toShow?.length && !event.player.isUnseen(0) && !event.player.isUnseen(1)
+			&& !player.getStorage("gz_han_beikou_used").includes(event.player)
 			&& player.checkMainSkill("gz_han_beikou", false),
 		async cost(event, trigger, player) {
 			const target = trigger.player;
@@ -75,7 +93,8 @@ const skills = {
 				.set("choice", get.attitude(player, target) > 0 ? 0 : 1).forResult("control");
 			event.result = { bool: control !== "cancel2", cost_data: control, targets: [target] };
 		},
-		async content(event, trigger) {
+		async content(event, trigger, player) {
+			player.markAuto("gz_han_beikou_used", [trigger.player]);
 			if (event.cost_data === "摸两张牌") await trigger.player.draw(2);
 			else await trigger.player.chooseToDiscard("he", 2, true);
 		},

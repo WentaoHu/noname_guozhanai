@@ -32,7 +32,7 @@ export default {
 		group: "jin",
 		hp: 4,
 		maxHp: 4,
-		skills: ["gz_zhuanzhan", "gz_xunji"],
+		skills: ["gz_hj_fengxie", "gz_hj_zhuixing"],
 		img: "image/character/jsrg_malong.jpg",
 	}),
 	gz_simalun: new Character({
@@ -153,7 +153,7 @@ export default {
 		group: "jin",
 		hp: 4,
 		maxHp: 4,
-		skills: bool ? ["gzsanchen", "gzpozhu"] : ["gz_sanchen", "gz_pozhu"],
+		skills: ["gz_hj_sanchen", "gz_hj_pozhu", "gz_hj_wuku"],
 	}),
 	gz_zhanghuyuechen: new Character({
 		sex: "male",

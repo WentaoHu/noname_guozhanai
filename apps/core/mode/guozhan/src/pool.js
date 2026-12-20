@@ -5,7 +5,7 @@ export const guozhanFactions = ["wei", "shu", "wu", "qun", "han", "jin"];
 export const guozhanCategories = [
 	{ label: "标准", packs: ["guozhan_default", "guozhan_han"], standard: true },
 	{ label: "阵势变权", packs: ["guozhan_zhen", "guozhan_shi", "guozhan_bian", "guozhan_quan"] },
-	{ label: "SP", packs: ["guozhan_sp"] },
+	{ label: "SP", packs: ["guozhan_sp"], byFaction: true },
 	{ label: "不臣", packs: ["guozhan_double"] },
 	{ label: "纵横", packs: ["guozhan_single"] },
 	{ label: "分壁", packs: ["guozhan_fenbi"], localSwitch: true },

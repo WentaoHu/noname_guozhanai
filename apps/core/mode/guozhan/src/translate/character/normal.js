@@ -27,6 +27,7 @@ export default {
 	gz_huangzhong: "黄忠",
 	gz_weiyan: "魏延",
 	gz_pangtong: "庞统",
+	gz_zhangzhang: "张昭",
 	gz_zhanghong: "张纮",
 };
 
