@@ -11,6 +11,7 @@ export function createRuleNotes(ids, suffix = "rule_notes") {
 		const body = document.createElement("p");
 		title.textContent = get.translation(id);
 		body.textContent = text;
+		if (suffix === "combo_notes") body.style.whiteSpace = "pre-line";
 		entry.append(title, body);
 		notes.append(entry);
 	}
@@ -19,7 +20,13 @@ export function createRuleNotes(ids, suffix = "rule_notes") {
 
 export function createCharacterReaderPanels(ids) {
 	const commanders = createRuleNotes(ids, "commander_notes");
-	return commanders ? [["统领信息", commanders]] : [];
+	const tipIds = new Map();
+	for (const id of ids) {
+		const text = lib.translate[id + "_combo_notes"];
+		if (text && !tipIds.has(text)) tipIds.set(text, id);
+	}
+	const tips = createRuleNotes(tipIds.values(), "combo_notes");
+	return [...(commanders ? [["统领信息", commanders]] : []), ...(tips ? [["组合技巧", tips]] : [])];
 }
 
 export function configureSkillReader(dialog, notes, descriptionLabel = "技能说明", characterPanels = []) {
