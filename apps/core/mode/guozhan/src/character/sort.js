@@ -20,7 +20,7 @@ export default {
 		...hanExpansionSort[zhenSort],
 	],
 	[shiSort]: [...Object.keys(shi), ...hanExpansionSort[shiSort]],
-	[bianSort]: [...Object.keys(bian), ...hanExpansionSort[bianSort]],
+	[bianSort]: [...Object.keys(bian).filter(name => !bian[name].isUnseen), ...hanExpansionSort[bianSort]],
 	[quanSort]: [...Object.keys(quan), ...hanExpansionSort[quanSort]],
 	[spSort]: Object.keys(sp),
 	guozhan_jun: ["gz_jun_caocao", "gz_jun_sunquan", "gz_jun_liubei", "gz_jun_zhangjiao", "gz_jun_jin_simayi", ...hanExpansionSort.guozhan_jun],

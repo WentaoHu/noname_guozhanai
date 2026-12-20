@@ -8,6 +8,7 @@ export default {
 		hp: 4,
 		maxHp: 4,
 		skills: ["gz_xiongsuan"],
+		isUnseen: true,
 		hasSkinInGuozhan: true,
 	}),
 	gz_zuoci: new Character({
