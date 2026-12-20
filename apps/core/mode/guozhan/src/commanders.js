@@ -77,6 +77,25 @@ const commanders = {
 		portrait: "gz_shibing_huwei",
 		skills: ["gz_huwei"],
 	},
+	gz_ganning: {
+		follower: "gz_shibing_jinfan",
+		name: "锦帆军",
+		factions: ["wu"],
+		card: "wuxie",
+		cardName: "无懈可击",
+		portrait: "gz_shibing_jinfan",
+		skills: ["gz_jinfan"],
+	},
+	gz_re_taishici: {
+		follower: "gz_shibing_qua",
+		name: "曲阿小将",
+		factions: ["wu"],
+		card: "sha",
+		cardName: "杀",
+		unique: true,
+		portrait: "gz_shibing_qua",
+		skills: ["gz_qua"],
+	},
 	gz_caoren: {
 		follower: "gz_shibing_niujin",
 		name: "牛金",
@@ -161,6 +180,10 @@ export const commanderTranslations = {
 	gz_huwei_info: "每回合结束时，若你本回合共计造成和受到过的伤害数大于1，你可以移动场上一张牌。",
 	gz_niujin: "牛金",
 	gz_niujin_info: "与你势力相同的角色回合结束时，你可以使用每种类别至多各一张牌。你以此法杀死角色后摸三张牌。",
+	gz_jinfan: "锦帆军",
+	gz_jinfan_info: "每回合每颜色限一次，你弃置任意角色的牌后，你可以弃置一张其中包含的颜色的牌，然后摸两张牌。",
+	gz_qua: "曲阿小将",
+	gz_qua_info: "每回合限一次，当你使用牌后，若此牌目标与你本回合上一张使用牌的目标不完全相同，你可以对这两张牌的重合目标各造成1点伤害。",
 };
 
 function applyLimit(kind, follower) {
@@ -625,6 +648,48 @@ export const commanderSkills = {
 					await player.draw(3);
 				},
 			},
+		},
+	},
+	gz_jinfan: {
+		trigger: { global: "loseAfter" },
+		filter(event, player) {
+			if (event.type !== "discard") return false;
+			const discarder = event.discarder || event.getParent("discard")?.player;
+			if (discarder !== player) return false;
+			return (event.cards || []).some(card => {
+				const color = get.color(card);
+				return color && color !== "none" && !player.getStorage("gz_jinfan_used").includes(color);
+			});
+		},
+		async content(_event, trigger, player) {
+			const colors = [...new Set(trigger.cards.map(card => get.color(card)).filter(color => color && color !== "none" && !player.getStorage("gz_jinfan_used").includes(color)))];
+			const color = colors[0];
+			if (!color || !player.countCards("he", card => get.color(card) === color)) return;
+			const result = await player.chooseToDiscard("he", `锦帆军：你可以弃置一张${get.translation(color)}牌，然后摸两张牌`, card => get.color(card) === color).set("ai", card => 6 - get.value(card)).forResult();
+			if (!result.bool) return;
+			player.addTempSkill("gz_jinfan_used");
+			player.markAuto("gz_jinfan_used", [color]);
+			await player.draw(2);
+		},
+		subSkill: { used: { charlotte: true, onremove: true } },
+	},
+	gz_qua: {
+		usable: 1,
+		trigger: { player: "useCardAfter" },
+		filter(event, player) {
+			const history = player.getHistory("useCard");
+			const previous = history[history.indexOf(event) - 1];
+			if (!previous) return false;
+			const now = event.targets || [];
+			const before = previous.targets || [];
+			if (now.length === before.length && now.every(target => before.includes(target))) return false;
+			return now.some(target => before.includes(target));
+		},
+		async content(_event, trigger, player) {
+			const history = player.getHistory("useCard");
+			const previous = history[history.indexOf(trigger) - 1];
+			const shared = (trigger.targets || []).filter(target => previous.targets?.includes(target) && target.isIn());
+			for (const target of shared) await target.damage();
 		},
 	},
 	_gz_commander_badge: {
