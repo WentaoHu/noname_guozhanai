@@ -1,21 +1,64 @@
-import { get, lib } from "noname";
+import { game, get, lib } from "noname";
+
+function createNoteList() {
+	const list = document.createElement("div");
+	list.className = "rule-notes-list";
+	return list;
+}
+
+function addNote(list, titleText, bodyText) {
+	const entry = document.createElement("section");
+	const title = document.createElement("h3");
+	const body = document.createElement("p");
+	title.textContent = titleText;
+	body.textContent = bodyText;
+	entry.append(title, body);
+	list.append(entry);
+}
 
 export function createRuleNotes(ids, suffix = "rule_notes") {
-	const notes = document.createElement("div");
-	notes.className = "rule-notes-list";
+	const notes = createNoteList();
 	for (const id of new Set(ids)) {
 		const text = lib.translate[id + "_" + suffix];
-		if (!text) continue;
-		const entry = document.createElement("section");
-		const title = document.createElement("h3");
-		const body = document.createElement("p");
-		title.textContent = get.translation(id);
-		body.textContent = text;
-		if (suffix === "combo_notes") body.style.whiteSpace = "pre-line";
-		entry.append(title, body);
-		notes.append(entry);
+		if (text) addNote(notes, get.translation(id), text);
 	}
 	if (notes.childElementCount) return notes;
+}
+
+export function createGuozhanPlayerPanels(player, skillIds) {
+	// Other seats and spectators may have internal IDs for hidden generals.
+	const canSeeHidden = player === game.me && !game.observe;
+	const names = [player.name1, player.name2].filter((name, slot) => name && (canSeeHidden || !player.isUnseen(slot)));
+	const tips = createNoteList();
+	const commanders = createNoteList();
+	const tipNames = new Set(names);
+	for (const name of names) {
+		const commander = get.guozhanCommanderInfo?.(name);
+		if (!commander) continue;
+
+		tipNames.add(commander.follower);
+		const line = `${commander.unique ? "偏将（限一）" : "翼从"}：${commander.name} · 印牌【${commander.cardName}】${commander.ignoreDistance ? "（无距离限制）" : ""}`;
+		const skills = (commander.skills || []).filter(id => lib.translate[id + "_info"]).map(id => `${get.translation(id)}：${get.plainText(lib.translate[id + "_info"])}`);
+		addNote(commanders, get.translation(name), [line, ...skills].join("\n\n"));
+	}
+	for (const name of tipNames) {
+		const text = lib.translate[name + "_combo_notes"];
+		const follower = get.guozhanCommanderInfo?.(name)?.follower;
+		if (text && follower && text === lib.translate[follower + "_combo_notes"]) continue;
+		addNote(tips, get.translation(name), text || "暂无作者技巧");
+	}
+	if (!tips.childElementCount) addNote(tips, "武将技巧", "暂无可查看的武将技巧");
+	for (const id of new Set(skillIds)) {
+		const text = lib.translate[id + "_rule_notes"];
+		if (text) addNote(tips, `${get.translation(id)} · 规则释疑`, text);
+	}
+
+	const panels = [["武将技巧", tips]];
+	if (commanders.childElementCount) {
+		addNote(commanders, "统领规则", lib.translate._gz_commander_info);
+		panels.push(["统领信息", commanders]);
+	}
+	return panels;
 }
 
 export function createCharacterReaderPanels(ids) {

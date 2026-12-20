@@ -1,6 +1,7 @@
 // @ts-nocheck
 
 import { lib, game, ui, get, Get, ai, _status } from "noname";
+import { getCommanderInfo } from "../commanders.js";
 import { showYexingsContent, chooseCharacterContent, chooseCharacterOLContent } from "./content.js";
 
 import {
@@ -9,6 +10,10 @@ import {
 } from "../pool.js";
 
 export class GetGuozhan extends Get {
+	guozhanCommanderInfo(name) {
+		return getCommanderInfo(name);
+	}
+
 	guozhanShaQuotaExempt(card, player, event = _status.event) {
 		if (card?.name !== "sha" || get.mode() !== "guozhan") return false;
 		if (event?.type === "chooseToUse_button") event = event.getParent();

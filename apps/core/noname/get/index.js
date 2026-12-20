@@ -10,7 +10,7 @@ import { security, CodeSnippet, ErrorManager } from "@/util/sandbox.js";
 import JSZip from "jszip";
 import { HTMLPoptipElement } from "@/library/poptip.js";
 import { CacheContext } from "@/library/cache/cacheContext.js";
-import { configureSkillReader, createCharacterReaderPanels, createRuleNotes } from "@/ui/ruleNotes.js";
+import { configureSkillReader, createGuozhanPlayerPanels, createRuleNotes } from "@/ui/ruleNotes.js";
 
 // 用于标识Map、Set等对象在序列化中的类型
 // 使用了md5("__noname_type")的值作为键
@@ -5259,20 +5259,18 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 				}
 			}
 			if (!simple && get.mode() === "guozhan") {
-				const panels = createCharacterReaderPanels(visibleGenerals);
-				if (skillRows.length || panels.length) {
-					configureSkillReader(uiintro, createRuleNotes(skillRows.map(row => row.id)), "技能说明", panels);
+				if (skillRows.length) {
+					const grid = ui.create.div(".player-skill-grid");
+					skillRows[0].description.before(grid);
+					for (const { description, appendix } of skillRows) {
+						const row = ui.create.div(".player-skill-entry", grid);
+						row.appendChild(description);
+						if (appendix) row.appendChild(appendix);
+					}
+					if (skillRows.length >= 4) grid.classList.add("many-skills");
 				}
-			}
-			if (!simple && get.mode() === "guozhan" && skillRows.length) {
-				const grid = ui.create.div(".player-skill-grid");
-				skillRows[0].description.before(grid);
-				for (const { description, appendix } of skillRows) {
-					const row = ui.create.div(".player-skill-entry", grid);
-					row.appendChild(description);
-					if (appendix) row.appendChild(appendix);
-				}
-				if (skillRows.length >= 4) grid.classList.add("many-skills");
+				const panels = createGuozhanPlayerPanels(node, skillRows.map(row => row.id));
+				configureSkillReader(uiintro, undefined, "技能说明", panels);
 			}
 
 			// if(get.is.phoneLayout()){

@@ -1919,6 +1919,7 @@ div.select-all:not(.card):not(.player) {
 }
 .rule-notes-list p {
 	margin: 0;
+	white-space: pre-line;
 }
 .player-skill-entry .skill {
 	position: relative;
