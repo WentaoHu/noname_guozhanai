@@ -8,31 +8,28 @@ export default {
 		trigger: {
 			player: "damageEnd",
 		},
-		preHidden: true,
-		check(event, player) {
-			// @ts-expect-error 类型系统未来可期
-			return get.attitude(player, _status.currentPhase) < 0 || !_status.currentPhase.needsToDiscard(2);
-		},
+		direct: true,
 		filter(event) {
 			// @ts-expect-error 类型系统未来可期
 			return _status.currentPhase && _status.currentPhase.isIn() && event.num > 0;
 		},
-		logTarget() {
-			// @ts-expect-error 类型系统未来可期
-			return _status.currentPhase;
-		},
 		async content(event, trigger, player) {
 			// @ts-expect-error 类型系统未来可期
 			const source = _status.currentPhase;
-			const num = Math.max(source.countVCards("e"), 1);
-			if (source.hasSkill("gz_hengjiang_effect")) {
-				source.storage.gz_hengjiang_effect += num;
-				source.storage.gz_hengjiang3.add(player);
-				source.updateMarks();
-			} else {
-				source.storage.gz_hengjiang3 = [player];
-				source.storage.gz_hengjiang_effect = num;
-				source.addTempSkill("gz_hengjiang_effect");
+			const penalty = Math.max(source.countVCards("e"), 1);
+			for (let i = 0; i < trigger.num; i++) {
+				const yes = await player.chooseBool(`横江：是否因第${i + 1}点伤害，令${get.translation(source)}本回合手牌上限-${penalty}？`).set("ai", () => get.attitude(player, source) < 0).forResult("bool");
+				if (!yes) continue;
+				player.logSkill("gz_hengjiang", source);
+				if (source.hasSkill("gz_hengjiang_effect")) {
+					source.storage.gz_hengjiang_effect += penalty;
+					source.storage.gz_hengjiang3.push(player);
+					source.updateMarks();
+				} else {
+					source.storage.gz_hengjiang3 = [player];
+					source.storage.gz_hengjiang_effect = penalty;
+					source.addTempSkill("gz_hengjiang_effect");
+				}
 			}
 		},
 		ai: {
