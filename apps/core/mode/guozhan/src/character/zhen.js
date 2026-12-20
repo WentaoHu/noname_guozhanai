@@ -39,7 +39,6 @@ export default {
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_shengxi", "gz_hj_shoucheng"],
-		img: "image/character/default_silhouette_male.jpg",
 	}),
 	gz_jiangwan: new Character({
 		sex: "male",
@@ -47,7 +46,6 @@ export default {
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_hj_beiwu", "gz_hj_liuzhu"],
-		img: "image/character/default_silhouette_male.jpg",
 	}),
 	gz_yuji: new Character({
 		sex: "male",
