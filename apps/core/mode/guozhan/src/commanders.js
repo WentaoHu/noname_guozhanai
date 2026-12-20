@@ -5,7 +5,7 @@ const commanders = {
 	gz_han_fuwan: {
 		follower: "gz_shibing_mushun",
 		name: "穆顺",
-		group: "han",
+		factions: ["han"],
 		card: "shan",
 		cardName: "闪",
 		unique: true,
@@ -15,10 +15,48 @@ const commanders = {
 	gz_han_jianshuo: {
 		follower: "gz_shibing_xiyuanjun",
 		name: "西园军",
-		group: "han",
+		factions: ["han"],
 		card: "shan",
 		cardName: "闪",
 		portrait: "gz_shibing_xiyuanjun",
+	},
+	gz_guanyu: {
+		follower: "gz_shibing_zhoucang",
+		name: "周仓",
+		factions: ["shu"],
+		card: "jiu",
+		cardName: "酒",
+		unique: true,
+		portrait: "zhoucang",
+		skills: ["gz_piganlidan"],
+	},
+	gz_zhaoyun: {
+		follower: "gz_shibing_baima",
+		name: "白马义从",
+		factions: ["shu"],
+		card: "wuxie",
+		cardName: "无懈可击",
+		portrait: "gz_shibing_baima",
+		skills: ["gz_baima"],
+	},
+	gz_machao: {
+		follower: "gz_shibing_xiliang",
+		name: "西凉精骑",
+		factions: ["shu", "qun"],
+		card: "sha",
+		cardName: "杀",
+		portrait: "gz_shibing_xiliang",
+		skills: ["gz_xiliang"],
+	},
+	gz_zhurong: {
+		follower: "gz_shibing_xiangbing",
+		name: "象兵",
+		factions: ["shu"],
+		card: "sha",
+		cardName: "杀",
+		ignoreDistance: true,
+		portrait: "gz_shibing_xiangbing",
+		skills: ["gz_xiangbing"],
 	},
 };
 
@@ -32,7 +70,7 @@ export const followerCharacters = Object.fromEntries(
 		entry.follower,
 		new lib.element.Character({
 			sex: entry.sex || "male",
-			group: entry.group,
+			group: entry.factions[0],
 			hp: 0,
 			maxHp: 0,
 			skills: entry.skills || [],
@@ -42,16 +80,24 @@ export const followerCharacters = Object.fromEntries(
 	])
 );
 
-export const commanderTitles = Object.fromEntries(Object.entries(commanders).map(([general, entry]) => [general, `统领${entry.unique ? "（限一）" : ""}：${entry.name}｜【${entry.cardName}】`]));
+export const commanderTitles = Object.fromEntries(Object.entries(commanders).map(([general, entry]) => [general, `统领${entry.unique ? "（限一）" : ""}：${entry.name}｜【${entry.cardName}】${entry.ignoreDistance ? "（无距离限制）" : ""}`]));
 
 export const commanderTranslations = {
 	...Object.fromEntries(definitions.map(entry => [entry.follower, entry.name])),
 	_gz_commander: "统领",
-	_gz_commander_info: "已确定势力且没有士兵的角色，可以移除一张武将牌，视为使用本势力已明置统领所指定的牌。已明置的君主、野心家专属武将和提供本次牌名的统领不可移除。获得士兵时，若本势力有可选翼从，须选择一种。偏将的获取与印牌次数分别全场限一次。",
+	_gz_commander_info: "已确定势力且没有士兵的角色，可以移除一张武将牌，视为使用本势力已明置统领所指定的牌。已明置的君主、野心家专属武将和提供本次牌名的统领不可移除。获得士兵时，若本势力有可选翼从，须选择一种。翼从按兵种记录可用势力，不单独属于某一国。偏将的获取与印牌次数分别全场限一次。",
 	gz_mushun_discard: "穆顺",
 	gz_mushun_discard_info: "每回合限一次，当你弃置角色的牌后，或其他角色弃置你的牌后，你可以获得其中一张。若如此做，本回合下一次发生上述任一情况时，你失去1点体力。",
 	gz_mushun_discard_due: "穆顺",
 	gz_mushun_discard_due_info: "本回合下一次你弃置角色的牌或其他角色弃置你的牌时，你失去1点体力。",
+	gz_piganlidan: "披肝沥胆",
+	gz_piganlidan_info: "当你使用【杀】后，你可以将此【杀】或目标角色使用的【闪】交给另一名其他角色。若其以此法获得红色牌，其可以对你攻击范围内的一名角色使用一张【杀】。",
+	gz_baima: "白马义从",
+	gz_baima_info: "当你使用或打出【闪】时，你可以获得对方的一张牌。",
+	gz_xiliang: "西凉精骑",
+	gz_xiliang_info: "结束阶段，你可以使用一张【杀】。当你使用【杀】指定攻击范围内没有你的角色为目标后，你可以令其弃置一张牌。",
+	gz_xiangbing: "象兵",
+	gz_xiangbing_info: "锁定技，当你使用【杀】后，你视为对受到此【杀】伤害的目标角色使用一张【南蛮入侵】。当你受到火焰伤害后，你视为对所有相邻角色使用一张【杀】。",
 };
 
 function applyLimit(kind, follower) {
@@ -77,7 +123,7 @@ function available(entry, kind) {
 
 function activeCommanders(identity) {
 	if (!isFaction(identity) || !guozhanCommandersEnabled(get.guozhanPoolSettings())) return [];
-	return game.filterPlayer(player => player.identity === identity).flatMap(owner => names(owner).flatMap((general, slot) => (commanders[general] && !owner.isUnseen(slot) ? [{ general, owner, entry: commanders[general] }] : [])));
+	return game.filterPlayer(player => player.identity === identity).flatMap(owner => names(owner).flatMap((general, slot) => (commanders[general]?.factions.includes(identity) && !owner.isUnseen(slot) ? [{ general, owner, entry: commanders[general] }] : [])));
 }
 
 function removableSlots(player, commander) {
@@ -89,14 +135,30 @@ function removableSlots(player, commander) {
 	});
 }
 
-function printOptions(player, name) {
-	return activeCommanders(player.identity).filter(({ general, entry }) => (!name || name === entry.card) && available(entry, "printed") && removableSlots(player, general).length);
+function printOptions(player, name, ranged) {
+	return activeCommanders(player.identity).filter(({ general, entry }) => (!name || name === entry.card) && (ranged === undefined || Boolean(entry.ignoreDistance) === ranged) && available(entry, "printed") && removableSlots(player, general).length);
+}
+
+function printedCard(entry) {
+	const card = { name: entry.card, isCard: true };
+	if (entry.ignoreDistance) card.guozhanPrintedRange = true;
+	return card;
 }
 
 function cardChoices(event, player) {
 	if (!event?.filterCard) return [];
-	const cards = new Set(printOptions(player).map(({ entry }) => entry.card));
-	return [...cards].filter(name => event.filterCard({ name, isCard: true }, player, event)).map(name => [get.type(name), "", name]);
+	const seen = new Set();
+	const links = [];
+	for (const { entry } of printOptions(player)) {
+		const ranged = Boolean(entry.ignoreDistance);
+		const key = entry.card + (ranged ? "#far" : "");
+		if (seen.has(key)) continue;
+		const card = printedCard(entry);
+		if (!event.filterCard(card, player, event)) continue;
+		seen.add(key);
+		links.push([get.type(entry.card), "", entry.card, null, ranged]);
+	}
+	return links;
 }
 
 function followerOptions(player) {
@@ -141,8 +203,10 @@ function soldierSlots(player) {
 }
 
 async function payPrintCost(event, player) {
-	const card = event.result.card.name;
-	const options = printOptions(player, card);
+	const used = event.result.card;
+	const card = used.name;
+	const ranged = Boolean(used.guozhanPrintedRange);
+	const options = printOptions(player, card, ranged);
 	const abort = () => {
 		event.result.cancel = true;
 		event.getParent()._aiexclude?.add("_gz_commander");
@@ -171,14 +235,14 @@ async function payPrintCost(event, player) {
 					.set("choice", cheaperMain ? 0 : 1)
 					.forResult("index");
 	const slot = slots[slotIndex];
-	if (!printOptions(player, card).some(({ general, owner }) => general === choice.general && owner === choice.owner) || !removableSlots(player, choice.general).includes(slot)) return abort();
+	if (!printOptions(player, card, ranged).some(({ general, owner }) => general === choice.general && owner === choice.owner) || !removableSlots(player, choice.general).includes(slot)) return abort();
 	spendLimit("printed", choice.entry);
 	await player.removeCharacter(slot);
 }
 
-function wantsToPrint(event, player, name) {
+function wantsToPrint(event, player, name, extra) {
 	if (!event || player.countCards("hs", card => get.name(card, player) === name && event.filterCard(card, player, event))) return false;
-	const card = { name, isCard: true };
+	const card = Object.assign({ name, isCard: true }, extra);
 	if (event.dying) return player.isFriendOf(event.dying) && get.tag(card, "recover");
 	if (name === "wuxie" && event.info_map?.state > 0) {
 		const { target, targets, multitargets, card: incoming, player: source } = event.info_map;
@@ -206,15 +270,29 @@ export const commanderSkills = {
 		enable: "chooseToUse",
 		ai2: () => 1,
 		filter: (event, player) => cardChoices(event, player).length > 0,
+		mod: {
+			targetInRange(card) {
+				if (card?.guozhanPrintedRange) return true;
+			},
+		},
 		chooseButton: {
-			dialog: (event, player) => ui.create.dialog("统领：选择要印的牌", [cardChoices(event, player), "vcard"], "hidden"),
+			dialog(event, player) {
+				const dialog = ui.create.dialog("统领：选择要印的牌", [cardChoices(event, player), "vcard"], "hidden");
+				for (const button of dialog.buttons || []) {
+					if (button.link?.[4] && button.node?.name) button.node.name.innerHTML = "杀·无距离";
+				}
+				return dialog;
+			},
 			check(button) {
 				const event = get.event().getParent();
-				return wantsToPrint(event, get.player(), button.link[2]) ? 1 : 0;
+				const extra = button.link[4] ? { guozhanPrintedRange: true } : undefined;
+				return wantsToPrint(event, get.player(), button.link[2], extra) ? 1 : 0;
 			},
 			backup(links) {
+				const viewAs = { name: links[0][2], isCard: true };
+				if (links[0][4]) viewAs.guozhanPrintedRange = true;
 				return {
-					viewAs: { name: links[0][2], isCard: true },
+					viewAs,
 					filterCard: () => false,
 					selectCard: -1,
 					async precontent(event, _trigger, player) {
@@ -222,14 +300,14 @@ export const commanderSkills = {
 					},
 				};
 			},
-			prompt: links => "移除一张武将牌，视为使用【" + get.translation(links[0][2]) + "】",
+			prompt: links => "移除一张武将牌，视为使用【" + (links[0][4] ? "杀】（无距离限制）" : get.translation(links[0][2]) + "】"),
 		},
 		payPrintCost,
 		hiddenCard: (player, name) => printOptions(player, name).length > 0,
 		ai: {
 			order(_item, player) {
 				const event = get.event();
-				return cardChoices(event, player).some(link => wantsToPrint(event, player, link[2])) ? 2 : 0;
+				return cardChoices(event, player).some(link => wantsToPrint(event, player, link[2], link[4] ? { guozhanPrintedRange: true } : undefined)) ? 2 : 0;
 			},
 			respondSha: true,
 			respondShan: true,
@@ -242,7 +320,7 @@ export const commanderSkills = {
 			result: {
 				player(player) {
 					const event = get.event();
-					return cardChoices(event, player).some(link => wantsToPrint(event, player, link[2])) ? 1 : 0;
+					return cardChoices(event, player).some(link => wantsToPrint(event, player, link[2], link[4] ? { guozhanPrintedRange: true } : undefined)) ? 1 : 0;
 				},
 			},
 		},
@@ -307,4 +385,107 @@ export const commanderSkills = {
 			used: { charlotte: true },
 		},
 	},
+	gz_piganlidan: {
+		trigger: { player: "useCardAfter" },
+		filter(event, player) {
+			if (event.card?.name !== "sha") return false;
+			const cards = shaGifts(event);
+			return cards.length > 0 && game.hasPlayer(current => current !== player && current !== event.targets?.[0]);
+		},
+		async content(event, trigger, player) {
+			const cards = shaGifts(trigger).filter(card => get.position(card, true) === "d");
+			if (!cards.length) return;
+			const picked = await player.chooseButton(["披肝沥胆：将其中一张牌交给另一名其他角色", cards]).set("ai", button => get.value(button.link)).forResult();
+			if (!picked.bool) return;
+			const card = picked.links[0];
+			if (get.position(card, true) !== "d") return;
+			const blocked = new Set([player, ...(trigger.targets || [])]);
+			const chosen = await player
+				.chooseTarget("将" + get.translation(card) + "交给一名其他角色", (_card, _source, target) => !_status.event.blocked?.has(target))
+				.set("blocked", blocked)
+				.set("ai", target => get.attitude(get.player(), target))
+				.forResult();
+			if (!chosen.bool) return;
+			const receiver = chosen.targets[0];
+			await receiver.gain(card, "gain2");
+			if (get.color(card, false) !== "red" || !receiver.isIn()) return;
+			await receiver.chooseToUse({
+				prompt: "披肝沥胆：你可以对" + get.translation(player) + "攻击范围内的一名角色使用一张【杀】",
+				filterCard: card => get.name(card) === "sha",
+				filterTarget: (card, user, target) => player.inRange(target) && lib.filter.targetEnabled(card, user, target),
+				ai1: card => 6 - get.value(card),
+				ai2: target => get.effect(target, { name: "sha" }, receiver, receiver),
+			});
+		},
+	},
+	gz_baima: {
+		trigger: { player: ["useCard", "respond"] },
+		filter(event, player) {
+			if (event.card?.name !== "shan") return false;
+			const other = event.respondTo?.[0];
+			return other && other !== player && other.countGainableCards(player, "he") > 0;
+		},
+		async content(event, trigger, player) {
+			const other = trigger.respondTo[0];
+			if (other?.isIn() && other.countGainableCards(player, "he")) await player.gainPlayerCard(other, "he", true);
+		},
+	},
+	gz_xiliang: {
+		trigger: { player: ["phaseJieshuBegin", "useCardToPlayered"] },
+		direct: true,
+		filter(event, player) {
+			if (event.name === "phaseJieshu") return player.countCards("hs", card => get.name(card, player) === "sha") > 0;
+			return event.card?.name === "sha" && !event.target.inRange(player) && event.target.countDiscardableCards(player, "he") > 0;
+		},
+		async content(_event, trigger, player) {
+			if (trigger.name === "phaseJieshu") {
+				await player.chooseToUse({
+					prompt: "西凉精骑：你可以使用一张【杀】",
+					filterCard: card => get.name(card) === "sha",
+					ai1: card => 6 - get.value(card),
+					logSkill: "gz_xiliang",
+				});
+				return;
+			}
+			const go = await player.chooseBool(get.prompt("gz_xiliang", trigger.target), "令其弃置一张牌").set("ai", () => get.attitude(get.player(), get.event().getTrigger().target) < 0).forResult();
+			if (!go.bool) return;
+			player.logSkill("gz_xiliang", trigger.target);
+			await trigger.target.chooseToDiscard("he", true, "西凉精骑：弃置一张牌");
+		},
+	},
+	gz_xiangbing: {
+		trigger: { player: ["useCardAfter", "damageEnd"] },
+		forced: true,
+		filter(event) {
+			if (event.name === "damage") return event.hasNature("fire");
+			if (event.card?.name !== "sha") return false;
+			return game.hasPlayer(current => current.hasHistory("damage", evt => evt.card === event.card));
+		},
+		async content(_event, trigger, player) {
+			if (trigger.name === "damage") {
+				const card = { name: "sha", isCard: true };
+				const targets = [player.getPrevious(), player.getNext()].filter(target => target && target.isIn() && target !== player && player.canUse(card, target));
+				if (targets.length) await player.useCard(card, targets);
+				return;
+			}
+			const card = { name: "nanman", isCard: true };
+			const targets = game.filterPlayer(current => current.hasHistory("damage", evt => evt.card === trigger.card) && current.isIn() && player.canUse(card, current, false));
+			if (targets.length) await player.useCard(card, targets);
+		},
+	},
 };
+
+function shaGifts(event) {
+	const cards = [];
+	for (const card of event.cards || []) {
+		if (get.position(card, true) === "d") cards.push(card);
+	}
+	for (const evt of game.getGlobalHistory("everything")) {
+		if (evt.name === "respond" && evt.card?.name === "shan" && evt.respondTo?.[1] === event.card) {
+			for (const card of evt.cards || []) {
+				if (get.position(card, true) === "d") cards.push(card);
+			}
+		}
+	}
+	return cards;
+}

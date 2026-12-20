@@ -837,6 +837,25 @@ export class PlayerGuozhan extends lib.element.Player {
 				name2 = name2.slice(name2.indexOf("_") + 1);
 			}
 		}
+		const shuStandardPairs = {
+			liubei: ["guanyu", "zhangfei", "zhugeliang", "sp_zhugeliang"],
+			guanyu: [],
+			zhangfei: ["guanyu", "zhaoyun"],
+			zhugeliang: ["huangyueying"],
+			zhaoyun: ["liushan"],
+			huangyueying: [],
+			huangzhong: ["weiyan"],
+			weiyan: [],
+			pangtong: [],
+			sp_zhugeliang: ["pangtong", "huangyueying"],
+			liushan: [],
+			menghuo: ["zhurong"],
+			zhurong: [],
+			ganfuren: ["liubei"],
+		};
+		if (Object.hasOwn(shuStandardPairs, name1) || Object.hasOwn(shuStandardPairs, name2)) {
+			return (shuStandardPairs[name1] || []).includes(name2) || (shuStandardPairs[name2] || []).includes(name1);
+		}
 		var list = Object.keys(lib.perfectPair).concat(Object.values(lib.perfectPair)).flat();
 		if (!list.includes(name1) || !list.includes(name2)) {
 			return false;

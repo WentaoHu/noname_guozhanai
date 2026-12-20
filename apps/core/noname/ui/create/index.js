@@ -3494,7 +3494,7 @@ export class Create {
 				if (!noclick) {
 					lib.setIntro(node);
 				}
-				if (infoitem[1]) {
+				if (infoitem[1] && !String(item).startsWith("gz_shibing")) {
 					var double = get.is.double(item, true);
 					if (double) {
 						node.node.group.innerHTML = double.reduce(

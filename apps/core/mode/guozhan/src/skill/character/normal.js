@@ -2,6 +2,10 @@ import { lib, game, ui, get, ai, _status } from "noname";
 import { PlayerGuozhan } from "../../patch/player.js";
 import { broadcastAll } from "../../patch/game.js";
 
+function mountFree(cards) {
+	return (cards || []).filter(card => get.position(card) === "e" && !["equip3", "equip4"].includes(get.subtype(card)));
+}
+
 export default {
 	// gz_caocao
 	gz_jianxiong: {
@@ -1324,6 +1328,7 @@ export default {
 	/** @type {Skill} */
 	gz_wusheng: {
 		audio: "wusheng",
+		group: "gz_wusheng_heart",
 		audioname: ["re_guanyu", "jsp_guanyu", "re_guanzhang", "dc_jsp_guanyu"],
 		audioname2: {
 			gz_guansuo: "wusheng_guansuo",
@@ -1368,9 +1373,7 @@ export default {
 		},
 		mod: {
 			targetInRange(card) {
-				if (get.suit(card) == "diamond" && card.name == "sha") {
-					return true;
-				}
+				if (get.suit(card) == "diamond") return true;
 			},
 		},
 		ai: {
@@ -1386,6 +1389,20 @@ export default {
 					}
 				}
 			},
+		},
+	},
+	gz_wusheng_heart: {
+		audio: "wusheng",
+		trigger: { source: "damageSource" },
+		filter(event, player) {
+			if (event.card?.name !== "sha" || get.suit(event.card) !== "heart") return false;
+			const use = event.getParent("useCard");
+			return use?.targets?.length === 1 && event.player.countCards("e") > 0 && event.player.isIn();
+		},
+		logTarget: "player",
+		async content(_event, trigger, player) {
+			const card = { name: "shuiyanqijunx", isCard: true };
+			if (player.canUse(card, trigger.player, false)) await player.useCard(card, trigger.player);
 		},
 	},
 
@@ -1442,93 +1459,49 @@ export default {
 	/** @type {Skill} */
 	gz_kongcheng: {
 		audio: "kongcheng",
-		trigger: {
-			target: "useCardToTarget",
-		},
-		locked: true,
-		forced: true,
-		check(event, player) {
-			return get.effect(event.target, event.card, event.player, player) < 0;
-		},
-		filter(event, player) {
-			return player.countCards("h") == 0 && (event.card.name == "sha" || event.card.name == "juedou");
-		},
-		async content(_event, trigger, player) {
-			// @ts-expect-error 类型系统未来可期
-			trigger.getParent()?.targets.remove(player);
-		},
-		onremove(player, skill) {
-			const cards = player.getExpansions(skill);
-			if (cards.length) {
-				player.loseToDiscardpile(cards);
+		mainSkill: true,
+		init(player) {
+			if (player.checkMainSkill("gz_kongcheng") && !player.storage.gz_kongcheng_hp) {
+				player.storage.gz_kongcheng_hp = true;
+				player.removeMaxHp();
 			}
 		},
-		ai: {
-			effect: {
-				target(card, _player, target, _current) {
-					if (target.countCards("h") == 0 && (card.name == "sha" || card.name == "juedou")) {
-						return "zeroplayertarget";
-					}
-				},
-			},
+		trigger: { player: ["loseAfter", "loseAsyncAfter"] },
+		filter(event, player) {
+			if (player.countCards("h") || player.hasSkill("gz_kongcheng_active")) return false;
+			return event.getl?.(player)?.hs?.length > 0;
 		},
-		intro: {
-			markcount: "expansion",
-			mark(dialog, _content, player) {
-				const contents = player.getExpansions("gz_kongcheng");
-				if (contents?.length) {
-					if (player == game.me || player.isUnderControl(void 0, void 0)) {
-						dialog.addAuto(contents);
-					} else {
-						return "共有" + get.cnNumber(contents.length) + "张牌";
-					}
-				}
-			},
-			content(_content, player) {
-				const contents = player.getExpansions("gz_kongcheng");
-				if (contents && contents.length) {
-					if (player == game.me || player.isUnderControl(void 0, void 0)) {
-						return get.translation(contents);
-					}
-					return "共有" + get.cnNumber(contents.length) + "张牌";
-				}
-			},
+		async cost(event, _trigger, player) {
+			event.result = await player.chooseBool(get.prompt2("gz_kongcheng")).set("ai", () => true).forResult();
 		},
-		group: ["gz_kongcheng_gain", "gz_kongcheng_got"],
+		async content(_event, _trigger, player) {
+			player.addSkill("gz_kongcheng_active");
+		},
 		subSkill: {
-			gain: {
-				audio: "kongcheng",
-				trigger: {
-					player: "gainBefore",
-				},
-				filter(event, player) {
-					// @ts-expect-error 类型系统未来可期
-					return event.source && event.source != player && player != _status.currentPhase && !event.bySelf && player.countCards("h") == 0;
-				},
-				async content(_event, trigger, _player) {
-					trigger.name = "addToExpansion";
-					trigger.setContent("addToExpansion");
-					// @ts-expect-error 类型系统未来可期
-					trigger.gaintag = ["gz_kongcheng"];
-					// @ts-expect-error 类型系统未来可期
-					trigger.untrigger();
-					trigger.trigger("addToExpansionBefore");
-				},
-				sub: true,
+			active: {
+				charlotte: true,
+				mark: true,
+				intro: { content: "【杀】和【决斗】对你无效，直到你下次摸牌。" },
+				trigger: { target: "useCardToTarget", player: "drawAfter" },
 				forced: true,
-			},
-			got: {
-				trigger: {
-					player: "phaseDrawBegin1",
+				filter(event) {
+					if (event.name === "draw") return true;
+					return event.card?.name === "sha" || event.card?.name === "juedou";
 				},
-				filter(_event, player) {
-					return player.getExpansions("gz_kongcheng").length > 0;
+				async content(_event, trigger, player) {
+					if (trigger.name === "draw") {
+						player.removeSkill("gz_kongcheng_active");
+						return;
+					}
+					trigger.getParent().excluded.add(player);
 				},
-				async content(_event, _trigger, player) {
-					player.gain(player.getExpansions("gz_kongcheng"), "draw");
+				ai: {
+					effect: {
+						target(card, _player, target) {
+							if (target.hasSkill("gz_kongcheng_active") && (card.name === "sha" || card.name === "juedou")) return "zeroplayertarget";
+						},
+					},
 				},
-				sub: true,
-				forced: true,
 			},
 		},
 	},
@@ -1538,63 +1511,8 @@ export default {
 	gz_longdan: {
 		audio: "longdan_sha",
 		audioname2: { gz_jun_liubei: "shouyue_longdan" },
-		group: ["gz_longdan_sha", "gz_longdan_shan", "gz_longdan_draw", "gz_longdan_shamiss", "gz_longdan_shanafter"],
+		group: ["gz_longdan_sha", "gz_longdan_shan", "gz_longdan_tao", "gz_longdan_jiu", "gz_longdan_draw"],
 		subSkill: {
-			shanafter: {
-				sub: true,
-				audio: "longdan_sha",
-				audioname2: { gz_jun_liubei: "shouyue_longdan" },
-				trigger: {
-					player: "useCard",
-				},
-				//priority:1,
-				filter(event, _player) {
-					// @ts-expect-error 类型系统未来可期
-					return event.skill == "gz_longdan_shan" && event.getParent(2)?.name == "sha";
-				},
-				async cost(event, trigger, player) {
-					event.result = await player
-						.chooseTarget("是否发动【龙胆】令一名其他角色回复1点体力？", function (card, player, target) {
-							return target != _status.event?.source && target != player && target.isDamaged();
-						})
-						.set("ai", function (target) {
-							return get.attitude(_status.event?.player, target);
-						})
-						// @ts-expect-error 类型系统未来可期
-						.set("source", trigger.getParent(2)?.player)
-						.forResult();
-				},
-				logTarget: "targets",
-				async content(event, _trigger, _player) {
-					await event.targets[0].recover();
-				},
-			},
-			shamiss: {
-				sub: true,
-				audio: "longdan_sha",
-				audioname2: { gz_jun_liubei: "shouyue_longdan" },
-				trigger: {
-					player: "shaMiss",
-				},
-				filter(event, player) {
-					return event.skill == "gz_longdan_sha";
-				},
-				async cost(event, trigger, player) {
-					event.result = await player
-						.chooseTarget("是否发动【龙胆】对一名其他角色造成1点伤害？", function (card, player, target) {
-							return target != _status.event?.target && target != player;
-						})
-						.set("ai", function (target) {
-							return -get.attitude(_status.event?.player, target);
-						})
-						.set("target", trigger.target)
-						.forResult();
-				},
-				logTarget: "targets",
-				async content(event, _trigger, _player) {
-					await event.targets[0].damage();
-				},
-			},
 			draw: {
 				trigger: {
 					player: ["useCard", "respond"],
@@ -1607,7 +1525,7 @@ export default {
 					if (!get.zhu(player, "shouyue")) {
 						return false;
 					}
-					return event.skill == "gz_longdan_sha" || event.skill == "gz_longdan_shan";
+					return ["gz_longdan_sha", "gz_longdan_shan", "gz_longdan_tao", "gz_longdan_jiu"].includes(event.skill);
 				},
 				async content(_event, _trigger, player) {
 					player.draw();
@@ -1692,6 +1610,56 @@ export default {
 				},
 				sub: true,
 			},
+			tao: {
+				audio: "longdan_sha",
+				audioname2: { gz_jun_liubei: "shouyue_longdan" },
+				enable: ["chooseToUse", "chooseToRespond"],
+				filterCard: { name: "jiu" },
+				viewAs: { name: "tao" },
+				position: "hs",
+				prompt: "将一张酒当桃使用或打出",
+				viewAsFilter(player) {
+					if (!player.countCards("hs", "jiu")) return false;
+				},
+				check: () => 1,
+				ai: { save: true, skillTagFilter: player => player.countCards("hs", "jiu") > 0 },
+			},
+			jiu: {
+				audio: "longdan_sha",
+				audioname2: { gz_jun_liubei: "shouyue_longdan" },
+				enable: ["chooseToUse", "chooseToRespond"],
+				filterCard: { name: "tao" },
+				viewAs: { name: "jiu" },
+				position: "hs",
+				prompt: "将一张桃当酒使用或打出",
+				viewAsFilter(player) {
+					if (!player.countCards("hs", "tao")) return false;
+				},
+				check: () => 1,
+			},
+		},
+	},
+	gz_tuzhen: {
+		audio: "longdan_sha",
+		trigger: { player: ["shaMiss", "eventNeutralized"] },
+		filter(event, player) {
+			if (!event.card || get.color(event.card) !== "red") return false;
+			if (event.name === "eventNeutralized" && event.card.name === "sha") return false;
+			const offsetter = event.name === "shaMiss" ? event.target : event._neutralize_event?.player;
+			if (!offsetter || offsetter === player) return false;
+			if (event.name !== "shaMiss" && !(event.targets || []).includes(offsetter)) return false;
+			return game.hasPlayer(current => current !== player && current !== offsetter);
+		},
+		async cost(event, trigger, player) {
+			const offsetter = trigger.name === "shaMiss" ? trigger.target : trigger._neutralize_event.player;
+			event.result = await player
+				.chooseTarget(get.prompt("gz_tuzhen"), "对另一名其他角色造成1点伤害", (_card, _player, target) => target !== player && target !== _status.event.offsetter)
+				.set("offsetter", offsetter)
+				.set("ai", target => -get.attitude(get.player(), target))
+				.forResult();
+		},
+		async content(event, _trigger, _player) {
+			await event.targets[0].damage();
 		},
 	},
 
@@ -1774,31 +1742,14 @@ export default {
 			});
 
 			const result = await player.judge(() => 0).forResult();
-
-			// @ts-expect-error 类型系统未来可期
 			const suit = get.suit(result.card);
-			const num = target.countCards("h", "shan");
-			const result2 = await target
-				.chooseToDiscard("请弃置一张" + get.translation(suit) + "牌，否则不能使用闪抵消此杀", "he", function (card) {
-					// @ts-expect-error 类型系统未来可期
-					return get.suit(card) == get.event().suit;
-				})
-				.set("ai", card => {
-					const num = get.event().num;
-					if (num == 0) {
-						return 0;
-					}
-					if (card.name == "shan") {
-						return num > 1 ? 2 : 0;
-					}
-					return 8 - get.value(card);
-				})
-				.set("num", num)
-				.set("suit", suit)
-				.forResult();
-
-			if (result2 && !result2.bool) {
-				// @ts-expect-error 类型系统未来可期
+			const suited = target.getCards("h", card => get.suit(card) === suit);
+			const show = !target.countCards("h") || await target.chooseBool(`铁骑：是否展示手牌并弃置所有${get.translation(suit)}牌？否则不能响应此【杀】`).set("ai", () => suited.every(card => get.name(card) !== "shan")).forResultBool();
+			if (show) {
+				if (target.countCards("h")) await target.showHandcards();
+				const cards = target.getCards("h", card => get.suit(card) === suit);
+				if (cards.length) await target.discard(cards);
+			} else {
 				trigger.getParent().directHit.add(trigger.target);
 			}
 		},
@@ -1832,7 +1783,7 @@ export default {
 		frequent: true,
 		preHidden: true,
 		filter(event) {
-			return get.type(event.card) == "trick" && event.card.isCard;
+			return get.type2(event.card) === "trick" && event.card.isCard && event.cards?.length > 0;
 		},
 		async content(event, trigger, player) {
 			await player.draw("nodelay");
@@ -1850,79 +1801,43 @@ export default {
 		audioname2: {
 			gz_jun_liubei: "shouyue_liegong",
 		},
-		trigger: {
-			player: "useCardToPlayered",
-		},
-		locked: false,
+		trigger: { player: "useCardToPlayered" },
+		locked: true,
 		filter(event, player) {
-			return event.card.name == "sha" && player.hp <= event.target.hp;
+			if (event.card.name !== "sha") return false;
+			const target = event.target;
+			return target.countCards("h") <= player.countCards("h") || target.hp >= player.hp;
 		},
-		preHidden: true,
 		async cost(event, trigger, player) {
 			const target = get.translation(trigger.target);
-			const card = get.translation(trigger.card);
-
-			const next = player.chooseControl("cancel2");
-
-			next.set("prompt", get.prompt("gz_liegong", trigger.target));
-			next.set("choiceList", [`令${card}对${target}的伤害+1`, `令${target}不能响应${card}`]);
-			next.set("ai", check);
-			next.setHiddenSkill("gz_liegong");
-
-			const result = await next.forResult();
-
-			event.result = {
-				bool: result.control != "cancel2",
-				targets: [trigger.target],
-				cost_data: {
-					index: result.index,
-					control: result.control,
-				},
-			};
-
-			return;
-
-			function check() {
-				const player = get.player();
-				const target = get.event().getTrigger().target;
-
-				if (get.attitude(player, target) > 0) {
-					return 2;
-				}
-
-				return target.mayHaveShan(player, "use") ? 1 : 0;
-			}
+			const result = await player
+				.chooseControl()
+				.set("prompt", "烈勇：选择一项")
+				.set("choiceList", [`令此【杀】不能被${target}响应`, `令此【杀】对${target}的伤害+1`])
+				.set("ai", () => (trigger.target.mayHaveShan(player, "use") ? 0 : 1))
+				.forResult();
+			event.result = { bool: true, targets: [trigger.target], cost_data: result.index };
 		},
 		logTarget: "targets",
-		async content(event, trigger, player) {
+		async content(event, trigger) {
 			const [target] = event.targets;
-
-			const { index } = event.cost_data;
-
-			if (index == 1) {
+			if (event.cost_data === 0) {
 				game.log(trigger.card, "不可被", target, "响应");
-				// @ts-expect-error 类型系统未来可期
 				trigger.directHit.add(target);
-			} else {
-				game.log(trigger.card, "对", target, "的伤害+1");
-				// @ts-expect-error 类型系统未来可期
-				const map = trigger.getParent()?.customArgs;
-				const id = target.playerid;
-				map[id] ??= {};
-				map[id].extraDamage ??= 0;
-				map[id].extraDamage++;
+				return;
 			}
+			game.log(trigger.card, "对", target, "的伤害+1");
+			const map = trigger.getParent()?.customArgs;
+			const id = target.playerid;
+			map[id] ??= {};
+			map[id].extraDamage ??= 0;
+			map[id].extraDamage++;
 		},
 		mod: {
-			targetInRange(card, player, target) {
-				if (card.name == "sha" && target.countCards("h") < player.countCards("h")) {
-					return true;
-				}
-			},
 			attackRange(player, distance) {
-				if (get.zhu(player, "shouyue")) {
-					return distance + 1;
-				}
+				let extra = Math.max(1, player.getDamagedHp());
+				if (get.zhu(player, "shouyue")) extra++;
+				return distance + extra;
 			},
 		},
 	},
@@ -1935,12 +1850,8 @@ export default {
 		trigger: {
 			source: "damageSource",
 		},
-		filter(event, _player) {
-			// @ts-expect-error 类型系统未来可期
+		filter(event) {
 			return event.checkKuanggu && event.num > 0;
-		},
-		getIndex(event, _player, _triggername) {
-			return event.num;
 		},
 		preHidden: true,
 		async cost(event, _trigger, player) {
@@ -1968,9 +1879,37 @@ export default {
 			if (control == "cancel2") {
 				return;
 			}
-			event.result = { bool: true, skill_popup: false };
+			event.result = { bool: true, skill_popup: false, cost_data: control };
 		},
-		async content(_event, _trigger, _player) {},
+		async content(event, _trigger, player) {
+			const choice = event.cost_data;
+			player.addTempSkill("gz_kuanggu_mark", "phaseAfter");
+			const previous = player.storage.gz_kuanggu_last;
+			player.storage.gz_kuanggu_last = choice;
+			if (previous && previous !== choice) {
+				player.addTempSkill("gz_kuanggu_sha", "phaseAfter");
+				player.addMark("gz_kuanggu_sha", 1, false);
+			}
+		},
+		subSkill: {
+			mark: {
+				charlotte: true,
+				onremove(player) {
+					delete player.storage.gz_kuanggu_last;
+				},
+			},
+			sha: {
+				charlotte: true,
+				onremove: true,
+				marktext: "狂",
+				intro: { content: "本回合使用【杀】的次数上限+#。" },
+				mod: {
+					cardUsable(card, player, num) {
+						if (card.name === "sha") return num + player.countMark("gz_kuanggu_sha");
+					},
+				},
+			},
+		},
 	},
 
 	// gz_pangtong
@@ -2191,12 +2130,106 @@ export default {
 				.setHiddenSkill(event.skill)
 				.forResult();
 		},
-		async content(event, trigger, player) {
-			event.targets[0].draw(event.targets[0].countCards("h") > 0 ? 1 : 2);
+		async content(event, _trigger, player) {
+			const target = event.targets[0];
+			const result = await player
+				.chooseControl("回复体力", "各摸一张")
+				.set("prompt", `淑慎：令${get.translation(target)}回复1点体力，或与其各摸一张牌`)
+				.set("ai", () => (target.isDamaged() && get.recoverEffect(target, player, player) > 1 ? "回复体力" : "各摸一张"))
+				.forResult();
+			if (result.control === "回复体力") await target.recover();
+			else {
+				await player.draw();
+				await target.draw();
+			}
 		},
 		ai: {
 			threaten: 0.8,
 			expose: 0.1,
+		},
+	},
+	gz_guanxing: {
+		audio: "guanxing",
+		trigger: { player: ["phaseZhunbeiBegin", "phaseJieshuBegin"] },
+		frequent: true,
+		filter(event, player, name) {
+			if (name === "phaseJieshuBegin") return player.hasSkill("gz_guanxing_on");
+			return true;
+		},
+		async content(event, _trigger, player) {
+			const result = await player.chooseToGuanxing(game.countPlayer() < 4 ? 3 : 5).set("prompt", "观星：点击或拖动将牌移动到牌堆顶或牌堆底").forResult();
+			if ((!result.bool || !result.moved[0].length) && event.triggername === "phaseZhunbeiBegin") player.addTempSkill("gz_guanxing_on");
+		},
+		subSkill: { on: { charlotte: true } },
+		ai: { guanxing: true },
+	},
+	gz_cangji: {
+		usable: 1,
+		trigger: { player: "loseBefore" },
+		filter(event) {
+			return event.type === "discard" && mountFree(event.cards).length > 0;
+		},
+		async content(_event, trigger, player) {
+			const cards = mountFree(trigger.cards);
+			let card = cards[0];
+			if (cards.length > 1) {
+				const picked = await player.chooseButton(true, ["藏机：防止一张非坐骑装备移动", cards]).forResult();
+				card = picked.links?.[0];
+			}
+			if (!card) return;
+			trigger.cards.remove(card);
+			if (!trigger.cards.length) trigger.cancel();
+		},
+	},
+	gz_kanpo: {
+		inherit: "kanpo",
+		group: "gz_kanpo_watch",
+	},
+	gz_kanpo_watch: {
+		trigger: { global: "eventNeutralized" },
+		forced: true,
+		popup: false,
+		silent: true,
+		filter: (event, player) => event._neutralize_event?.player === player,
+		async content(event, trigger, player) {
+			if (trigger._neutralize_event?.player !== player) return;
+			player.addTempSkill("gz_kanpo_view", { global: "phaseAfter" });
+		},
+	},
+	gz_kanpo_view: {
+		charlotte: true,
+		trigger: { global: "phaseEnd" },
+		filter: event => event.player?.countCards("h") > 0,
+		async cost(event, trigger, player) {
+			event.result = await player.chooseBool(`看破：是否观看${get.translation(trigger.player)}的手牌？`).set("ai", () => trigger.player !== player).forResult();
+		},
+		async content(_event, trigger, player) {
+			await player.viewHandcards(trigger.player);
+		},
+	},
+	gz_fangquan: {
+		inherit: "fangquan",
+		round: 1,
+		audio: "fangquan",
+	},
+	gz_zaiqi: {
+		audio: "zaiqi",
+		trigger: { player: "phaseDiscardEnd" },
+		filter: () => get.discarded().filter(card => get.color(card) === "red").length > 0,
+		async content(_event, _trigger, player) {
+			const limit = get.discarded().filter(card => get.color(card) === "red").length;
+			const chosen = await player.chooseTarget([1, limit], get.prompt2("gz_zaiqi")).set("ai", target => get.attitude(get.player(), target)).forResult();
+			if (!chosen.bool) return;
+			const targets = chosen.targets.slice().sortBySeat();
+			player.line(targets, "fire");
+			for (const current of targets) {
+				if (!current.isIn()) continue;
+				const result = player.isHealthy()
+					? { index: 0 }
+					: await current.chooseControl().set("choiceList", ["摸一张牌", `令${get.translation(player)}回复1点体力`]).set("ai", () => (get.attitude(current, player) > 0 ? 1 : 0)).forResult();
+				if (result.index === 1) await player.recover(current);
+				else await current.draw();
+			}
 		},
 	},
 
