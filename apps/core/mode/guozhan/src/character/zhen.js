@@ -2,14 +2,6 @@ import { lib } from "noname";
 const Character = lib.element.Character;
 
 export default {
-	gz_dengai: new Character({
-		sex: "male",
-		group: "wei",
-		hp: 4,
-		maxHp: 4,
-		skills: ["tuntian", "ziliang", "gz_jixi"],
-		hasSkinInGuozhan: true,
-	}),
 	gz_caohong: new Character({
 		sex: "male",
 		group: "wei",
