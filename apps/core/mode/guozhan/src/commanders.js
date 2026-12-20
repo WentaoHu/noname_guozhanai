@@ -257,7 +257,7 @@ export const commanderTranslations = {
 	gz_leishi: "黄巾雷使",
 	gz_leishi_info: "每回合首次有角色不因使用牌造成伤害时，你可以弃置一张手牌并判定。黑色则此伤害+1，红色则受伤角色获得判定牌。",
 	gz_bazhen: "八阵兵",
-	gz_bazhen_info: "轮次技，一名角色的出牌阶段开始时，你可以视为使用【调虎离山】。此牌结算中，其可以将【杀】当【无懈可击】使用。",
+	gz_bazhen_info: "轮次技，每名八阵兵每轮限一次。一名角色的出牌阶段开始时，你可以视为使用【调虎离山】。此牌结算中，其可以将【杀】当【无懈可击】使用。",
 };
 
 function applyLimit(kind, follower) {

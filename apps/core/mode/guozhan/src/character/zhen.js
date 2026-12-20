@@ -10,14 +10,6 @@ export default {
 		skills: ["fake_huyuan", "heyi"],
 		hasSkinInGuozhan: true,
 	}),
-	gz_jiangfei: new Character({
-		sex: "male",
-		group: "shu",
-		hp: 3,
-		maxHp: 3,
-		skills: ["gz_shengxi", "gz_shoucheng"],
-		hasSkinInGuozhan: true,
-	}),
 	gz_jiangwei: new Character({
 		sex: "male",
 		group: "shu",
@@ -41,14 +33,6 @@ export default {
 		maxHp: 4,
 		skills: ["gz_hj_shangyi", "niaoxiang"],
 	}),
-	gz_hetaihou: new Character({
-		sex: "female",
-		group: "qun",
-		hp: 3,
-		maxHp: 3,
-		skills: ["zhendu", "qiluan"],
-		hasSkinInGuozhan: true,
-	}),
 	gz_feiyi: new Character({
 		sex: "male",
 		group: "shu",
@@ -71,6 +55,18 @@ export default {
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_hj_qianhuan"],
+		hasSkinInGuozhan: true,
+	}),
+};
+
+// 旧合并将不进入任何国战包，定义留着以后参考。
+export const reservedCharacters = {
+	gz_jiangfei: new Character({
+		sex: "male",
+		group: "shu",
+		hp: 3,
+		maxHp: 3,
+		skills: ["gz_shengxi", "gz_shoucheng"],
 		hasSkinInGuozhan: true,
 	}),
 };
