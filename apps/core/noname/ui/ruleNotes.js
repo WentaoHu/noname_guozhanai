@@ -26,7 +26,7 @@ export function createCharacterReaderPanels(ids) {
 		if (text && !tipIds.has(text)) tipIds.set(text, id);
 	}
 	const tips = createRuleNotes(tipIds.values(), "combo_notes");
-	return [...(commanders ? [["统领兵种", commanders]] : []), ...(tips ? [["组合技巧", tips]] : [])];
+	return [...(commanders ? [["统领信息", commanders]] : []), ...(tips ? [["组合技巧", tips]] : [])];
 }
 
 export function configureSkillReader(dialog, notes, descriptionLabel = "技能说明", characterPanels = []) {
@@ -61,7 +61,7 @@ export function configureSkillReader(dialog, notes, descriptionLabel = "技能�
 	}
 
 	const tabs = [{ button: makeButton(descriptionLabel), panel: dialog.contentContainer }];
-	const details = notes ? [["规则释疑", notes], ...characterPanels] : characterPanels;
+	const details = notes ? [...characterPanels, ["规则释疑", notes]] : characterPanels;
 	for (const [label, content] of details) {
 		const panel = document.createElement("div");
 		panel.className = "skill-reader-rules";

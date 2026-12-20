@@ -5068,7 +5068,15 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 			}
 			uiintro.add(capt);
 
-			if (lib.characterTitle[node.name]) {
+			const visibleGenerals = get.mode() === "guozhan"
+				? [node.name1, node.name2].filter((name, slot) => name && !node.isUnseen(slot))
+				: [];
+			const revealedCommanders = visibleGenerals.filter(name => lib.translate[name + "_commander_notes"]);
+			if (revealedCommanders.length) {
+				for (const name of revealedCommanders) {
+					uiintro.addText(`${get.translation(name)} · ${get.colorspan(lib.characterTitle[name])}`);
+				}
+			} else if (lib.characterTitle[node.name] && !lib.translate[node.name + "_commander_notes"]) {
 				uiintro.addText(get.colorspan(lib.characterTitle[node.name]));
 			}
 
@@ -5251,8 +5259,7 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 				}
 			}
 			if (!simple && get.mode() === "guozhan") {
-				const visible = [node.name1, node.name2].filter((name, slot) => name && !node.isUnseen(slot));
-				const panels = createCharacterReaderPanels(visible);
+				const panels = createCharacterReaderPanels(visibleGenerals);
 				if (skillRows.length || panels.length) {
 					configureSkillReader(uiintro, createRuleNotes(skillRows.map(row => row.id)), "技能说明", panels);
 				}
