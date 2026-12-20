@@ -20,7 +20,12 @@ export function createRuleNotes(ids, suffix = "rule_notes") {
 
 export function createCharacterReaderPanels(ids) {
 	const commanders = createRuleNotes(ids, "commander_notes");
-	const tips = createRuleNotes(ids, "combo_notes");
+	const tipIds = new Map();
+	for (const id of ids) {
+		const text = lib.translate[id + "_combo_notes"];
+		if (text && !tipIds.has(text)) tipIds.set(text, id);
+	}
+	const tips = createRuleNotes(tipIds.values(), "combo_notes");
 	return [...(commanders ? [["统领兵种", commanders]] : []), ...(tips ? [["组合技巧", tips]] : [])];
 }
 
