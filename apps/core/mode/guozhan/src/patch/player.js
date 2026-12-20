@@ -875,7 +875,7 @@ export class PlayerGuozhan extends lib.element.Player {
 			zhouyu: ["re_lusu"],
 			daqiao: ["xiaoqiao"],
 			luxun: [],
-			sunshangxiang: ["liubei"],
+			sunshangxiang: [],
 			sunjian: [],
 			xiaoqiao: ["zhouyu"],
 			re_taishici: [],
