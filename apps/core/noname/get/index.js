@@ -10,7 +10,7 @@ import { security, CodeSnippet, ErrorManager } from "@/util/sandbox.js";
 import JSZip from "jszip";
 import { HTMLPoptipElement } from "@/library/poptip.js";
 import { CacheContext } from "@/library/cache/cacheContext.js";
-import { configureSkillReader, createGuozhanPlayerPanels, createRuleNotes } from "@/ui/ruleNotes.js";
+import { configureSkillReader, createCharacterReaderPanels, createGuozhanPlayerPanels, createRuleNotes } from "@/ui/ruleNotes.js";
 
 // 用于标识Map、Set等对象在序列化中的类型
 // 使用了md5("__noname_type")的值作为键
