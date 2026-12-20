@@ -17997,7 +17997,7 @@ export default {
 		enable: "phaseUse",
 		usable: 1,
 		filterCard(card) {
-			return get.name(card) != "taipingyaoshu" && get.color(card) == "red";
+			return get.color(card) == "red";
 		},
 		position: "he",
 		check(card) {

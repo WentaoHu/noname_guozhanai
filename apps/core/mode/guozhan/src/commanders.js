@@ -106,6 +106,34 @@ const commanders = {
 		portrait: "gz_shibing_niujin",
 		skills: ["gz_niujin"],
 	},
+	gz_zangba: {
+		follower: "gz_shibing_qingzhou",
+		name: "青州精锐",
+		factions: ["wei"],
+		card: "sha",
+		nature: "thunder",
+		cardName: "雷杀",
+		portrait: "gz_shibing_qingzhou",
+		skills: ["gz_qingzhou"],
+	},
+	gz_chendong: {
+		follower: "gz_shibing_lujiang",
+		name: "庐江上甲",
+		factions: ["wu"],
+		card: "lulitongxin",
+		cardName: "勠力同心",
+		portrait: "gz_shibing_lujiang",
+		skills: ["gz_lujiang"],
+	},
+	gz_jun_zhangjiao: {
+		follower: "gz_shibing_leishi",
+		name: "黄巾雷使",
+		factions: ["qun"],
+		card: "tiesuo",
+		cardName: "铁索连环",
+		portrait: "gz_shibing_leishi",
+		skills: ["gz_leishi"],
+	},
 	gz_jiangwei: {
 		follower: "gz_shibing_bazhen",
 		name: "八阵兵",
@@ -202,6 +230,12 @@ export const commanderTranslations = {
 	gz_jinfan_info: "每回合每颜色限一次，你弃置任意角色的牌后，你可以弃置一张其中包含的颜色的牌，然后摸两张牌。",
 	gz_qua: "曲阿小将",
 	gz_qua_info: "每回合限一次，当你使用牌后，若此牌目标与你本回合上一张使用牌的目标不完全相同，你可以对这两张牌的重合目标各造成1点伤害。",
+	gz_qingzhou: "青州精锐",
+	gz_qingzhou_info: "出牌阶段限一次，你可以令一名手牌数最小的角色弃置一张手牌，或对其造成1点伤害。",
+	gz_lujiang: "庐江上甲",
+	gz_lujiang_info: "出牌阶段限X次（X为拥有此技能的角色数），你可以调整手牌至装备区的牌数。若因此弃牌，你此阶段使用【杀】的次数+1。",
+	gz_leishi: "黄巾雷使",
+	gz_leishi_info: "每回合首次有角色不因使用牌造成伤害时，你可以弃置一张手牌并判定。黑色则此伤害+1，红色则受伤角色获得判定牌。",
 	gz_bazhen: "八阵兵",
 	gz_bazhen_info: "轮次技，一名角色的出牌阶段开始时，你可以视为使用【调虎离山】。此牌结算中，其可以将【杀】当【无懈可击】使用。",
 };
@@ -246,7 +280,7 @@ function printOptions(player, name, ranged) {
 }
 
 function printedCard(entry) {
-	const card = { name: entry.card, isCard: true };
+	const card = { name: entry.card, isCard: true, nature: entry.nature };
 	if (entry.ignoreDistance) card.guozhanPrintedRange = true;
 	return card;
 }

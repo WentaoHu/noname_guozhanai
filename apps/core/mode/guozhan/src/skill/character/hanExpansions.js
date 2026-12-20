@@ -117,8 +117,11 @@ const skills = {
 		filter: event => event.player.isIn() && event.player.isDamaged(),
 		logTarget: "player",
 		async content(_event, trigger, player) {
+			const max = Math.min(2, trigger.player.maxHp - trigger.player.hp);
+			let num = max;
+			if (max > 1) num = (await player.chooseControl("一点", "两点").set("prompt", "烈医：令其回复体力").forResult("index")) + 1;
 			player.addTempSkill("gz_han_lieyi_stop", phaseAfter);
-			await trigger.player.recover(2);
+			if (num > 0) await trigger.player.recover(num);
 		},
 		subSkill: {
 			stop: {
@@ -160,8 +163,8 @@ const skills = {
 		},
 	},
 	suifu: {
-		trigger: { global: "phaseJieshuBegin" },
-		filter: (event, player) => event.player !== player && game.countPlayer(target => target.isMinor() && target.getHistory("damage").length > 0) >= 2,
+		trigger: { global: "phaseEnd" },
+		filter: (event, player) => game.countPlayer(target => target.isMinor() && target.getHistory("damage").length > 0) >= 2,
 		logTarget: "player",
 		async content(_event, trigger) {
 			const target = trigger.player;

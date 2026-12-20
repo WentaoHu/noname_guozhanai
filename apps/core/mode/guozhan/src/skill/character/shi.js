@@ -44,10 +44,7 @@ export default {
 					player: "phaseDiscardEnd",
 				},
 				filter(event, player) {
-					if (event.cards?.length) {
-						return false;
-					}
-					return player.storage.gz_hengjiang3.some(target => target?.isIn() && target.countCards("h") < target.maxHp);
+					return player.storage.gz_hengjiang3?.some(target => target?.isIn());
 				},
 				onremove(player) {
 					delete player.storage.gz_hengjiang_effect;
@@ -58,12 +55,13 @@ export default {
 				silent: true,
 				async content(event, trigger, player) {
 					const players = player.storage.gz_hengjiang3;
+					const discarded = trigger.cards?.length;
 					for (var i = 0; i < players.length; i++) {
 						const target = players[i];
-						if (target.isIn() && target.countCards("h") < target.maxHp) {
-							target.logSkill("gz_hengjiang", player);
-							await target.drawTo(target.maxHp);
-						}
+						if (!target.isIn()) continue;
+						target.logSkill("gz_hengjiang", player);
+						if (discarded) await target.draw();
+						else if (target.countCards("h") < target.maxHp) await target.drawTo(target.maxHp);
 					}
 				},
 				intro: {
