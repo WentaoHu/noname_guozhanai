@@ -170,6 +170,25 @@ const commanders = {
 		portrait: "gz_shibing_bazhen",
 		skills: ["gz_bazhen"],
 	},
+	gz_wangping: {
+		follower: "gz_shibing_wudang",
+		name: "无当飞军",
+		factions: ["shu"],
+		card: "sha",
+		cardName: "杀",
+		portrait: "gz_shibing_wudang",
+		skills: ["gz_wudang"],
+	},
+	gz_zhangxiu: {
+		follower: "gz_shibing_huche",
+		name: "胡车儿",
+		factions: ["qun"],
+		card: "shunshou",
+		cardName: "顺手牵羊",
+		unique: true,
+		portrait: "gz_shibing_huche",
+		skills: ["gz_huche"],
+	},
 	gz_zhurong: {
 		follower: "gz_shibing_xiangbing",
 		name: "象兵",
@@ -258,6 +277,10 @@ export const commanderTranslations = {
 	gz_leishi_info: "每回合首次有角色不因使用牌造成伤害时，你可以弃置一张手牌并判定。黑色则此伤害+1，红色则受伤角色获得判定牌。",
 	gz_bazhen: "八阵兵",
 	gz_bazhen_info: "轮次技，一名角色的出牌阶段开始时，你可以视为使用【调虎离山】。此牌结算中，其可以将【杀】当【无懈可击】使用。",
+	gz_wudang: "无当飞军",
+	gz_wudang_info: "你使用【杀】造成伤害时，可以防止目标本回合下一次回复体力。若该效果没有生效，其回合结束时弃置每个区域各一张牌。",
+	gz_huche: "胡车儿",
+	gz_huche_info: "轮次技，与你互相在攻击范围内的角色出牌阶段开始时，你可以获得其装备区的一张牌并可使用之。若因此离开其攻击范围，你摸一张牌。",
 };
 
 function applyLimit(kind, follower) {

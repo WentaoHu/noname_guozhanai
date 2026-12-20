@@ -188,7 +188,7 @@ export default {
 		group: "jin",
 		hp: 3,
 		maxHp: 3,
-		skills: bool ? ["zhongyun", "shenpin"] : ["gz_chengxi", "gz_jiantong"],
+		skills: ["gz_hj_chengxi", "gz_hj_zhuizhu"],
 	}),
 	gz_zhongyan: new Character({
 		sex: "female",
