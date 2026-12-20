@@ -2486,13 +2486,16 @@ export default {
 		forced: true,
 		filter(event, player) {
 			if (get.type2(event.card) !== "trick") return false;
-			if (player.storage.gz_qianxun_seen === game.roundNumber + ":" + _status.currentPhase?.playerid) return false;
-			const card = event.card;
-			return game.hasPlayer(current => !event.targets?.includes(current) && lib.filter.targetEnabled2(card, event.player, current));
+			const turn = _status.currentPhase?.playerid ?? "none";
+			return player.storage.gz_qianxun_seen !== `${game.roundNumber}:${turn}`;
 		},
 		async content(_event, trigger, player) {
-			player.storage.gz_qianxun_seen = `${game.roundNumber}:${_status.currentPhase?.playerid}`;
-			trigger.getParent()?.targets?.remove(player);
+			const turn = _status.currentPhase?.playerid ?? "none";
+			player.storage.gz_qianxun_seen = `${game.roundNumber}:${turn}`;
+			const card = trigger.card;
+			const targets = trigger.targets || [];
+			const canCancel = game.hasPlayer(current => !targets.includes(current) && lib.filter.filterTarget2(card, trigger.player, current));
+			if (canCancel) trigger.getParent().excluded.add(player);
 		},
 	},
 	gz_duoshi: {
@@ -2822,10 +2825,11 @@ export default {
 		audio: "jieyin",
 		enable: "phaseUse",
 		usable: 1,
-		filter: (_event, player) => player.countCards("he") > 0 && game.hasPlayer(current => current !== player && current.hasSex("male")),
-		filterTarget: (_card, player, target) => target !== player && target.hasSex("male"),
+		filter: (_event, player) => player.countCards("he") > 0 && game.hasPlayer(current => current !== player && current.hasSex("male") && current.hp !== player.hp),
+		filterTarget: (_card, player, target) => target !== player && target.hasSex("male") && target.hp !== player.hp,
 		async content(event, _trigger, player) {
 			const target = event.target;
+			if (player.hp === target.hp) return;
 			const result = await player.chooseCard("he", "结姻：弃置一张手牌，或将一张装备牌置于其装备区", true, card => {
 				if (get.position(card) === "h" && get.type(card) !== "equip") return true;
 				if (get.type(card) !== "equip") return false;
@@ -2835,7 +2839,7 @@ export default {
 			const card = result.cards[0];
 			if (get.type(card) === "equip" && !target.getEquip(get.subtype(card))) await target.equip(card);
 			else await player.discard(card);
-			const bigger = player.hp >= target.hp ? player : target;
+			const bigger = player.hp > target.hp ? player : target;
 			const smaller = bigger === player ? target : player;
 			await bigger.draw();
 			if (smaller.isDamaged()) await smaller.recover();
@@ -2881,14 +2885,40 @@ export default {
 		audio: "fenji",
 		trigger: { global: "phaseEnd" },
 		filter(_event, player) {
-			return game.hasPlayer(current => current.getHistory("lose", evt => evt.hs?.length && current.countCards("h") === 0 || evt.hs?.length).length);
+			return game.hasPlayer(current => current.storage.gz_fenji_empty);
 		},
 		async cost(event, _trigger, player) {
-			event.result = await player.chooseTarget(get.prompt("gz_fenji"), "令一名本回合失去过手牌的角色摸两张牌，然后你失去1点体力", (_card, _player, target) => target.getHistory("lose", evt => evt.hs?.length).length).set("ai", target => get.attitude(get.player(), target) > 1 && get.player().hp > 1 ? 1 : 0).forResult();
+			event.result = await player.chooseTarget(get.prompt("gz_fenji"), "令一名本回合曾失去全部手牌的角色摸两张牌，然后你失去1点体力", (_card, _player, target) => target.storage.gz_fenji_empty).set("ai", target => get.attitude(get.player(), target) > 1 && get.player().hp > 1 ? 1 : 0).forResult();
 		},
 		async content(event, _trigger, player) {
 			await event.targets[0].draw(2);
 			await player.loseHp();
+		},
+		group: "gz_fenji_watch",
+		subSkill: {
+			watch: {
+				charlotte: true,
+				direct: true,
+				trigger: { global: ["loseAfter", "loseAsyncAfter"] },
+				filter(event) {
+					return game.hasPlayer(current => {
+						const lost = event.name === "lose" && event.player === current ? event.hs : event.getl?.(current)?.hs;
+						return lost?.length > 0 && current.countCards("h") === 0;
+					});
+				},
+				async content(_event, trigger) {
+					for (const current of game.players) {
+						const lost = trigger.name === "lose" && trigger.player === current ? trigger.hs : trigger.getl?.(current)?.hs;
+						if (!lost?.length || current.countCards("h") !== 0) continue;
+						current.addTempSkill("gz_fenji_empty", { global: "phaseAfter" });
+						current.storage.gz_fenji_empty = true;
+					}
+				},
+			},
+			empty: {
+				charlotte: true,
+				onremove: true,
+			},
 		},
 	},
 	gz_haoshi: {
@@ -2967,9 +2997,9 @@ export default {
 		async content(event, _trigger, player) {
 			const target = event.target;
 			const won = await player.chooseToCompare(target).forResult();
-			const winner = won.bool ? player : target;
-			const loser = won.bool ? target : player;
-			if (won.cancelled || winner === loser) return;
+			if (won.cancelled || won.tie || !won.winner) return;
+			const winner = won.winner;
+			const loser = winner === player ? target : player;
 			const need = Math.min(5, winner.countCards("h")) - loser.countCards("h");
 			if (need > 0) await loser.draw(need);
 			else if (loser.isDamaged()) await loser.recover();
