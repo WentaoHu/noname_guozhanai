@@ -19,7 +19,7 @@ export function createRuleNotes(ids, suffix = "rule_notes") {
 
 export function createCharacterReaderPanels(ids) {
 	const commanders = createRuleNotes(ids, "commander_notes");
-	return commanders ? [["统领兵种", commanders]] : [];
+	return commanders ? [["统领信息", commanders]] : [];
 }
 
 export function configureSkillReader(dialog, notes, descriptionLabel = "技能说明", characterPanels = []) {
@@ -54,7 +54,7 @@ export function configureSkillReader(dialog, notes, descriptionLabel = "技能�
 	}
 
 	const tabs = [{ button: makeButton(descriptionLabel), panel: dialog.contentContainer }];
-	const details = notes ? [["规则释疑", notes], ...characterPanels] : characterPanels;
+	const details = notes ? [...characterPanels, ["规则释疑", notes]] : characterPanels;
 	for (const [label, content] of details) {
 		const panel = document.createElement("div");
 		panel.className = "skill-reader-rules";
