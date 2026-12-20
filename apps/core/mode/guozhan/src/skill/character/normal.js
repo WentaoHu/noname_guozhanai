@@ -14,49 +14,16 @@ export default {
 			player: "damageEnd",
 		},
 		/**
-		 * @param {GameEvent} event
+		 * @param {GameEvent} _event
 		 * @param {GameEvent} trigger
 		 * @param {PlayerGuozhan} player
 		 */
-		async cost(event, trigger, player) {
-			let list = ["摸牌"];
-			if (get.itemtype(trigger.cards) == "cards" && trigger.cards.filterInD().length) {
-				list.push("拿牌");
-			}
-			list.push("cancel2");
-			const { control } = await player
-				.chooseControl(list)
-				.set("prompt", get.prompt2("rejianxiong_old"))
-				.set("ai", () => {
-					const player = get.event().player,
-						trigger = get.event().getTrigger();
-					const cards = trigger.cards ? trigger.cards.filterInD() : [];
-					// @ts-expect-error 类型就是这么写的
-					if (get.event().controls.includes("拿牌")) {
-						if (
-							cards.reduce((sum, card) => {
-								return sum + (card.name == "du" ? -1 : 1);
-							}, 0) > 1 ||
-							player.getUseValue(cards[0]) > 6
-						) {
-							return "拿牌";
-						}
-					}
-					return "摸牌";
-				}).forResult();
-			event.result = { bool: control != "cancel2", cost_data: { result: control } };
-		},
-		/**
-		 * @param {GameEvent} event
-		 * @param {GameEvent} trigger
-		 * @param {PlayerGuozhan} player
-		 */
-		async content(event, trigger, player) {
-			if (event.cost_data.result == "摸牌") {
-				await player.draw();
-			} else {
-				await player.gain(trigger.cards.filterInD(), "gain2");
-			}
+		async content(_event, trigger, player) {
+			await player.draw();
+			const cards = trigger.cards?.filterInD() || [];
+			if (!cards.length || !player.countDiscardableCards(player, "he")) return;
+			const discarded = await player.chooseToDiscard("he", "奸雄：你可以弃置一张牌，获得造成此伤害的牌").set("ai", card => (get.value(cards[0], player) > get.value(card) ? 6 : 0) - get.value(card)).forResult();
+			if (discarded.bool) await player.gain(cards, "gain2");
 		},
 		ai: {
 			maixie: true,
@@ -153,11 +120,11 @@ export default {
 		 * @param {PlayerGuozhan} player
 		 */
 		async cost(event, trigger, player) {
-			const num = Math.min(trigger.num, 2);
+			const num = trigger.num;
 
 			const next = player.chooseTarget(
 				get.prompt("gz_tuxi"),
-				`获得至多${get.translation(num)}名角色的各一张手牌，然后少摸等量的牌`,
+				`少摸任意张牌，获得等量其他角色各一张手牌`,
 				[1, num],
 				(_card, player, target) => target.countCards("h") > 0 && player != target,
 				target => {
@@ -181,11 +148,29 @@ export default {
 		async content(event, trigger, player) {
 			const { targets } = event;
 			targets.sortBySeat();
+			const before = player.getCards("h").slice();
 			await player.gainMultiple(targets);
 			trigger.num -= targets.length;
-			if (trigger.num <= 0) {
-				await game.delay();
+			const gained = player.getCards("h").filter(card => !before.includes(card));
+			if (gained.length) {
+				const show = await player.chooseBool("突袭：是否展示获得的牌？展示后，这些牌本回合只能当【杀】使用或打出").set("ai", () => true).forResult();
+				if (show.bool) {
+					await player.showCards(gained, `${get.translation(player)}发动了【突袭】`);
+					player.addGaintag(gained, "gz_tuxi_sha");
+					player.addTempSkill("gz_tuxi_sha");
+				}
 			}
+			if (trigger.num <= 0) await game.delay();
+		},
+		subSkill: {
+			sha: {
+				charlotte: true,
+				mod: {
+					cardname(card) {
+						if (get.itemtype(card) === "card" && card.hasGaintag("gz_tuxi_sha")) return "sha";
+					},
+				},
+			},
 		},
 		ai: {
 			threaten: 1.6,
@@ -494,7 +479,7 @@ export default {
 		 * @returns {boolean}
 		 */
 		filter(_event, player) {
-			return player.countCards("h") > 0;
+			return player.countCards("he") > 0;
 		},
 		preHidden: true,
 		/**
@@ -504,7 +489,7 @@ export default {
 		 */
 		async cost(event, trigger, player) {
 			let check;
-			let str = "弃置一张手牌并跳过";
+			let str = "弃置一张牌并跳过";
 			str += ["判定", "摸牌", "出牌", "弃牌"][lib.skill.qiaobian?.trigger?.player?.indexOf(event.triggername) ?? 0];
 			str += "阶段";
 			if (trigger.name == "phaseDraw") {
@@ -560,7 +545,7 @@ export default {
 					break;
 			}
 			event.result = await player
-				.chooseToDiscard(get.prompt("qiaobian"), str, lib.filter.cardDiscardable)
+				.chooseToDiscard("he", get.prompt("qiaobian"), str, lib.filter.cardDiscardable)
 				.set("ai", card => {
 					const event = get.event();
 					if (!event.check) {
@@ -634,31 +619,18 @@ export default {
 		 * @returns {boolean}
 		 */
 		filter(_event, player) {
-			if (player.hasSkill("gz_duanliang_off")) {
-				return false;
-			}
 			return player.countCards("hes", { type: ["basic", "equip"], color: "black" }) > 0;
 		},
 		position: "hes",
 		viewAs: {
 			name: "bingliang",
 		},
-		onuse(result, player) {
-			if (get.distance(player, result.targets[0]) > 2) {
-				player.addTempSkill("gz_duanliang_off");
-			}
-		},
-		prompt: "将一黑色的基本牌或装备牌当兵粮寸断使用",
+		prompt: "将一张黑色非锦囊牌当【兵粮寸断】使用",
+		group: "gz_duanliang_draw",
 		check(card) {
 			return 6 - get.value(card);
 		},
-		mod: {
-			targetInRange(card, player, target) {
-				if (card.name == "bingliang") {
-					return true;
-				}
-			},
-		},
+		mod: {},
 		ai: {
 			order: 9,
 			basic: {
@@ -679,8 +651,24 @@ export default {
 			},
 		},
 		subSkill: {
-			off: {
-				sub: true,
+			draw: {
+				trigger: { global: ["phaseDrawSkipped", "phaseDrawCancelled"] },
+				filter(event, player) {
+					return event.player !== player && event.player.isIn();
+				},
+				async content(_event, _trigger, player) {
+					const result = await player.chooseTarget("断粮：令一名角色摸一张牌").set("ai", target => get.attitude(get.player(), target)).forResult();
+					if (result.bool) await result.targets[0].draw();
+				},
+			},
+		},
+	},
+	gz_changqu: {
+		audio: "duanliang1",
+		locked: true,
+		mod: {
+			targetInRange(_card, player, target) {
+				if (!target.getHistory("damage").some(evt => evt.source === player)) return true;
 			},
 		},
 	},
@@ -826,7 +814,9 @@ export default {
 			const target = event.target;
 			const { bool } = await player.chooseToCompare(target, void 0).forResult();
 			if (!bool) {
-				return void (await player.damage(target));
+				const sha = { name: "sha", isCard: true };
+				if (target.canUse(sha, player, false)) await target.useCard(sha, player, false);
+				return;
 			}
 			if (!game.hasPlayer(player => player != target && target.inRange(player))) {
 				return;
@@ -909,6 +899,9 @@ export default {
 		trigger: {
 			player: "damageEnd",
 		},
+		getIndex(event) {
+			return event.num;
+		},
 		preHidden: true,
 		async cost(event, _trigger, player) {
 			const next = player.chooseTarget(get.prompt("gz_jieming"), "令一名角色将手牌补至X张（X为其体力上限且至多为5）");
@@ -983,12 +976,13 @@ export default {
 		},
 		preHidden: true,
 		target: "player",
-		filter(event) {
-			return event.player.countCards("he") > 0;
+		filter(event, player) {
+			return event.player !== player;
 		},
 		async content(_event, trigger, player) {
 			const toGain = trigger.player.getCards("he");
-			await player.gain(toGain, trigger.player, "giveAuto", "bySelf");
+			if (toGain.length) await player.gain(toGain, trigger.player, "giveAuto", "bySelf");
+			else if (player.isDamaged()) await player.recover();
 		},
 	},
 	/** @type {Skill} */
@@ -1002,7 +996,7 @@ export default {
 		},
 		preHidden: true,
 		async cost(event, _trigger, player) {
-			const next = player.chooseTarget(get.prompt2("gz_fangzhu"), (_card, player, target) => player != target);
+			const next = player.chooseTarget(get.prompt2("gz_fangzhu"), (_card, player, target) => player != target && !target.isTurnedOver());
 
 			next.setHiddenSkill("gz_fangzhu");
 			next.set("ai", check);
@@ -1040,46 +1034,16 @@ export default {
 		},
 		logTarget: "targets",
 		async content(event, _trigger, player) {
-			const { targets } = event;
-			const target = targets[0];
-			const num = player.getDamagedHp();
-
-			/**
-			 * @type {Partial<Result>}
-			 */
-			let result;
-
-			if (num > 0) {
-				const str = [`放逐：弃置${get.cnNumber(num)}张牌并失去1点体力`, `或者点击“取消”不弃牌，改为摸${get.cnNumber(num)}张牌并叠置`];
-				const next = target.chooseToDiscard(num, "he", ...str);
-				next.set("ai", check);
-
-				result = await next.forResult();
-			} else {
-				result = {
-					bool: false,
-					cards: [],
-				};
-			}
-
-			if (result.bool) {
-				await target.loseHp();
-			} else {
-				if (num > 0) {
-					await target.draw(num);
-				}
-				await target.turnOver(void 0);
-			}
-
-			return;
-
-			function check(card) {
-				const player = get.player();
-				if (player.isTurnedOver()) {
-					return -1;
-				}
-				return player.hp * player.hp - Math.max(1, get.value(card));
-			}
+			const target = event.targets[0];
+			if (target.isTurnedOver()) return;
+			await target.turnOver();
+			await target.draw(2);
+			if (target.countDiscardableCards(target, "he") < 4) return;
+			const result = await target.chooseToDiscard("he", 4, "放逐：弃置四张牌并平置。若这些牌的牌名字数之和大于7，你失去1点体力").set("ai", card => (target.isTurnedOver() ? 6 : 0) - get.value(card)).forResult();
+			if (!result.bool) return;
+			if (target.isTurnedOver()) await target.turnOver();
+			const letters = result.cards.reduce((sum, card) => sum + get.translation(card.name).length, 0);
+			if (letters > 7) await target.loseHp();
 		},
 		ai: {
 			maixie: true,
@@ -1175,12 +1139,143 @@ export default {
 		popup: false,
 		preHidden: true,
 		async content(event, trigger, player) {
-			const num = trigger.player.countCards("e");
-			const num2 = event.cards.length;
-			await player.discardPlayerCard(trigger.player, "e", num2, true, "allowChooseAll");
-			if (num2 > num) {
-				await trigger.player.damage();
+			const basics = event.cards.length;
+			const equips = Math.min(basics, trigger.player.countCards("e"));
+			let discarded = 0;
+			if (equips > 0) {
+				const result = await trigger.player.chooseToDiscard("e", equips, true, "骁果：弃置装备区的牌").forResult();
+				discarded = result.cards?.length || 0;
 			}
+			if (basics > discarded) await trigger.player.damage();
+			else await player.draw();
+		},
+	},
+
+	gz_langgu: {
+		audio: "fankui",
+		trigger: { player: "damageEnd" },
+		filter(event, player) {
+			return event.source?.isIn() && event.source !== player && event.source.countGainableCards(player, "he") > 0;
+		},
+		logTarget: "source",
+		async content(_event, trigger, player) {
+			await player.gainPlayerCard(trigger.source, "he", true);
+		},
+		ai: { maixie_defend: true },
+	},
+	gz_yingshi: {
+		audio: "guicai",
+		inherit: "guicai",
+	},
+	gz_yingqi: {
+		locked: true,
+		forced: true,
+		trigger: { player: ["enterGame", "phaseZhunbeiBegin"], global: "phaseBefore" },
+		filter(event) {
+			return event.name !== "phase" || game.phaseNumber === 0;
+		},
+		async content(_event, _trigger, player) {
+			const other = player.name1 === "gz_simayi" ? player.name2 : player.name1;
+			const multi = Boolean(other && get.is.double(other));
+			if (multi && !player.storage.gz_yingqi) {
+				player.storage.gz_yingqi = true;
+				await player.gainMaxHp(2);
+			} else if (!multi && player.storage.gz_yingqi) {
+				player.storage.gz_yingqi = false;
+				await player.loseMaxHp(2);
+			}
+		},
+		onremove(player) {
+			if (!player.storage.gz_yingqi) return;
+			player.storage.gz_yingqi = false;
+			player.loseMaxHp(2);
+		},
+	},
+	gz_qingzi: {
+		trigger: { player: "phaseZhunbeiBegin" },
+		filter(_event, player) {
+			return game.hasPlayer(current => current !== player && current.isFriendOf(player) && current.countCards("e") > 0);
+		},
+		async cost(event, _trigger, player) {
+			event.result = await player.chooseTarget(get.prompt("gz_qingzi"), "弃置一名同势力其他角色装备区的一张牌，令其获得【神速】直到其回合结束", (_card, player, target) => target !== player && target.isFriendOf(player) && target.countCards("e") > 0).set("ai", target => (get.attitude(get.player(), target) > 0 ? 1 : 0)).forResult();
+		},
+		async content(_event, _trigger, player) {
+			const target = _event.targets[0];
+			await player.discardPlayerCard(target, "e", true);
+			if (!target.isIn()) return;
+			target.addAdditionalSkill("gz_qingzi", "gz_shensu");
+			target.addTempSkill("gz_qingzi_timer", { player: "phaseAfter" });
+		},
+		subSkill: {
+			timer: {
+				charlotte: true,
+				onremove(player) {
+					player.removeAdditionalSkill("gz_qingzi");
+				},
+			},
+		},
+	},
+	gz_shebian: {
+		trigger: { player: "loseHpEnd" },
+		filter(_event, player) {
+			return player.isIn() && player.canMoveCard();
+		},
+		async content(_event, _trigger, player) {
+			await player.moveCard();
+		},
+	},
+	gz_weikui: {
+		enable: "phaseUse",
+		usable: 1,
+		filter(_event, player) {
+			return player.hp > 0 && game.hasPlayer(current => current !== player && current.countCards("h") > 0);
+		},
+		filterTarget(_card, player, target) {
+			return target !== player && target.countCards("h") > 0;
+		},
+		async content(event, _trigger, player) {
+			const target = event.target;
+			const cards = target.getCards("h");
+			await player.loseHp();
+			if (!player.isIn() || !target.isIn()) return;
+			await player.viewHandcards(target);
+			if (cards.some(card => get.name(card) === "shan")) {
+				player.storage.gz_weikui_dist = target;
+				player.addTempSkill("gz_weikui_dist");
+				const sha = { name: "sha", isCard: true };
+				if (player.canUse(sha, target, false)) await player.useCard(sha, target, false);
+				return;
+			}
+			if (!cards.length) return;
+			const picked = await player.chooseButton(["伪溃：弃置其中一张牌", cards], true).forResult();
+			if (picked.bool) await target.discard(picked.links);
+		},
+		ai: {
+			order: 7,
+			result: { target: (player, target) => get.damageEffect(target, player, player) },
+		},
+		subSkill: {
+			dist: {
+				charlotte: true,
+				onremove: true,
+				mod: {
+					globalFrom(from, to, distance) {
+						if (to === from.storage.gz_weikui_dist) return 1 - distance;
+					},
+				},
+			},
+		},
+	},
+	gz_lizhan: {
+		trigger: { player: "phaseJieshuBegin" },
+		filter(_event, player) {
+			return game.hasPlayer(current => current.isDamaged());
+		},
+		async cost(event, _trigger, player) {
+			event.result = await player.chooseTarget([1, Infinity], get.prompt("gz_lizhan"), "令任意名已受伤的角色各摸一张牌", (_card, _player, target) => target.isDamaged()).set("ai", target => (get.attitude(get.player(), target) > 0 ? 1 : 0)).forResult();
+		},
+		async content(event, _trigger, _player) {
+			for (const target of event.targets.sortBySeat()) await target.draw();
 		},
 	},
 
