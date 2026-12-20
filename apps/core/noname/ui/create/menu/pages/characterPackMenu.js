@@ -3,7 +3,7 @@ import { ui, game, get, ai, lib, _status } from "noname";
 
 import {
 	guozhanCategories, guozhanExpansionSwitches, guozhanFactions, guozhanPoolConfigKey, readGuozhanPoolSettings, guozhanFactionEnabled,
-	guozhanPackEnabled, guozhanPackMembership, guozhanCharacterEnabled,
+	guozhanPackEnabled, guozhanPackMembership, guozhanCharacterEnabled, guozhanCommandersEnabled,
 } from "../../../../../mode/guozhan/src/pool.js";
 
 export const characterPackMenu = function (connectMenu) {
@@ -279,6 +279,24 @@ export const characterPackMenu = function (connectMenu) {
 			if (category?.settings) {
 				page.classList.add("menu-buttons", "leftbutton");
 				renderPoolSettings(page, mode);
+				return;
+			}
+			if (category?.followers) {
+				page.classList.add("menu-buttons", "leftbutton");
+				addPoolToggle(page, mode, "启用统领", guozhanCommandersEnabled, (settings, enabled) => {
+					settings.commanders = enabled;
+				});
+				ui.create.div(".guozhan-pool-note", "开关在下一局生效。关闭后，统领不能升级士兵或让同势力角色印牌。", page);
+				const ids = Object.keys(_info).filter(id => id.startsWith("gz_shibing_"));
+				const grid = ui.create.div(".guozhan-card-grid", page);
+				for (const button of ui.create.buttons(ids, "character", grid)) {
+					button.classList.add("noclick");
+					button.listen(() => ui.click.charactercard(button.link, button, "guozhan"));
+					button.updateBanned = () => {
+						const settings = readGuozhanPoolSettings(usesConnectPackConfig(mode));
+						button.classList.toggle("banned", !guozhanCommandersEnabled(settings));
+					};
+				}
 				return;
 			}
 			var list = [];

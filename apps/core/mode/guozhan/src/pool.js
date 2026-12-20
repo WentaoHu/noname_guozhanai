@@ -10,6 +10,7 @@ export const guozhanCategories = [
 	{ label: "分壁", packs: ["guozhan_fenbi"], localSwitch: true },
 	{ label: "野心家", packs: ["guozhan_yexinjia"] },
 	{ label: "君主", packs: ["guozhan_jun"] },
+	{ label: "偏将&士兵", followers: true },
 	{ label: "晋国", packs: ["guozhan_jin", "guozhan_jinEX1"], localSwitch: true, unmaintained: true },
 	{ label: "EX", localSwitch: true },
 ];
@@ -32,6 +33,10 @@ export function guozhanPoolConfigKey(online) {
 
 export function readGuozhanPoolSettings(online) {
 	return lib.config[guozhanPoolConfigKey(online)] || {};
+}
+
+export function guozhanCommandersEnabled(settings) {
+	return settings.commanders !== false;
 }
 
 export function guozhanFactionEnabled(settings, faction) {

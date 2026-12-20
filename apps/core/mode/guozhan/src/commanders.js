@@ -1,4 +1,5 @@
 import { game, get, lib, ui, _status } from "noname";
+import { guozhanCommandersEnabled } from "./pool.js";
 
 const commanders = {
 	gz_han_fuwan: {
@@ -17,7 +18,7 @@ const commanders = {
 		group: "han",
 		card: "shan",
 		cardName: "闪",
-		portrait: "shibing1",
+		portrait: "gz_shibing_xiyuanjun",
 	},
 };
 
@@ -75,7 +76,7 @@ function available(entry, kind) {
 }
 
 function activeCommanders(identity) {
-	if (!isFaction(identity)) return [];
+	if (!isFaction(identity) || !guozhanCommandersEnabled(get.guozhanPoolSettings())) return [];
 	return game.filterPlayer(player => player.identity === identity).flatMap(owner => names(owner).flatMap((general, slot) => (commanders[general] && !owner.isUnseen(slot) ? [{ general, owner, entry: commanders[general] }] : [])));
 }
 
