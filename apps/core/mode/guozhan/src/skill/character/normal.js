@@ -2502,26 +2502,52 @@ export default {
 		audio: "duoshi",
 		enable: "chooseToUse",
 		filterCard(card, player) {
-			const suits = player.getHistory("useCard").map(evt => get.suit(evt.card));
-			const discarded = get.discarded().map(item => get.suit(item));
-			return !discarded.includes(get.suit(card, player)) && !suits.includes("placeholder");
+			const suit = get.suit(card, player);
+			if (!["spade", "heart", "club", "diamond"].includes(suit)) return false;
+			return !get.discarded().some(item => get.suit(item) === suit);
 		},
 		viewAs: { name: "yiyi" },
 		position: "hes",
 		check: card => 6 - get.value(card),
-		async precontent(event, _trigger, player) {
-			const suits = new Set(get.discarded().map(card => get.suit(card)));
-			if (suits.size < 4) return;
-			const result = await player.chooseTarget("度势：令一名小势力角色选择是否将红色牌当【火烧连营】使用", (_card, _player, target) => target.isMinor()).forResult();
-			if (!result.bool) return;
-			const target = result.targets[0];
-			const count = event.result?.targets?.length || 1;
-			await target.chooseToUse({
-				prompt: `火烧连营：你可以将${count}张红色牌当【火烧连营】使用`,
-				filterCard: card => get.color(card) === "red",
-				selectCard: count,
-				viewAs: { name: "huoshaolianying" },
-			});
+		group: "gz_duoshi_burn",
+		subSkill: {
+			burn: {
+				trigger: { player: "useCardAfter" },
+				forced: true,
+				popup: false,
+				filter(event) {
+					return event.skill === "gz_duoshi" && event.card?.name === "yiyi";
+				},
+				async content(_event, trigger, player) {
+					const used = trigger.cards || [];
+					const suits = new Set();
+					for (const move of game.getGlobalHistory("cardMove", evt => evt.name === "lose" && trigger.targets?.includes(evt.player) && evt.getParent("useCard") === trigger)) {
+						const cards = [].concat(move.hs || [], move.es || [], move.js || []);
+						for (const card of cards) {
+							if (used.includes(card)) continue;
+							const suit = get.suit(card, move.player);
+							if (["spade", "heart", "club", "diamond"].includes(suit)) suits.add(suit);
+						}
+					}
+					if (suits.size < 4) return;
+					const picked = await player.chooseTarget("度势：参与【以逸待劳】的角色弃牌已含四种花色。是否指定一名小势力角色发动【火烧连营】？", (_card, _player, target) => target.isMinor()).set("ai", target => (target.isMinor() ? 1 : 0)).forResult();
+					if (!picked.bool) return;
+					const actor = picked.targets[0];
+					const next = actor.getNext();
+					if (!next) return;
+					const count = game.countPlayer(current => current === next || current.inline(next));
+					if (!count) return;
+					await actor.chooseToUse({
+						prompt: `是否弃置${count}张红色牌，当做【火烧连营】使用？`,
+						filterCard(card, current) {
+							return get.color(card, current) === "red";
+						},
+						selectCard: count,
+						position: "hes",
+						viewAs: { name: "huoshaolianying" },
+					});
+				},
+			},
 		},
 	},
 
