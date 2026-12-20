@@ -2562,6 +2562,9 @@ export const Content = {
 				card.cards = cards.slice(0);
 				event.card = card;
 			}
+			if (get.guozhanShaQuotaExempt?.(card, player, event)) {
+				event.addCount = false;
+			}
 			let evt = event.getParent("chooseToUse");
 			if (get.itemtype(evt) !== "event") {
 				evt = event;
@@ -9881,6 +9884,9 @@ export const Content = {
 				console.log("err: no card", get.translation(event.player));
 				event.finish();
 				return;
+			}
+			if (get.guozhanShaQuotaExempt?.(event.card, player, event.getParent())) {
+				event.addCount = false;
 			}
 			if (!get.info(event.card, false).noForceDie) {
 				event.forceDie = true;

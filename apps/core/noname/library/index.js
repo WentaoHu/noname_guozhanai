@@ -11288,6 +11288,7 @@ export class Library {
 		},
 		cardUsable2: function (card, player, event) {
 			card = get.autoViewAs(card);
+			if (get.guozhanShaQuotaExempt?.(card, player, event)) return true;
 			var info = get.info(card);
 			if (info.updateUsable == "phaseUse") {
 				event = event || _status.event;
@@ -11317,6 +11318,7 @@ export class Library {
 		},
 		cardUsable(card, player, event) {
 			card = get.autoViewAs(card);
+			if (get.guozhanShaQuotaExempt?.(card, player, event)) return true;
 			var info = get.info(card);
 			event = event || _status.event;
 			if (event.type == "chooseToUse_button") {
@@ -11470,7 +11472,7 @@ export class Library {
 			}
 			let event = _status.event,
 				evt = event.getParent("chooseToUse");
-			if (get.itemtype(evt) !== "event") {
+			if (get.itemtype(evt) !== "event" || get.guozhanShaQuotaExempt?.(card, player, event)) {
 				evt = event;
 			}
 			if (

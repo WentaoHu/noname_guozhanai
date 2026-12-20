@@ -9,6 +9,15 @@ import {
 } from "../pool.js";
 
 export class GetGuozhan extends Get {
+	guozhanShaQuotaExempt(card, player, event = _status.event) {
+		if (card?.name !== "sha" || get.mode() !== "guozhan") return false;
+		if (event?.type === "chooseToUse_button") event = event.getParent();
+		// Only the phase's own card-selection prompt spends the normal Sha quota.
+		const phase = event?.getParent();
+		return event?.name !== "chooseToUse" || event.type !== "phase" || event.player !== player
+			|| phase?.name !== "phaseUse" || phase.player !== player;
+	}
+
 	/**
 	 * > ?.?
 	 *
