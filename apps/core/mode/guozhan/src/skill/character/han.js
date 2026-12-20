@@ -76,6 +76,36 @@ function knownHand(player, viewer) {
 	return player === viewer ? player.getCards("h") : player.getKnownCards(viewer);
 }
 
+function qiuyuanScore(player, target, use) {
+	const attacker = use.player;
+	const ownArgs = use.customArgs?.[player.playerid];
+	const defaults = use.customArgs?.default;
+	const ownRequired = ownArgs?.shanRequired ?? defaults?.shanRequired ?? 1;
+	const canDodge = current => {
+		const args = use.customArgs?.[current.playerid];
+		return !use.directHit?.includes(current) && !(args?.directHit ?? defaults?.directHit)
+			&& !(args?.directHit2 ?? defaults?.directHit2) && !current.hasSkillTag("noShan", null, "use");
+	};
+	const hasDodge = canDodge(player) && player.countCards("hs", card =>
+		get.name(card, player) === "shan" && lib.filter.cardEnabled(card, player, "forceEnable")
+	) >= ownRequired;
+	const attitude = get.attitude(player, target);
+	if (player.isFriendOf(target) || attitude > 0) {
+		const damage = (ownArgs?.baseDamage ?? defaults?.baseDamage ?? use.baseDamage ?? 1)
+			+ (ownArgs?.extraDamage ?? defaults?.extraDamage ?? 0);
+		const armor = attacker.hasSkillTag("jueqing", false, player) ? 0 : (player.hujia || 0);
+		if (hasDodge || damage < player.hp + armor || target.identity !== player.identity
+			|| ["unknown", "ye"].includes(player.identity) || target.hp < 3 || target.countCards("h") < 3 || !canDodge(target)) return 0;
+		const required = use.customArgs?.[target.playerid]?.shanRequired ?? defaults?.shanRequired ?? 1;
+		const dodges = target.mayHaveShan(player, "use", undefined, "count");
+		return dodges > required - 1 ? 8 + Math.min(1, dodges / required) : 0;
+	}
+	if (attitude >= 0) return 0;
+	if (!hasDodge) return -attitude;
+	const priority = attacker.isFriendOf(target) ? 6 : target.isMajor() ? 4 : 2;
+	return priority + 1 - 1 / (1 + Math.max(0, get.threaten(target, player)));
+}
+
 function duelScore(viewer, actor, target, gift) {
 	const duel = { name: "juedou", isCard: true };
 	if (actor === target || get.attitude(viewer, target) >= 0 || !actor.canUse(duel, target)) return 0;
@@ -518,6 +548,7 @@ const skills = {
 	zhukong: {
 		trigger: { global: "phaseZhunbeiBegin" },
 		filter: (event, player) => event.player !== player && player.isDamaged() && player.canCompare(event.player),
+		check: (event, player) => !player.isFriendOf(event.player) && get.attitude(player, event.player) <= 0,
 		async content(_event, trigger, player) {
 			const target = trigger.player;
 			const { bool } = await player.chooseToCompare(target).forResult();
@@ -540,6 +571,7 @@ const skills = {
 	},
 	qiuyuan: {
 		trigger: { target: "useCardToTargeted" },
+		targetScore: qiuyuanScore,
 		filter(event, player) {
 			return event.card.name === "sha" && game.hasPlayer(target => target !== player && target !== event.player && !event.targets.includes(target) && lib.filter.targetEnabled2(event.card, event.player, target));
 		},
@@ -550,7 +582,7 @@ const skills = {
 					return target !== player && target !== use.player && !use.targets.includes(target) && lib.filter.targetEnabled2(use.card, use.player, target);
 				})
 				.set("shaUse", trigger.getParent())
-				.set("ai", target => -get.attitude(get.player(), target))
+				.set("ai", target => lib.skill.gz_han_qiuyuan.targetScore(get.player(), target, get.event("shaUse")))
 				.forResult();
 		},
 		async content(event, trigger) {
