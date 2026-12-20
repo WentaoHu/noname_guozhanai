@@ -52,6 +52,8 @@ export const commanderTranslations = {
 			+ (entry.unique ? "该偏将的获取和对应牌的使用分别全场限一次。" : ""),
 	])),
 	...Object.fromEntries(definitions.map(entry => [entry.follower, entry.name])),
+	gz_commander_badge: "统领",
+	gz_commander_badge_bg: "统",
 	_gz_commander: "统领",
 	_gz_commander_info: "已确定势力且没有士兵的角色，可以移除一张武将牌，视为使用本势力已明置统领所指定的牌。已明置的君主、野心家专属武将和提供本次牌名的统领不可移除。获得士兵时，若本势力有可选翼从，须选择一种。偏将的获取与印牌次数分别全场限一次。",
 	gz_mushun_discard: "穆顺",
@@ -313,4 +315,34 @@ export const commanderSkills = {
 			used: { charlotte: true },
 		},
 	},
+	_gz_commander_badge: {
+		trigger: {
+			player: ["showCharacterAfter", "hideCharacterAfter", "removeCharacterAfter", "changeCharacterAfter", "dieAfter"],
+			global: "gameStart",
+		},
+		forced: true,
+		silent: true,
+		forceDie: true,
+		filter: (_event, player) => Boolean(shownCommanderEntries(player).length) !== player.hasSkill("gz_commander_badge"),
+		async content(_event, _trigger, player) {
+			if (shownCommanderEntries(player).length) player.addSkill("gz_commander_badge");
+			else player.removeSkill("gz_commander_badge");
+		},
+	},
+	gz_commander_badge: {
+		charlotte: true,
+		mark: true,
+		intro: {
+			content(_storage, player) {
+				return shownCommanderEntries(player).map(entry =>
+					`${entry.unique ? "偏将（限一）" : "翼从"}：${entry.name}｜【${entry.cardName}】`
+				).join("<br>");
+			},
+		},
+	},
 };
+
+function shownCommanderEntries(player) {
+	if (!player.isIn() || !guozhanCommandersEnabled(get.guozhanPoolSettings())) return [];
+	return names(player).flatMap((name, slot) => commanders[name] && !player.isUnseen(slot) ? [commanders[name]] : []);
+}
