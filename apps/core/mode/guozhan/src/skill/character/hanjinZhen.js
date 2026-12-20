@@ -178,6 +178,8 @@ export default {
 				},
 				async content(_event, trigger, player) {
 					const source = trigger.respondTo[0];
+					const yes = await player.chooseBool(`尚义：是否令${get.translation(source)}观看你的手牌，然后你观看其暗置武将牌和手牌，并可弃置其每种黑色花色的手牌各一张？`).set("ai", () => true).forResult("bool");
+					if (!yes) return;
 					await source.viewHandcards(player);
 					await inspectAndTrim(player, source);
 				},
