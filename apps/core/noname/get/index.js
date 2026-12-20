@@ -10,7 +10,7 @@ import { security, CodeSnippet, ErrorManager } from "@/util/sandbox.js";
 import JSZip from "jszip";
 import { HTMLPoptipElement } from "@/library/poptip.js";
 import { CacheContext } from "@/library/cache/cacheContext.js";
-import { configureSkillReader, createRuleNotes } from "@/ui/ruleNotes.js";
+import { configureSkillReader, createCharacterReaderPanels, createRuleNotes } from "@/ui/ruleNotes.js";
 
 // 用于标识Map、Set等对象在序列化中的类型
 // 使用了md5("__noname_type")的值作为键
@@ -5250,6 +5250,13 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 					skillRows.push({ id: skills[i], description, appendix });
 				}
 			}
+			if (!simple && get.mode() === "guozhan") {
+				const visible = [node.name1, node.name2].filter((name, slot) => name && !node.isUnseen(slot));
+				const panels = createCharacterReaderPanels(visible);
+				if (skillRows.length || panels.length) {
+					configureSkillReader(uiintro, createRuleNotes(skillRows.map(row => row.id)), "技能说明", panels);
+				}
+			}
 			if (!simple && get.mode() === "guozhan" && skillRows.length) {
 				const grid = ui.create.div(".player-skill-grid");
 				skillRows[0].description.before(grid);
@@ -5259,7 +5266,6 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 					if (appendix) row.appendChild(appendix);
 				}
 				if (skillRows.length >= 4) grid.classList.add("many-skills");
-				configureSkillReader(uiintro, createRuleNotes(skillRows.map(row => row.id)));
 			}
 
 			// if(get.is.phoneLayout()){
@@ -6007,7 +6013,8 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 				}
 				if (!simple && evt) {
 					const notes = createRuleNotes(skills);
-					if (notes) configureSkillReader(uiintro, notes);
+					const panels = createCharacterReaderPanels([character]);
+					if (notes || panels.length) configureSkillReader(uiintro, notes, "技能说明", panels);
 				}
 				var modepack = lib.characterPack["mode_" + get.mode()];
 				if (lib.config.show_favourite && lib.character[node.link] && (!modepack || !modepack[node.link]) && (!simple || get.is.phoneLayout())) {
