@@ -857,7 +857,6 @@ export class PlayerGuozhan extends lib.element.Player {
 			caocao: ["dianwei", "xuzhu"],
 			simayi: ["caopi"],
 			xiahoudun: ["xiahouyuan"],
-			zhangliao: ["lvbu"],
 			xuzhu: [],
 			guojia: ["caocao"],
 			zhenji: ["caopi"],
