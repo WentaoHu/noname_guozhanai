@@ -145,13 +145,13 @@ const commanders = {
 		skills: ["gz_lujiang"],
 	},
 	gz_jun_zhangjiao: {
-		follower: "gz_shibing_leishi",
+		follower: "gz_shibing_huangjin_leishi",
 		name: "黄巾雷使",
 		factions: ["qun"],
 		card: "tiesuo",
 		cardName: "铁索连环",
-		portrait: "gz_shibing_leishi",
-		skills: ["gz_leishi"],
+		portrait: "huangjinleishi",
+		skills: ["gz_huangjin_leishi"],
 	},
 	gz_jiangwei: {
 		follower: "gz_shibing_bazhen",
@@ -257,8 +257,6 @@ export const commanderTranslations = {
 	gz_qingzhou_info: "出牌阶段限一次，你可以令一名手牌数最小的角色弃置一张手牌，或对其造成1点伤害。",
 	gz_lujiang: "庐江上甲",
 	gz_lujiang_info: "出牌阶段限X次（X为拥有此技能的角色数），你可以调整手牌至装备区的牌数。若因此弃牌，你此阶段使用【杀】的次数+1。",
-	gz_leishi: "黄巾雷使",
-	gz_leishi_info: "每回合首次有角色不因使用牌造成伤害时，你可以弃置一张手牌并判定。黑色则此伤害+1，红色则受伤角色获得判定牌。",
 	gz_bazhen: "八阵兵",
 	gz_bazhen_info: "轮次技，每名八阵兵每轮限一次。一名角色的出牌阶段开始时，你可以视为使用【调虎离山】。此牌结算中，其可以将【杀】当【无懈可击】使用。",
 };

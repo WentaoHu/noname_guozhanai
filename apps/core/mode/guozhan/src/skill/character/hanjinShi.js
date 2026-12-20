@@ -323,22 +323,4 @@ export default {
 		},
 		ai: { order: 5, result: { player: 1 } },
 	},
-	gz_leishi: {
-		trigger: { global: "damageBegin1" },
-		filter(event) {
-			const fromHand = evt => {
-				const use = evt.getParent("useCard");
-				return !!(use && use.cards?.length);
-			};
-			if (fromHand(event)) return false;
-			return !game.getGlobalHistory("everything", evt => evt.name === "damage" && evt !== event && !fromHand(evt)).length;
-		},
-		async content(_event, trigger, player) {
-			const paid = await player.chooseToDiscard("h", "黄巾雷使：弃置一张手牌并判定").forResult();
-			if (!paid?.bool) return;
-			const judge = await player.judge(card => get.color(card) === "black" ? 2 : -1).forResult();
-			if (get.color(judge) === "black") trigger.num++;
-			else if (trigger.player.isIn() && get.position(judge, true) === "d") await trigger.player.gain(judge, "gain2");
-		},
-	},
 };
