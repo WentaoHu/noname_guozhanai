@@ -124,7 +124,15 @@ export default {
 			await trigger.player.draw(2);
 			if (trigger.player.countCards("he")) await trigger.player.chooseToDiscard("he", true);
 		},
-		subSkill: { clear: { charlotte: true, onremove: player => player.unmarkSkill("gz_hj_shoucheng_used") } },
+		subSkill: {
+			clear: {
+				charlotte: true,
+				onremove(player) {
+					player.unmarkSkill("gz_hj_shoucheng_used");
+					delete player.storage.gz_hj_shoucheng_used;
+				},
+			},
+		},
 	},
 	gz_hj_beiwu: {
 		enable: "chooseToUse",
