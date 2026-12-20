@@ -47,12 +47,7 @@ export const followerCharacters = Object.fromEntries(
 export const commanderTitles = Object.fromEntries(Object.entries(commanders).map(([general, entry]) => [general, `统领${entry.unique ? "（限一）" : ""}：${entry.name}｜【${entry.cardName}】`]));
 
 export const commanderTranslations = {
-	...Object.fromEntries(definitions.flatMap(({ follower, name, skills = [] }) => {
-		const [primarySkill] = skills;
-		return primarySkill
-			? [[follower, name], [primarySkill, name], [primarySkill + "_ab", name]]
-			: [[follower, name]];
-	})),
+	...Object.fromEntries(definitions.map(entry => [entry.follower, entry.name])),
 	_gz_commander: "统领",
 	_gz_commander_info: "已确定势力且没有士兵的角色，可以移除一张武将牌，视为使用本势力已明置统领所指定的牌。已明置的君主、野心家专属武将和提供本次牌名的统领不可移除。获得士兵时，若本势力有可选翼从，须选择一种。偏将的获取与印牌次数分别全场限一次。",
 	gz_xiyuanjun_info: "与你同势力的一名角色开始出牌阶段时，你可从任一角色的手牌中背面选定一张。本回合内，这张牌公开，持有者既不能使用也不能打出。若持有者受到伤害，伤害来源在伤害结算后取得这张牌。",
@@ -61,6 +56,10 @@ export const commanderTranslations = {
 	gz_mushun_discard_info: "每回合限一次，当你弃置角色的牌后，或其他角色弃置你的牌后，你可以获得其中一张。若如此做，本回合下一次发生上述任一情况时，你失去1点体力。",
 	gz_mushun_discard_due: "穆顺",
 	gz_mushun_discard_due_info: "本回合下一次你弃置角色的牌或其他角色弃置你的牌时，你失去1点体力。",
+	...Object.fromEntries(definitions.flatMap(({ name, skills = [] }) => {
+		const [primarySkill] = skills;
+		return primarySkill ? [[primarySkill, name], [primarySkill + "_ab", name]] : [];
+	})),
 };
 
 function applyLimit(kind, follower) {
@@ -151,22 +150,27 @@ function soldierSlots(player) {
 
 async function payPrintCost(event, player) {
 	const card = event.result.card.name;
-	const options = printOptions(player, card);
+	const candidates = printOptions(player, card);
+	const ownPair = names(player).every((general, slot) => commanders[general]?.card === card && !player.isUnseen(slot));
+	const ownOptions = ownPair ? candidates.filter(({ owner }) => owner === player) : [];
+	const keepCommander = ownOptions.length === 2;
+	const options = keepCommander ? ownOptions : candidates;
 	const abort = () => {
 		event.result.cancel = true;
 		event.getParent()._aiexclude?.add("_gz_commander");
 	};
 	if (!options.length) return abort();
 	const preferred = options.findIndex(({ entry }) => !entry.unique);
+	const labels = options.map(({ general, entry }) => {
+		if (keepCommander) return `保留${general === player.name1 ? "主将" : "副将"} ${get.translation(general)}`;
+		return get.translation(general) + (entry.unique ? "（限一）" : "");
+	});
 	const index =
 		options.length === 1
 			? 0
-			: await player
-					.chooseControl(options.map(({ general, entry }) => get.translation(general) + (entry.unique ? "（限一）" : "")))
-					.set("prompt", "统领：选择本次提供牌名的武将")
-					.set("choice", Math.max(0, preferred))
-					.forResult("index");
-	const choice = options[index];
+			: await player.chooseControl(labels)
+					.set("prompt", keepCommander ? "统领：请选择要保留的统领" : "统领：选择本次提供牌名的武将")
+					.set("choice", Math.max(0, preferred)).forResult("index");
 	if (!choice) return abort();
 	const slots = removableSlots(player, choice.general);
 	if (!slots.length) return abort();
@@ -182,7 +186,9 @@ async function payPrintCost(event, player) {
 	const slot = slots[slotIndex];
 	if (!printOptions(player, card).some(({ general, owner }) => general === choice.general && owner === choice.owner) || !removableSlots(player, choice.general).includes(slot)) return abort();
 	spendLimit("printed", choice.entry);
-	await player.removeCharacter(slot);
+	const removal = player.removeCharacter(slot);
+	if (ownPair && choice.owner === player) removal.guozhanPreferredFollower = choice.entry.follower;
+	await removal;
 }
 
 function wantsToPrint(event, player, name) {
@@ -215,6 +221,11 @@ export const commanderSkills = {
 	_gz_commander: {
 		enable: "chooseToUse",
 		ai2: () => 1,
+		onChooseToUse(event) {
+			if (event.type !== "respondShan" || !cardChoices(event, event.player).length) return;
+			const hint = "可点「统领」印【闪】。";
+			if (!event.prompt2?.includes(hint)) event.prompt2 = (event.prompt2 || "") + hint;
+		},
 		filter: (event, player) => cardChoices(event, player).length > 0,
 		chooseButton: {
 			dialog: (event, player) => ui.create.dialog("统领：选择要印的牌", [cardChoices(event, player), "vcard"], "hidden"),
@@ -271,7 +282,9 @@ export const commanderSkills = {
 		},
 		async content(_event, trigger, player) {
 			if (trigger.name === "removeCharacter") {
-				await chooseFollower(player, [trigger.num]);
+				const preferred = followerOptions(player).find(entry => entry.follower === trigger.guozhanPreferredFollower);
+				if (preferred) equipFollower(player, trigger.num, preferred);
+				else await chooseFollower(player, [trigger.num]);
 				return;
 			}
 			const seats = game.filterPlayer(target => target.identity === player.identity && soldierSlots(target).length).sortBySeat(_status.currentPhase || player);
