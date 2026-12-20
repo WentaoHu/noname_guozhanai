@@ -1176,7 +1176,8 @@ export default {
 		},
 		async content(_event, _trigger, player) {
 			const other = player.name1 === "gz_simayi" ? player.name2 : player.name1;
-			const multi = Boolean(other && get.is.double(other));
+			const partner = other ? get.character(other) : undefined;
+			const multi = partner?.group === "ye";
 			if (multi && !player.storage.gz_yingqi) {
 				player.storage.gz_yingqi = true;
 				await player.gainMaxHp(2);
