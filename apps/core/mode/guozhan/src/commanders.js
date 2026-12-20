@@ -171,6 +171,7 @@ async function payPrintCost(event, player) {
 			: await player.chooseControl(labels)
 					.set("prompt", keepCommander ? "统领：请选择要保留的统领" : "统领：选择本次提供牌名的武将")
 					.set("choice", Math.max(0, preferred)).forResult("index");
+	const choice = options[index];
 	if (!choice) return abort();
 	const slots = removableSlots(player, choice.general);
 	if (!slots.length) return abort();
