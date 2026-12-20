@@ -19,6 +19,7 @@ export default {
 	gz_guanyu: "关羽",
 	gz_zhangfei: "张飞",
 	gz_zhugeliang: "诸葛亮",
+	gz_zhugeliang_prefix: "丞相",
 	gz_zhaoyun: "赵云",
 	gz_machao: "马超",
 	gz_huangyueying: "黄月英",
