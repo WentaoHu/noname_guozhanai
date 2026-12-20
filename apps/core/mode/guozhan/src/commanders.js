@@ -203,7 +203,7 @@ export const commanderTranslations = {
 	gz_qua: "曲阿小将",
 	gz_qua_info: "每回合限一次，当你使用牌后，若此牌目标与你本回合上一张使用牌的目标不完全相同，你可以对这两张牌的重合目标各造成1点伤害。",
 	gz_bazhen: "八阵兵",
-	gz_bazhen_info: "轮次技，一名角色的出牌阶段开始时，你可以视为使用【调虎离山】。此牌结算中，其可以将【杀】当【无懈可击】使用。",
+	gz_bazhen_info: "轮次技，每名八阵兵每轮限一次。一名角色的出牌阶段开始时，你可以视为使用【调虎离山】。此牌结算中，其可以将【杀】当【无懈可击】使用。",
 };
 
 function applyLimit(kind, follower) {

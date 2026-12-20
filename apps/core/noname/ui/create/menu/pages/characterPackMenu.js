@@ -426,8 +426,9 @@ export const characterPackMenu = function (connectMenu) {
 			const membership = guozhanPackMembership(sortedPacks);
 			const heading = label => ui.create.div(".guozhan-section-title", label, page);
 			if (category) {
-				if (category.standard) {
-					for (const group of guozhanFactions.filter(faction => faction !== "jin")) {
+				if (category.standard || category.byFaction) {
+					const factions = category.byFaction ? guozhanFactions : guozhanFactions.filter(faction => faction !== "jin");
+					for (const group of factions) {
 						const ids = list2.filter(id => category.packs.includes(membership[id]) && _info[id].group === group);
 						if (!ids.length) continue;
 						heading(get.translation(group));
