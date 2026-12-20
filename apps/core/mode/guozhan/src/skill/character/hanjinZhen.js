@@ -1,9 +1,14 @@
-import { lib, game, get, _status } from "noname";
+import { lib, game, ui, get, _status } from "noname";
 
 const mountOrTreasure = card => ["equip3", "equip4", "equip5"].includes(get.subtype(card));
 const equippedThisTurn = (player, card) => player.hasHistory("equip", event => event.cards?.includes(card) || event.card === card);
 const factionCount = target => game.countPlayer(current => current === target || current.isFriendOf(target));
 const sameFaction = (first, second) => first === second || first.isFriendOf(second) || (first.identity && first.identity === second.identity && !["unknown", "ye"].includes(first.identity));
+const canMoveOnto = (owner, player) => owner !== player && owner.isIn() && (owner.getCards("e").some(card => player.canEquip(card, false)) || owner.getCards("j").some(card => player.canAddJudge(card)));
+const revealedOwns = skill => game.hasPlayer(current => [0, 1].some(slot => {
+	const name = current["name" + (slot + 1)];
+	return name && !current.isUnseen(slot) && get.character(name)?.skills?.includes(skill);
+}));
 
 /** @type {Record<string, Skill>} */
 export default {
@@ -144,21 +149,14 @@ export default {
 		filter(event, player) {
 			if (event.player.hasHistory("sourceDamage")) return false;
 			if (!event.player.hasHistory("useCard", evt => evt.targets?.includes(player))) return false;
-			return game.hasPlayer(current => current.countCards("ej"));
+			return game.hasPlayer(current => canMoveOnto(current, player));
 		},
 		async content(_event, trigger, player) {
-			const cards = game.filterPlayer().reduce((list, current) => list.concat(current.getCards("ej")), []);
-			const preferred = trigger.player.isFriendOf(player) ? null : trigger.player;
-			const result = await player.chooseButton(["留驻：将场上一张牌移动给你", cards]).set("ai", button => {
-				if (preferred && get.owner(button.link) === preferred) return 10;
-				return 1;
-			}).forResult();
-			const card = result.links?.[0];
-			const owner = card && get.owner(card);
-			if (!card || !owner) return;
-			if (get.position(card) === "e" && player.canEquip(card, true)) await player.equip(card);
-			else if (get.position(card) === "j") await player.addJudge(card);
-			else await player.gain(card, owner, "give");
+			const different = !sameFaction(trigger.player, player);
+			const onlyTheirs = different && canMoveOnto(trigger.player, player);
+			const sources = game.filterPlayer(current => canMoveOnto(current, player) && (!onlyTheirs || current === trigger.player));
+			if (!sources.length) return;
+			await player.moveCard(sources, [player]).set("prompt", onlyTheirs ? "留驻：将其场上的一张牌移动给你" : "留驻：将场上一张牌移动给你");
 		},
 	},
 	gz_hj_shangyi: {
@@ -222,8 +220,17 @@ export default {
 			const limit = factionCount(target);
 			const result = await player.choosePlayerCard(target, "hej", [1, limit], `破军：扣置其至多${limit}张牌，本回合移出游戏`).forResult();
 			if (!result?.bool) return;
-			await target.addToExpansion(result.cards, "giveAuto").gaintag.add("gz_hj_pojun");
-			target.addTempSkill("gz_hj_pojun_back", { global: "phaseAfter" });
+			const equips = result.cards.filter(card => get.position(card) === "e");
+			const others = result.cards.filter(card => !equips.includes(card));
+			if (others.length) {
+				await target.addToExpansion(others, "giveAuto").gaintag.add("gz_hj_pojun");
+				target.addTempSkill("gz_hj_pojun_back", { global: "phaseAfter" });
+			}
+			if (equips.length) {
+				await target.lose(equips, ui.special, "visible");
+				target.markAuto("gz_hj_pojun_equip", equips);
+				target.addTempSkill("gz_hj_pojun_equip", { global: "phaseAfter" });
+			}
 		},
 		subSkill: {
 			back: {
@@ -233,6 +240,17 @@ export default {
 					if (cards.length) player.gain(cards, "gain2");
 				},
 				intro: { content: "expansion", markcount: "expansion" },
+			},
+			equip: {
+				charlotte: true,
+				onremove(player) {
+					const cards = player.getStorage("gz_hj_pojun_equip").filter(card => get.position(card, true) === "s");
+					player.unmarkAuto("gz_hj_pojun_equip", player.getStorage("gz_hj_pojun_equip"));
+					for (const card of cards) {
+						if (player.isIn()) player.equip(card);
+					}
+				},
+				intro: { content: "本回合失效，回合结束后装回", markcount: "storage" },
 			},
 		},
 	},
@@ -429,7 +447,7 @@ export default {
 			const lord = game.findPlayer(current => current.hasSkill("gz_hj_zhangwu"));
 			if (!lord) return;
 			await player.give(event.cards, lord);
-			const options = [["gz_wusheng", "武圣"], ["gz_paoxiao", "咆哮"], ["gz_longdan", "龙胆"], ["gz_tieji", "铁骑"], ["gz_liegong", "烈勇"], ["gz_kuanggu", "狂骨"]].filter(([skill]) => !game.hasPlayer(current => current.hasSkill(skill)));
+			const options = [["gz_wusheng", "武圣"], ["gz_paoxiao", "咆哮"], ["gz_longdan", "龙胆"], ["gz_tieji", "铁骑"], ["gz_liegong", "烈勇"], ["gz_kuanggu", "狂骨"]].filter(([skill]) => !revealedOwns(skill));
 			if (!options.length) return;
 			const control = await player.chooseControl(options.map(item => item[1])).set("prompt", "六师率义旗：选择本回合获得的技能").forResult("control");
 			const skill = options.find(item => item[1] === control)?.[0];

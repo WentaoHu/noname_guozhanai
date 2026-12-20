@@ -449,13 +449,6 @@ export default {
 		maxHp: 4,
 		skills: ["gz_mt_mashu", "xiongyi"],
 	}),
-	gz_kongrong: new Character({
-		sex: "male",
-		group: "qun",
-		hp: 3,
-		maxHp: 3,
-		skills: ["gz_mingshi", "lirang"],
-	}),
 	gz_jiling: new Character({
 		sex: "male",
 		group: "qun",
