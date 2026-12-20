@@ -218,7 +218,7 @@ export const commanderSkills = {
 		silent: true,
 		forceDie: true,
 		filter: (_event, player) => Boolean(shownCommanderEntries(player).length) !== player.hasSkill("gz_commander_badge"),
-		content(_event, _trigger, player) {
+		async content(_event, _trigger, player) {
 			if (shownCommanderEntries(player).length) player.addSkill("gz_commander_badge");
 			else player.removeSkill("gz_commander_badge");
 		},
