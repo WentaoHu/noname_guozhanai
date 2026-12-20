@@ -1,5 +1,5 @@
 import { lib, game, get, _status, ui } from "noname";
-import { createRuleNotes } from "../ruleNotes.js";
+import { createCharacterReaderPanels, createRuleNotes } from "../ruleNotes.js";
 export class Click {
 	/**
 	 * @type {() => void}
@@ -4307,20 +4307,24 @@ export class Click {
 		}
 
 		const notes = createRuleNotes(list);
-		if (notes) {
+		const advice = createCharacterReaderPanels([name]);
+		if (notes) advice.unshift(["规则释疑", notes]);
+		if (advice.length) {
 			uiintro.classList.add("has-rule-notes");
-			const rules = document.createElement("button");
-			rules.type = "button";
-			rules.className = "menubutton large";
-			rules.textContent = "规则释疑";
-			rules.addEventListener("click", () => {
-				skills.querySelector(".active")?.classList.remove("active");
-				rules.classList.add("active");
-				const detail = uiintro.querySelector(".intro2");
-				detail.replaceChildren(notes);
-				detail.scrollTop = 0;
-			});
-			skills.append(rules);
+			for (const [label, content] of advice) {
+				const button = document.createElement("button");
+				button.type = "button";
+				button.className = "menubutton large";
+				button.textContent = label;
+				button.addEventListener("click", () => {
+					skills.querySelector(".active")?.classList.remove("active");
+					button.classList.add("active");
+					const detail = uiintro.querySelector(".intro2");
+					detail.replaceChildren(content);
+					detail.scrollTop = 0;
+				});
+				skills.append(button);
+			}
 		}
 
 		uiintro.addEventListener(lib.config.touchscreen ? "touchend" : "click", ui.click.touchpop);

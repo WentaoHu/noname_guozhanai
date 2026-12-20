@@ -1,10 +1,10 @@
 import { get, lib } from "noname";
 
-export function createRuleNotes(ids) {
+export function createRuleNotes(ids, suffix = "rule_notes") {
 	const notes = document.createElement("div");
 	notes.className = "rule-notes-list";
 	for (const id of new Set(ids)) {
-		const text = lib.translate[id + "_rule_notes"];
+		const text = lib.translate[id + "_" + suffix];
 		if (!text) continue;
 		const entry = document.createElement("section");
 		const title = document.createElement("h3");
@@ -17,7 +17,12 @@ export function createRuleNotes(ids) {
 	if (notes.childElementCount) return notes;
 }
 
-export function configureSkillReader(dialog, notes, descriptionLabel = "技能说明") {
+export function createCharacterReaderPanels(ids) {
+	const commanders = createRuleNotes(ids, "commander_notes");
+	return commanders ? [["统领信息", commanders]] : [];
+}
+
+export function configureSkillReader(dialog, notes, descriptionLabel = "技能说明", characterPanels = []) {
 	dialog.classList.add("player-skill-reader");
 	dialog.clickintro = true;
 
@@ -43,27 +48,28 @@ export function configureSkillReader(dialog, notes, descriptionLabel = "技能�
 		return button;
 	};
 
-	if (!notes) {
+	if (!notes && !characterPanels.length) {
 		controls.textContent = descriptionLabel;
 		return;
 	}
 
-	const description = makeButton(descriptionLabel);
-	const rules = makeButton("规则释疑");
-	const rulePanel = document.createElement("div");
-	rulePanel.className = "skill-reader-rules";
-	rulePanel.setAttribute("role", "region");
-	rulePanel.setAttribute("aria-label", "规则释疑");
-	rulePanel.append(notes);
-	dialog.append(rulePanel);
-
-	const selectRules = showRules => {
-		dialog.contentContainer.hidden = showRules;
-		rulePanel.hidden = !showRules;
-		description.setAttribute("aria-pressed", String(!showRules));
-		rules.setAttribute("aria-pressed", String(showRules));
+	const tabs = [{ button: makeButton(descriptionLabel), panel: dialog.contentContainer }];
+	const details = notes ? [...characterPanels, ["规则释疑", notes]] : characterPanels;
+	for (const [label, content] of details) {
+		const panel = document.createElement("div");
+		panel.className = "skill-reader-rules";
+		panel.setAttribute("role", "region");
+		panel.setAttribute("aria-label", label);
+		panel.append(content);
+		dialog.append(panel);
+		tabs.push({ button: makeButton(label), panel });
+	}
+	const select = selected => {
+		for (const tab of tabs) {
+			tab.panel.hidden = tab !== selected;
+			tab.button.setAttribute("aria-pressed", String(tab === selected));
+		}
 	};
-	description.addEventListener("click", () => selectRules(false));
-	rules.addEventListener("click", () => selectRules(true));
-	selectRules(false);
+	for (const tab of tabs) tab.button.addEventListener("click", () => select(tab));
+	select(tabs[0]);
 }

@@ -45,6 +45,12 @@ export const followerCharacters = Object.fromEntries(
 export const commanderTitles = Object.fromEntries(Object.entries(commanders).map(([general, entry]) => [general, `统领${entry.unique ? "（限一）" : ""}：${entry.name}｜【${entry.cardName}】`]));
 
 export const commanderTranslations = {
+	...Object.fromEntries(Object.entries(commanders).map(([general, entry]) => [
+		general + "_commander_notes",
+		`${entry.unique ? "偏将（限一）" : "翼从"}：${entry.name}。印牌：【${entry.cardName}】。`
+			+ "统领明置后，同势力有士兵的角色可以将士兵升级为翼从。没有士兵的同势力角色可移除一张符合条件的武将牌，视为使用对应牌。"
+			+ (entry.unique ? "该偏将的获取和对应牌的使用分别全场限一次。" : ""),
+	])),
 	...Object.fromEntries(definitions.map(entry => [entry.follower, entry.name])),
 	_gz_commander: "统领",
 	_gz_commander_info: "已确定势力且没有士兵的角色，可以移除一张武将牌，视为使用本势力已明置统领所指定的牌。已明置的君主、野心家专属武将和提供本次牌名的统领不可移除。获得士兵时，若本势力有可选翼从，须选择一种。偏将的获取与印牌次数分别全场限一次。",
