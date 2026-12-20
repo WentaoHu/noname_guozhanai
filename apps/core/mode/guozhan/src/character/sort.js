@@ -5,6 +5,7 @@ import zhen, { sort as zhenSort } from "./zhen.js";
 import shi, { sort as shiSort } from "./shi.js";
 import bian, { sort as bianSort } from "./bian.js";
 import quan, { sort as quanSort } from "./quan.js";
+import sp, { sort as spSort } from "./sp.js";
 
 export default {
 	[normalSort]: Object.keys(normal),
@@ -14,6 +15,7 @@ export default {
 	[shiSort]: [...Object.keys(shi), ...hanExpansionSort[shiSort]],
 	[bianSort]: [...Object.keys(bian), ...hanExpansionSort[bianSort]],
 	[quanSort]: [...Object.keys(quan), ...hanExpansionSort[quanSort]],
+	[spSort]: Object.keys(sp),
 	guozhan_jun: ["gz_jun_caocao", "gz_jun_sunquan", "gz_jun_liubei", "gz_jun_zhangjiao", "gz_jun_jin_simayi", ...hanExpansionSort.guozhan_jun],
 	guozhan_single: ["gz_re_xushu", "gz_yanbaihu", "gz_wujing", "gz_dongzhao", "gz_huangzu", "gz_zhugeke", "gz_liuba", "gz_zhuling"],
 	// 谷爱凌

@@ -69,6 +69,43 @@ const commanders = {
 		portrait: "huangjinleishi",
 		skills: ["gz_huangjin_leishi"],
 	},
+	gz_zhangliao: {
+		follower: "gz_shibing_bingzhou",
+		name: "并州狼骑",
+		factions: ["wei"],
+		card: "sha",
+		cardName: "杀",
+		portrait: "gz_shibing_bingzhou",
+		skills: ["gz_bingzhou"],
+	},
+	gz_xuzhu: {
+		follower: "gz_shibing_huwei",
+		name: "虎卫军",
+		factions: ["wei"],
+		card: "juedou",
+		cardName: "决斗",
+		portrait: "gz_shibing_huwei",
+		skills: ["gz_huwei"],
+	},
+	gz_dianwei: {
+		follower: "gz_shibing_huwei",
+		name: "虎卫军",
+		factions: ["wei"],
+		card: "juedou",
+		cardName: "决斗",
+		portrait: "gz_shibing_huwei",
+		skills: ["gz_huwei"],
+	},
+	gz_caoren: {
+		follower: "gz_shibing_niujin",
+		name: "牛金",
+		factions: ["wei"],
+		card: "wuxie",
+		cardName: "国无懈可击",
+		unique: true,
+		portrait: "gz_shibing_niujin",
+		skills: ["gz_niujin"],
+	},
 	gz_zhurong: {
 		follower: "gz_shibing_xiangbing",
 		name: "象兵",
@@ -141,6 +178,12 @@ export const commanderTranslations = {
 	gz_xiyuanjun: "西园军",
 	gz_xiyuanjun_ab: "西园军",
 	gz_mushun_discard_ab: "穆顺",
+	gz_bingzhou: "并州狼骑",
+	gz_bingzhou_info: "出牌阶段限一次，你可以令一名其他角色视为对你使用一张【决斗】，本回合你与其距离视为1。",
+	gz_huwei: "虎卫军",
+	gz_huwei_info: "每回合结束时，若你本回合共计造成和受到过的伤害数大于1，你可以移动场上一张牌。",
+	gz_niujin: "牛金",
+	gz_niujin_info: "与你势力相同的角色回合结束时，你可以使用每种类别至多各一张牌。你以此法杀死角色后摸三张牌。",
 };
 
 function applyLimit(kind, follower) {
@@ -590,6 +633,81 @@ export const commanderSkills = {
 			const card = { name: "nanman", isCard: true };
 			const targets = game.filterPlayer(current => current.hasHistory("damage", evt => evt.card === trigger.card) && current.isIn() && player.canUse(card, current, false));
 			if (targets.length) await player.useCard(card, targets);
+		},
+	},
+	gz_bingzhou: {
+		enable: "phaseUse",
+		usable: 1,
+		filterTarget: (card, player, target) => target !== player && target.isIn(),
+		async content(event, _trigger, player) {
+			const target = event.target;
+			player.storage.gz_bingzhou_dist = target;
+			player.addTempSkill("gz_bingzhou_dist");
+			const card = { name: "juedou", isCard: true };
+			if (target.canUse(card, player, false)) await target.useCard(card, player, false);
+		},
+		ai: { order: 6, result: { target: (player, target) => get.effect(player, { name: "juedou" }, target, player) } },
+		subSkill: {
+			dist: {
+				charlotte: true,
+				onremove: true,
+				mod: {
+					globalFrom(from, to, distance) {
+						if (to === from.storage.gz_bingzhou_dist) return 1 - distance;
+					},
+				},
+			},
+		},
+	},
+	gz_huwei: {
+		trigger: { global: "phaseEnd" },
+		filter(_event, player) {
+			const dealt = player.getHistory("sourceDamage").reduce((sum, evt) => sum + evt.num, 0);
+			const taken = player.getHistory("damage").reduce((sum, evt) => sum + evt.num, 0);
+			return dealt + taken > 1 && player.canMoveCard();
+		},
+		async content(_event, _trigger, player) {
+			await player.moveCard();
+		},
+	},
+	gz_niujin: {
+		trigger: { global: "phaseJieshuBegin" },
+		filter(event, player) {
+			return event.player.isFriendOf(player) && player.countCards("hs") > 0;
+		},
+		async content(event, _trigger, player) {
+			const used = [];
+			player.addTempSkill("gz_niujin_kill", { global: "phaseAfter" });
+			player.storage.gz_niujin_used = used;
+			player.addTempSkill("gz_niujin_limit");
+			for (let step = 0; step < 3; step++) {
+				const result = await player.chooseToUse("牛金：你可以使用一张牌（基本、锦囊、装备每种类别至多一张）").forResult();
+				if (!result?.bool) break;
+				const type = get.type2(result.card || result.cards?.[0]);
+				if (type) used.push(type);
+			}
+			player.removeSkill("gz_niujin_limit");
+		},
+		subSkill: {
+			limit: {
+				charlotte: true,
+				mod: {
+					cardEnabled(card, player) {
+						if (player.storage.gz_niujin_used?.includes(get.type2(card))) return false;
+					},
+				},
+			},
+			kill: {
+				charlotte: true,
+				trigger: { source: "dieAfter" },
+				forced: true,
+				filter(event) {
+					return Boolean(event.getParent("gz_niujin", true));
+				},
+				async content(_event, _trigger, player) {
+					await player.draw(3);
+				},
+			},
 		},
 	},
 	_gz_commander_badge: {
