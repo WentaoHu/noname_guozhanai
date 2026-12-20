@@ -232,7 +232,7 @@ function printedCard(entry) {
 }
 
 function cardChoices(event, player) {
-	if (!event?.filterCard) return [];
+	if (!player || !event?.filterCard) return [];
 	const seen = new Set();
 	const links = [];
 	for (const { entry } of printOptions(player)) {
@@ -408,14 +408,18 @@ export const commanderSkills = {
 		ai: {
 			order(_item, player) {
 				const event = get.event();
-				return cardChoices(event, player).some(link => wantsToPrint(event, player, link[2], link[4] ? { guozhanPrintedRange: true } : undefined)) ? 2 : 0;
+				const actor = player ?? event?.player;
+				return cardChoices(event, actor).some(link => wantsToPrint(event, actor, link[2], link[4] ? { guozhanPrintedRange: true } : undefined)) ? 2 : 0;
 			},
 			respondSha: true,
 			respondShan: true,
 			save: true,
 			skillTagFilter(player, tag, type) {
 				if (type === "respond") return false;
-				const cards = { respondSha: ["sha"], respondShan: ["shan"], save: ["tao", "jiu"] };
+				if (tag === "save") {
+					return Boolean(type && printOptions(player).some(({ entry }) => lib.filter.cardSavable(printedCard(entry), player, type)));
+				}
+				const cards = { respondSha: ["sha"], respondShan: ["shan"] };
 				return Boolean(cards[tag]?.some(name => printOptions(player, name).length));
 			},
 			result: {
