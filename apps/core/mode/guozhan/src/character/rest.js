@@ -315,7 +315,7 @@ export default {
 		group: "qun",
 		hp: 4,
 		maxHp: 4,
-		skills: ["wuxin", "hongfa", "wendao"],
+		skills: ["hongfa", "gz_hj_wuxin", "wendao"],
 	}),
 	gz_jun_sunquan: new Character({
 		sex: "male",
