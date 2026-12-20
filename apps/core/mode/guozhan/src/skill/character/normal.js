@@ -1259,8 +1259,8 @@ export default {
 				charlotte: true,
 				onremove: true,
 				mod: {
-					globalFrom(from, to, distance) {
-						if (to === from.storage.gz_weikui_dist) return 1 - distance;
+					globalFrom(from, to) {
+						if (to === from.storage.gz_weikui_dist) return -Infinity;
 					},
 				},
 			},
