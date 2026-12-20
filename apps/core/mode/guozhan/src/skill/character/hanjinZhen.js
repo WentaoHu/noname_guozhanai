@@ -409,9 +409,19 @@ export default {
 			const blocked = !second.canEquip(firstCard, false);
 			const picked = await player.choosePlayerCard(second, "e", true).set("prompt", "锋械：选择第二名角色交出的装备").set("filterButton", button => !blocked || get.subtype(button.link) === get.subtype(firstCard)).forResult();
 			const secondCard = picked.cards?.[0];
-			if (!secondCard) return;
-			if (first.canEquip(secondCard, true)) await first.equip(secondCard);
-			if (second.canEquip(firstCard, true)) await second.equip(firstCard);
+			if (!secondCard || secondCard === firstCard) return;
+			await game.loseAsync({
+				lose_list: [
+					[first, [firstCard]],
+					[second, [secondCard]],
+				],
+			}).setContent(async event => {
+				for (const [owner, cards] of event.lose_list) {
+					await owner.lose(cards, ui.special, "visible");
+				}
+			});
+			if (first.isIn() && get.position(secondCard, true) === "s") await first.equip(secondCard);
+			if (second.isIn() && get.position(firstCard, true) === "s") await second.equip(firstCard);
 			const other = first === player ? second : second === player ? first : null;
 			if (!other?.isIn()) return;
 			const queue = game.filterPlayer(current => current === other || other.inline(current));
