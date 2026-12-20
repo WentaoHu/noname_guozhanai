@@ -1,7 +1,13 @@
 import { lib, game, ui, get, _status } from "noname";
 
 const mountOrTreasure = card => ["equip3", "equip4", "equip5"].includes(get.subtype(card));
-const equippedThisTurn = (player, card) => player.hasHistory("equip", event => event.cards?.includes(card) || event.card === card);
+function equippedThisTurn(player, card) {
+	const equipment = card[card.cardSymbol] ?? card;
+	return game.hasGlobalHistory("everything", event =>
+		event.name === "equip" && event.player === player &&
+		(event.cards?.includes(card) || event.card === equipment || event.vcards?.includes(equipment))
+	);
+}
 const factionCount = target => game.countPlayer(current => current === target || current.isFriendOf(target));
 const sameFaction = (first, second) => first === second || first.isFriendOf(second) || (first.identity && first.identity === second.identity && !["unknown", "ye"].includes(first.identity));
 const canMoveOnto = (owner, player) => owner !== player && owner.isIn() && (owner.getCards("e").some(card => player.canEquip(card, false)) || owner.getCards("j").some(card => player.canAddJudge(card)));
