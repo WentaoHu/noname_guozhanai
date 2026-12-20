@@ -10685,7 +10685,7 @@ export class Player extends HTMLDivElement {
 		if (includecard) {
 			let evt = includecard;
 			if (typeof evt !== "object") {
-				evt = _status.event.getParent("chooseToUse");
+				evt = get.guozhanShaQuotaExempt?.(card, this) ? _status.event : _status.event.getParent("chooseToUse");
 			}
 			if (get.itemtype(evt) !== "event") {
 				evt = undefined;
