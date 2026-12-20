@@ -84,7 +84,15 @@ export const followerCharacters = Object.fromEntries(
 
 export const commanderTitles = Object.fromEntries(Object.entries(commanders).map(([general, entry]) => [general, `统领${entry.unique ? "（限一）" : ""}：${entry.name}｜【${entry.cardName}】${entry.ignoreDistance ? "（无距离限制）" : ""}`]));
 
+const xiyuanTips = [
+	"☆ 西园军人少一般能英个姿，人多起来就不易管了，但大过牌总之先爽了再说。",
+	"☆ 一旦汉势力成功建出西园军大队，上限是很恐怖的：每人封一张牌，为队友指明集火目标，一打中就全抢过来。伪强命功能也与蹇硕的不掉血条件相得益彰。",
+	"☆ 西园军的印牌条件反而是一种掣肘：由于西园军一般只有靠印闪才能变出来，而敌方又未必雨露均沾地打，汉势力也未必人人都能果断变兵，导致明面上是战力强悍，真要干活却不齐心。",
+].join("\n\n");
+
 export const commanderTranslations = {
+	gz_han_jianshuo_combo_notes: xiyuanTips,
+	gz_shibing_xiyuanjun_combo_notes: xiyuanTips,
 	...Object.fromEntries(Object.entries(commanders).map(([general, entry]) => [
 		general + "_commander_notes",
 		`${entry.unique ? "偏将（限一）" : "翼从"}：${entry.name}。印牌：【${entry.cardName}】${entry.ignoreDistance ? "（无距离限制）" : ""}。`
