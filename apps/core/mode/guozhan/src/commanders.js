@@ -2,6 +2,14 @@ import { game, get, lib, ui, _status } from "noname";
 import { guozhanCommandersEnabled } from "./pool.js";
 import xiyuanSkills from "./skill/character/xiyuan.js";
 
+const xiliang = {
+	follower: "gz_shibing_xiliang",
+	name: "西凉精骑",
+	factions: ["shu", "qun"],
+	portrait: "gz_shibing_xiliang",
+	skills: ["gz_xiliang"],
+};
+
 const commanders = {
 	gz_han_fuwan: {
 		follower: "gz_shibing_mushun",
@@ -41,14 +49,25 @@ const commanders = {
 		portrait: "gz_shibing_baima",
 		skills: ["gz_baima"],
 	},
-	gz_machao: {
-		follower: "gz_shibing_xiliang",
-		name: "西凉精骑",
-		factions: ["shu", "qun"],
+	gz_machao: { ...xiliang, card: "sha", cardName: "杀" },
+	gz_mateng: { ...xiliang, card: "sha", cardName: "杀" },
+	gz_hansui: { ...xiliang, card: "zhujinqiyuan", cardName: "逐近弃远" },
+	gz_lvbu: {
+		follower: "gz_shibing_bingzhou",
+		name: "并州狼骑",
+		factions: ["qun"],
 		card: "sha",
 		cardName: "杀",
-		portrait: "gz_shibing_xiliang",
-		skills: ["gz_xiliang"],
+		skills: ["gz_bingzhou"],
+	},
+	gz_zhangjiao: {
+		follower: "gz_shibing_huangjin_leishi",
+		name: "黄巾雷使",
+		factions: ["qun"],
+		card: "tiesuo",
+		cardName: "铁索连环",
+		portrait: "huangjinleishi",
+		skills: ["gz_huangjin_leishi"],
 	},
 	gz_zhurong: {
 		follower: "gz_shibing_xiangbing",
@@ -62,7 +81,7 @@ const commanders = {
 	},
 };
 
-const definitions = Object.values(commanders);
+const definitions = [...new Map(Object.values(commanders).map(entry => [entry.follower, entry])).values()];
 const names = player => [player.name1, player.name2];
 const isSoldier = name => name?.startsWith("gz_shibing");
 const isFaction = identity => identity && !["unknown", "ye"].includes(identity);
@@ -108,6 +127,10 @@ export const commanderTranslations = {
 	gz_piganlidan_info: "当你使用【杀】后，你可以将此【杀】或目标角色使用的【闪】交给另一名其他角色。若其以此法获得红色牌，其可以对你攻击范围内的一名角色使用一张【杀】。",
 	gz_baima: "白马义从",
 	gz_baima_info: "当你使用或打出【闪】时，你可以获得对方的一张牌。",
+	gz_bingzhou: "并州狼骑",
+	gz_bingzhou_info: "出牌阶段限一次，你可以令一名其他角色视为对你使用一张【决斗】，本回合你与其距离视为1。",
+	gz_huangjin_leishi: "黄巾雷使",
+	gz_huangjin_leishi_info: "每回合首次有角色不因使用手牌而造成伤害时，你可以弃置一张手牌并判定，若为：黑色，此伤害+1；红色，其获得此判定牌。",
 	gz_xiliang: "西凉精骑",
 	gz_xiliang_info: "结束阶段，你可以使用一张【杀】。当你使用【杀】指定攻击范围内没有你的角色为目标后，你可以令其弃置一张牌。",
 	gz_xiangbing: "象兵",
@@ -182,7 +205,8 @@ function cardChoices(event, player) {
 }
 
 function followerOptions(player) {
-	return [...new Set(activeCommanders(player.identity).map(({ entry }) => entry))].filter(entry => available(entry, "recruited") || names(player).includes(entry.follower));
+	const byFollower = new Map(activeCommanders(player.identity).map(({ entry }) => [entry.follower, entry]));
+	return [...byFollower.values()].filter(entry => available(entry, "recruited") || names(player).includes(entry.follower));
 }
 
 function equipFollower(player, slot, entry) {
@@ -195,7 +219,7 @@ function equipFollower(player, slot, entry) {
 
 function followerValue(player, entry) {
 	if (!entry.unique) return 2;
-	const source = activeCommanders(player.identity).find(option => option.entry === entry);
+	const source = activeCommanders(player.identity).find(option => option.entry.follower === entry.follower);
 	return source?.owner === player || names(player).includes(entry.follower) ? 4 : 0;
 }
 
@@ -466,12 +490,71 @@ export const commanderSkills = {
 			if (other?.isIn() && other.countGainableCards(player, "he")) await player.gainPlayerCard(other, "he", true);
 		},
 	},
+	gz_bingzhou: {
+		enable: "phaseUse",
+		usable: 1,
+		filterTarget: (_card, player, target) => target !== player && target.canUse({ name: "juedou", isCard: true }, player),
+		async content(event, _trigger, player) {
+			const target = event.target;
+			player.addTempSkill("gz_bingzhou_distance");
+			player.markAuto("gz_bingzhou_distance", [target]);
+			await target.useCard({ name: "juedou", isCard: true }, player);
+		},
+		ai: {
+			order: 4,
+			result: { player: (player, target) => get.effect(player, { name: "juedou" }, target, player) },
+		},
+		subSkill: {
+			distance: {
+				charlotte: true,
+				onremove: true,
+				global: "gz_bingzhou_range",
+			},
+			range: {
+				charlotte: true,
+				mod: {
+					globalDistance(from, to) {
+						if (from.getStorage("gz_bingzhou_distance").includes(to) || to.getStorage("gz_bingzhou_distance").includes(from)) return 1;
+					},
+				},
+			},
+		},
+	},
+	gz_huangjin_leishi: {
+		trigger: { global: "damageBegin1" },
+		fromHand(damage) {
+			const use = damage.getParent("useCard");
+			return !!use && use.card === damage.card && use.player === damage.source
+				&& damage.source.hasHistory("lose", loss => (loss.getParent() === use || loss.relatedEvent === use) && loss.hs.length > 0);
+		},
+		filter(event, player) {
+			const skill = lib.skill.gz_huangjin_leishi;
+			if (!event.source || event.num <= 0 || !player.countDiscardableCards(player, "h") || skill.fromHand(event)) return false;
+			const previous = game.getGlobalHistory("everything", damage =>
+				damage.name === "damage" && damage.source && !damage.unreal && damage.num > 0 && !skill.fromHand(damage)
+			);
+			return previous[0] === event;
+		},
+		async cost(event, trigger, player) {
+			event.result = await player.chooseToDiscard("h", get.prompt2(event.skill, trigger.player))
+				.set("target", trigger.player)
+				.set("ai", card => get.attitude(get.player(), get.event("target")) < 0 ? 6 - get.value(card) : 0)
+				.forResult();
+		},
+		async content(_event, trigger, player) {
+			const { color, card } = await player.judge().forResult();
+			if (color === "black") trigger.num++;
+			if (color === "red" && trigger.source.isIn() && ["o", "d"].includes(get.position(card, true))) {
+				await trigger.source.gain(card, "gain2");
+			}
+		},
+	},
 	gz_xiliang: {
 		trigger: { player: ["phaseJieshuBegin", "useCardToPlayered"] },
 		direct: true,
 		filter(event, player) {
-			if (event.name === "phaseJieshu") return player.countCards("hs", card => get.name(card, player) === "sha") > 0;
-			return event.card?.name === "sha" && !event.target.inRange(player) && event.target.countDiscardableCards(player, "he") > 0;
+			if (event.name === "phaseJieshu") return player.hasUsableCard("sha");
+			return event.card?.name === "sha" && !event.target.inRange(player) && event.target.countDiscardableCards(event.target, "he") > 0;
 		},
 		async content(_event, trigger, player) {
 			if (trigger.name === "phaseJieshu") {

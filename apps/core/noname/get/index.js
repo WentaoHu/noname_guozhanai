@@ -3608,6 +3608,7 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 				m += info.attackTo;
 			}
 		}
+		n = game.checkMod(from, to, n, "globalDistance", from);
 		if (method == "attack") {
 			let m = n;
 			m = game.checkMod(from, to, m, "attackFrom", from);
