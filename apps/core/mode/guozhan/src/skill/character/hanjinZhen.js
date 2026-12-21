@@ -10,6 +10,8 @@ function equippedThisTurn(player, card) {
 }
 const factionCount = target => game.countPlayer(current => current === target || current.isFriendOf(target));
 const sameFaction = (first, second) => first === second || first.isFriendOf(second) || (first.identity && first.identity === second.identity && !["unknown", "ye"].includes(first.identity));
+const pigongCanReceive = (recipient, giver) => recipient !== giver && recipient.isIn() && !recipient.isUnseen(2)
+	&& !["unknown", "ye"].includes(giver.identity) && recipient.identity === giver.identity;
 const canMoveOnto = (owner, player) => owner !== player && owner.isIn() && (owner.getCards("e").some(card => player.canEquip(card, false)) || owner.getCards("j").some(card => player.canAddJudge(card)));
 const revealedOwns = skill => game.hasPlayer(current => [0, 1].some(slot => {
 	const name = current["name" + (slot + 1)];
@@ -36,13 +38,20 @@ export default {
 		},
 		trigger: { player: ["useCard", "respond"] },
 		filter: event => get.type(event.card) === "basic",
+		canReceive: pigongCanReceive,
 		async cost(event, _trigger, player) {
-			event.result = await player.chooseTarget("疲攻：令一名角色交给其同势力的其他角色各一张手牌（郭淮除外）", (_card, _player, target) => target.isIn())
-				.set("ai", target => -get.attitude(get.player(), target)).forResult();
+			event.result = await player.chooseTarget(
+				"疲攻：选择一名已明置武将牌的角色，令其交给同势力的其他角色各一张手牌",
+				(_card, _player, target) => target.isIn() && !target.isUnseen(2)
+			).set("ai", target => {
+				if (!target.countCards("h") || !game.hasPlayer(recipient => lib.skill.gz_hj_pigong.canReceive(recipient, target))) return 0;
+				return -get.attitude(get.player(), target);
+			}).forResult();
 		},
 		async content(event, _trigger, player) {
 			const giver = event.targets[0];
-			const recipients = game.filterPlayer(current => current !== giver && current !== player && sameFaction(current, giver)).sortBySeat();
+			if (!giver?.isIn() || giver.isUnseen(2)) return;
+			const recipients = game.filterPlayer(current => pigongCanReceive(current, giver)).sortBySeat();
 			while (recipients.length && giver.isIn()) {
 				const count = giver.countCards("h");
 				if (!count) break;
@@ -58,7 +67,7 @@ export default {
 					recipients.splice(0, recipients.length, ...(targets || []).sortBySeat());
 				}
 				const recipient = recipients.shift();
-				if (recipient?.isIn() && sameFaction(recipient, giver)) {
+				if (recipient && pigongCanReceive(recipient, giver)) {
 					await giver.chooseToGive(recipient, "h", 1, true, `疲攻：交给${get.translation(recipient)}一张手牌`);
 				}
 			}
