@@ -1,4 +1,4 @@
-import { game, get, lib, _status } from "noname";
+import { game, get, lib, ui, _status } from "noname";
 
 const sameFaction = (first, second) => first === second || first.isFriendOf(second);
 
@@ -99,17 +99,50 @@ export default {
 			if (event.name === "damage") return event.num > 0;
 			return event.name !== "dying" || (event.player !== player && event.player.isIn() && event.player.hp > 0);
 		},
-		async content(_event, _trigger, player) {
-			const pool = Object.keys(lib.character).filter(name => name.startsWith("gz_") && !name.startsWith("gz_shibing") && !game.hasPlayer(current => current.name1 === name || current.name2 === name));
-			const count = player.storage.gz_hj_huaxing_first ? 1 : 3;
-			player.storage.gz_hj_huaxing_first = true;
-			const picked = await player.chooseButton(true, [count, `化形：扣置${count}张武将牌`, [pool.slice(0, 12), "character"]]).forResult();
-			if (picked.links?.length) await player.addToExpansion(picked.links.map(name => game.createCard("gz_hj_huaxing", "none", name)), "gain2").gaintag.add("gz_hj_huaxing");
-			const souls = player.getExpansions("gz_hj_huaxing");
+		async content(event, _trigger, player) {
+			const remaining = Reflect.get(_status, "characterlist");
+			const enabled = get.guozhanEnabledCharacters();
+			const pool = (remaining || []).filter(name => enabled.includes(name) && !game.hasPlayer2(current => get.nameList(current).includes(name)));
+			const count = Math.min(pool.length, player.storage.gz_hj_huaxing_first ? 1 : 3);
+			if (count) {
+				const { links } = await player.chooseButton(true, count, [`化形：扣置${count}张武将牌`, [pool, "character"]]).forResult();
+				if (links?.length) {
+					remaining.removeArray(links);
+					player.storage.gz_hj_huaxing_first = true;
+					player.markAuto("gz_hj_huaxing", links);
+				}
+			}
+			const souls = player.getStorage("gz_hj_huaxing");
 			if (!souls.length) return;
-			const control = await player.chooseControl("移去一张", "变更副将").set("prompt", "化形").forResult("control");
-			if (control === "移去一张") await player.loseToDiscardpile(souls[0]);
-			else if (player.name2 && souls[0]) await player.reinit(player.name2, souls[0].number || player.name2, false);
+			const choices = player.hasViceCharacter() ? ["移去一张", "变更副将"] : ["移去一张"];
+			const { control } = await player.chooseControl(choices).set("prompt", "化形").forResult();
+			const { links } = await player.chooseButton(true, [`化形：${control}，请选择一张“魂”`, [souls, "character"]]).forResult();
+			const name = links?.[0];
+			if (!name) return;
+			player.unmarkAuto("gz_hj_huaxing", [name]);
+			if (control === "变更副将") {
+				const vice = player.name2;
+				event.toRemove = vice;
+				event.toChange = name;
+				await event.trigger("removeCharacterBefore");
+				player.viceChanged = true;
+				await player.reinitCharacter(vice, name);
+				if (enabled.includes(vice)) remaining.add(vice);
+			} else {
+				remaining.add(name);
+			}
+		},
+		marktext: "魂",
+		intro: {
+			mark(dialog, storage, player) {
+				if (player.isUnderControl(true) && storage?.length) dialog.addSmall([storage, "character"]);
+				else return `共有${get.cnNumber(storage?.length || 0)}张“魂”`;
+			},
+			content: "共有#张“魂”",
+		},
+		onremove(player, skill) {
+			Reflect.get(_status, "characterlist")?.addArray(player.getStorage(skill));
+			delete player.storage[skill];
 		},
 		ai: { order: 5 },
 	},
@@ -159,16 +192,29 @@ export default {
 		usable: 1,
 		trigger: { player: "useCardAfter" },
 		filter(event, player) {
-			if (!event.targets?.some(target => target !== player)) return false;
+			return get.info("gz_hj_sidao").getTargets(event, player).length > 0;
+		},
+		getTargets(event, player) {
+			const history = player.getHistory("useCard");
+			const previous = history[history.indexOf(event) - 1];
 			const color = get.color(event.card);
-			return event.targets.some(target => target !== player && player.getHistory("useCard", evt => evt.targets?.includes(target) && get.color(evt.card) === color).length >= 2);
+			if (!previous || !["red", "black"].includes(color) || get.color(previous.card) !== color) return [];
+			return (event.targets || []).filter(target => previous.targets?.includes(target) &&
+				player.getCards("h").some(card => player.canUse(get.autoViewAs({ name: "shunshou" }, [card]), target)));
 		},
 		async content(_event, trigger, player) {
-			const color = get.color(trigger.card);
-			const targets = trigger.targets.filter(target => target !== player && player.getHistory("useCard", evt => evt.targets?.includes(target) && get.color(evt.card) === color).length >= 2);
-			const result = await player.chooseTarget("伺盗：将一张手牌当【顺手牵羊】使用", (_card, _player, target) => targets.includes(target)).forResult();
-			const target = result.targets?.[0];
-			if (target && player.countCards("h")) await player.chooseToUse({ name: "shunshou" }, target).set("filterCard", true);
+			const targets = get.info("gz_hj_sidao").getTargets(trigger, player);
+			const { cards, targets: chosen } = await player.chooseCardTarget({
+				prompt: "伺盗：将一张手牌当【顺手牵羊】使用",
+				position: "h",
+				filterCard(card, player) {
+					return get.event().sidaoTargets.some(target => player.canUse(get.autoViewAs({ name: "shunshou" }, [card]), target));
+				},
+				filterTarget(_card, player, target) {
+					return get.event().sidaoTargets.includes(target) && player.canUse(get.autoViewAs({ name: "shunshou" }, ui.selected.cards), target);
+				},
+			}).set("sidaoTargets", targets).forResult();
+			if (cards?.length && chosen?.length) await player.useCard({ name: "shunshou" }, cards, chosen);
 		},
 	},
 	gz_hj_yingzheng: {
@@ -239,9 +285,13 @@ export default {
 		usable: 1,
 		filterCard: true,
 		async content(event, _trigger, player) {
-			const count = game.countPlayer(current => current.identity === "wu" && (player === current || player.inRange(current) || current.inRange(player)));
-			const cards = get.cards(Math.max(1, count));
-			await game.cardsGotoOrdering(cards);
+			const wuPlayers = game.filterPlayer(current => current.identity === "wu");
+			const count = game.countPlayer(target => wuPlayers.some(source => source !== target && source.inRange(target)));
+			const cards = count ? get.cards(count) : [];
+			if (cards.length) {
+				await game.cardsGotoOrdering(cards);
+				await player.showCards(cards, "敛资");
+			}
 			const type = get.type2(event.cards[0]);
 			const matched = cards.filter(card => get.type2(card) === type);
 			if (matched.length) await player.gain(matched, "gain2");

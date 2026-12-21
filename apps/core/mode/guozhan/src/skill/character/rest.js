@@ -16963,10 +16963,27 @@ export default {
 	},
 	jubao: {
 		mod: {
-			canBeGained(card, source, player) {
-				if (source != player && get.position(card) == "e" && get.subtype(card) == "equip5") {
-					return false;
-				}
+			canBeGained(card) {
+				if (get.position(card) === "e" && get.subtype(card) === "equip5") return false;
+			},
+		},
+		group: "jubao_keep",
+		subSkill: {
+			keep: {
+				trigger: { player: "loseBefore", global: "equipBefore" },
+				forced: true,
+				silent: true,
+				filter(event, player) {
+					if (event.name === "lose" && (event.position === ui.discardPile || !player.isIn())) return false;
+					return player.getCards("e", card => get.subtype(card) === "equip5").some(card => event.cards?.includes(card));
+				},
+				async content(_event, trigger, player) {
+					if (trigger.name === "equip") {
+						trigger.cancel();
+						return;
+					}
+					trigger.cards.removeArray(player.getCards("e", card => get.subtype(card) === "equip5"));
+				},
 			},
 		},
 		trigger: { player: "phaseJieshuBegin" },
