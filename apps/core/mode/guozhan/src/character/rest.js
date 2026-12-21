@@ -450,7 +450,7 @@ export default {
 		group: "wei",
 		hp: 4,
 		maxHp: 4,
-		skills: ["jianan", "huibian", "gzzongyu"],
+		skills: ["jianan", "gz_hj_huibian", "gz_hj_zongyu"],
 	}),
 
 	gz_liaohua: new Character({
