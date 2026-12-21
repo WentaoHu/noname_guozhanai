@@ -8,6 +8,7 @@ export default {
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_zhengbi", "gz_fengying"],
+		isUnseen: true,
 		hasSkinInGuozhan: true,
 	}),
 	gz_yujin: new Character({
@@ -41,7 +42,7 @@ export default {
 		group: "wu",
 		hp: 3,
 		maxHp: 3,
-		skills: ["gz_hj_buyi", "gz_hj_ganlu"],
+		skills: ["gzbuyi", "ganlu"],
 		img: "image/character/re_wuguotai.jpg",
 	}),
 	gz_lukang: new Character({
@@ -73,7 +74,7 @@ export default {
 		group: "wei",
 		hp: 3,
 		maxHp: 3,
-		skills: ["gz_hj_zhengbi", "gz_hj_fengying"],
+		skills: ["gz_hj_zhengbi", "gz_fengying"],
 		img: "image/character/default_silhouette_male.jpg",
 	}),
 	gz_cuiyan: new Character({
@@ -90,6 +91,7 @@ export default {
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_hj_shangbai", "gz_hj_feilu"],
+		isUnseen: true,
 		img: "image/character/default_silhouette_female.jpg",
 	}),
 };

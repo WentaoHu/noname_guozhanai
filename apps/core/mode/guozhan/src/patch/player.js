@@ -947,6 +947,7 @@ export class PlayerGuozhan extends lib.element.Player {
 			maojie: ["cuiyan"],
 			cuiyan: ["caopi"],
 			fazheng: ["liubei"],
+			wangping: ["feiyi"],
 			wuguotai: ["sunjian"],
 			zhangxiu: ["jiaxu"],
 			yuanshu: ["jiling"],

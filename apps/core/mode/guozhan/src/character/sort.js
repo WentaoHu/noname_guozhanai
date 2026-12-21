@@ -21,7 +21,7 @@ export default {
 	],
 	[shiSort]: [...Object.keys(shi).filter(name => name !== "gz_hulie"), ...hanExpansionSort[shiSort]],
 	[bianSort]: [...Object.keys(bian).filter(name => name !== "gz_guosi" && !bian[name].isUnseen), ...hanExpansionSort[bianSort]],
-	[quanSort]: [...Object.keys(quan), ...hanExpansionSort[quanSort]],
+	[quanSort]: [...Object.keys(quan).filter(name => !quan[name].isUnseen), ...hanExpansionSort[quanSort]],
 	[spSort]: Object.keys(sp),
 	guozhan_jun: ["gz_jun_caocao", "gz_jun_sunquan", "gz_jun_liubei", "gz_jun_zhangjiao", "gz_jun_jin_simayi", ...hanExpansionSort.guozhan_jun],
 	guozhan_single: ["gz_re_xushu", "gz_yanbaihu", "gz_wujing", "gz_dongzhao", "gz_huangzu", "gz_zhugeke", "gz_liuba", "gz_zhuling"],
