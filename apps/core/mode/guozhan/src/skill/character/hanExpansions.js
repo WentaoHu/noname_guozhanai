@@ -15,6 +15,10 @@ function revealCount() {
 		.reduce((sum, event) => sum + (event.toShow?.length || 0), 0);
 }
 
+function jieyuanDiscardable(card, player) {
+	return get.color(card, player) === "red" && lib.filter.cardDiscardable(card, player, "gz_han_jieyuan");
+}
+
 function protectedEquipment(event, player) {
 	const mover = event.name === "lose" ? event.discarder : event.player;
 	if (!mover) return [];
@@ -192,10 +196,10 @@ const skills = {
 		trigger: { player: "damageBegin3", source: "damageBegin3" },
 		filter(event, player) {
 			const other = event.source === player ? event.player : event.source;
-			return other && other !== player && other.hp >= player.hp && player.countCards("h", { color: "red" });
+			return other && other !== player && other.hp >= player.hp && player.hasCard(card => jieyuanDiscardable(card, player), "he");
 		},
 		async cost(event, _trigger, player) {
-			event.result = await player.chooseToDiscard("he", { color: "red" }, "竭缘：弃置一张红色牌，增加或减少1点伤害")
+			event.result = await player.chooseToDiscard("he", jieyuanDiscardable, "竭缘：弃置一张红色牌，增加或减少1点伤害")
 				.set("chooseonly", true).forResult();
 		},
 		async content(event, trigger, player) {
@@ -336,7 +340,7 @@ const skills = {
 		},
 	},
 	shouxi: {
-		trigger: { global: ["rewriteDiscardResult", "gainBefore", "loseBefore"] },
+		trigger: { global: ["gainBefore", "loseBefore"] },
 		filter: (event, player) => event.type !== "discard" && protectedEquipment(event, player).length,
 		direct: true,
 		async content(_event, trigger, player) {
