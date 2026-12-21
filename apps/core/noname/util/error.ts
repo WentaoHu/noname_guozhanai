@@ -129,9 +129,7 @@ export function setOnError({ lib, game, get, _status }) {
 		log.push(getStatusInfo({ lib, get, _status }));
 		log.push("-------------");
 		const errorReporter = ErrorManager.getErrorReporter(err);
-		if (errorReporter) {
-			game.print(errorReporter.report(log.join("\n") + "\n代码出现错误"));
-		} else {
+		if (!errorReporter) {
 			if (typeof frame.lineNumber == "number" && (typeof game.readFile == "function" || location.origin != "file://")) {
 				/**
 				 * @param code 源代码
@@ -201,9 +199,13 @@ export function setOnError({ lib, game, get, _status }) {
 						const content = sourceMap.sourcesContent[sourceMap.sources.indexOf(file)];
 
 						log.push(...createShowCode(content, frame.lineNumber || 0));
-					} catch (e) {
-						let code = await lib.init.promises.req(src);
-						if (code) log.push(...createShowCode(code, frame.lineNumber || 0));
+					} catch {
+						try {
+							const code = await lib.init.promises.req(src);
+							if (code) log.push(...createShowCode(code, frame.lineNumber || 0));
+						} catch {
+							// A missing source file should not suppress the error report.
+						}
 					}
 				}
 			}
@@ -216,8 +218,10 @@ export function setOnError({ lib, game, get, _status }) {
 					})
 				);
 			}
-			alert(log.join("\n"));
-			game.print(log.join("\n"));
 		}
+		const message = log.join("\n");
+		const report = errorReporter ? errorReporter.report(message + "\n代码出现错误") : message;
+		window.dispatchEvent(new CustomEvent("noname-error-report", { detail: report }));
+		game.print(report);
 	};
 }
