@@ -9,9 +9,120 @@
 	<!-- 让移动浏览器把游戏布局限制在屏幕安全区内。 -->
 	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=contain" />
 	<title>无名杀</title>
+	<style>
+		.noname-error-dialog {
+			position: fixed;
+			inset: 0;
+			z-index: 100000;
+			box-sizing: border-box;
+			width: min(44rem, calc(100vw - 2rem));
+			margin: auto;
+			padding: 1rem;
+			border: 1px solid #57544d;
+			border-radius: 0.75rem;
+			background: #252421;
+			color: #f5f3ef;
+			font: 1rem system-ui, sans-serif;
+		}
+		.noname-error-dialog::backdrop {
+			background: #0009;
+		}
+		.noname-error-dialog h2 {
+			margin: 0 0 0.75rem;
+			font-size: 1.125rem;
+		}
+		.noname-error-dialog form {
+			margin: 0;
+		}
+		.noname-error-dialog textarea {
+			box-sizing: border-box;
+			width: 100%;
+			height: min(24rem, 48vh);
+			padding: 0.75rem;
+			border: 1px solid #68635c;
+			border-radius: 0.375rem;
+			background: #171613;
+			color: inherit;
+			font: 0.875rem/1.5 monospace;
+			resize: vertical;
+			user-select: text;
+			-webkit-user-select: text;
+		}
+		.noname-error-actions {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: flex-end;
+			gap: 0.5rem;
+			margin-top: 0.75rem;
+		}
+		.noname-error-dialog button {
+			padding: 0.5rem 0.75rem;
+			border: 1px solid #817767;
+			border-radius: 0.375rem;
+			background: #3a352d;
+			color: inherit;
+			font: inherit;
+			cursor: pointer;
+		}
+	</style>
 	<script>
 		"use strict";
 		(() => {
+			let dialog;
+			let details;
+			let status;
+			function showErrorReport(report) {
+				if (!dialog) {
+					dialog = document.createElement("dialog");
+					dialog.className = "noname-error-dialog";
+					dialog.setAttribute("aria-labelledby", "noname-error-title");
+					dialog.innerHTML = `
+						<h2 id="noname-error-title">游戏报错</h2>
+						<form method="dialog">
+							<textarea readonly aria-label="完整错误信息" spellcheck="false"></textarea>
+							<div class="noname-error-actions">
+								<span role="status"></span>
+								<button type="button">复制错误信息</button>
+								<button type="submit">关闭</button>
+							</div>
+						</form>`;
+					details = dialog.querySelector("textarea");
+					status = dialog.querySelector('[role="status"]');
+					dialog.querySelector('button[type="button"]').addEventListener("click", async () => {
+						try {
+							await navigator.clipboard.writeText(details.value);
+							status.textContent = "已复制";
+						} catch {
+							details.focus();
+							details.select();
+							try {
+								if (document.execCommand("copy")) {
+									status.textContent = "已复制";
+									return;
+								}
+							} catch {}
+							status.textContent = "已选中错误信息，请手动复制";
+						}
+					});
+					dialog.querySelector("form").addEventListener("submit", event => {
+						event.preventDefault();
+						if (typeof dialog.close === "function") dialog.close();
+						else dialog.removeAttribute("open");
+					});
+					(document.body || document.documentElement).append(dialog);
+				}
+				if (dialog.open) {
+					details.value += "\n\n" + report;
+					return;
+				}
+				details.value = report;
+				status.textContent = "";
+				if (typeof dialog.showModal === "function") dialog.showModal();
+				else dialog.setAttribute("open", "");
+			}
+			window.addEventListener("noname-error-report", event => showErrorReport(event.detail));
+
 			window.onerror = function (msg, src, line, column, err) {
 				let str = `错误文件: ${typeof src == "string" && src.length > 0 ? decodeURI(src) : "未知文件"}`;
 				str += `\n错误信息: ${msg}`;
@@ -19,7 +130,7 @@
 				str += `\n列号: ${column}`;
 				if (err && err.stack) str += "\n" + decodeURI(err.stack);
 				console.error(str);
-				alert(str);
+				showErrorReport(str);
 			};
 			const STACK_REGEXP = /^\s*at .*(\S+:\d+|\(native\))/m;
 			const errorList = [];

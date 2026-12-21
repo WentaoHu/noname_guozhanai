@@ -248,13 +248,13 @@ export default {
 			range: {
 				charlotte: true,
 				enable: "phaseUse",
-				available(player) {
+				remainingRangePoints(player) {
 					const spentSha = Math.max(0, (player.getStat("card")?.sha || 0) - 1);
 					return Math.max(0, player.storage.gz_hj_jueyan_bonus - spentSha);
 				},
-				filter: (_event, player) => lib.skill.gz_hj_jueyan_range.available(player) > 0,
+				filter: (_event, player) => lib.skill.gz_hj_jueyan_range.remainingRangePoints(player) > 0,
 				async content(_event, _trigger, player) {
-					const options = Array.from({ length: lib.skill.gz_hj_jueyan_range.available(player) }, (_, index) => `攻击范围+${index + 1}`);
+					const options = Array.from({ length: lib.skill.gz_hj_jueyan_range.remainingRangePoints(player) }, (_, index) => `攻击范围+${index + 1}`);
 					const { control } = await player.chooseControl([...options, "cancel2"]).set("prompt", "决堰：分配剩余点数来增加本回合攻击范围").forResult();
 					const count = options.indexOf(control) + 1;
 					if (!count) return;
