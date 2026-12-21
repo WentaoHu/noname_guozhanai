@@ -75,7 +75,7 @@ export default {
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_hj_zhengbi", "gz_fengying"],
-		img: "image/character/default_silhouette_male.jpg",
+		img: "image/character/gz_maojie.jpg",
 	}),
 	gz_cuiyan: new Character({
 		sex: "male",
@@ -83,7 +83,7 @@ export default {
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_hj_yajun", "gz_hj_daixing"],
-		img: "image/character/default_silhouette_male.jpg",
+		img: "image/character/gz_cuiyan.jpg",
 	}),
 	gz_jiananfeng: new Character({
 		sex: "female",
