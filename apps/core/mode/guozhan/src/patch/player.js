@@ -1,6 +1,13 @@
 import { lib, game, ui, get, ai, _status } from "noname";
 
 export class PlayerGuozhan extends lib.element.Player {
+	// 应期只参与两张武将牌的初始体力上限计算。
+	getInitialMaxHpBonus(main, deputy) {
+		if (main !== "gz_simayi" || !deputy) return 0;
+		const character = get.character(deputy);
+		return character?.group === "ye" || character?.doubleGroup?.length > 1 ? 2 : 0;
+	}
+
 	/**
 	 * @type {string}
 	 */

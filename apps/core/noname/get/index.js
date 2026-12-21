@@ -6070,49 +6070,39 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 				uiintro._onclose = function () {
 					ui.control.show();
 				};
-				var confirmbutton;
-				for (var i = 0; i < uiintro.buttons.length; i++) {
-					var button = uiintro.buttons[i];
-					button.classList.add("pointerdiv");
-					if (button.link.classList.contains("selected")) {
-						button.classList.add("selected");
+				const canSubmit = () => ui.confirm?.str?.includes("o");
+				const hasEquipmentSelection = () => uiintro.buttons.some(button => ui.selected.cards.includes(button.link));
+				const refresh = () => {
+					for (const button of uiintro.buttons) {
+						button.classList.toggle("selected", ui.selected.cards.includes(button.link));
 					}
+					confirmButton.classList.toggle("disabled", !canSubmit() && !hasEquipmentSelection());
+				};
+
+				for (const button of uiintro.buttons) {
+					button.classList.add("pointerdiv");
 					button.listen(function (e) {
 						ui.click.card.call(this.link, "popequip");
 						ui.click.window.call(ui.window, e);
-						if (this.link.classList.contains("selected")) {
-							this.classList.add("selected");
-						} else {
-							this.classList.remove("selected");
-						}
-						if (ui.confirm && ui.confirm.str && ui.confirm.str.includes("o")) {
-							confirmbutton.classList.remove("disabled");
-						} else {
-							confirmbutton.classList.add("disabled");
-						}
+						refresh();
 					});
 				}
-				var buttoncontainer = uiintro.add(ui.create.div());
-				buttoncontainer.style.display = "block";
-				confirmbutton = ui.create.div(
+
+				const buttonContainer = uiintro.add(ui.create.div());
+				buttonContainer.style.display = "block";
+				const confirmButton = ui.create.div(
 					".menubutton.large.pointerdiv",
 					"确定",
-					function () {
-						if (ui.confirm && ui.confirm.str && ui.confirm.str.includes("o")) {
-							uiintro._clickintro();
-							ui.click.ok(ui.confirm.firstChild);
-						}
+					function (e) {
+						if (!canSubmit() && !hasEquipmentSelection()) return;
+						const ok = canSubmit() && ui.confirm.firstChild;
+						uiintro._close(e);
+						if (ok) ui.click.ok(ok);
 					},
-					buttoncontainer
+					buttonContainer
 				);
-				confirmbutton.style.position = "relative";
-				setTimeout(function () {
-					if (ui.confirm && ui.confirm.str && ui.confirm.str.includes("o")) {
-						confirmbutton.classList.remove("disabled");
-					} else {
-						confirmbutton.classList.add("disabled");
-					}
-				}, 300);
+				confirmButton.style.position = "relative";
+				refresh();
 			})();
 		} else if (node.classList.contains("identity") && node.dataset.career) {
 			var career = node.dataset.career;
