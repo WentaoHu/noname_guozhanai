@@ -222,12 +222,15 @@ export default {
 			const { cards, target } = event;
 			player.awakenSkill("gz_fengying", undefined);
 			player.storage.gz_fengying = true;
-			await player.useCard({ name: "xietianzi" }, cards, target);
-
-			const list = game.filterPlayer(current => current.isFriendOf(player) && current.countCards("h") < current.maxHp);
-			list.sort(lib.sort.seat);
-			player.line(list, "thunder");
-			await game.asyncDraw(list, current => current.maxHp - current.countCards("h"));
+			const use = player.useCard({ name: "xietianzi" }, cards, target);
+			// At useCard1 the original hand has already left, but the trick has not reached Wuxie.
+			player.when("useCard1").filter(trigger => trigger === use).step(async () => {
+				const list = game.filterPlayer(current => current.isFriendOf(player) && current.countCards("h") < current.maxHp).sortBySeat();
+				if (!list.length) return;
+				player.line(list, "thunder");
+				await game.asyncDraw(list, current => current.maxHp - current.countCards("h"));
+			});
+			await use;
 		},
 		ai: {
 			order: 0.1,

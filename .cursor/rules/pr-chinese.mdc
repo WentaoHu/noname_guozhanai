@@ -1,0 +1,10 @@
+---
+description: 自己开的 Pull Request 用中文写标题和正文
+alwaysApply: true
+---
+
+# PR 用中文
+
+给这个仓库开或修改 Pull Request 时，标题和正文都用中文。
+
+标题用一句说明改了什么。正文写改动要点、还没定的规则，以及实际做过的检查。不要用英文标题或英文 Summary / Test plan 模板。
