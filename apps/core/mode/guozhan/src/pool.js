@@ -25,6 +25,7 @@ export const guozhanExpansionSwitches = [
 	["SP", "guozhan_sp"],
 	["不臣", "guozhan_double"],
 	["纵横捭阖", "guozhan_single"],
+	["分壁", "guozhan_fenbi"],
 ];
 
 const defaultPacks = new Set(["guozhan_default", "guozhan_jun", "guozhan_yexinjia"]);
