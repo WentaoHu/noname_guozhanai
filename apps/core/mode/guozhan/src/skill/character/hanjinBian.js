@@ -28,29 +28,6 @@ export default {
 			},
 		},
 	},
-	gz_hj_qice: {
-		enable: "phaseUse",
-		usable: 1,
-		filter: (_event, player) => player.countCards("h"),
-		async content(_event, _trigger, player) {
-			const hands = player.getCards("h");
-			const tricks = lib.inpile.filter(name => get.type(name) === "trick" && name !== "xietianzi" && get.info({ name })?.selectTarget !== -1);
-			const result = await player.chooseButton(true, ["奇策：将所有手牌当普通锦囊使用", [tricks, "vcard"]]).set("filterButton", button => {
-				const info = get.info({ name: button.link[2] });
-				const max = info?.selectTarget;
-				const limit = Array.isArray(max) ? max[1] : max;
-				return limit !== -1 && (typeof limit !== "number" || limit <= hands.length);
-			}).forResult();
-			const name = result.links?.[0]?.[2];
-			if (!name) return;
-			await player.chooseUseTarget({ name }, hands, true);
-			if (player.name2) {
-				const change = await player.chooseBool("奇策：是否变更副将？").forResult("bool");
-				if (change) await player.changeVice();
-			}
-		},
-		ai: { order: 1, result: { player: 1 } },
-	},
 	gz_hj_zhiyu: {
 		trigger: { player: "damageEnd" },
 		filter: event => event.source?.isIn(),

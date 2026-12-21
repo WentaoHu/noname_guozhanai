@@ -32,7 +32,7 @@ export default {
 		group: "wei",
 		hp: 3,
 		maxHp: 3,
-		skills: ["gz_hj_qice", "gz_hj_zhiyu"],
+		skills: ["gz_qice", "gz_hj_zhiyu"],
 		hasSkinInGuozhan: true,
 	}),
 	gz_lingtong: new Character({

@@ -588,7 +588,7 @@ export default {
 				var list = lib.inpile;
 				var list2 = [];
 				for (var i = 0; i < list.length; i++) {
-					if (list[i] != "wuxie" && get.type(list[i]) == "trick") {
+					if (list[i] != "wuxie" && list[i] != "xietianzi" && get.type(list[i]) == "trick") {
 						list2.push(["锦囊", "", list[i]]);
 					}
 				}
