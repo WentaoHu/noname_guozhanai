@@ -8,6 +8,7 @@ export default {
 		hp: 4,
 		maxHp: 4,
 		skills: ["gz_xiongsuan"],
+		isUnseen: true,
 		hasSkinInGuozhan: true,
 	}),
 	gz_zuoci: new Character({
@@ -31,7 +32,7 @@ export default {
 		group: "wei",
 		hp: 3,
 		maxHp: 3,
-		skills: ["gz_hj_qice", "gz_hj_zhiyu"],
+		skills: ["gz_qice", "gz_hj_zhiyu"],
 		hasSkinInGuozhan: true,
 	}),
 	gz_lingtong: new Character({
@@ -65,7 +66,7 @@ export default {
 		hp: 4,
 		maxHp: 4,
 		skills: ["gz_hj_xiongsuan", "gz_hj_naoxi"],
-		img: "image/character/default_silhouette_male.jpg",
+		img: "image/character/gz_lijue.jpg",
 	}),
 	gz_guosi: new Character({
 		sex: "male",
@@ -73,7 +74,7 @@ export default {
 		hp: 4,
 		maxHp: 4,
 		skills: ["gz_hj_xiongsuan", "gz_hj_sidao"],
-		img: "image/character/default_silhouette_male.jpg",
+		img: "image/character/gz_guosi.jpg",
 	}),
 	gz_xunxu: new Character({
 		sex: "male",
@@ -81,7 +82,7 @@ export default {
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_hj_yingzheng", "gz_hj_bolv"],
-		img: "image/character/default_silhouette_male.jpg",
+		img: "image/character/yj_x_xunxu.jpg",
 	}),
 	gz_chenqian: new Character({
 		sex: "male",

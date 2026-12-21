@@ -1,9 +1,17 @@
 import { lib, game, ui, get, _status } from "noname";
 
 const mountOrTreasure = card => ["equip3", "equip4", "equip5"].includes(get.subtype(card));
-const equippedThisTurn = (player, card) => player.hasHistory("equip", event => event.cards?.includes(card) || event.card === card);
+function equippedThisTurn(player, card) {
+	const equipment = card[card.cardSymbol] ?? card;
+	return game.hasGlobalHistory("everything", event =>
+		event.name === "equip" && event.player === player &&
+		(event.cards?.includes(card) || event.card === equipment || event.vcards?.includes(equipment))
+	);
+}
 const factionCount = target => game.countPlayer(current => current === target || current.isFriendOf(target));
 const sameFaction = (first, second) => first === second || first.isFriendOf(second) || (first.identity && first.identity === second.identity && !["unknown", "ye"].includes(first.identity));
+const pigongCanReceive = (recipient, giver) => recipient !== giver && recipient.isIn() && !recipient.isUnseen(2)
+	&& !["unknown", "ye"].includes(giver.identity) && recipient.identity === giver.identity;
 const canMoveOnto = (owner, player) => owner !== player && owner.isIn() && (owner.getCards("e").some(card => player.canEquip(card, false)) || owner.getCards("j").some(card => player.canAddJudge(card)));
 const revealedOwns = skill => game.hasPlayer(current => [0, 1].some(slot => {
 	const name = current["name" + (slot + 1)];
@@ -30,14 +38,38 @@ export default {
 		},
 		trigger: { player: ["useCard", "respond"] },
 		filter: event => get.type(event.card) === "basic",
+		canReceive: pigongCanReceive,
 		async cost(event, _trigger, player) {
-			event.result = await player.chooseTarget("疲攻：令一名角色交给其势力角色各一张手牌", (_card, _player, target) => target.isIn()).set("ai", target => -get.attitude(get.player(), target)).forResult();
+			event.result = await player.chooseTarget(
+				"疲攻：选择一名已明置武将牌的角色，令其交给同势力的其他角色各一张手牌",
+				(_card, _player, target) => target.isIn() && !target.isUnseen(2)
+			).set("ai", target => {
+				if (!target.countCards("h") || !game.hasPlayer(recipient => lib.skill.gz_hj_pigong.canReceive(recipient, target))) return 0;
+				return -get.attitude(get.player(), target);
+			}).forResult();
 		},
-		async content(event) {
-			const target = event.targets[0];
-			const mates = game.filterPlayer(current => current !== target && sameFaction(current, target)).sortBySeat();
-			for (const mate of mates) {
-				if (target.isIn() && target.countCards("h")) await target.chooseToGive(mate, "h", 1, true, `疲攻：交给${get.translation(mate)}一张手牌`);
+		async content(event, _trigger, player) {
+			const giver = event.targets[0];
+			if (!giver?.isIn() || giver.isUnseen(2)) return;
+			const recipients = game.filterPlayer(current => pigongCanReceive(current, giver)).sortBySeat();
+			while (recipients.length && giver.isIn()) {
+				const count = giver.countCards("h");
+				if (!count) break;
+				if (count < recipients.length) {
+					const { targets } = await player.chooseTarget(
+						`疲攻：选择接收${get.translation(giver)}手牌的角色`,
+						count,
+						true,
+						(_card, _player, target) => get.event().recipients.includes(target)
+					).set("recipients", recipients.slice())
+						.set("ai", target => get.attitude(get.player(), target))
+						.forResult();
+					recipients.splice(0, recipients.length, ...(targets || []).sortBySeat());
+				}
+				const recipient = recipients.shift();
+				if (recipient && pigongCanReceive(recipient, giver)) {
+					await giver.chooseToGive(recipient, "h", 1, true, `疲攻：交给${get.translation(recipient)}一张手牌`);
+				}
 			}
 		},
 	},
@@ -230,17 +262,10 @@ export default {
 			const limit = factionCount(target);
 			const result = await player.choosePlayerCard(target, "hej", [1, limit], `破军：扣置其至多${limit}张牌，本回合移出游戏`).forResult();
 			if (!result?.bool) return;
-			const equips = result.cards.filter(card => get.position(card) === "e");
-			const others = result.cards.filter(card => !equips.includes(card));
-			if (others.length) {
-				await target.addToExpansion(others, "giveAuto").gaintag.add("gz_hj_pojun");
-				target.addTempSkill("gz_hj_pojun_back", { global: "phaseAfter" });
-			}
-			if (equips.length) {
-				await target.lose(equips, ui.special, "visible");
-				target.markAuto("gz_hj_pojun_equip", equips);
-				target.addTempSkill("gz_hj_pojun_equip", { global: "phaseAfter" });
-			}
+			const removal = target.addToExpansion(result.cards, "giveAuto");
+			removal.gaintag.add("gz_hj_pojun");
+			await removal;
+			target.addTempSkill("gz_hj_pojun_back", { global: "phaseAfter" });
 		},
 		subSkill: {
 			back: {
@@ -250,17 +275,6 @@ export default {
 					if (cards.length) player.gain(cards, "gain2");
 				},
 				intro: { content: "expansion", markcount: "expansion" },
-			},
-			equip: {
-				charlotte: true,
-				onremove(player) {
-					const cards = player.getStorage("gz_hj_pojun_equip").filter(card => get.position(card, true) === "s");
-					player.unmarkAuto("gz_hj_pojun_equip", player.getStorage("gz_hj_pojun_equip"));
-					for (const card of cards) {
-						if (player.isIn()) player.equip(card);
-					}
-				},
-				intro: { content: "本回合失效，回合结束后装回", markcount: "storage" },
 			},
 		},
 	},

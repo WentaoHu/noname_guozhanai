@@ -837,6 +837,18 @@ export class PlayerGuozhan extends lib.element.Player {
 				name2 = name2.slice(name2.indexOf("_") + 1);
 			}
 		}
+		const qunStandardPairs = {
+			lvbu: ["diaochan"],
+			diaochan: ["han_wangyun"],
+			re_yuanshao: ["caocao", "yanwen"],
+			jiaxu: ["caopi"],
+			caiwenji: ["han_caiyong"],
+			zoushi: ["caocao"],
+			hansui: ["mateng"],
+		};
+		if (qunStandardPairs[name1]?.includes(name2) || qunStandardPairs[name2]?.includes(name1)) {
+			return true;
+		}
 		const shuStandardPairs = {
 			liubei: ["guanyu", "zhangfei", "zhugeliang", "sp_zhugeliang"],
 			guanyu: [],
@@ -917,7 +929,7 @@ export class PlayerGuozhan extends lib.element.Player {
 			han_wuqiongzhongji: [],
 			han_lingju: [],
 			bianfuren: ["caocao"],
-			xunyou: ["xunyu", "han_wuqiongzhongji"],
+			xunyou: ["xunyu"],
 			masu: [],
 			shamoke: [],
 			lvfan: ["sunce"],
