@@ -1,34 +1,9 @@
 import { game, get, lib, ui, _status } from "noname";
 
 const sameFaction = (first, second) => first === second || first.isFriendOf(second);
-const otherFaction = (first, second) => first !== second && !first.isFriendOf(second) && first.identity !== second.identity;
 
 /** @type {Record<string, Skill>} */
 export default {
-	gz_hj_changling: {
-		trigger: { player: "phaseZhunbeiBegin" },
-		filter: (_event, player) => player.countCards("h") && game.hasPlayer(current => otherFaction(current, player)),
-		async content(_event, _trigger, player) {
-			const candidates = game.filterPlayer(target => otherFaction(target, player));
-			if (!candidates.length) return;
-			const given = await player.chooseCardTarget({
-				filterCard: true,
-				position: "h",
-				filterTarget: (_card, _source, target) => get.event().changlingTargets.includes(target),
-				prompt: "常令：交给一名其他势力角色一张手牌并发起军令",
-			}).set("changlingTargets", candidates).forResult();
-			if (!given.bool) return;
-			const target = given.targets[0];
-			await player.give(given.cards, target);
-			const { junling, targets } = await player.chooseJunlingFor(target).forResult();
-			const { index } = await target.chooseJunlingControl(player, junling, targets).set("choiceList", ["执行军令，于禁摸一张牌", "拒绝军令，于禁本回合摸牌阶段多摸三张"]).forResult();
-			if (index === 0) {
-				await target.carryOutJunling(player, junling, targets);
-				await player.draw();
-			} else player.addTempSkill("gz_hj_changling_draw");
-		},
-		subSkill: { draw: { charlotte: true, trigger: { player: "phaseDrawBegin2" }, forced: true, filter: event => !event.numFixed, async content(_event, trigger) { trigger.num += 3; } } },
-	},
 	gz_hj_zhengbi: {
 		enable: "phaseUse",
 		filter: (_event, player) => player.countCards("he") && game.hasPlayer(target => lib.skill.gz_hj_zhengbi.filterTarget(null, player, target)),

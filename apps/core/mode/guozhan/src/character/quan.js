@@ -16,7 +16,7 @@ export default {
 		group: "wei",
 		hp: 4,
 		maxHp: 4,
-		skills: ["gz_hj_changling"],
+		skills: ["gz_jieyue"],
 		img: "image/character/yujin_yujin.jpg",
 		dieAudios: ["yujin"],
 	}),
