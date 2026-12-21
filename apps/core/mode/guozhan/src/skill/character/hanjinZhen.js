@@ -60,7 +60,7 @@ export default {
 						`疲攻：选择接收${get.translation(giver)}手牌的角色`,
 						count,
 						true,
-						(_card, _player, target) => get.event("recipients").includes(target)
+						(_card, _player, target) => get.event().recipients.includes(target)
 					).set("recipients", recipients.slice())
 						.set("ai", target => get.attitude(get.player(), target))
 						.forResult();
