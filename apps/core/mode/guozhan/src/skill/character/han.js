@@ -126,26 +126,90 @@ function bestDuel(viewer, actor, gift) {
 	return Math.max(0, ...game.filterPlayer().map(target => duelScore(viewer, actor, target, gift)));
 }
 
-function lianjiScore(player, target, card) {
+function lianjiSupport(player, target, card) {
+	const name = get.name(card, player);
+	const subtype = get.subtype(card);
+	const canAttack = game.hasPlayer(enemy => get.attitude(target, enemy) < 0 && target.canUse({ name: "sha", isCard: true }, enemy));
+	if (name === "tao" && target.isDamaged() && target.hp <= 2) return 4;
+	if (name === "shan" && target.hp <= 2 && !knownHand(target, player).some(known => get.name(known, target) === "shan")) return 3;
+	if (name === "jiu" && (target.hp <= 1 || (canAttack && knownHand(target, player).some(known => get.name(known, target) === "sha")))) return 3;
+	if ((subtype === "equip1" || subtype === "equip4") && !target.getEquip(subtype) && target.canEquip(card)) return 3;
+	if (name === "sha" && canAttack && target.countCards("h") <= 2) return 3;
+	return 0;
+}
+
+function lianjiScore(player, target, card, duelReady) {
 	if (!card || !Number.isFinite(giftCost(card, player))) return 0;
 	const attitude = get.attitude(player, target);
 	const name = get.name(card, player);
 	const cost = giftCost(card, player);
+	const opensDuel = !duelReady && player.name2 === "gz_han_wangyun" && !hadCardsThisTurn(target);
+	const duel = opensDuel ? bestDuel(player, target, card) : 0;
 	if (attitude > 0) {
-		const subtype = get.subtype(card);
-		const opensDuel = player.name2 === "gz_han_wangyun" && !hadCardsThisTurn(target);
-		const duel = opensDuel ? bestDuel(player, target, card) : 0;
-		const usefulGift = (subtype === "equip1" || subtype === "equip4") && !target.getEquip(subtype) ? 3
-			: name === "jiu" && target.countCards("h") > 0 ? 2 : 0;
-		// The damage mark also applies to allies. Avoid setting them up for a losing Duel.
-		return Math.max(duel * 3, usefulGift) - cost * 0.35;
+		const support = lianjiSupport(player, target, card);
+		// An ally with the damage mark should only receive a card with a concrete use.
+		return Math.max(duel * 3, support) - cost * 0.45 - 0.25;
 	}
-	if (attitude >= 0 || name === "shan" || name === "tao" || name === "jiu" || get.type(card) === "equip") return 0;
+	if (duelReady || attitude >= 0 || ["shan", "tao", "jiu", "sha"].includes(name) || get.type(card) === "equip") return 0;
 	const attack = player.getCards("h", attack => attack !== card && get.tag(attack, "damage") && player.canUse(attack, target, undefined, true))
 		.some(attack => get.effect(target, attack, player, player) > 0);
-	const opensDuel = player.name2 === "gz_han_wangyun" && !hadCardsThisTurn(target);
-	const duel = opensDuel ? bestDuel(player, target, card) : 0;
 	return Math.max(attack ? get.damageEffect(target, player, player) * 2.4 : 0, duel * 2.5) - cost * 0.55 - 0.5;
+}
+
+function lianjiDuelReady(player) {
+	return player.name2 === "gz_han_wangyun" && game.hasPlayer(actor => actor !== player && hadCardsThisTurn(actor) > 0 && bestDuel(player, actor) > 0);
+}
+
+const nijuRankBonus = 3;
+
+function kannanShaTargets(player, card, enemy) {
+	return game.filterPlayer(target => (!enemy || target === enemy) && get.attitude(player, target) < 0
+		&& player.canUse(card, target, undefined, true) && get.effect(target, card, player, player) > 0);
+}
+
+function kannanFollowUp(player, spent, enemy) {
+	return player.getCards("h", card => card !== spent && get.name(card, player) === "sha")
+		.flatMap(card => kannanShaTargets(player, card, enemy));
+}
+
+function kannanRank(player, card) {
+	const bonus = player.hasSkill("gz_han_niju_rank") ? nijuRankBonus : 0;
+	return Math.min(13, (get.number(card, player) || 0) + bonus);
+}
+
+function kannanCompareCardScore(player, target, card) {
+	const attitude = get.attitude(player, target);
+	const ally = attitude > 0;
+	const cost = giftCost(card, player);
+	if (!attitude || !Number.isFinite(cost)) return -50;
+	const followUp = kannanFollowUp(player, card, ally ? null : target);
+	if (!followUp.length) return -100;
+
+	const rank = kannanRank(player, card);
+	const known = knownHand(target, player);
+	const bestKnown = Math.max(0, ...known.map(card => kannanRank(target, card)));
+	const handCount = target.countCards("h");
+	const unknown = Math.max(0, handCount - known.length);
+	const impact = Math.max(...followUp.map(enemy => get.damageEffect(enemy, player, player)));
+	if (ally) {
+		const winChance = bestKnown > rank ? 1 : 1 - (rank / 13) ** unknown;
+		return winChance * (2 + impact) - 0.55 * cost - 0.8 - rank / 100;
+	}
+
+	const winChance = rank > bestKnown ? ((rank - 1) / 13) ** Math.min(4, unknown) : 0;
+	// Removing the last hand card can leave the target without a Dodge.
+	const defensePressure = handCount === 1 ? 2 : 1;
+	const bonus = player.countMark("gz_han_kannan_damage");
+	const extraDamage = bonus < target.hp + (target.hujia || 0) - 1 ? 1 : 0;
+	const risk = winChance < 0.35 && handCount > 1 ? 1 : 0;
+	return defensePressure + winChance * (1 + impact * extraDamage) - 0.55 * cost - risk - 0.8 + rank / 100;
+}
+
+function kannanTargetScore(player, target) {
+	if (!target) return 0;
+	const attempted = get.event()?.getParent("phaseUse")?.hanKannanTargets || [];
+	if (attempted.length >= 2 || (get.attitude(player, target) > 0 && player.countMark("gz_han_kannan_damage"))) return 0;
+	return Math.max(0, ...player.getCards("h").map(card => kannanCompareCardScore(player, target, card)));
 }
 
 function mizhaoScore(player, recipient, opponent, cards) {
@@ -406,8 +470,9 @@ const skills = {
 		check(card) {
 			const player = get.player();
 			const used = get.event().getParent("phaseUse").hanLianjiTargets || [];
+			const duelReady = lianjiDuelReady(player);
 			return Math.max(0, ...game.filterPlayer(target => target !== player && !used.includes(target))
-				.map(target => lianjiScore(player, target, card)));
+				.map(target => lianjiScore(player, target, card, duelReady)));
 		},
 		discard: false,
 		lose: false,
@@ -446,7 +511,7 @@ const skills = {
 			order: 8,
 			result: {
 				player(player, target) {
-					return target ? lianjiScore(player, target, ui.selected.cards[0]) : 0;
+					return target ? lianjiScore(player, target, ui.selected.cards[0], lianjiDuelReady(player)) : 0;
 				},
 			},
 		},
@@ -932,6 +997,7 @@ const skills = {
 		},
 	},
 	kannan: {
+		compareCardScore: kannanCompareCardScore,
 		enable: "phaseUse",
 		filter(event, player) {
 			const attempted = event.getParent("phaseUse").hanKannanTargets || [];
@@ -944,12 +1010,30 @@ const skills = {
 			const phase = event.getParent("phaseUse");
 			const target = event.target;
 			(phase.hanKannanTargets ??= []).push(target);
-			const result = await player.chooseToCompare(target).forResult();
+			const result = await player.chooseToCompare(target, card => {
+				if (typeof card === "string") return lib.skill[card]?.check?.() || 0;
+				const compare = get.event();
+				const actor = compare.player;
+				const initiator = compare.source;
+				if (actor === initiator) {
+					const opponent = compare.compareTarget;
+					const score = lib.skill.gz_han_kannan.compareCardScore(actor, opponent, card);
+					const rank = get.number(card, actor) || 0;
+					const tieBreak = get.attitude(actor, opponent) > 0 ? -rank : rank;
+					return score + (tieBreak - get.value(card, actor) * 0.5) / 1000;
+				}
+				return get.number(card, actor) - get.value(card, actor) * 0.5;
+			}).forResult();
 			if (result.tie || !result.winner) return;
 			if (result.bool) player.addTempSkill("gz_han_kannan_won", phaseEnd);
 			const card = result.winner === player ? result.target : result.player;
-			if (await result.winner.chooseBool("戡难：是否获得对方的拼点牌，并使刘繇下张【杀】的伤害+1？").forResultBool()) {
-				if (card && ["o", "d"].includes(get.position(card, true))) await result.winner.gain(card, "gain2");
+			const winner = result.winner;
+			const threatensWinner = game.hasPlayer(target => (target === winner || get.attitude(winner, target) > 0)
+				&& player.canUse({ name: "sha", isCard: true }, target, undefined, true));
+			const accepts = winner === player || get.attitude(winner, player) > 0
+				|| (!threatensWinner && card && get.value(card, winner) > 0);
+			if (await winner.chooseBool("戡难：是否获得对方的拼点牌，并使刘繇下张【杀】的伤害+1？", Boolean(accepts)).forResultBool()) {
+				if (card && ["o", "d"].includes(get.position(card, true))) await winner.gain(card, "gain2");
 				player.addTempSkill("gz_han_kannan_damage", phaseEnd);
 				player.addMark("gz_han_kannan_damage", 1, false);
 			}
@@ -968,7 +1052,7 @@ const skills = {
 				},
 			},
 		},
-		ai: { order: 6, result: { target: -1 } },
+		ai: { order: 7, result: { player: kannanTargetScore } },
 	},
 	niju: {
 		trigger: { global: "chooseToCompareAfter" },
@@ -994,12 +1078,15 @@ const skills = {
 		subSkill: {
 			rank: {
 				charlotte: true,
+				mark: true,
+				marktext: "+3",
+				intro: { name: "逆拒", content: "本回合拼点牌点数+3（至多为13）。" },
 				forced: true,
 				popup: false,
 				trigger: { player: "compare", target: "compare" },
 				content(_event, trigger, player) {
-					if (trigger.player === player) trigger.num1 = Math.min(13, trigger.num1 + 3);
-					else trigger.num2 = Math.min(13, trigger.num2 + 3);
+					if (trigger.player === player) trigger.num1 = Math.min(13, trigger.num1 + nijuRankBonus);
+					else trigger.num2 = Math.min(13, trigger.num2 + nijuRankBonus);
 				},
 			},
 		},
