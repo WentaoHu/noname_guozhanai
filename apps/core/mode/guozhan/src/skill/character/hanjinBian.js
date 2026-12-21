@@ -1,4 +1,4 @@
-import { game, get, lib, ui, _status } from "noname";
+import { game, get, ui, _status } from "noname";
 
 const sameFaction = (first, second) => first === second || first.isFriendOf(second);
 
@@ -72,7 +72,13 @@ export default {
 	gz_hj_diaodu: {
 		trigger: { player: "phaseZhunbeiBegin", global: "equipAfter" },
 		filter(event, player) {
-			if (event.name === "equip") return sameFaction(event.player, player) && !event.player.hasHistory("equip", evt => evt !== event);
+			if (event.name === "equip") {
+				return sameFaction(event.player, player) && !game.hasGlobalHistory(
+					"everything",
+					evt => evt.name === "equip" && evt.player === event.player,
+					event
+				);
+			}
 			return game.hasPlayer(current => sameFaction(current, player) && current.countCards("e"));
 		},
 		async content(_event, trigger, player) {
@@ -80,15 +86,30 @@ export default {
 				await trigger.player.draw();
 				return;
 			}
-			const result = await player.chooseTarget("调度：获得或移动一张同势力装备", (_card, _player, target) => sameFaction(target, player) && target.countCards("e")).forResult();
+			const owners = game.filterPlayer(target => sameFaction(target, player) && target.countCards("e"));
+			if (!owners.length) return;
+			const result = await player
+				.chooseTarget("调度：获得或移动一张同势力装备", (_card, _player, target) => get.event().diaoduOwners.includes(target))
+				.set("diaoduOwners", owners)
+				.forResult();
 			const owner = result.targets?.[0];
 			if (!owner) return;
 			const picked = await player.choosePlayerCard(owner, "e", true).forResult();
 			const card = picked.cards?.[0];
 			if (!card) return;
-			const move = await player.chooseTarget("调度：移动给一名角色，或取消以获得", (_card, _player, target) => target.canEquip(card, true)).set("ai", () => 0).forResult();
-			if (move.bool && move.targets?.[0]) await move.targets[0].equip(card);
-			else await player.gain(card, owner, "give");
+			const recipients = game.filterPlayer(target => target.canEquip(card, true));
+			if (recipients.length) {
+				const { targets } = await player
+					.chooseTarget("调度：移动给一名角色，或取消以获得", (_card, _player, target) => get.event().diaoduRecipients.includes(target))
+					.set("diaoduRecipients", recipients)
+					.set("ai", () => 0)
+					.forResult();
+				if (targets?.[0]) {
+					await targets[0].equip(card);
+					return;
+				}
+			}
+			await player.gain(card, owner, "give");
 		},
 	},
 	gz_hj_huaxing: {
@@ -183,9 +204,12 @@ export default {
 		filter: event => get.type(event.card) === "trick",
 		async content(_event, trigger, player) {
 			await player.loseMaxHp();
-			const banned = new Set(trigger.targets || []);
-			await player.chooseUseTarget({ name: trigger.card.name, isCard: true }, `挠袭：视为再使用【${get.translation(trigger.card.name)}】，不能包含原目标`)
-				.set("filterTarget", (card, source, target) => !banned.has(target) && lib.filter.targetEnabled(card, source, target));
+			if (!player.isIn()) return;
+			await player.chooseUseTarget({
+				card: { name: trigger.card.name, isCard: true },
+				targets: game.filterPlayer(target => !trigger.targets?.includes(target)),
+				prompt: `挠袭：视为再使用【${get.translation(trigger.card.name)}】，不能包含原目标`,
+			});
 		},
 	},
 	gz_hj_sidao: {
