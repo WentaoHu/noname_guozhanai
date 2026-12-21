@@ -1,4 +1,4 @@
-import { game, get, ui, _status } from "noname";
+import { game, get, lib, ui, _status } from "noname";
 
 const sameFaction = (first, second) => first === second || first.isFriendOf(second);
 const otherFaction = (first, second) => first !== second && !first.isFriendOf(second) && first.identity !== second.identity;
@@ -9,12 +9,14 @@ export default {
 		trigger: { player: "phaseZhunbeiBegin" },
 		filter: (_event, player) => player.countCards("h") && game.hasPlayer(current => otherFaction(current, player)),
 		async content(_event, _trigger, player) {
+			const candidates = game.filterPlayer(target => otherFaction(target, player));
+			if (!candidates.length) return;
 			const given = await player.chooseCardTarget({
 				filterCard: true,
 				position: "h",
-				filterTarget: (_card, source, target) => otherFaction(target, source),
+				filterTarget: (_card, _source, target) => get.event().changlingTargets.includes(target),
 				prompt: "常令：交给一名其他势力角色一张手牌并发起军令",
-			}).forResult();
+			}).set("changlingTargets", candidates).forResult();
 			if (!given.bool) return;
 			const target = given.targets[0];
 			await player.give(given.cards, target);
@@ -29,12 +31,18 @@ export default {
 	},
 	gz_hj_zhengbi: {
 		enable: "phaseUse",
-		filter: (_event, player) => player.countCards("he") && game.hasPlayer(target => (player.getStorage("gz_hj_zhengbi_used").filter(name => name === target).length) < ((target.isUnseen(0) || target.isUnseen(1)) ? 2 : 1)),
-		filterTarget: (_card, player, target) => player.getStorage("gz_hj_zhengbi_used").filter(name => name === target).length < ((target.isUnseen(0) || target.isUnseen(1)) ? 2 : 1),
+		filter: (_event, player) => player.countCards("he") && game.hasPlayer(target => lib.skill.gz_hj_zhengbi.filterTarget(null, player, target)),
+		filterTarget(_card, player, target) {
+			const count = player.getStorage("gz_hj_zhengbi_used").filter(current => current === target).length;
+			const limit = target.isUnseen(0) || target.isUnseen(1) ? 2 : 1;
+			return count < limit;
+		},
 		async content(event, _trigger, player) {
-			player.markAuto("gz_hj_zhengbi_used", [event.target]);
-			player.addTempSkill("gz_hj_zhengbi_clear");
 			const given = await player.chooseCard("he", true, "征辟：交给其一张牌").forResult();
+			if (!given.bool) return;
+			const used = player.storage.gz_hj_zhengbi_used ??= [];
+			used.push(event.target);
+			player.addTempSkill("gz_hj_zhengbi_clear");
 			await player.give(given.cards, event.target);
 			const back = await event.target.chooseCard("he", [1, 2], true, "征辟：交给其一张非基本牌，或两张基本牌", card => {
 				const selected = ui.selected.cards;
@@ -118,15 +126,15 @@ export default {
 				selectCard: 2,
 				position: "h",
 				filterTarget: (_card, source, target) => target !== source,
-				prompt: "定军：交给一名其他角色两张手牌",
+				prompt: "定军：选择两张手牌和一名收牌角色，然后指定【杀】的目标",
 			}).forResult();
 			if (!given.bool) return;
 			const recipient = given.targets[0];
-			await player.give(given.cards, recipient);
 			const victim = await player.chooseTarget("定军：选择【杀】的目标", (_card, source, target) => target !== source && target !== get.event().dingjunRecipient)
 				.set("dingjunRecipient", recipient).forResult();
 			const target = victim.targets?.[0];
 			if (!target) return;
+			await player.give(given.cards, recipient);
 			const options = get.inpileVCardList(link => link[2] === "sha");
 			const used = await recipient.chooseButton(
 				[`定军：选择一种【杀】对${get.translation(target)}使用，或取消并交还至少两张牌`, [options, "vcard"]]
@@ -339,7 +347,10 @@ export default {
 			const mates = game.filterPlayer(current => sameFaction(current, trigger.source) && current.hp >= player.hp);
 			if (!mates.length) return;
 			const max = Math.max(...mates.map(current => current.hp));
-			const result = await player.chooseTarget("附敌：对其势力中体力最大的角色造成伤害", (_card, _player, target) => mates.includes(target) && target.hp === max).forResult();
+			const result = await player
+				.chooseTarget("附敌：对其势力中体力最大的角色造成伤害", (_card, _player, target) => get.event().fudiTargets.includes(target))
+				.set("fudiTargets", mates.filter(target => target.hp === max))
+				.forResult();
 			if (result.targets?.[0]) await result.targets[0].damage(player);
 		},
 	},
@@ -498,9 +509,9 @@ export default {
 			const card = picked.cards?.[0];
 			if (!card) return;
 			await player.gain(card, trigger.player, "giveAuto");
-			if (player.canEquip(card, true)) {
+			if (player.getCards("h").includes(card) && player.hasUseTarget(card)) {
 				const use = await player.chooseBool("胡车儿：是否使用这张装备？").forResult("bool");
-				if (use) await player.equip(card);
+				if (use && player.getCards("h").includes(card)) await player.chooseUseTarget(card, true);
 			}
 			if (wasInRange && !trigger.player.inRange(player)) await player.draw();
 		},
