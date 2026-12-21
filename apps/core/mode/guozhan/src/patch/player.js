@@ -929,7 +929,7 @@ export class PlayerGuozhan extends lib.element.Player {
 			han_wuqiongzhongji: [],
 			han_lingju: [],
 			bianfuren: ["caocao"],
-			xunyou: ["xunyu", "han_wuqiongzhongji"],
+			xunyou: ["xunyu"],
 			masu: [],
 			shamoke: [],
 			lvfan: ["sunce"],
