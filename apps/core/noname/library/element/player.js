@@ -3556,6 +3556,7 @@ export class Player extends HTMLDivElement {
 				skills = skills.concat(info2.skills);
 			}
 		}
+		this.maxHp += this.getInitialMaxHpBonus(character, character2);
 		if (this.storage.nohp || hidden) {
 			this.storage.rawHp = this.hp;
 			this.storage.rawMaxHp = this.maxHp;
@@ -3596,6 +3597,13 @@ export class Player extends HTMLDivElement {
 			this.$update();
 		}
 		return this;
+	}
+	/**
+	 * @param {string} _main
+	 * @param {string | null} _deputy
+	 */
+	getInitialMaxHpBonus(_main, _deputy) {
+		return 0;
 	}
 	$init(character, character2) {
 		this.classList.add("fullskin");

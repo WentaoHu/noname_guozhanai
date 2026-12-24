@@ -1169,28 +1169,6 @@ export default {
 	},
 	gz_yingqi: {
 		locked: true,
-		forced: true,
-		trigger: { player: ["enterGame", "phaseZhunbeiBegin"], global: "phaseBefore" },
-		filter(event) {
-			return event.name !== "phase" || game.phaseNumber === 0;
-		},
-		async content(_event, _trigger, player) {
-			const other = player.name1 === "gz_simayi" ? player.name2 : player.name1;
-			const partner = other ? get.character(other) : undefined;
-			const multi = partner?.group === "ye";
-			if (multi && !player.storage.gz_yingqi) {
-				player.storage.gz_yingqi = true;
-				await player.gainMaxHp(2);
-			} else if (!multi && player.storage.gz_yingqi) {
-				player.storage.gz_yingqi = false;
-				await player.loseMaxHp(2);
-			}
-		},
-		onremove(player) {
-			if (!player.storage.gz_yingqi) return;
-			player.storage.gz_yingqi = false;
-			player.loseMaxHp(2);
-		},
 	},
 	gz_qingzi: {
 		trigger: { player: "phaseZhunbeiBegin" },

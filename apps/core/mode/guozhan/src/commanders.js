@@ -451,6 +451,9 @@ async function payPrintCost(event, player) {
 	const removal = player.removeCharacter(slot);
 	if (keepCommander) removal.guozhanPreferredFollower = choice.entry.follower;
 	await removal;
+	const cardName = get.translation(card);
+	player.popup(`${get.translation(choice.general)}·印【${cardName}】`, "thunder");
+	game.log(player, "借助", "#g" + get.translation(choice.general), "的统领印出", "#y【" + cardName + "】");
 }
 
 function wantsToPrint(event, player, name, extra) {
