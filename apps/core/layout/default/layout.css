@@ -2297,6 +2297,9 @@ div.select-all:not(.card):not(.player) {
 		max-height: calc(100% - 100px - var(--guozhan-actions-bottom));
 	}
 }
+.guozhan-pair {
+	display: none;
+}
 #window > .guozhan-selection-actions {
 	position: absolute;
 	z-index: 6;

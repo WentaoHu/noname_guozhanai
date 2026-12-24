@@ -2371,7 +2371,10 @@ export class Create {
 			ui.arena.classList.add("ipad");
 		}
 		ui.arena.setNumber = function (num) {
+			const firstDeal = !this.dataset.number;
 			this.dataset.number = num;
+			// 启动页计算缩放时尚未选定模式，首次入座后按实际模式重新计算。
+			if (firstDeal && ui.isGuozhanPortrait()) ui.updatex();
 			ui.updatePlayerPositions();
 			// if(game.layout=='nova'&&parseInt(num)<7){
 			// 	ui.arena.classList.add('player_autolong');

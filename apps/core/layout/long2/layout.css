@@ -1,4 +1,5 @@
 @import "../newlayout/layout.css";
+@import "guozhan-portrait.css";
 #arena {
 	height: calc(95% + 20px);
 }
