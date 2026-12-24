@@ -125,13 +125,30 @@ const skills = {
 		audio: "lieyi",
 		trigger: { source: "damageEnd" },
 		filter: event => event.player.isIn() && event.player.isDamaged(),
+		check: (event, player) => sameSide(player, event.player),
 		logTarget: "player",
 		async content(_event, trigger, player) {
 			const max = Math.min(2, trigger.player.maxHp - trigger.player.hp);
 			let num = max;
-			if (max > 1) num = (await player.chooseControl("一点", "两点").set("prompt", "烈医：令其回复体力").forResult("index")) + 1;
+			if (max > 1) {
+				num = (await player.chooseControl("一点", "两点")
+					.set("prompt", "烈医：令其回复体力").set("choice", 1).forResult("index")) + 1;
+			}
 			player.addTempSkill("gz_han_lieyi_stop", phaseAfter);
 			if (num > 0) await trigger.player.recover(num);
+		},
+		ai: {
+			effect: {
+				player_use(card, player, target, _current, isLink) {
+					if (card.name !== "sha" || !target || isLink) return;
+					if (player.hasSkill("gz_han_lieyi_stop")) return "zerotarget";
+					if (player === target || !player.isFriendOf(target) || !target.isDamaged()) return;
+					// 普通杀造成一点伤害后回复两点。避免让队友濒死或浪费酒杀。
+					if (target.hp < 2 || get.nature(card) || player.hasSkill("jiu") || player.hasSkillTag("jueqing", false, target)) return;
+					if (target.getKnownCards(player, "shan").length) return;
+					return [1, 0, 0, 0.8];
+				},
+			},
 		},
 		subSkill: {
 			stop: {
@@ -147,6 +164,17 @@ const skills = {
 		trigger: { global: "recoverBegin" },
 		usable: 1,
 		filter: (event, player) => event.player !== player && event.num > 0,
+		check(event, player) {
+			const target = event.player;
+			if (target.identity === "unknown" || sameSide(player, target) || get.attitude(player, target) >= 0) return false;
+			// 若回合结束扣血后目标仍存活，吉平就会被移除。只拦截残血吃桃或濒死救援。
+			const dying = target.hp <= 0;
+			if (!dying && (target.hp !== 1 || event.card?.name !== "tao")) return false;
+			if (target.countCards("h") > (dying ? 2 : 1)) return false;
+			if (target.getKnownCards(player, ["tao", "jiu"]).length) return false;
+			return !game.hasPlayer(helper => helper !== target && helper.isFriendOf(target)
+				&& helper.getKnownCards(player, "tao").length > 0);
+		},
 		logTarget: "player",
 		async content(_event, trigger, player) {
 			trigger.cancel();

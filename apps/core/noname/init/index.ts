@@ -330,7 +330,10 @@ export async function boot() {
 	}
 	localStorage.removeItem("show_splash_off");
 
-	if (localStorage.getItem(`${lib.configprefix}playback`)) {
+	// 圆形菜单的退出只覆盖本标签页的下一次启动，保留平时的启动偏好。
+	if (sessionStorage.getItem(lib.configprefix + "returnToSplash")) {
+		sessionStorage.removeItem(lib.configprefix + "returnToSplash");
+	} else if (localStorage.getItem(`${lib.configprefix}playback`)) {
 		toLoad.push(importMode(config.get("mode")));
 	} else if ((localStorage.getItem(`${lib.configprefix}directstart`) || !show_splash) && config.get("all").mode.includes(config.get("mode"))) {
 		toLoad.push(importMode(config.get("mode")));

@@ -3080,7 +3080,10 @@ export class Create {
 			e.stopPropagation();
 		});
 		ui.create.div(".menubutton.round", "<span>重来</span>", ui.shortcut, game.restartOnlineRoom).dataset.position = 1;
-		ui.create.div(".menubutton.round", "<span>退出</span>", ui.shortcut, game.exitOnlineRoom).dataset.position = 3;
+		ui.create.div(".menubutton.round", "<span>退出</span>", ui.shortcut, () => {
+			sessionStorage.setItem(lib.configprefix + "returnToSplash", "true");
+			game.exitOnlineRoom();
+		}).dataset.position = 3;
 		ui.create.div(".menubutton.round", "<span>记录</span>", ui.shortcut, ui.click.pause).dataset.position = 4;
 		ui.shortcut.autobutton = ui.create.div(".menubutton.round", "<span>托管</span>", ui.shortcut, ui.click.auto);
 		ui.shortcut.autobutton.dataset.position = 2;
