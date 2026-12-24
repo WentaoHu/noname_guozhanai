@@ -28,8 +28,15 @@
         <template v-if="selected">
           <button type="button" @click="selected = null">返回列表</button>
           <h3>{{ characterName(selected) }} · {{ translate(roster.characters[selected].group) }}</h3>
-          <article v-for="skill in roster.characters[selected].skills" :key="skill">
-            <h4>{{ skillTranslation(skill) || get.translation(skill) }}</h4>
+          <article v-for="{ skill, name, files } in details" :key="skill">
+            <h4>
+              <button v-if="files.length" type="button" class="skill-voice" @click="preview(skill, files)">
+                {{ name }}
+                <span>{{ playing === skill ? "播放中" : "试听" }}</span>
+              </button>
+              <template v-else>{{ name }}</template>
+            </h4>
+            <small v-if="failed === skill" role="status">{{ notice }}</small>
             <p>{{ skillDescription(skill) }}</p>
           </article>
         </template>
@@ -53,7 +60,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, shallowRef } from "vue";
+import { computed, onUnmounted, ref, shallowRef, watch } from "vue";
+import { rosterVoices } from "./rosterVoices";
 import { game, get, lib } from "noname";
 import {
   guozhanCategories, guozhanCategoryPacks, guozhanFactions, guozhanPackMembership,
@@ -66,7 +74,7 @@ type Roster = {
   characters: Record<string, Character>;
   membership: Record<string, string>;
   translations: Record<string, string>;
-  skills: Record<string, { inherit?: string }>;
+  skills: Record<string, Skill>;
 };
 
 const dialog = ref<HTMLDialogElement>();
@@ -106,13 +114,19 @@ async function open() {
   if (roster.value || loading.value) return;
   loading.value = true;
   try {
+    // 静态网页的 getFileList 复用 web-files.json，只读目录，不预载语音。
+    if (game.getFileList) {
+      game.promises.getFileList("audio/skill").then(([, files]) => {
+        if (files.length) voiceFiles.value = new Set(files.map(file => "skill/" + file));
+      }).catch(() => { /* 离线时按技能配置尝试试听 */ });
+    }
     const url = new URL("mode/guozhan/index.js", document.baseURI).href;
     const { default: mode } = await import(/* @vite-ignore */ url);
     roster.value = {
       characters: mode.characterPack.mode_guozhan,
       membership: guozhanPackMembership(mode.characterSort.mode_guozhan),
       translations: mode.translate,
-      skills: mode.skill,
+      skills: Object.assign({}, ...Object.values(lib.imported.character || {}).map(pack => pack.skill), lib.skill, mode.skill),
     };
   } catch {
     roster.value = undefined;
@@ -159,6 +173,62 @@ function characterName(id: string) {
 function skillTranslation(skill: string, suffix = "") {
   const inherited = roster.value?.skills[skill]?.inherit;
   return lookupTranslation(skill + suffix) || (inherited && lookupTranslation(inherited + suffix));
+}
+
+const voiceFiles = shallowRef<Set<string>>();
+const details = computed(() => {
+  const id = selected.value;
+  const pack = roster.value;
+  if (!id || !pack) return [];
+  return pack.characters[id].skills.map(skill => ({
+    skill,
+    name: skillTranslation(skill) || get.translation(skill),
+    files: rosterVoices(skill, id, pack.skills).filter(path => !voiceFiles.value || voiceFiles.value.has(path)),
+  }));
+});
+
+const playing = ref("");
+const failed = ref("");
+const notice = ref("");
+const nextLine = new Map<string, number>();
+let voice: HTMLAudioElement | undefined;
+
+function stopVoice() {
+  voice?.pause();
+  voice = undefined;
+  playing.value = "";
+  failed.value = "";
+}
+
+watch(selected, () => {
+  stopVoice();
+  nextLine.clear();
+});
+onUnmounted(stopVoice);
+
+function preview(skill: string, files: string[]) {
+  stopVoice();
+  if (!lib.config.background_speak || !lib.config.volumn_audio) {
+    failed.value = skill;
+    notice.value = "请先开启技能语音并调高音效音量";
+    return;
+  }
+  const index = (nextLine.get(skill) || 0) % files.length;
+  nextLine.set(skill, index + 1);
+  // 主页还没有对局的 ui.window，试听使用独立的播放器。
+  const audio = new Audio(lib.assetURL + "audio/" + files[index]);
+  voice = audio;
+  audio.volume = lib.config.volumn_audio / 8;
+  playing.value = skill;
+  audio.onended = () => {
+    if (voice === audio) stopVoice();
+  };
+  audio.play().catch(() => {
+    if (voice !== audio) return;
+    stopVoice();
+    failed.value = skill;
+    notice.value = "配音暂时无法播放";
+  });
 }
 
 function skillDescription(skill: string) {
@@ -212,6 +282,8 @@ function usePlaceholder(event: Event) {
 .roster-header h2, .roster-dialog h3, .roster-dialog h4 { margin: 0; }
 .roster-dialog p { margin: 4px 0 10px; }
 .roster-dialog button { min-height: 34px; padding: 4px 10px; }
+.roster-body .skill-voice { display: inline-flex; align-items: center; gap: 8px; color: inherit; font-weight: bold; }
+.skill-voice span { font-size: 12px; font-weight: normal; color: #ffdc99; }
 .roster-tabs { display: flex; flex-wrap: wrap; gap: 5px; }
 .roster-tabs button[aria-pressed="true"] { background: #795c35; border-color: #e0bd7e; }
 .roster-filter { display: flex; align-items: center; gap: 5px; align-self: flex-start; cursor: pointer; }
