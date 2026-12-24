@@ -12,6 +12,7 @@
     </div>
     <div class="avatar"></div>
   </div>
+  <GuozhanRoster v-if="lib.config.all.mode.includes('guozhan')" />
   <aside class="build-version" aria-label="游戏版本">
     <header>
       <span>当前版本</span>
@@ -30,6 +31,7 @@
 import { ref, onMounted } from "vue";
 import { lib, get } from "noname";
 import { delay } from "@/util/index.js";
+import GuozhanRoster from "./GuozhanRoster.vue";
 
 declare const __NONAME_BUILD_VERSION__: { commit: string; summary: string } | null;
 

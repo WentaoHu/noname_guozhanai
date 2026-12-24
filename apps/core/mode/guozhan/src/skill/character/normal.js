@@ -2344,6 +2344,9 @@ export default {
 		audioname2: {
 			new_simayi: "rezhiheng_new_simayi",
 		},
+		discard: false,
+		lose: false,
+		delay: false,
 		selectCard() {
 			const player = get.player();
 			const range1 = [1, player.maxHp];
@@ -2358,6 +2361,7 @@ export default {
 			return range1;
 		},
 		filterCard(card, player) {
+			if (!lib.filter.cardDiscardable(card, player, "gz_zhiheng")) return false;
 			if (ui.selected.cards.length < player.maxHp || !player.hasSkill("dinglanyemingzhu_skill")) {
 				return true;
 			}
@@ -2368,14 +2372,18 @@ export default {
 		prompt() {
 			const player = get.player();
 			if (player.hasSkill("dinglanyemingzhu_skill")) {
-				return "出牌阶段限一次，你可以弃置任意张牌，然后摸等量的牌";
+				return lib.translate.gz_zhiheng_info + " 定澜夜明珠可取消弃置牌数限制。";
 			}
-			return "出牌阶段限一次，你可以弃置至多X张牌（X为你的体力上限），然后摸等量的牌。若弃置了所有手牌，则多摸一张";
+			return lib.translate.gz_zhiheng_info;
 		},
 		async content(event, _trigger, player) {
-			const lost = player.getHistory("lose").findLast(evt => evt.getParent() === event || evt.getParent(2) === event);
-			const emptiedHand = player.countCards("h") === 0 && (lost?.hs?.length || 0) > 0;
-			await player.draw(event.cards.length + (emptiedHand ? 1 : 0));
+			const hand = player.getCards("h");
+			const discard = player.discard(event.cards);
+			await discard;
+			const lost = discard.done;
+			const count = event.cards.filter(card => lost?.cards2?.includes(card) || lost?.vcards?.es.includes(card)).length;
+			const emptiedHand = hand.length > 0 && hand.every(card => lost?.hs?.includes(card));
+			if (count) await player.draw(count + Number(emptiedHand));
 		},
 	},
 
