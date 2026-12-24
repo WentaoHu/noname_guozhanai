@@ -95,6 +95,34 @@ export default {
 		},
 	},
 
+	gz_chizhong: {
+		audio: "qingjian",
+		trigger: { player: "gainAfter", global: "loseAsyncAfter" },
+		usable: 1,
+		preHidden: true,
+		filter(event, player) {
+			return event.getParent("phaseDraw")?.player !== player
+				&& event.getg?.(player)?.length > 0
+				&& player.countCards("h") > Math.max(0, player.hp)
+				&& game.hasPlayer(target => target !== player);
+		},
+		async cost(event, _trigger, player) {
+			const excess = player.countCards("h") - Math.max(0, player.hp);
+			event.result = await player.chooseCardTarget({
+				position: "h",
+				filterCard: true,
+				selectCard: excess,
+				filterTarget: lib.filter.notMe,
+				prompt: `持重：你可以将${excess}张手牌交给一名其他角色`,
+				ai1: card => 8 - get.value(card),
+				ai2: target => get.attitude(get.player(), target),
+			}).setHiddenSkill("gz_chizhong").forResult();
+		},
+		async content(event, _trigger, player) {
+			await player.give(event.cards, event.targets[0]);
+		},
+	},
+
 	// gz_zhangliao
 	gz_tuxi: {
 		audio: "tuxi", // TODO: 改成独立的配音

@@ -23,7 +23,7 @@ export default {
 		group: "wei",
 		hp: 4,
 		maxHp: 4,
-		skills: ["gz_ganglie"],
+		skills: ["gz_ganglie", "gz_chizhong"],
 		dieAudios: ["xiahoudun"],
 	}),
 	gz_zhangliao: new Character({
