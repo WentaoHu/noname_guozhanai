@@ -4,7 +4,12 @@ import path from "path";
 import { createRequire } from "module";
 const require = createRequire(import.meta.url);
 
-export default function vitePluginJIT(importMap: Record<string, string> = {}): Plugin {
+export function webModulePath(file: string) {
+	// GitHub Pages drops dot directories when packaging the site.
+	return file.replace(/^node_modules\/\.pnpm\//, "vendor/");
+}
+
+export default function vitePluginJIT(importMap: Record<string, string> = {}, staticWeb = false): Plugin {
 	let root = process.cwd();
 	let isBuild = false;
 	const resolvedImportMap: Record<string, string> = {};
@@ -22,7 +27,8 @@ export default function vitePluginJIT(importMap: Record<string, string> = {}): P
 			for (const key in importMap) {
 				try {
 					const resolved = require.resolve(importMap[key]);
-					resolvedImportMap[key] = normalizePath("/" + path.relative(root, resolved));
+					const relative = normalizePath(path.relative(root, resolved));
+					resolvedImportMap[key] = staticWeb ? "./" + webModulePath(relative) : "/" + relative;
 				} catch (e) {
 					resolvedImportMap[key] = importMap[key];
 				}
@@ -30,6 +36,7 @@ export default function vitePluginJIT(importMap: Record<string, string> = {}): P
 		},
 
 		closeBundle() {
+			if (staticWeb) return;
 			const gameJs = path.resolve("dist/game/game.js");
 			fs.mkdirSync(path.dirname(gameJs), { recursive: true });
 			fs.writeFileSync(

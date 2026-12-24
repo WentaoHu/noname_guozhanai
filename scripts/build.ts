@@ -1,6 +1,10 @@
 import { spawnSync } from "node:child_process";
 import { execPath } from "node:process";
 import fs from "node:fs/promises";
+import path from "node:path";
+
+const staticWeb = process.argv.includes("--static-web");
+const output = staticWeb ? "dist/web" : "dist";
 
 const pnpmExecPath = process.env.npm_execpath;
 const useCurrentPnpm = pnpmExecPath?.toLowerCase().includes("pnpm");
@@ -10,24 +14,75 @@ const baseArgs = useCurrentPnpm && pnpmExecPath ? [pnpmExecPath] : [];
 function runPnpm(...args: string[]) {
 	const result = spawnSync(command, [...baseArgs, ...args], {
 		stdio: "inherit",
+		env: { ...process.env, NONAME_STATIC_WEB: staticWeb ? "1" : "0" },
 	});
 	if (result.error) throw result.error;
 	if (result.status) process.exit(result.status);
 }
 
-runPnpm("-F", "noname...", "build");
-runPnpm("-F", "./packages/extension/**", "build");
+if (staticWeb) {
+	runPnpm("-F", "noname", "build");
+} else {
+	runPnpm("-F", "noname...", "build");
+	runPnpm("-F", "./packages/extension/**", "build");
+}
+
+await fs.rm(output, { recursive: true, force: true });
+await fs.mkdir(output, { recursive: true });
+
+const copy = (source: string, destination = source) =>
+	fs.cp(source, path.join(output, destination), { recursive: true });
+
+async function copyWebImages() {
+	const guozhanNames = new Set<string>();
+	const sources = await fs.readdir("apps/core/mode/guozhan", { recursive: true });
+	for (const file of sources.filter(file => file.endsWith(".js"))) {
+		const content = await fs.readFile(path.join("apps/core/mode/guozhan", file), "utf8");
+		for (const name of content.matchAll(/\b[a-z][a-z_\d]+\b/g)) {
+			guozhanNames.add(name[0]);
+			if (name[0].startsWith("gz_")) {
+				// Some rosters derive the default portrait by dropping their namespace.
+				const parts = name[0].split("_");
+				for (let i = 1; i < parts.length; i++) {
+					guozhanNames.add(parts.slice(i).join("_"));
+				}
+			}
+		}
+	}
+
+	await fs.cp("apps/core/image", path.join(output, "image"), {
+		recursive: true,
+		filter(source) {
+			if (path.dirname(path.resolve(source)) !== path.resolve("apps/core/image/character")) return true;
+			const name = path.parse(source).name;
+			return name.startsWith("gz_") || name.startsWith("shibing") || guozhanNames.has(name);
+		},
+	});
+}
 
 console.log("合并打包结果");
-await fs.rm("dist", { recursive: true, force: true });
-await fs.mkdir("dist", { recursive: true });
 await Promise.all([
-	fs.cp("apps/core/dist", "dist", { recursive: true }),
-	fs.cp("apps/core/audio", "dist/audio", { recursive: true }),
-	fs.cp("apps/core/image", "dist/image", { recursive: true }),
-	fs.cp("apps/core/extension", "dist/extension", { recursive: true }),
-	fs.cp("docs", "dist/docs", { recursive: true }),
-	fs.cp(".nomedia", "dist/.nomedia"),
-	fs.cp("LICENSE", "dist/LICENSE"),
-	fs.cp("README.md", "dist/README.md")
+	copy("apps/core/dist", "."),
+	copy("apps/core/audio", "audio"),
+	staticWeb ? copyWebImages() : copy("apps/core/image", "image"),
+	...(staticWeb ? [copy("apps/mobile/icon.png", "icon.png")] : [copy("apps/core/extension", "extension")]),
+	copy("docs"),
+	copy(".nomedia"),
+	copy("LICENSE"),
+	copy("README.md"),
 ]);
+
+if (staticWeb) {
+	const directories: Record<string, [string[], string[]]> = {};
+
+	async function indexDirectory(directory: string) {
+		const entries = await fs.readdir(path.join(output, directory), { withFileTypes: true });
+		const folders = entries.filter(entry => entry.isDirectory() && !entry.name.startsWith(".")).map(entry => entry.name);
+		const files = entries.filter(entry => entry.isFile() && !entry.name.startsWith(".")).map(entry => entry.name);
+		directories[directory] = [folders, files];
+		await Promise.all(folders.map(folder => indexDirectory(directory ? `${directory}/${folder}` : folder)));
+	}
+
+	await indexDirectory("");
+	await fs.writeFile(path.join(output, "web-files.json"), JSON.stringify(directories));
+}

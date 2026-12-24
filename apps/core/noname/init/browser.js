@@ -2,17 +2,6 @@
 export default async function browserReady({ lib, game }) {
 	lib.path = (await import("path-browserify-esm")).default;
 
-	try {
-		await fetch(`/checkFile?fileName=noname.js`)
-			.then(response => response.json())
-			.then(result => {
-				if (!result?.success) throw new Error(result.errorMsg);
-			});
-	} catch (e) {
-		console.error("文件读写函数初始化失败:", e);
-		return;
-	}
-
 	game.export = function (data, name) {
 		if (typeof data === "string") {
 			data = new Blob([data], { type: "text/plain" });
@@ -35,6 +24,38 @@ export default async function browserReady({ lib, game }) {
 	game.open = function (url) {
 		window.open(url);
 	};
+
+	if (import.meta.env.NONAME_STATIC_WEB) {
+		let fileIndex;
+		game.getFileList = (directory, callback, onerror) => {
+			fileIndex ??= fetch(new URL("web-files.json", document.baseURI))
+				.then(response => {
+					if (!response.ok) throw new Error(`加载资源目录失败：${response.status}`);
+					return response.json();
+				})
+				.catch(error => {
+					fileIndex = undefined;
+					throw error;
+				});
+			const path = directory.replace(/^\.?\//, "").replace(/\/+$/, "");
+			fileIndex.then(index => {
+				const [folders, files] = Object.hasOwn(index, path) ? index[path] : [[], []];
+				callback?.(folders.slice(), files.slice());
+			}).catch(onerror);
+		};
+		return;
+	}
+
+	try {
+		await fetch(`/checkFile?fileName=noname.js`)
+			.then(response => response.json())
+			.then(result => {
+				if (!result?.success) throw new Error(result.errorMsg);
+			});
+	} catch (e) {
+		console.error("文件读写函数初始化失败:", e);
+		return;
+	}
 
 	/**
 	 * 检查指定的路径是否是一个文件

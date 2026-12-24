@@ -1084,7 +1084,7 @@ const skills = {
 				forced: true,
 				popup: false,
 				trigger: { player: "compare", target: "compare" },
-				content(_event, trigger, player) {
+				async content(_event, trigger, player) {
 					if (trigger.player === player) trigger.num1 = Math.min(13, trigger.num1 + nijuRankBonus);
 					else trigger.num2 = Math.min(13, trigger.num2 + nijuRankBonus);
 				},

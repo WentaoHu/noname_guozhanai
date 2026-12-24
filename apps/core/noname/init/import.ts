@@ -59,10 +59,11 @@ export async function importMode(name: string) {
 }
 
 async function importFunction(type: "card" | "character" | "extension" | "mode", path: string): Promise<void> {
-	const modeContent = await import(/* @vite-ignore */ path + ".js").catch(async e => {
+	const url = new URL("." + path, document.baseURI).href;
+	const modeContent = await import(/* @vite-ignore */ url + ".js").catch(async e => {
 		if (window.isSecureContext) {
 			try {
-				return await import(/* @vite-ignore */ path + ".ts");
+				return await import(/* @vite-ignore */ url + ".ts");
 			} catch {
 				throw e;
 			}
