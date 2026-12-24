@@ -4,16 +4,17 @@ import { moveSync } from "fs-extra/esm";
 import { fileURLToPath } from "node:url";
 import { existsSync, readdirSync, rmdirSync } from "fs";
 import { Target, viteStaticCopy } from "vite-plugin-static-copy";
-import generateImportMap from "./vite-plugin-importmap";
-import jit from "@noname/jit";
+import generateImportMap, { webModulePath } from "./vite-plugin-importmap";
 
 import { moderned_characters } from "../game/config.json";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const root = join(__dirname, "..");
 
+const staticWeb = process.env.NONAME_STATIC_WEB === "1";
+
 const importMap: Record<string, string> = {
-	noname: "/noname.js",
+	noname: staticWeb ? "./noname.js" : "/noname.js",
 	vue: "vue/dist/vue.esm-browser.js",
 	"pinyin-pro": "pinyin-pro",
 	dedent: "dedent",
@@ -57,13 +58,14 @@ for (const file of readdirSync(charaDist)) {
 // 继承vite.config.ts
 // 合并会导致开发服务器依赖失效
 await build({
+	define: { "import.meta.env.NONAME_STATIC_WEB": JSON.stringify(staticWeb) },
 	build: {
 		sourcemap: false,
 		minify: false,
 		rollupOptions: {
 			preserveEntrySignatures: "strict",
 			treeshake: false,
-			external: ["vue"],
+			external: staticWeb ? [] : ["vue"],
 			input: {
 				index: "index.html",
 				noname: "noname.js",
@@ -73,8 +75,8 @@ await build({
 				preserveModulesRoot: "./",
 
 				// 去掉 hash
-				entryFileNames: "[name].js", // 入口文件
-				chunkFileNames: "[name].js", // 代码分块
+				entryFileNames: staticWeb ? chunk => webModulePath(chunk.name) + ".js" : "[name].js", // 入口文件
+				chunkFileNames: staticWeb ? chunk => webModulePath(chunk.name) + ".js" : "[name].js", // 代码分块
 				assetFileNames: "[name][extname]", // 静态资源
 			},
 			onwarn(warning, warn) {
@@ -83,7 +85,7 @@ await build({
 			},
 		},
 	},
-	plugins: [viteStaticCopy({ targets: staticModules }), generateImportMap(importMap), jit()],
+	plugins: [viteStaticCopy({ targets: staticModules }), generateImportMap(importMap, staticWeb), ...(staticWeb ? [] : [(await import("@noname/jit")).default()])],
 });
 
 // 打包武将包
@@ -104,8 +106,8 @@ await build({
 				preserveModulesRoot: "./",
 
 				// 去掉 hash
-				entryFileNames: "[name].js", // 入口文件
-				chunkFileNames: "[name].js", // 代码分块
+				entryFileNames: staticWeb ? chunk => webModulePath(chunk.name) + ".js" : "[name].js", // 入口文件
+				chunkFileNames: staticWeb ? chunk => webModulePath(chunk.name) + ".js" : "[name].js", // 代码分块
 				assetFileNames: "[name][extname]", // 静态资源
 			},
 			onwarn(warning, warn) {

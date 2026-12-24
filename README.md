@@ -35,6 +35,21 @@ npx --yes pnpm@10.32.1 dev:lan
 在 Safari 打开电脑的局域网地址，例如 `http://192.168.1.159:8080/`。把示例 IP 换成电脑的实际 IPv4 地址，Windows 下可以用 `ipconfig` 查看。若手机打不开，检查电脑防火墙是否允许来自专用网络的访问。启动成功会告诉你地址的
 <img width="325" height="92" alt="image" src="https://github.com/user-attachments/assets/3ddf01c6-221e-436a-85eb-6187f9e867f4" />
 
+## 静态网页版与 Cloud Desktop 测试
+
+首次在仓库根目录执行 `npm run setup`。构建后，用纯静态服务器打开 `dist/web`：
+
+```bash
+npx --yes pnpm@10.32.1 build:web
+python3 -m http.server 3001 --bind 127.0.0.1 --directory dist/web
+```
+
+在 Cloud Desktop 的 Chrome 打开 <http://localhost:3001/>，选择国战即可测试单机。修改代码后重新运行 `build:web` 并刷新网页。这个端口可以和日常开发预览同时使用。
+
+首次发布时，在 GitHub 仓库的 **Settings → Pages → Build and deployment** 把 **Source** 设为 **GitHub Actions**。之后合入 `main` 会触发 **Publish Guozhan web** 发布静态站点。发布成功后，从工作流的 **github-pages** 部署记录打开正式 HTTPS 网址。单机直接在浏览器运行，联机需要另行配置公开的大厅地址。这个网页版构建面向国战，桌面客户端的打包和文件管理功能沿用原有流程。
+
+从本地地址迁移到 HTTPS 站点时，可在原地址使用「导出游戏设置」，然后在新地址使用「导入游戏设置」。请保留导出的原始文件，便于恢复。
+
 ## 与朋友联机
 
 网页启动后，在电脑上另开一个终端，进入仓库根目录并启动联机大厅：

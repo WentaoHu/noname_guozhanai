@@ -11,7 +11,7 @@ import "vue/dist/vue.esm-browser.js";
 
 		// 预加载脚本
 		const path = "/preload.js";
-		const { default: preload } = await import(/* @vite-ignore */ path).catch(() => {
+		const { default: preload } = await (import.meta.env.NONAME_STATIC_WEB ? import("./init/browser.js") : import(/* @vite-ignore */ path).catch(() => {
 			// Electron平台
 			if (typeof window.require === "function") {
 				return import("./init/node.js");
@@ -26,7 +26,7 @@ import "vue/dist/vue.esm-browser.js";
 					return import("./init/cordova.js");
 				}
 			}
-		});
+		}));
 		await preload({ lib, game, get, _status, ui, ai });
 
 		// GPL确认
