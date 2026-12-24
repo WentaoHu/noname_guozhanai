@@ -6,18 +6,17 @@ const sameFaction = (first, second) => first === second || first.isFriendOf(seco
 export default {
 	gz_hj_zhengbi: {
 		enable: "phaseUse",
-		filter: (_event, player) => player.countCards("he") && game.hasPlayer(target => lib.skill.gz_hj_zhengbi.filterTarget(null, player, target)),
-		filterTarget(_card, player, target) {
-			const count = player.getStorage("gz_hj_zhengbi_used").filter(current => current === target).length;
-			const limit = target.isUnseen(0) || target.isUnseen(1) ? 2 : 1;
-			return count < limit;
+		filter(_event, player) {
+			return (player.storage.gz_hj_zhengbi_remaining ?? 1) > 0 && player.countCards("he") > 0;
 		},
+		filterTarget: true,
 		async content(event, _trigger, player) {
 			const given = await player.chooseCard("he", true, "征辟：交给其一张牌").forResult();
 			if (!given.bool) return;
-			const used = player.storage.gz_hj_zhengbi_used ??= [];
-			used.push(event.target);
-			player.addTempSkill("gz_hj_zhengbi_clear");
+			const remaining = player.storage.gz_hj_zhengbi_remaining
+				?? (event.target.isUnseen(0) || event.target.isUnseen(1) ? 2 : 1);
+			player.storage.gz_hj_zhengbi_remaining = remaining - 1;
+			player.addTempSkill("gz_hj_zhengbi_clear", { global: "phaseAfter" });
 			await player.give(given.cards, event.target);
 			const back = await event.target.chooseCard("he", [1, 2], true, "征辟：交给其一张非基本牌，或两张基本牌", card => {
 				const selected = ui.selected.cards;
@@ -34,7 +33,7 @@ export default {
 			clear: {
 				charlotte: true,
 				onremove(player) {
-					delete player.storage.gz_hj_zhengbi_used;
+					delete player.storage.gz_hj_zhengbi_remaining;
 				},
 			},
 		},
