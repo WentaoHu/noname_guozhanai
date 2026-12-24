@@ -374,7 +374,7 @@ export default {
 		filter(event, player) {
 			return !event.numFixed;
 		},
-		async content(event, trigger, player) {
+		async content(_event, trigger, player) {
 			trigger.changeToZero();
 			const cards = get.cards(5);
 			await game.cardsGotoOrdering(cards);
@@ -401,11 +401,11 @@ export default {
 			for (const card of cards) {
 				list.add(get.suit(card, false));
 			}
-			const next = player.chooseButton(list.length, true);
-			next.set("dialog", event.videoId);
+			const next = player.chooseButton([0, list.length], true);
+			next.set("dialog", videoId);
 			next.set("filterButton", function (button) {
 				for (let i = 0; i < ui.selected.buttons.length; i++) {
-					if (get.suit(ui.selected.buttons[i].link) == get.suit(button.link)) {
+					if (get.suit(ui.selected.buttons[i].link, false) === get.suit(button.link, false)) {
 						return false;
 					}
 				}
@@ -415,15 +415,12 @@ export default {
 				return get.value(button.link, _status.event.player);
 			});
 			const result = await next.forResult();
-			if (!result.bool || !result.links?.length) {
-				return;
-			}
 			time = 1000 - (get.utc() - time);
 			if (time > 0) {
 				await game.delay(0, time);
 			}
 			game.broadcastAll("closeDialog", videoId);
-			await player.gain(result.links, "log", "gain2");
+			if (result.bool && result.links?.length) await player.gain(result.links, "log", "gain2");
 		},
 		ai: {
 			threaten: 1.2,
