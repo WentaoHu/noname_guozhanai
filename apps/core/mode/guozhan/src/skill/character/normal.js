@@ -6,6 +6,23 @@ function mountFree(cards) {
 	return (cards || []).filter(card => get.position(card) === "e" && !["equip3", "equip4"].includes(get.subtype(card)));
 }
 
+function mouduanConditions(player) {
+	const suits = new Set();
+	const types = new Set();
+	for (const { card } of player.getHistory("useCard")) {
+		const suit = get.suit(card);
+		if (lib.suit.includes(suit)) suits.add(suit);
+		const type = get.type2(card);
+		if (["basic", "trick", "equip"].includes(type)) types.add(type);
+	}
+	const allSuits = suits.size === 4;
+	const allTypes = types.size === 3;
+	return {
+		canMove: (allSuits || allTypes) && player.canMoveCard(),
+		gainShelie: allSuits && allTypes && !player.hasSkill("gz_shelie"),
+	};
+}
+
 export default {
 	// gz_caocao
 	gz_jianxiong: {
@@ -2420,35 +2437,17 @@ export default {
 		trigger: {
 			player: "phaseJieshuBegin",
 		},
-		//priority:2,
 		audio: "botu",
+		forced: true,
+		locked: false,
 		filter(event, player) {
-			const history = player.getHistory("useCard");
-			const suits = new Set();
-			const types = new Set();
-			for (const evt of history) {
-				const suit = get.suit(evt.card);
-				if (suit) suits.add(suit);
-				const type = get.type(evt.card);
-				if (type) types.add(type);
-			}
-			return suits.size >= 4 || types.size >= 3;
-		},
-		check(event, player) {
-			return player.canMoveCard(true, void 0);
+			const { canMove, gainShelie } = mouduanConditions(player);
+			return canMove || gainShelie;
 		},
 		async content(event, trigger, player) {
-			const history = player.getHistory("useCard");
-			const suits = new Set();
-			const types = new Set();
-			for (const evt of history) {
-				const suit = get.suit(evt.card);
-				if (suit) suits.add(suit);
-				const type = get.type2(evt.card);
-				if (type) types.add(type);
-			}
-			if (player.canMoveCard()) await player.moveCard();
-			if (suits.size >= 4 && types.size >= 3 && !player.hasSkill("gz_shelie")) player.addSkill("gz_shelie");
+			const { canMove, gainShelie } = mouduanConditions(player);
+			if (canMove) await player.moveCard({ prompt: "谋断：你可以移动场上一张牌" });
+			if (gainShelie && !player.hasSkill("gz_shelie")) await player.addSkills("gz_shelie");
 		},
 	},
 
@@ -2581,8 +2580,7 @@ export default {
 			return false;
 		},
 		async content(event, trigger, player) {
-			// @ts-expect-error 类型系统未来可期
-			await player.draw(player == _status.currentPhase ? 1 : 2);
+			await player.draw(player === _status.currentPhase ? 1 : 3);
 		},
 	},
 
