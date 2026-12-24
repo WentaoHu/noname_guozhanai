@@ -429,7 +429,7 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 	}
 
 	function createSelectionActions(next, initialDialog) {
-		const toolbar = ui.create.div(".guozhan-selection-actions", ui.arena);
+		const toolbar = ui.create.div(".guozhan-selection-actions", ui.window);
 		toolbar.setAttribute("role", "group");
 		toolbar.setAttribute("aria-label", "选将操作");
 		toolbar.addEventListener("touchend", e => e.stopPropagation());

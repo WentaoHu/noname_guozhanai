@@ -1,6 +1,9 @@
 <template>
-  <button class="roster-entry" type="button" @click="open">将池</button>
-  <dialog ref="dialog" class="roster-dialog" aria-labelledby="roster-title" @close="selected = null">
+  <dialog
+    ref="dialog" class="roster-dialog" aria-labelledby="roster-title"
+    @touchstart.stop @touchmove.stop @touchend.stop @wheel.stop
+    @close="selected = null"
+  >
     <header class="roster-header">
       <h2 id="roster-title">国战将池</h2>
       <button type="button" @click="dialog?.close()">关闭</button>
@@ -116,6 +119,8 @@ async function open() {
   }
 }
 
+defineExpose({ open });
+
 function chooseCategory(next: Category) {
   category.value = next;
   selected.value = null;
@@ -165,7 +170,6 @@ function usePlaceholder(event: Event) {
 </script>
 
 <style scoped>
-.roster-entry,
 .roster-dialog button {
   border: 1px solid #a68451;
   border-radius: 6px;
@@ -173,17 +177,6 @@ function usePlaceholder(event: Event) {
   color: #fff2d6;
   font: inherit;
   cursor: pointer;
-}
-
-.roster-entry {
-  position: fixed;
-  inset-inline-end: max(8px, env(safe-area-inset-right));
-  inset-block-end: max(8px, env(safe-area-inset-bottom));
-  z-index: 2;
-  min-height: 42px;
-  padding: 6px 16px;
-  zoom: calc(1 / var(--game-ui-scale, 1));
-  font: 600 15px system-ui, sans-serif;
 }
 
 .roster-dialog {
@@ -210,7 +203,14 @@ function usePlaceholder(event: Event) {
 .roster-tabs { display: flex; flex-wrap: wrap; gap: 5px; }
 .roster-tabs button[aria-pressed="true"] { background: #795c35; border-color: #e0bd7e; }
 .roster-filter { display: flex; align-items: center; gap: 5px; align-self: flex-start; cursor: pointer; }
-.roster-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.roster-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
 .roster-section + .roster-section { margin-top: 12px; }
 .roster-grid {
   display: grid;

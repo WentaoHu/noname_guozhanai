@@ -2286,11 +2286,23 @@ div.select-all:not(.card):not(.player) {
 #arena.guozhan-local-selection > #control {
 	visibility: hidden;
 }
-#arena > .guozhan-selection-actions {
+#window {
+	--guozhan-actions-bottom: calc(max(22px, env(safe-area-inset-bottom) + 6px) / var(--game-ui-scale, 1));
+}
+@media (orientation: landscape) and (max-height: 500px) {
+	#arena.phone.choose-character.guozhan-local-selection > .dialog {
+		/* The phone arena extends 30px below the window. Reserve the toolbar and its gap. */
+		bottom: calc(30px + 60px + var(--guozhan-actions-bottom));
+		top: auto !important;
+		max-height: calc(100% - 100px - var(--guozhan-actions-bottom));
+	}
+}
+#window > .guozhan-selection-actions {
 	position: absolute;
 	z-index: 6;
 	left: 50%;
-	bottom: max(12px, env(safe-area-inset-bottom));
+	bottom: var(--guozhan-actions-bottom);
+	box-sizing: border-box;
 	transform: translateX(-50%);
 	display: flex;
 	gap: 8px;
