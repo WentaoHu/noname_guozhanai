@@ -430,6 +430,12 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 
 	function createSelectionActions(next, initialDialog) {
 		const toolbar = ui.create.div(".guozhan-selection-actions", ui.window);
+		const pair = document.createElement("header");
+		pair.className = "guozhan-pair";
+		const main = document.createElement("span");
+		const vice = document.createElement("span");
+		pair.append(main, vice);
+		toolbar.append(pair);
 		toolbar.setAttribute("role", "group");
 		toolbar.setAttribute("aria-label", "选将操作");
 		toolbar.addEventListener("touchend", e => e.stopPropagation());
@@ -455,6 +461,9 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 			freeButton.hidden = !canCustomize || (!showingFree && !get.config("free_choose"));
 			changeButton.disabled = showingFree;
 			freeButton.textContent = showingFree ? "返回候选" : "自由选将";
+			const [first, second] = ui.selected.buttons;
+			main.textContent = first ? "主将 · " + get.translation(first.link) : "主将 · 待选";
+			vice.textContent = second ? "副将 · " + get.translation(second.link) : "副将 · 待选";
 			confirm.disabled = ui.selected.buttons.length !== 2;
 		}
 

@@ -369,10 +369,16 @@ export class UI {
 		for (var i = 0; i < lib.onresize.length; i++) {
 			lib.onresize[i]();
 		}
+		const wasPortrait = ui.window?.classList.contains("guozhan-portrait");
 		var cfg = game.documentZoom / game.deviceZoom;
 		ui.updated();
 		game.documentZoom = cfg * game.deviceZoom;
 		ui.updatez();
+		// 旋转屏幕改变了国战的逻辑桌面宽度，按新宽度重新叠放手牌与操作按钮。
+		if (wasPortrait || ui.window?.classList.contains("guozhan-portrait")) {
+			ui.updatehl();
+			ui.updatec();
+		}
 		delete ui._updatexr;
 	}
 	updatexr() {
@@ -591,7 +597,19 @@ export class UI {
 			node.classList.add("fold0");
 		}
 	}
+	isGuozhanPortrait() {
+		const { offsetWidth: width, offsetHeight: height } = document.documentElement;
+		return game.layout === "long2" && get.mode() === "guozhan" && width > 0 && width <= 600 && height > width;
+	}
 	updated() {
+		const portrait = !!ui.arena?.dataset.number && ui.isGuozhanPortrait();
+		ui.window?.classList.toggle("guozhan-portrait", portrait);
+		if (portrait) {
+			// 三排武将、操作区和手牌需至少 560 × 1100 的逻辑桌面。沿用原触摸和指示线坐标系。
+			const { offsetWidth: width, offsetHeight: height } = document.documentElement;
+			game.deviceZoom = Math.floor(100 * Math.min(width / 560, height / 1100, 1)) / 100;
+			return;
+		}
 		if (document.documentElement.offsetWidth < 900 || document.documentElement.offsetHeight < 500) {
 			game.deviceZoom = Math.min(Math.round(document.documentElement.offsetWidth / 98) / 10, Math.round(document.documentElement.offsetHeight / 50) / 10);
 		} else {
