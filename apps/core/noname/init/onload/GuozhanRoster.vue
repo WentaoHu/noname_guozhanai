@@ -29,13 +29,18 @@
           <button type="button" @click="selected = null">返回列表</button>
           <h3>{{ characterName(selected) }} · {{ translate(roster.characters[selected].group) }}</h3>
           <article v-for="{ skill, name, files } in details" :key="skill">
-            <h4>
-              <button v-if="files.length" type="button" class="skill-voice" @click="preview(skill, files)">
-                {{ name }}
-                <span>{{ playing === skill ? "播放中" : "试听" }}</span>
-              </button>
-              <template v-else>{{ name }}</template>
-            </h4>
+            <header class="skill-heading">
+              <h4>{{ name }}</h4>
+              <button
+                v-for="(file, index) in files"
+                :key="file"
+                type="button"
+                class="skill-voice"
+                :aria-label="name + '配音 ' + (index + 1)"
+                :aria-pressed="playing === file"
+                @click="preview(skill, file)"
+              >配音 {{ index + 1 }}</button>
+            </header>
             <small v-if="failed === skill" role="status">{{ notice }}</small>
             <p>{{ skillDescription(skill) }}</p>
           </article>
@@ -190,7 +195,6 @@ const details = computed(() => {
 const playing = ref("");
 const failed = ref("");
 const notice = ref("");
-const nextLine = new Map<string, number>();
 let voice: HTMLAudioElement | undefined;
 
 function stopVoice() {
@@ -200,26 +204,23 @@ function stopVoice() {
   failed.value = "";
 }
 
-watch(selected, () => {
-  stopVoice();
-  nextLine.clear();
-});
+watch(selected, stopVoice);
 onUnmounted(stopVoice);
 
-function preview(skill: string, files: string[]) {
+function preview(skill: string, file: string) {
+  const wasPlaying = playing.value === file;
   stopVoice();
+  if (wasPlaying) return;
   if (!lib.config.background_speak || !lib.config.volumn_audio) {
     failed.value = skill;
     notice.value = "请先开启技能语音并调高音效音量";
     return;
   }
-  const index = (nextLine.get(skill) || 0) % files.length;
-  nextLine.set(skill, index + 1);
   // 主页还没有对局的 ui.window，试听使用独立的播放器。
-  const audio = new Audio(lib.assetURL + "audio/" + files[index]);
+  const audio = new Audio(lib.assetURL + "audio/" + file);
   voice = audio;
   audio.volume = lib.config.volumn_audio / 8;
-  playing.value = skill;
+  playing.value = file;
   audio.onended = () => {
     if (voice === audio) stopVoice();
   };
@@ -282,8 +283,30 @@ function usePlaceholder(event: Event) {
 .roster-header h2, .roster-dialog h3, .roster-dialog h4 { margin: 0; }
 .roster-dialog p { margin: 4px 0 10px; }
 .roster-dialog button { min-height: 34px; padding: 4px 10px; }
-.roster-body .skill-voice { display: inline-flex; align-items: center; gap: 8px; color: inherit; font-weight: bold; }
-.skill-voice span { font-size: 12px; font-weight: normal; color: #ffdc99; }
+.skill-heading { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 6px; }
+.skill-heading h4 { margin-inline-end: 4px; font-size: 15px; }
+.roster-body .skill-voice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 4px 10px;
+  color: #ffdfaa;
+  white-space: nowrap;
+}
+.skill-voice::before {
+  content: "";
+  border-block: 5px solid transparent;
+  border-left: 8px solid currentColor;
+}
+.skill-voice[aria-pressed="true"] { background: #805f30; color: #fff4db; border-color: #ffe0a0; }
+.skill-voice[aria-pressed="true"]::before {
+  width: 8px;
+  height: 8px;
+  border: 0;
+  background: currentColor;
+}
 .roster-tabs { display: flex; flex-wrap: wrap; gap: 5px; }
 .roster-tabs button[aria-pressed="true"] { background: #795c35; border-color: #e0bd7e; }
 .roster-filter { display: flex; align-items: center; gap: 5px; align-self: flex-start; cursor: pointer; }
