@@ -27,9 +27,9 @@
       <section ref="body" class="roster-body" aria-label="武将列表">
         <template v-if="selected">
           <button type="button" @click="selected = null">返回列表</button>
-          <h3>{{ translate(selected) }} · {{ translate(roster.characters[selected].group) }}</h3>
+          <h3>{{ characterName(selected) }} · {{ translate(roster.characters[selected].group) }}</h3>
           <article v-for="skill in roster.characters[selected].skills" :key="skill">
-            <h4>{{ translate(skill) }}</h4>
+            <h4>{{ skillTranslation(skill) || get.translation(skill) }}</h4>
             <p>{{ skillDescription(skill) }}</p>
           </article>
         </template>
@@ -41,7 +41,7 @@
               <li v-for="id in section.ids" :key="id">
                 <button type="button" :data-character="id" @click="chooseCharacter(id)">
                   <img :src="portrait(id)" alt="" loading="lazy" @error="usePlaceholder" />
-                  <span>{{ translate(id) }}</span>
+                  <span>{{ characterName(id) }}</span>
                 </button>
               </li>
             </ul>
@@ -66,6 +66,7 @@ type Roster = {
   characters: Record<string, Character>;
   membership: Record<string, string>;
   translations: Record<string, string>;
+  skills: Record<string, { inherit?: string }>;
 };
 
 const dialog = ref<HTMLDialogElement>();
@@ -111,6 +112,7 @@ async function open() {
       characters: mode.characterPack.mode_guozhan,
       membership: guozhanPackMembership(mode.characterSort.mode_guozhan),
       translations: mode.translate,
+      skills: mode.skill,
     };
   } catch {
     roster.value = undefined;
@@ -149,8 +151,18 @@ function translate(key: string) {
   return lookupTranslation(key) || get.translation(key);
 }
 
+// 将池在国战 startBefore 之前打开，按国战同样的顺序优先使用专属名，再查原武将。
+function characterName(id: string) {
+  return lookupTranslation(id) || translate(id.replace(/^gz_/, ""));
+}
+
+function skillTranslation(skill: string, suffix = "") {
+  const inherited = roster.value?.skills[skill]?.inherit;
+  return lookupTranslation(skill + suffix) || (inherited && lookupTranslation(inherited + suffix));
+}
+
 function skillDescription(skill: string) {
-  const description = lookupTranslation(skill + "_info");
+  const description = skillTranslation(skill, "_info");
   if (!description) return "暂无技能说明";
   return new DOMParser().parseFromString(description, "text/html").body.textContent;
 }
