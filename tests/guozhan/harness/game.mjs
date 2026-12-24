@@ -1,0 +1,46 @@
+import { lib, game, ui, _status } from "noname";
+import { createCard, snapshot } from "./cards.mjs";
+import { initPlayer } from "./player.mjs";
+import { execute } from "./phases.mjs";
+import { observe } from "./trace.mjs";
+import { assertState } from "./assertions.mjs";
+
+async function setup(event, scenario) {
+	_status.mode = "normal";
+	lib.config.ignore_error = false;
+	lib.config.background_speak = false;
+	lib.card.list = lib.guozhanPile.slice();
+	game.fixedPile = true;
+	game.prepareArena(scenario.players.length);
+	game.players.forEach((player, index) => initPlayer(player, scenario.players[index], index));
+
+	// 禁止 onfree 稍后把随机牌堆追加到场景牌堆。
+	delete _status.waitingForCards;
+	ui.cardPile.replaceChildren(...scenario.deck.map(createCard));
+	ui.discardPile.replaceChildren(...(scenario.discard || []).map(createCard));
+	await event.trigger("gameStart");
+	// gameDrawEnd 开启装备、失牌等触发器。空目标可保留预设手牌。
+	await game.gameDraw(game.me, 0, []);
+}
+
+export async function runScenario(event) {
+	const scenario = window.scenario;
+	const decisions = scenario.decisions.slice();
+	const trace = window.trace = [];
+	let player;
+	try {
+		if (!scenario.deck.length) throw Error("请为场景提供有序牌堆");
+		await setup(event, scenario);
+		player = game.players[scenario.action.player - 1];
+		observe(decisions, trace);
+		await execute(scenario.action);
+		if (window.report?.error) return;
+		const actual = snapshot(player);
+		actual.phases = trace.filter(entry => lib.phaseName.includes(entry.event)).map(entry => entry.event);
+		assertState(actual, scenario.expect, trace);
+		if (decisions.length) throw Error("未消费决策 " + JSON.stringify(decisions));
+		window.report = { state: actual };
+	} catch (error) {
+		window.report = { error: error.stack, state: player && snapshot(player) };
+	}
+}
