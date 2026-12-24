@@ -1,18 +1,22 @@
 <template>
   <div
     class="hidden"
-    v-for="(mode, index) in lib.config.all.mode"
+    v-for="(mode, index) in entries"
     :key="mode"
-    :link="mode"
+    :link="mode === rosterKey ? null : mode"
+    :class="{ 'roster-entry': mode === rosterKey }"
     :index="index"
+    role="button"
+    tabindex="0"
+    :aria-label="mode === rosterKey ? '将池' : get.translation(mode)"
     ref="nodeList"
   >
     <div class="splashtext">
-      {{ get.verticalStr(get.translation(mode)) }}
+      {{ get.verticalStr(mode === rosterKey ? "将池" : get.translation(mode)) }}
     </div>
     <div class="avatar"></div>
   </div>
-  <GuozhanRoster v-if="lib.config.all.mode.includes('guozhan')" />
+  <GuozhanRoster v-if="entries.includes(rosterKey)" ref="roster" />
   <aside class="build-version" aria-label="游戏版本">
     <header>
       <span>当前版本</span>
@@ -42,6 +46,10 @@ interface Props {
 
 const props = defineProps<Props>();
 
+const rosterKey = "guozhan-roster";
+const entries = [...lib.config.all.mode];
+if (entries.includes("guozhan")) entries.push(rosterKey);
+const roster = ref<InstanceType<typeof GuozhanRoster>>();
 const nodeList = ref<HTMLElement[]>([]);
 let clicked = false;
 
@@ -71,21 +79,32 @@ onMounted(() => {
   if (canCheckVersion) void checkPublishedVersion();
 
   nodeList.value.forEach(async (node: HTMLElement) => {
-    const mode = node.getAttribute("link") as string;
     const index = parseInt(node.getAttribute("index") || "0");
+    const mode = entries[index];
 
-    (node as any).listen(() => {
-      if (!clicked) {
-        clicked = true;
-        props.click(mode, node);
+    function activate() {
+      if (clicked) return;
+      if (mode === rosterKey) {
+        void roster.value?.open();
+        return;
       }
+      clicked = true;
+      props.click(mode, node);
+    }
+
+    (node as any).listen(activate);
+    node.addEventListener("keydown", event => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      if (!event.repeat) activate();
     });
 
     const avatar = node.querySelector(".avatar") as any;
 
-    const background = lib.config.all.stockmode.includes(mode)
-      ? props.handle(mode)
-      : lib.mode[mode].splash;
+    const image = mode === rosterKey ? "identity" : mode;
+    const background = lib.config.all.stockmode.includes(image) || mode === rosterKey
+      ? props.handle(image)
+      : lib.mode[image].splash;
 
     const link = lib.init.parseResourceAddress(background);
 
