@@ -270,10 +270,12 @@ export default {
 	gz_qun_xiaoni: {
 		enable: "phaseUse",
 		limited: true,
+		filter: (_event, player) => !player.awakenedSkills.includes("gz_qun_xiaoni"),
 		selectTarget: [1, Infinity],
 		filterTarget: (_card, player, target) => target !== player && target.identity !== "unknown" && !target.isFriendOf(player) && player.canUse(sha, target, false),
 		async content(event, _trigger, player) {
-			player.awakenSkill(event.skill);
+			if (player.awakenedSkills.includes("gz_qun_xiaoni")) return;
+			player.awakenSkill("gz_qun_xiaoni");
 			const targets = event.targets.slice();
 			const use = player.useCard({ ...sha }, targets, false);
 			await use;

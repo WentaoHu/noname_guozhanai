@@ -6853,12 +6853,7 @@ export class Library {
 						if (get.mode() != this._link.config.mode || (!_status.event.getParent().showConfig && !_status.event.showConfig)) {
 							return;
 						}
-						if (!ui.cheat2 && get.config("free_choose")) {
-							ui.create.cheat2();
-						} else if (ui.cheat2 && !get.config("free_choose")) {
-							ui.cheat2.close();
-							delete ui.cheat2;
-						}
+						_status.event.getParent("chooseCharacter")?.refreshGuozhanSelectionActions?.();
 					},
 				},
 				onlyguozhanexpand: {
@@ -6875,12 +6870,8 @@ export class Library {
 						if (get.mode() != "guozhan" || (!_status.event.getParent().showConfig && !_status.event.showConfig)) {
 							return;
 						}
-						var dialog;
-						if (ui.cheat2 && ui.cheat2.backup) {
-							dialog = ui.cheat2.backup;
-						} else {
-							dialog = _status.event.dialog;
-						}
+						const dialog = _status.event.getParent("chooseCharacter")?.guozhanInitialDialog;
+						if (!dialog) return;
 						if (!_status.brawl || !_status.brawl.noAddSetting) {
 							if (!dialog.querySelector("table") && get.config("change_identity")) {
 								_status.event.getParent().addSetting(dialog);
@@ -6899,12 +6890,7 @@ export class Library {
 						if (get.mode() != "guozhan" || (!_status.event.getParent().showConfig && !_status.event.showConfig)) {
 							return;
 						}
-						if (!ui.cheat && get.config("change_choice")) {
-							ui.create.cheat();
-						} else if (ui.cheat && !get.config("change_choice")) {
-							ui.cheat.close();
-							delete ui.cheat;
-						}
+						_status.event.getParent("chooseCharacter")?.refreshGuozhanSelectionActions?.();
 					},
 				},
 				change_card: {

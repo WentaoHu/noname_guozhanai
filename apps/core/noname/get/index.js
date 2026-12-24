@@ -5999,28 +5999,41 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 				ui.create.div(".placeholder.slim", uiintro.content);
 			} else {
 				var skills = get.character(character, 3);
+				const guozhanReader = !simple && get.mode() === "guozhan";
+				const showReader = guozhanReader || (!simple && evt);
+				let grid;
 				for (i = 0; i < skills.length; i++) {
 					if (lib.translate[skills[i] + "_info"]) {
 						if (lib.translate[skills[i] + "_ab"]) {
 							translation = lib.translate[skills[i] + "_ab"];
 						} else {
 							translation = get.translation(skills[i]);
-							if (!lib.skill[skills[i]].nobracket) {
+							if (!lib.skill[skills[i]]?.nobracket) {
 								translation = `【${translation.slice(0, 2)}】`;
 							}
 						}
 
-						uiintro.add('<div><div class="skill">' + translation + "</div><div>" + get.skillInfoTranslation(skills[i], null, false) + "</div></div>");
+						const description = uiintro.add('<div><div class="skill">' + translation + "</div><div>" + get.skillInfoTranslation(skills[i], null, false) + "</div></div>");
 
+						let appendix;
 						if (lib.translate[skills[i] + "_append"]) {
-							uiintro._place_text = uiintro.add('<div class="text">' + lib.translate[skills[i] + "_append"] + "</div>");
+							appendix = uiintro._place_text = uiintro.add('<div class="text">' + lib.translate[skills[i] + "_append"] + "</div>");
+						}
+						if (guozhanReader) {
+							if (!grid) {
+								grid = ui.create.div(".player-skill-grid");
+								description.before(grid);
+							}
+							const row = ui.create.div(".player-skill-entry", grid);
+							row.append(description);
+							if (appendix) row.append(appendix);
 						}
 					}
 				}
-				if (!simple && evt) {
+				if (showReader) {
 					const notes = createRuleNotes(skills);
 					const panels = createCharacterReaderPanels([character]);
-					if (notes || panels.length) configureSkillReader(uiintro, notes, "技能说明", panels);
+					if (guozhanReader || notes || panels.length) configureSkillReader(uiintro, notes, "技能说明", panels);
 				}
 				var modepack = lib.characterPack["mode_" + get.mode()];
 				if (lib.config.show_favourite && lib.character[node.link] && (!modepack || !modepack[node.link]) && (!simple || get.is.phoneLayout())) {

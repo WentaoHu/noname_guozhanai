@@ -2493,16 +2493,18 @@ export default {
 		forced: true,
 		filter(event, player) {
 			if (get.type2(event.card) !== "trick") return false;
-			const turn = _status.currentPhase?.playerid ?? "none";
-			return player.storage.gz_qianxun_seen !== `${game.roundNumber}:${turn}`;
+			const info = get.info(event.card);
+			const select = typeof info?.selectTarget === "function" ? info.selectTarget(event.card, event.player) : info?.selectTarget;
+			if (select != null && get.select(select)[0] < 0) return false;
+			const targets = event.targets || [];
+			if (!game.hasPlayer(target => target !== player && !targets.includes(target) && lib.filter.filterTarget(event.card, event.player, target))) return false;
+			const first = game.getGlobalHistory("everything").find(current =>
+				current.name === "useCardToTarget" && current.target === player && get.type2(current.card) === "trick"
+			);
+			return first === event;
 		},
 		async content(_event, trigger, player) {
-			const turn = _status.currentPhase?.playerid ?? "none";
-			player.storage.gz_qianxun_seen = `${game.roundNumber}:${turn}`;
-			const card = trigger.card;
-			const targets = trigger.targets || [];
-			const canCancel = game.hasPlayer(current => !targets.includes(current) && lib.filter.filterTarget2(card, trigger.player, current));
-			if (canCancel) trigger.getParent().excluded.add(player);
+			trigger.getParent().excluded.add(player);
 		},
 	},
 	gz_duoshi: {

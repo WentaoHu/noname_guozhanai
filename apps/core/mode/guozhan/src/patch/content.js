@@ -66,16 +66,12 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 	}
 	// 反之，显示选择角色的对话框
 	else {
-		const result = await createChooseCharacterDialog().forResult();
-
-		// 关闭已打开的额外对话框
-		for (const name of ["cheat", "cheat2"]) {
-			if (!Reflect.has(ui, name)) {
-				continue;
-			}
-
-			Reflect.get(ui, name).close();
-			Reflect.deleteProperty(ui, name);
+		const selection = createChooseCharacterDialog();
+		let result;
+		try {
+			result = await selection.next.forResult();
+		} finally {
+			selection.close();
 		}
 
 		if (result?.buttons) {
@@ -317,22 +313,11 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 		const next = game.me.chooseButton(dialog, true, 2);
 
 		next.set("onfree", true);
+		next.set("complexButton", true);
 		next.set("filterButton", filterButton);
 		next.set("switchToAuto", switchToAuto);
 
-		Reflect.set(ui.create, "cheat2", createCheat2);
-		Reflect.set(ui.create, "cheat", createCheat);
-
-		if (!_status.brawl || !_status.brawl.chooseCharacterFixed) {
-			// @ts-expect-error 祖宗之法就是这么写的
-			if (!ui.cheat && get.config("change_choice")) {
-				ui.create.cheat();
-			}
-			// @ts-expect-error 祖宗之法就是这么写的
-			if (!ui.cheat2 && get.config("free_choose")) {
-				ui.create.cheat2();
-			}
-		}
+		const close = createSelectionActions(next, dialog);
 
 		let checkedPool;
 		let reservePairs = [];
@@ -355,7 +340,7 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 			return reserveChecks.get(key);
 		}
 
-		return next;
+		return { next, close };
 
 		/**
 		 * @param {Button} button
@@ -443,97 +428,85 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 		);
 	}
 
-	function createCheat2() {
-		const cheat2 = ui.create.control("自由选将", onClick);
-		Reflect.set(ui, "cheat2", cheat2);
+	function createSelectionActions(next, initialDialog) {
+		const toolbar = ui.create.div(".guozhan-selection-actions", ui.arena);
+		toolbar.setAttribute("role", "group");
+		toolbar.setAttribute("aria-label", "选将操作");
+		toolbar.addEventListener("touchend", e => e.stopPropagation());
+		ui.arena.classList.add("guozhan-local-selection");
 
-		/** @this {Control} */
-		function onClick() {
-			// @ts-expect-error 祖宗之法就是这么写的
-			if (this.dialog == _status.event?.dialog) {
-				// @ts-expect-error 祖宗之法就是这么写的
-				if (game.changeCoin) {
-					// @ts-expect-error 祖宗之法就是这么写的
-					game.changeCoin(10);
-				}
-				// @ts-expect-error 祖宗之法就是这么写的
-				this.dialog.close();
-				// @ts-expect-error 祖宗之法就是这么写的
-				_status.event.dialog = this.backup;
-				// @ts-expect-error 祖宗之法就是这么写的
-				this.backup.open();
-				// @ts-expect-error 祖宗之法就是这么写的
-				delete this.backup;
-				game.uncheck();
-				game.check();
-				// @ts-expect-error 祖宗之法就是这么写的
-				if (ui.cheat) {
-					// @ts-expect-error 祖宗之法就是这么写的
-					ui.cheat.addTempClass("controlpressdownx", 500);
-					// @ts-expect-error 祖宗之法就是这么写的
-					ui.cheat.classList.remove("disabled");
-				}
-			} else {
-				// @ts-expect-error 祖宗之法就是这么写的
-				const dialog = this.dialog || createCharacterDialog();
-				if (!dialog.buttons.length) return;
-				// @ts-expect-error 祖宗之法就是这么写的
-				if (game.changeCoin) {
-					// @ts-expect-error 祖宗之法就是这么写的
-					game.changeCoin(-10);
-				}
-				// @ts-expect-error 祖宗之法就是这么写的
-				this.backup = _status.event.dialog;
-				// @ts-expect-error 祖宗之法就是这么写的
-				_status.event.dialog.close();
-				// @ts-expect-error 祖宗之法就是这么写的
-				_status.event.dialog = dialog;
-				// @ts-expect-error 祖宗之法就是这么写的
-				this.dialog = _status.event.dialog;
-				// @ts-expect-error 祖宗之法就是这么写的
-				this.dialog.open();
-				game.uncheck();
-				game.check();
-				// @ts-expect-error 祖宗之法就是这么写的
-				if (ui.cheat) {
-					// @ts-expect-error 祖宗之法就是这么写的
-					ui.cheat.classList.add("disabled");
-				}
-			}
+		let freeDialog;
+		let showingFree = false;
+		const canCustomize = !_status.brawl || !_status.brawl.chooseCharacterFixed;
+		const changeButton = addButton("更换", changeChoices);
+		const freeButton = addButton("自由选将", toggleFree);
+		const confirm = addButton("确定", () => {
+			if (game.check(next) && !next.result?.bool) ui.click.ok(ui.confirm?.firstChild);
+		});
+		confirm.classList.add("primary");
+		next.custom.add.button = updateActions;
+		next.custom.add.window = updateActions;
+		Reflect.set(event, "refreshGuozhanSelectionActions", updateActions);
+		Reflect.set(event, "guozhanInitialDialog", initialDialog);
+		updateActions();
+
+		function updateActions() {
+			changeButton.hidden = !canCustomize || !get.config("change_choice");
+			freeButton.hidden = !canCustomize || (!showingFree && !get.config("free_choose"));
+			changeButton.disabled = showingFree;
+			freeButton.textContent = showingFree ? "返回候选" : "自由选将";
+			confirm.disabled = ui.selected.buttons.length !== 2;
 		}
-	}
 
-	function createCheat() {
-		// @ts-expect-error 祖宗之法就是这么写的
-		_status.createControl = ui.cheat2;
-		const cheat = ui.create.control("更换", function () {
-			// @ts-expect-error 祖宗之法就是这么写的
-			if (ui.cheat2 && ui.cheat2.dialog == _status.event.dialog) {
-				return;
+		function addButton(label, action) {
+			const button = document.createElement("button");
+			button.type = "button";
+			button.textContent = label;
+			button.addEventListener("click", e => {
+				e.stopPropagation();
+				if (_status.event === next) action();
+			});
+			toolbar.append(button);
+			return button;
+		}
+
+		function toggleFree() {
+			if (!showingFree) {
+				freeDialog ??= createCharacterDialog();
+				if (!freeDialog.buttons.length) return;
 			}
-			// @ts-expect-error 祖宗之法就是这么写的
-			if (game.changeCoin) {
-				// @ts-expect-error 祖宗之法就是这么写的
-				game.changeCoin(-3);
-			}
+			game.changeCoin?.(showingFree ? 10 : -10);
+			game.uncheck();
+			next.dialog.close();
+			showingFree = !showingFree;
+			next.dialog = showingFree ? freeDialog : initialDialog;
+			next.dialog.open();
+			game.check(next);
+			updateActions();
+		}
+
+		function changeChoices() {
+			const previous = initialDialog.buttons[0]?.parentNode;
+			if (!previous || showingFree) return;
+			game.changeCoin?.(-3);
 			characterList = characterList.concat(chooseList);
 			characterList.randomSort();
 			chooseList = game.getCharacterChoice(characterList, Number(get.config("choice_num")), game.players.length);
-			var buttons = ui.create.div(".buttons");
-			// @ts-expect-error 祖宗之法就是这么写的
-			var node = _status.event.dialog.buttons[0].parentNode;
-			// @ts-expect-error 祖宗之法就是这么写的
-			_status.event.dialog.buttons = ui.create.buttons(chooseList, "character", buttons);
-			// @ts-expect-error 祖宗之法就是这么写的
-			_status.event.dialog.content.insertBefore(buttons, node);
-			buttons.addTempClass("start");
-			node.remove();
 			game.uncheck();
-			game.check();
-		});
-		Reflect.set(ui, "cheat", cheat);
-		// @ts-expect-error 祖宗之法就是这么写的
-		delete _status.createControl;
+			const buttons = ui.create.div(".buttons");
+			initialDialog.buttons = ui.create.buttons(chooseList, "character", buttons);
+			previous.replaceWith(buttons);
+			buttons.addTempClass("start");
+			game.check(next);
+			updateActions();
+		}
+
+		return () => {
+			toolbar.remove();
+			Reflect.deleteProperty(event, "refreshGuozhanSelectionActions");
+			Reflect.deleteProperty(event, "guozhanInitialDialog");
+			ui.arena.classList.remove("guozhan-local-selection");
+		};
 	}
 };
 
