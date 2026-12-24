@@ -360,7 +360,7 @@ table {
 #splash > div:first-child {
 	margin-left: 20px;
 }
-#splash > div:last-child {
+#splash > div:last-of-type {
 	margin-right: 20px;
 }
 #splash:not(.touch) > div:hover:not(.clicked) {
@@ -432,7 +432,7 @@ table {
 #splash[data-splash_style="style2"] > div:first-child {
 	margin-left: 15px;
 }
-#splash[data-splash_style="style2"] > div:last-child {
+#splash[data-splash_style="style2"] > div:last-of-type {
 	margin-right: 15px;
 }
 #splash[data-splash_style="style2"] > div > .splashtext {
