@@ -2536,17 +2536,46 @@ export class Game {
 
 		const audio = document.createElement("audio");
 		audio.volume = lib.config.volumn_audio / 8;
-		audio.autoplay = true;
+		// 对局语音与音效只对应当前事件，网络恢复时不要补播积压的声音。
+		const stallLimit = 3000;
+		let deadline = Date.now() + stallLimit;
+		let timer = setTimeout(release, stallLimit);
+		let released = false;
 
+		function release() {
+			if (released) return;
+			released = true;
+			clearTimeout(timer);
+			audio.oncanplay = audio.onplaying = audio.onwaiting = audio.onpause = audio.onended = audio.onerror = null;
+			audio.pause();
+			audio.removeAttribute("src");
+			audio.load();
+			audio.remove();
+		}
+
+		audio.onwaiting = () => {
+			if (deadline) return;
+			deadline = Date.now() + stallLimit;
+			timer = setTimeout(release, stallLimit);
+		};
+		audio.onpause = () => {
+			if (!audio.ended) release();
+		};
 		audio.oncanplay = ev => {
-			//Some browsers do not support "autoplay", so "oncanplay" listening has been added
-			Promise.resolve(audio.play()).catch(e => console.error(e));
-			if (_status.video || game.online) {
-				return;
-			}
+			if (_status.video || game.online) return;
 			onCanPlay(ev);
 		};
-		audio.onplay = ev => {
+		let started = false;
+		audio.onplaying = ev => {
+			// 后台标签页的定时器可能被挂起。
+			if (deadline && Date.now() >= deadline) {
+				release();
+				return;
+			}
+			clearTimeout(timer);
+			deadline = 0;
+			if (started) return;
+			started = true;
 			_status.skillaudio.add(parsedPath);
 			setTimeout(() => _status.skillaudio.remove(parsedPath), 1000);
 			// if (broadcast) game.broadcast(game.playAudio, options);
@@ -2559,21 +2588,21 @@ export class Game {
 			onPlay(ev);
 		};
 		audio.onended = ev => {
-			audio.remove();
+			release();
 			if (_status.video || game.online) {
 				return;
 			}
 			onEnded(ev);
 		};
 		audio.onerror = ev => {
-			audio.remove();
+			release();
 			if (_status.video || game.online) {
 				return;
 			}
 			onError(ev);
 		};
 
-		Promise.resolve().then(async () => {
+		const startAudio = async () => {
 			let resolvedPath;
 			if (parsedPath.startsWith("db:")) {
 				resolvedPath = get.objectURL(await game.getDB("image", parsedPath.slice(3)));
@@ -2585,8 +2614,16 @@ export class Game {
 				resolvedPath = `${lib.assetURL}${parsedPath}.mp3`;
 			}
 
+			if (released || Date.now() >= deadline) return release();
 			audio.src = resolvedPath;
 			ui.window.appendChild(audio);
+			// 直接发起播放，保留当前点击的用户激活状态。资源错误由 onerror 处理。
+			await audio.play();
+		};
+		Promise.resolve().then(startAudio).catch(error => {
+			if (released) return;
+			release();
+			console.warn("音效播放失败", error);
 		});
 
 		return audio;
