@@ -1,0 +1,21 @@
+import { game, lib, ui } from "noname";
+
+export function createCard(spec) {
+	const [name, suit, number = 7] = spec.split(":");
+	if (!lib.card[name] || !lib.suit.includes(suit) || !Number.isInteger(+number) || +number < 1 || +number > 13) {
+		throw Error("无效卡牌 " + spec);
+	}
+	return game.createCard2(name, suit, Number(number));
+}
+
+export function snapshot(player) {
+	const names = cards => Array.from(cards, card => card.name + ":" + card.suit);
+	return {
+		hp: player.hp,
+		judge: names(player.getCards("j")).sort(),
+		hand: names(player.getCards("h")).sort(),
+		equip: names(player.getCards("e")).sort(),
+		deck: names(ui.cardPile.children),
+		discard: names(ui.discardPile.children).sort(),
+	};
+}
