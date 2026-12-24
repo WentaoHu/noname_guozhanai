@@ -344,7 +344,7 @@ export default {
 
 	// gz_sp_dongzhuo
 	fake_baoling: {
-		audio: "baoling",
+		audio: ["baoling1.mp3", "baoling2.mp3"],
 		inherit: "baoling",
 		init(player) {
 			player.checkMainSkill("fake_baoling");

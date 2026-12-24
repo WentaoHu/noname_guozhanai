@@ -27,6 +27,7 @@ export default {
 		ai: { save: true, skillTagFilter: player => player.countCards("hes", { color: "red" }) > 0 },
 	},
 	gz_qun_xiaomeng: {
+		audio: "new_liyu",
 		trigger: { player: "useCard2" },
 		usable: 1,
 		filter(event, player) {
@@ -137,6 +138,7 @@ export default {
 		},
 	},
 	gz_qun_beige: {
+		audio: "beige",
 		inherit: "beige",
 		async content(_event, trigger) {
 			const { suit } = await trigger.player.judge().forResult();
@@ -268,6 +270,7 @@ export default {
 		ai: { order: 2, result: { target: (player, target) => (target.countCards("h") === player.countCards("h") ? -0.5 : 0) } },
 	},
 	gz_qun_xiaoni: {
+		audio: "xiaoxi_hansui",
 		enable: "phaseUse",
 		limited: true,
 		filter: (_event, player) => !player.awakenedSkills.includes("gz_qun_xiaoni"),

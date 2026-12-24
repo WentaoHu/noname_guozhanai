@@ -21,6 +21,7 @@ const revealedOwns = skill => game.hasPlayer(current => [0, 1].some(slot => {
 /** @type {Record<string, Skill>} */
 export default {
 	gz_hj_jingce: {
+		audio: "jingce",
 		trigger: { global: "phaseEnd" },
 		filter(_event, player) {
 			const count = player.getHistory("useCard").length + player.getHistory("respond").length;
@@ -32,6 +33,7 @@ export default {
 		},
 	},
 	gz_hj_pigong: {
+		audio: "decadejingce",
 		mainSkill: true,
 		init(player) {
 			if (player.checkMainSkill("gz_hj_pigong")) player.removeMaxHp();
@@ -74,6 +76,7 @@ export default {
 		},
 	},
 	gz_hj_pingyu: {
+		audio: "oljingce",
 		viceSkill: true,
 		init(player) {
 			player.checkViceSkill("gz_hj_pingyu");
@@ -100,6 +103,7 @@ export default {
 		},
 	},
 	gz_hj_tiaoxin: {
+		audio: "tiaoxin",
 		enable: "phaseUse",
 		usable: 1,
 		filterTarget: (_card, player, target) => target !== player && target.inRange(player),
@@ -115,6 +119,7 @@ export default {
 		ai: { order: 6, result: { target: -1 } },
 	},
 	gz_hj_tianfu: {
+		audio: "tianfu",
 		mainSkill: true,
 		zhenfa: "inline",
 		init(player) {
@@ -131,6 +136,7 @@ export default {
 		},
 	},
 	gz_hj_chengzhi: {
+		audio: "yizhi",
 		viceSkill: true,
 		init(player) {
 			if (!player.checkViceSkill("gz_hj_chengzhi")) return;
@@ -143,6 +149,7 @@ export default {
 		},
 	},
 	gz_hj_shoucheng: {
+		audio: "shoucheng",
 		trigger: { global: "loseAfter" },
 		filter(event, player) {
 			if (event.player === _status.currentPhase || !event.player.isFriendOf(player)) return false;
@@ -200,6 +207,7 @@ export default {
 		},
 	},
 	gz_hj_shangyi: {
+		audio: "shangyi",
 		usable: 1,
 		enable: "phaseUse",
 		filterTarget: (_card, player, target) => target !== player,
@@ -211,6 +219,7 @@ export default {
 		ai: { order: 8, result: { target: -1 } },
 		subSkill: {
 			respond: {
+				audio: "gz_hj_shangyi",
 				trigger: { player: ["respondAfter", "useCardAfter"] },
 				filter(event, player) {
 					const source = event.respondTo?.[0];
@@ -227,6 +236,7 @@ export default {
 		},
 	},
 	gz_hj_yicheng: {
+		audio: "yicheng",
 		trigger: { global: "useCardToTargeted" },
 		filter: (event, player) => event.card?.name === "sha" && event.target.isFriendOf(player),
 		logTarget: "target",
@@ -254,6 +264,7 @@ export default {
 		},
 	},
 	gz_hj_pojun: {
+		audio: "pojun",
 		trigger: { player: "useCardToPlayered" },
 		filter: event => event.card?.name === "sha" && event.target.countCards("hej"),
 		logTarget: "target",
@@ -279,6 +290,7 @@ export default {
 		},
 	},
 	gz_hj_qianhuan: {
+		audio: "qianhuan",
 		onremove(player) {
 			const cards = player.getExpansions("gz_hj_qianhuan");
 			if (cards.length) player.loseToDiscardpile(cards);
@@ -287,6 +299,7 @@ export default {
 		group: ["gz_hj_qianhuan_add", "gz_hj_qianhuan_use"],
 		subSkill: {
 			add: {
+				audio: "gz_hj_qianhuan",
 				trigger: { global: "damageEnd" },
 				filter: (event, player) => event.player.isFriendOf(player) && player.getExpansions("gz_hj_qianhuan").length < player.maxHp && player.countCards("he"),
 				async content(_event, _trigger, player) {
@@ -296,6 +309,7 @@ export default {
 				},
 			},
 			use: {
+				audio: "gz_hj_qianhuan",
 				trigger: { global: "useCardToTarget" },
 				filter(event, player) {
 					if (get.type(event.card) === "equip" || event.targets?.length !== 1) return false;
@@ -311,6 +325,7 @@ export default {
 		},
 	},
 	gz_hj_piaolu: {
+		audio: "xinfu_xionghuo",
 		trigger: { player: "useCardToPlayered" },
 		filter: event => get.tag(event.card, "damage") && event.targets?.some(target => target.countCards("e", mountOrTreasure) || event.player.countCards("e", mountOrTreasure)),
 		async content(_event, trigger, player) {
@@ -331,6 +346,7 @@ export default {
 		},
 	},
 	gz_hj_shajue: {
+		audio: "xinfu_shajue",
 		trigger: { global: "dying" },
 		filter(event) {
 			if (event.player.hp >= 0) return false;
@@ -343,6 +359,7 @@ export default {
 		},
 	},
 	gz_hj_sanchen: {
+		audio: "sanchen",
 		enable: "phaseUse",
 		usable: 1,
 		filter(event, player) {
@@ -372,6 +389,7 @@ export default {
 		subSkill: { clear: { charlotte: true, onremove(player) { delete player.storage.gz_hj_sanchen_used; } } },
 	},
 	gz_hj_pozhu: {
+		audio: "pozhu",
 		mainSkill: true,
 		init(player) {
 			if (player.checkMainSkill("gz_hj_pozhu")) player.removeMaxHp();
@@ -389,6 +407,7 @@ export default {
 		subSkill: { clear: { charlotte: true, onremove(player) { player.storage.gz_hj_pozhu_x = 0; } } },
 	},
 	gz_hj_wuku: {
+		audio: "spwuku",
 		viceSkill: true,
 		init(player) {
 			player.checkViceSkill("gz_hj_wuku");
@@ -408,6 +427,7 @@ export default {
 		ai: { order: 7 },
 	},
 	gz_hj_fengxie: {
+		audio: "jsrgfennan",
 		enable: "phaseUse",
 		usable: 1,
 		filter(_event, player) {
@@ -446,6 +466,7 @@ export default {
 		ai: { order: 7, result: { target: -1 } },
 	},
 	gz_hj_zhuixing: {
+		audio: "jsrgxunji",
 		zhenfa: "siege",
 		trigger: { player: "damageBegin1", source: "damageBegin1" },
 		forced: true,

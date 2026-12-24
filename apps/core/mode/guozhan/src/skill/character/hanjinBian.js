@@ -5,6 +5,7 @@ const sameFaction = (first, second) => first === second || first.isFriendOf(seco
 /** @type {Record<string, Skill>} */
 export default {
 	gz_hj_yuejian: {
+		audio: "yuejian",
 		round: 1,
 		trigger: { global: "phaseZhunbeiBegin" },
 		filter: (event, player) => sameFaction(event.player, player),
@@ -29,6 +30,7 @@ export default {
 		},
 	},
 	gz_hj_zhiyu: {
+		audio: "zhiyu",
 		trigger: { player: "damageEnd" },
 		filter: event => event.source?.isIn(),
 		async content(_event, trigger, player) {
@@ -39,6 +41,7 @@ export default {
 		},
 	},
 	gz_hj_sanyao: {
+		audio: "sanyao",
 		enable: "phaseUse",
 		usable: 1,
 		filterCard: true,
@@ -54,6 +57,7 @@ export default {
 		ai: { order: 6, result: { target: -1 } },
 	},
 	gz_hj_zhiman: {
+		audio: "zhiman",
 		trigger: { source: "damageBegin2" },
 		filter: event => event.player !== event.source && event.player.countCards("hej"),
 		logTarget: "player",
@@ -70,6 +74,7 @@ export default {
 		},
 	},
 	gz_hj_diaodu: {
+		audio: "diaodu",
 		trigger: { player: "phaseZhunbeiBegin", global: "equipAfter" },
 		filter(event, player) {
 			if (event.name === "equip") {
@@ -113,6 +118,7 @@ export default {
 		},
 	},
 	gz_hj_huaxing: {
+		audio: "huashen",
 		usable: 1,
 		enable: "phaseUse",
 		trigger: { player: "damageEnd", global: "dyingAfter" },
@@ -168,6 +174,7 @@ export default {
 		ai: { order: 5 },
 	},
 	gz_hj_xiongsuan: {
+		audio: "xiongsuan",
 		limited: true,
 		unique: true,
 		enable: "phaseUse",
@@ -199,6 +206,7 @@ export default {
 		ai: { order: 1, result: { target: -1, player: 1 } },
 	},
 	gz_hj_naoxi: {
+		audio: "xinfu_yisuan",
 		usable: 1,
 		trigger: { player: "useCardAfter" },
 		filter: event => get.type(event.card) === "trick",

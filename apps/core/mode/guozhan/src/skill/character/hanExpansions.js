@@ -31,6 +31,7 @@ function protectedEquipment(event, player) {
 
 const skills = {
 	cuipo: {
+		audio: "olcuipo",
 		trigger: { player: "useCardToPlayered" },
 		forced: true,
 		filter(event, player) {
@@ -48,6 +49,7 @@ const skills = {
 		},
 	},
 	huyi: {
+		audio: "gongjian",
 		zhenfa: "siege",
 		usable: 1,
 		trigger: { global: "useCardAfter" },
@@ -66,6 +68,7 @@ const skills = {
 		},
 	},
 	yongliang: {
+		audio: "nzry_zhenliang",
 		enable: "phaseUse",
 		usable: 1,
 		position: "he",
@@ -79,6 +82,7 @@ const skills = {
 		ai: { order: 5, result: { target: -1 } },
 	},
 	beikou: {
+		audio: "nzry_mingren",
 		mainSkill: true,
 		init(player) {
 			if (player.name1 && player.checkMainSkill("gz_han_beikou") && !player.storage.gz_han_beikouApplied) {
@@ -104,6 +108,7 @@ const skills = {
 		},
 	},
 	xiuti: {
+		audio: "olsibing",
 		viceSkill: true,
 		trigger: { player: "phaseJieshuBegin" },
 		filter: (_event, player) => player.checkViceSkill("gz_han_xiuti", false) && revealCount() && game.hasPlayer(target => target.countCards("h") < target.maxHp),
@@ -117,6 +122,7 @@ const skills = {
 		},
 	},
 	lieyi: {
+		audio: "lieyi",
 		trigger: { source: "damageEnd" },
 		filter: event => event.player.isIn() && event.player.isDamaged(),
 		logTarget: "player",
@@ -137,6 +143,7 @@ const skills = {
 		},
 	},
 	gudu: {
+		audio: "xunli",
 		trigger: { global: "recoverBegin" },
 		usable: 1,
 		filter: (event, player) => event.player !== player && event.num > 0,
@@ -167,6 +174,7 @@ const skills = {
 		},
 	},
 	suifu: {
+		audio: "dcsuifu",
 		trigger: { global: "phaseEnd" },
 		filter: (event, player) => game.countPlayer(target => target.isMinor() && target.getHistory("damage").length > 0) >= 2,
 		logTarget: "player",
@@ -185,6 +193,7 @@ const skills = {
 		},
 	},
 	anjing: {
+		audio: "dcpijing",
 		trigger: { global: "damageEnd" },
 		usable: 1,
 		filter: (event, player) => event.player.isIn() && sameSide(player, event.player),
@@ -193,6 +202,7 @@ const skills = {
 		},
 	},
 	jieyuan: {
+		audio: "jieyuan",
 		trigger: { player: "damageBegin3", source: "damageBegin3" },
 		filter(event, player) {
 			const other = event.source === player ? event.player : event.source;
@@ -210,6 +220,7 @@ const skills = {
 		},
 	},
 	fenxin: {
+		audio: "fenxin",
 		limited: true,
 		trigger: { source: "dieAfter" },
 		filter: event => !!lib.character[event.player.name2],
@@ -272,6 +283,7 @@ const skills = {
 		},
 	},
 	yujue: {
+		audio: "yujue",
 		trigger: { global: "phaseUseBegin" },
 		filter: (_event, player) => player.countCards("he"),
 		async cost(event, _trigger, player) {
@@ -317,6 +329,7 @@ const skills = {
 		},
 	},
 	xuanhu: {
+		audio: "huimin",
 		trigger: { global: "phaseEnd" },
 		filter(_event, player) {
 			const moves = game.getGlobalHistory("cardMove");
@@ -340,6 +353,7 @@ const skills = {
 		},
 	},
 	shouxi: {
+		audio: "shouxi",
 		trigger: { global: ["gainBefore", "loseBefore"] },
 		filter: (event, player) => event.type !== "discard" && protectedEquipment(event, player).length,
 		direct: true,
