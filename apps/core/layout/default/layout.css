@@ -2283,6 +2283,44 @@ div.select-all:not(.card):not(.player) {
 #window:not(.nopointer) #control {
 	cursor: pointer;
 }
+#arena.guozhan-local-selection > #control {
+	visibility: hidden;
+}
+#arena > .guozhan-selection-actions {
+	position: absolute;
+	z-index: 6;
+	left: 50%;
+	bottom: max(12px, env(safe-area-inset-bottom));
+	transform: translateX(-50%);
+	display: flex;
+	gap: 8px;
+	padding: 6px;
+	max-width: calc(100% - 24px);
+	border: 1px solid #776a53;
+	border-radius: 8px;
+	background: #27241e;
+}
+.guozhan-selection-actions > button {
+	min-width: clamp(58px, 13vw, 100px);
+	min-height: 38px;
+	padding: 4px 8px;
+	border: 1px solid #776a53;
+	border-radius: 5px;
+	background: #3d372b;
+	color: #fff3db;
+	font: inherit;
+	white-space: nowrap;
+	cursor: pointer;
+}
+.guozhan-selection-actions > button.primary {
+	background: #e2bf75;
+	border-color: #e2bf75;
+	color: #222018;
+}
+.guozhan-selection-actions > button:disabled {
+	opacity: 0.55;
+	cursor: default;
+}
 #control.nozoom > div {
 	transition-property: opacity;
 }

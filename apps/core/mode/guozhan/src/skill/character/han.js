@@ -29,6 +29,32 @@ function hadCardsThisTurn(player) {
 	return player.getHistory("gain").reduce((count, gain) => count + gain.cards.length, 0);
 }
 
+function fenyueCardScore(player, target, card) {
+	const rank = get.number(card, player);
+	const name = get.name(card, player);
+	if (["shan", "tao", "jiu", "wuxie"].includes(name) && player.countCards("h", { name }) <= 1) return 0;
+
+	const phase = get.event()?.getParent("phaseUse");
+	const gains = target.getHistory("gain").length;
+	const previous = phase?.hanFenyueReads?.get(target);
+	if (previous?.failedLow) return 0;
+	const estimate = previous?.gains === gains ? Math.min(13, previous.rank - Number(previous.rank < 9)) : 9;
+	if (rank <= estimate) return 0;
+
+	const attack = { name: "sha", nature: "fire", isCard: true };
+	if (rank < 9) {
+		if (!player.canUse(attack, target, false)) return 0;
+		const effect = get.effect(target, attack, player, player);
+		return effect > 0 ? Math.max(1, 7 + effect - get.value(card, player) / 2) : 0;
+	}
+
+	// One high comparison can set up a hit and reveal a public point value.
+	if (phase?.hanFenyueUses) return 0;
+	const followUp = player.getCards("h").some(next => next !== card && get.tag(next, "damage")
+		&& player.canUse(next, target) && get.effect(target, next, player, player) > 0);
+	return followUp ? Math.max(1, rank - 6 - get.value(card, player) / 3) : 0;
+}
+
 function onlyNormalSha(event) {
 	return event.card?.name === "sha" && !get.nature(event.card);
 }
@@ -870,17 +896,33 @@ const skills = {
 	},
 	fenyue: {
 		enable: "phaseUse",
+		compareCardScore: fenyueCardScore,
 		filter(event, player) {
 			return (event.getParent("phaseUse").hanFenyueUses || 0) < factionCount(null, player) && game.hasPlayer(target => player.canCompare(target));
 		},
 		filterTarget: (_card, player, target) => player.canCompare(target),
 		async content(event, _trigger, player) {
 			const phase = event.getParent("phaseUse");
-			phase.hanFenyueUses = (phase.hanFenyueUses || 0) + 1;
 			const target = event.target;
-			const result = await player.chooseToCompare(target).forResult();
+			const result = await player.chooseToCompare(target, card => {
+				if (typeof card === "string") return lib.skill[card]?.check?.() || 0;
+				const compare = get.event();
+				const actor = compare.player;
+				if (actor !== compare.source) return get.number(card, actor) - get.value(card, actor) / 2;
+				const score = lib.skill.gz_han_fenyue.compareCardScore(actor, compare.compareTarget, card);
+				return score + (get.number(card, actor) - get.value(card, actor)) / 1000;
+			}).forResult();
+			phase.hanFenyueUses = (phase.hanFenyueUses || 0) + 1;
+			if (Number.isFinite(result.num2)) {
+				(phase.hanFenyueReads ??= new Map()).set(target, {
+					rank: result.num2,
+					gains: target.getHistory("gain").length,
+					failedLow: !result.bool && result.num1 < 9,
+				});
+			}
 			if (!result.bool) {
-				const { index } = await player.chooseControl("失去一点体力", "结束出牌阶段").forResult();
+				const { index } = await player.chooseControl("失去一点体力", "结束出牌阶段")
+					.set("ai", () => get.player().hp <= 2 ? 1 : 0).forResult();
 				if (index === 0) await player.loseHp();
 				else phase.finish();
 				return;
@@ -903,7 +945,15 @@ const skills = {
 				},
 			},
 		},
-		ai: { order: 7, result: { target: -1 } },
+		ai: {
+			order: 7,
+			result: {
+				player(player, target) {
+					if (!target || get.attitude(player, target) >= 0) return 0;
+					return Math.max(0, ...player.getCards("h").map(card => fenyueCardScore(player, target, card)));
+				},
+			},
+		},
 	},
 	jinnu: {
 		trigger: { player: "phaseUseEnd" },

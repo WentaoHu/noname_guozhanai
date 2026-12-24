@@ -276,6 +276,7 @@ export const commanderTranslations = {
 	gz_xiangbing_info: "锁定技，当你使用【杀】后，你视为对受到此【杀】伤害的目标角色使用一张【南蛮入侵】。当你受到火焰伤害后，你视为对所有相邻角色使用一张【杀】。",
 	gz_xiyuanjun_info: "与你同势力的一名角色开始出牌阶段时，你可从任一角色的手牌中背面选定一张。本回合内，这张牌公开，持有者既不能使用也不能打出。若持有者受到伤害，伤害来源在伤害结算后取得这张牌。",
 	gz_xiyuanjun_sealed: "西园军",
+	visible_gz_xiyuanjun: "西园军封牌",
 	gz_xiyuanjun_sealed_bg: "封",
 	gz_xiyuanjun: "西园军",
 	gz_xiyuanjun_ab: "西园军",
