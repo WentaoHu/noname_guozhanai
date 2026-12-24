@@ -12,12 +12,26 @@
     </div>
     <div class="avatar"></div>
   </div>
+  <aside class="build-version" aria-label="游戏版本">
+    <header>
+      <span>当前版本</span>
+      <a v-if="buildVersion" :href="commitUrl" target="_blank" rel="noopener">
+        {{ buildVersion.commit.slice(0, 7) }}
+      </a>
+      <span v-if="versionStatus" class="build-version-status" aria-live="polite">
+        {{ versionStatus }}
+      </span>
+    </header>
+    <p v-if="buildVersion" :title="buildVersion.summary">{{ buildVersion.summary }}</p>
+  </aside>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
 import { lib, get } from "noname";
 import { delay } from "@/util/index.js";
+
+declare const __NONAME_BUILD_VERSION__: { commit: string; summary: string } | null;
 
 interface Props {
   handle: (mode: string) => string;
@@ -29,7 +43,31 @@ const props = defineProps<Props>();
 const nodeList = ref<HTMLElement[]>([]);
 let clicked = false;
 
+const buildVersion = __NONAME_BUILD_VERSION__;
+const commitUrl = buildVersion && `https://github.com/WentaoHu/noname_guozhanai/commit/${buildVersion.commit}`;
+const canCheckVersion = Boolean(buildVersion && import.meta.env.PROD && /^https?:$/.test(location.protocol));
+const versionStatus = ref(
+  !buildVersion ? "未知" : import.meta.env.DEV ? "本地开发" : canCheckVersion ? "正在检查" : "",
+);
+
+async function checkPublishedVersion() {
+  try {
+    const response = await fetch(new URL("build-version.json", document.baseURI), {
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) throw new Error();
+    const { commit } = await response.json();
+    if (typeof commit !== "string" || !/^[a-f0-9]{40}$/.test(commit)) throw new Error();
+    versionStatus.value = commit === buildVersion?.commit ? "已是最新发布" : `线上版本 ${commit.slice(0, 7)}`;
+  } catch {
+    versionStatus.value = "暂无法检查";
+  }
+}
+
 onMounted(() => {
+  if (canCheckVersion) void checkPublishedVersion();
+
   nodeList.value.forEach(async (node: HTMLElement) => {
     const mode = node.getAttribute("link") as string;
     const index = parseInt(node.getAttribute("index") || "0");
@@ -66,3 +104,48 @@ onMounted(() => {
   });
 });
 </script>
+
+<style scoped>
+.build-version {
+  position: fixed;
+  inset-inline-start: max(8px, env(safe-area-inset-left));
+  inset-block-end: max(8px, env(safe-area-inset-bottom));
+  z-index: 2;
+  box-sizing: border-box;
+  max-width: min(24rem, calc(100vw - 16px));
+  zoom: calc(1 / var(--game-ui-scale, 1));
+  padding: 6px 10px;
+  border: 1px solid #ffffff38;
+  border-radius: 8px;
+  background: #192026ee;
+  color: #f7f5ef;
+  font: 12px/1.35 system-ui, sans-serif;
+  text-align: start;
+  white-space: normal;
+}
+
+.build-version header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+
+.build-version a {
+  color: #f7f5ef;
+  font-family: monospace;
+}
+
+.build-version-status {
+  color: #bbdfc9;
+}
+
+.build-version p {
+  display: -webkit-box;
+  margin: 3px 0 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+</style>
