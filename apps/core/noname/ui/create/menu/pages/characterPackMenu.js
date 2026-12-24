@@ -4,6 +4,7 @@ import { ui, game, get, ai, lib, _status } from "noname";
 import {
 	guozhanCategories, guozhanExpansionSwitches, guozhanFactions, guozhanPoolConfigKey, readGuozhanPoolSettings, guozhanFactionEnabled,
 	guozhanPackEnabled, guozhanPackMembership, guozhanCharacterEnabled, guozhanCommandersEnabled,
+	guozhanCategoryPacks, guozhanRosterCharacterVisible, showUnmaintainedGuozhan,
 } from "../../../../../mode/guozhan/src/pool.js";
 
 export const characterPackMenu = function (connectMenu) {
@@ -42,11 +43,19 @@ export const characterPackMenu = function (connectMenu) {
 		rightPane.scrollTop = 0;
 	};
 	function refreshActive(node) {
+		const showUnmaintained = showUnmaintainedGuozhan(readGuozhanPoolSettings(usesConnectPackConfig("mode_guozhan")));
+		for (const tab of start.firstChild.querySelectorAll(".guozhan-unmaintained-tab")) {
+			tab.classList.toggle("forcehide", !showUnmaintained);
+		}
 		if (!node) {
 			node = start.firstChild.querySelector(".active");
 			if (!node) {
 				return;
 			}
+		}
+		if (node.classList.contains("forcehide")) {
+			clickMode.call(start.firstChild.querySelector(".guozhan-pool-settings-tab"));
+			return;
 		}
 		if (!node.link) {
 			node._initLink();
@@ -233,6 +242,10 @@ export const characterPackMenu = function (connectMenu) {
 
 	function renderPoolSettings(page, mode) {
 		const title = text => ui.create.div(".guozhan-section-title", text, page);
+		title("浏览");
+		addPoolToggle(page, mode, "显示未维护武将", showUnmaintainedGuozhan, (settings, enabled) => {
+			settings.showUnmaintained = enabled;
+		});
 		ui.create.div(".guozhan-pool-note", "开关在下一局生效。启用超过四个势力时，每局随机保留四个。", page);
 		title("按势力");
 		for (const faction of guozhanFactions) {
@@ -263,6 +276,12 @@ export const characterPackMenu = function (connectMenu) {
 		node.mode = mode;
 		if (category) {
 			node.classList.add("guozhan-category");
+			if (category.settings) node.classList.add("guozhan-pool-settings-tab");
+			if (category.unmaintained) {
+				node.classList.add("guozhan-unmaintained-tab");
+				const settings = readGuozhanPoolSettings(usesConnectPackConfig(mode));
+				node.classList.toggle("forcehide", !showUnmaintainedGuozhan(settings));
+			}
 			node.tabIndex = 0;
 			node.setAttribute("role", "button");
 			node.setAttribute("aria-pressed", "false");
@@ -400,6 +419,7 @@ export const characterPackMenu = function (connectMenu) {
 				const settings = category && readGuozhanPoolSettings(usesConnectPackConfig(mode));
 				const info = this.guozhanExtension ? lib.characterPack[this.guozhanExtension]?.[this.link] : _info[this.link];
 				const pack = this.guozhanExtension || membership[this.link] || "guozhan_other";
+				if (settings && info) this.classList.toggle("forcehide", !guozhanRosterCharacterVisible(category, info, settings));
 				const disabledByPool = settings && info && !guozhanCharacterEnabled(settings, this.link, info, pack);
 				if (disabledByPool || _list?.includes(this.link)) {
 					this.classList.add("banned");
@@ -435,10 +455,8 @@ export const characterPackMenu = function (connectMenu) {
 						renderCharacters(ids);
 					}
 				} else {
-					if (category.unmaintained) heading("晋国武将重做预留");
-					const packs = category.packs || [...new Set(list2.map(id => membership[id] || "guozhan_other"))].filter(pack =>
-						!guozhanCategories.some(item => item.packs?.includes(pack))
-					);
+					if (category.label === "晋国") heading("晋国武将重做预留");
+					const packs = guozhanCategoryPacks(category, membership, list2);
 					for (const pack of packs) {
 						const ids = list2.filter(id => (membership[id] || "guozhan_other") === pack);
 						if (!ids.length) continue;
@@ -572,7 +590,7 @@ export const characterPackMenu = function (connectMenu) {
 		if (start.firstChild.querySelector(".active")) {
 			return;
 		}
-		const node = Array.from(start.firstChild.children).find(node => node.mode && node.style.display != "none");
+		const node = Array.from(start.firstChild.children).find(node => node.mode && node.style.display != "none" && !node.classList.contains("forcehide"));
 		if (node) {
 			clickMode.call(node);
 		}
@@ -585,10 +603,6 @@ export const characterPackMenu = function (connectMenu) {
 		start.classList.add("guozhan-character-page");
 		const first = position.firstChild;
 		for (const category of [{ label: "将池开关", settings: true }, ...guozhanCategories]) {
-			if (category.unmaintained) {
-				const divider = ui.create.div(".guozhan-category-divider", "未维护");
-				position.insertBefore(divider, first);
-			}
 			createModeConfig(packName, position, first, category);
 		}
 		if (connectMenu) lib.connectCharacterPack.add(packName);
