@@ -15,7 +15,7 @@ export default {
 		group: "wei",
 		hp: 3,
 		maxHp: 3,
-		skills: ["gz_langgu", "gz_yingshi", "gz_yingqi"],
+		skills: ["gz_langgu", "gz_guicai", "gz_yingqi"],
 		dieAudios: ["simayi"],
 	}),
 	gz_xiahoudun: new Character({

@@ -257,7 +257,7 @@ export const commanderTranslations = {
 	gz_commander_badge: "统领",
 	gz_commander_badge_bg: "统",
 	_gz_commander: "统领",
-	_gz_commander_info: "已确定势力且没有士兵的角色，可以移除一张武将牌，视为使用本势力已明置统领所指定的牌。已明置的君主、野心家专属武将和提供本次牌名的统领不可移除。获得士兵时，若本势力有可选翼从，须选择一种。翼从按兵种记录可用势力，不单独属于某一国。偏将的获取与印牌次数分别全场限一次。",
+	_gz_commander_info: "已确定势力且没有士兵的角色，可以移除一张武将牌，视为使用本势力已明置统领所指定的牌。已明置的君主、野心家专属武将和提供本次牌名的统领不可移除。以此法获得的士兵只能升级为本次印牌统领对应的翼从。翼从按兵种记录可用势力，不单独属于某一国。偏将的获取与印牌次数分别全场限一次。",
 	gz_mushun_discard: "穆顺",
 	gz_mushun_discard_info: "每回合限一次，当你弃置角色的牌后，或其他角色弃置你的牌后，你可以获得其中一张。若如此做，本回合下一次发生上述任一情况时，你失去1点体力。",
 	gz_mushun_discard_due: "穆顺",
@@ -311,7 +311,8 @@ function applyLimit(kind, follower) {
 }
 
 function spendLimit(kind, entry) {
-	if (!entry.unique) return;
+	if (!entry.unique) return true;
+	if (!available(entry, kind)) return false;
 	_status.postReconnect.guozhanCommanderLimits ??= [
 		function (limits) {
 			_status.guozhanCommanderLimits = limits;
@@ -320,6 +321,7 @@ function spendLimit(kind, entry) {
 	];
 	game.broadcastAll(applyLimit, kind, entry.follower);
 	_status.postReconnect.guozhanCommanderLimits[1] = _status.guozhanCommanderLimits;
+	return true;
 }
 
 function available(entry, kind) {
@@ -340,8 +342,12 @@ function removableSlots(player, commander) {
 	});
 }
 
-function printOptions(player, name, ranged) {
-	return activeCommanders(player.identity).filter(({ general, entry }) => (!name || name === entry.card) && (ranged === undefined || Boolean(entry.ignoreDistance) === ranged) && available(entry, "printed") && removableSlots(player, general).length);
+function printOptions(player, name, used) {
+	return activeCommanders(player.identity).filter(({ general, entry }) => {
+		if (name && name !== entry.card) return false;
+		if (used && (Boolean(entry.ignoreDistance) !== Boolean(used.guozhanPrintedRange) || (entry.nature || null) !== (used.nature || null))) return false;
+		return available(entry, "printed") && removableSlots(player, general).length;
+	});
 }
 
 function printedCard(entry) {
@@ -356,12 +362,12 @@ function cardChoices(event, player) {
 	const links = [];
 	for (const { entry } of printOptions(player)) {
 		const ranged = Boolean(entry.ignoreDistance);
-		const key = entry.card + (ranged ? "#far" : "");
+		const key = [entry.card, entry.nature, ranged].join("#");
 		if (seen.has(key)) continue;
 		const card = printedCard(entry);
 		if (!event.filterCard(card, player, event)) continue;
 		seen.add(key);
-		links.push([get.type(entry.card), "", entry.card, null, ranged]);
+		links.push([get.type(entry.card), "", entry.card, entry.nature || null, ranged]);
 	}
 	return links;
 }
@@ -373,8 +379,7 @@ function followerOptions(player) {
 
 function equipFollower(player, slot, entry) {
 	const current = names(player)[slot];
-	if (!isSoldier(current) || current === entry.follower || !available(entry, "recruited")) return;
-	spendLimit("recruited", entry);
+	if (!isSoldier(current) || current === entry.follower || !spendLimit("recruited", entry)) return;
 	game.log(player, "将士兵升级为", "#g" + entry.name);
 	player.reinit(current, entry.follower, false);
 }
@@ -411,8 +416,7 @@ function soldierSlots(player) {
 async function payPrintCost(event, player) {
 	const used = event.result.card;
 	const card = used.name;
-	const ranged = Boolean(used.guozhanPrintedRange);
-	const candidates = printOptions(player, card, ranged);
+	const candidates = printOptions(player, card, used);
 	const ownPair = names(player).every((general, slot) => commanders[general]?.card === card && !player.isUnseen(slot));
 	const ownOptions = ownPair ? candidates.filter(({ owner }) => owner === player) : [];
 	const keepCommander = ownOptions.length === 2;
@@ -447,10 +451,10 @@ async function payPrintCost(event, player) {
 					.set("choice", cheaperMain ? 0 : 1)
 					.forResult("index");
 	const slot = slots[slotIndex];
-	if (!printOptions(player, card, ranged).some(({ general, owner }) => general === choice.general && owner === choice.owner) || !removableSlots(player, choice.general).includes(slot)) return abort();
-	spendLimit("printed", choice.entry);
+	if (!printOptions(player, card, used).some(({ general, owner }) => general === choice.general && owner === choice.owner) || !removableSlots(player, choice.general).includes(slot)) return abort();
+	if (!spendLimit("printed", choice.entry)) return abort();
 	const removal = player.removeCharacter(slot);
-	if (keepCommander) removal.guozhanPreferredFollower = choice.entry.follower;
+	removal.guozhanPreferredFollower = choice.entry.follower;
 	await removal;
 	const cardName = get.translation(card);
 	player.popup(`${get.translation(choice.general)}·印【${cardName}】`, "thunder");
@@ -513,6 +517,7 @@ export const commanderSkills = {
 			},
 			backup(links) {
 				const viewAs = { name: links[0][2], isCard: true };
+				if (links[0][3]) viewAs.nature = links[0][3];
 				if (links[0][4]) viewAs.guozhanPrintedRange = true;
 				return {
 					viewAs,
@@ -558,17 +563,20 @@ export const commanderSkills = {
 		popup: false,
 		firstDo: true,
 		filter(event, player) {
-			if (!followerOptions(player).length) return false;
+			const options = followerOptions(player);
+			if (!options.length) return false;
 			if (event.name === "removeCharacter") {
-				return !isSoldier(event.toRemove) && isSoldier(names(player)[event.num]);
+				return !isSoldier(event.toRemove) && isSoldier(names(player)[event.num]) &&
+					(!event.guozhanPreferredFollower || options.some(entry => entry.follower === event.guozhanPreferredFollower));
 			}
 			return event.toShow?.some(name => commanders[name]) && game.hasPlayer(target => target.identity === player.identity && soldierSlots(target).length);
 		},
 		async content(_event, trigger, player) {
 			if (trigger.name === "removeCharacter") {
-				const preferred = followerOptions(player).find(entry => entry.follower === trigger.guozhanPreferredFollower);
-				if (preferred) equipFollower(player, trigger.num, preferred);
-				else await chooseFollower(player, [trigger.num]);
+				if (trigger.guozhanPreferredFollower) {
+					const preferred = followerOptions(player).find(entry => entry.follower === trigger.guozhanPreferredFollower);
+					if (preferred) equipFollower(player, trigger.num, preferred);
+				} else await chooseFollower(player, [trigger.num]);
 				return;
 			}
 			const seats = game.filterPlayer(target => target.identity === player.identity && soldierSlots(target).length).sortBySeat(_status.currentPhase || player);

@@ -809,9 +809,9 @@ const skills = {
 	juebie: {
 		trigger: { global: "die" },
 		direct: true,
-		forceDie: true,
-		filter: (event, player) => event.player !== player && event.player.isFriendOf(player) && game.hasPlayer(target => target !== event.player && target.isFriendOf(player)),
+		filter: (event, player) => player.isIn() && event.player !== player && event.player.isFriendOf(player) && game.hasPlayer(target => target !== event.player && target.isFriendOf(player)),
 		async content(_event, trigger, player) {
+			if (!player.isIn()) return;
 			const dying = trigger.player;
 			const { targets } = await dying
 				.chooseTarget("诀别：选择一名与唐姬同势力的角色", (_card, dying, target) => target !== dying && target.isFriendOf(get.event("tangji")))
@@ -819,12 +819,13 @@ const skills = {
 				.set("forceDie", true)
 				.set("ai", target => get.attitude(get.player(), target))
 				.forResult();
-			if (!targets?.length) return;
+			if (!player.isIn() || !targets?.length) return;
 			const target = targets[0];
-			player.logSkill("gz_han_juebie", target);
 			const cards = dying.getCards("hejxs");
 			const options = cards.length ? ["获得死者所有牌", "摸三张牌"] : ["摸三张牌"];
 			const { control } = await dying.chooseControl(options).set("forceDie", true).forResult();
+			if (!player.isIn() || !target.isIn()) return;
+			player.logSkill("gz_han_juebie", target);
 			if (control === "获得死者所有牌") await target.gain(cards, dying, "giveAuto");
 			else await target.draw(3);
 		},

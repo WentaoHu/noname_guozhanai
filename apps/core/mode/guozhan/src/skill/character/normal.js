@@ -1191,7 +1191,7 @@ export default {
 		},
 		ai: { maixie_defend: true },
 	},
-	gz_yingshi: {
+	gz_guicai: {
 		audio: "guicai",
 		inherit: "guicai",
 	},
@@ -2895,8 +2895,8 @@ export default {
 		forced: true,
 		trigger: { player: "dying" },
 		async content(_event, _trigger, player) {
-			const times = player.getHistory("dying").length || 1;
-			await player.draw(times);
+			const times = game.getGlobalHistory("everything", evt => evt.name === "dying" && evt.player === player).length;
+			await player.draw(Math.max(1, times));
 			if (!player.countCards("he")) {
 				if (player.hp < 1) await player.recover(1 - player.hp);
 				return;
@@ -2904,16 +2904,11 @@ export default {
 			const picked = await player.chooseCard("he", true, "不屈：将一张牌置于武将牌上，称为“创”").forResult();
 			if (!picked.bool) return;
 			const wound = picked.cards[0];
-			await player.loseToSpecial(wound, "gz_buqu");
-			const marks = player.getExpansions("gz_buqu");
-			const kept = [];
-			const removed = [];
-			for (const card of marks) {
-				if (kept.some(keptCard => get.suit(keptCard) === get.suit(card))) removed.push(card);
-				else kept.push(card);
-			}
-			if (removed.length) {
-				await player.loseToDiscardpile(removed);
+			const duplicate = player.getExpansions("gz_buqu").some(card => get.suit(card) === get.suit(wound));
+			await player.addToExpansion(wound, player, "give").gaintag.add("gz_buqu");
+			if (!player.getExpansions("gz_buqu").includes(wound)) return;
+			if (duplicate) {
+				await player.loseToDiscardpile([wound]);
 				return;
 			}
 			if (player.hp < 1) await player.recover(1 - player.hp);
