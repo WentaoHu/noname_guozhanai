@@ -2,7 +2,7 @@ import { build } from "vite";
 import { join, dirname } from "path";
 import { moveSync } from "fs-extra/esm";
 import { fileURLToPath } from "node:url";
-import { existsSync, readdirSync, rmdirSync } from "fs";
+import { existsSync, readdirSync, readFileSync, rmdirSync, writeFileSync } from "fs";
 import { Target, viteStaticCopy } from "vite-plugin-static-copy";
 import generateImportMap, { webModulePath } from "./vite-plugin-importmap";
 
@@ -87,6 +87,17 @@ await build({
 	},
 	plugins: [viteStaticCopy({ targets: staticModules }), generateImportMap(importMap, staticWeb), ...(staticWeb ? [] : [(await import("@noname/jit")).default()])],
 });
+
+if (staticWeb) {
+	const indexPath = join(root, "dist/index.html");
+	const entry = '<script type="module" crossorigin src="./noname/entry.js"></script>';
+	const html = readFileSync(indexPath, "utf8");
+	if (!html.includes(entry)) throw new Error("国战网页版入口未生成");
+	// Vite expands the preserved module graph into separate script tags.
+	// The entry module already imports that graph in dependency order.
+	const singleEntry = html.replace(/<script type="module" crossorigin src="[^"]+"><\/script>/g, tag => tag === entry ? tag : "");
+	writeFileSync(indexPath, singleEntry.replace("</head>", '<link rel="icon" href="./icon.png">\n</head>'));
+}
 
 // 打包武将包
 // 由于武将包拥有更多的“外部包”，且最终需要打包成单文件，因此需要单独构建

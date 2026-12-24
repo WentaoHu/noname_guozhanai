@@ -40,7 +40,13 @@ async function copyWebImages() {
 		const content = await fs.readFile(path.join("apps/core/mode/guozhan", file), "utf8");
 		for (const name of content.matchAll(/\b[a-z][a-z_\d]+\b/g)) {
 			guozhanNames.add(name[0]);
-			if (name[0].startsWith("gz_")) guozhanNames.add(name[0].slice(3));
+			if (name[0].startsWith("gz_")) {
+				// Some rosters derive the default portrait by dropping their namespace.
+				const parts = name[0].split("_");
+				for (let i = 1; i < parts.length; i++) {
+					guozhanNames.add(parts.slice(i).join("_"));
+				}
+			}
 		}
 	}
 
@@ -59,7 +65,7 @@ await Promise.all([
 	copy("apps/core/dist", "."),
 	copy("apps/core/audio", "audio"),
 	staticWeb ? copyWebImages() : copy("apps/core/image", "image"),
-	...(staticWeb ? [] : [copy("apps/core/extension", "extension")]),
+	...(staticWeb ? [copy("apps/mobile/icon.png", "icon.png")] : [copy("apps/core/extension", "extension")]),
 	copy("docs"),
 	copy(".nomedia"),
 	copy("LICENSE"),
