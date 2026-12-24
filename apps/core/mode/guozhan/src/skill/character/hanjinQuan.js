@@ -5,6 +5,7 @@ const sameFaction = (first, second) => first === second || first.isFriendOf(seco
 /** @type {Record<string, Skill>} */
 export default {
 	gz_hj_zhengbi: {
+		audio: "zhengbi",
 		enable: "phaseUse",
 		filter(_event, player) {
 			return (player.storage.gz_hj_zhengbi_remaining ?? 1) > 0 && player.countCards("he") > 0;
@@ -92,6 +93,7 @@ export default {
 		},
 	},
 	gz_hj_dingjun: {
+		audio: "xinxuanhuo",
 		trigger: { player: "phaseDrawEnd" },
 		filter: (_event, player) => player.countCards("h") >= 2 && game.countPlayer(current => current !== player) >= 2,
 		async content(_event, _trigger, player) {
@@ -125,6 +127,7 @@ export default {
 		},
 	},
 	gz_hj_enyuan: {
+		audio: "xinenyuan",
 		forced: true,
 		trigger: { player: ["gainAfter", "damageEnd"] },
 		filter(event, player) {
@@ -144,6 +147,7 @@ export default {
 		},
 	},
 	gz_hj_jianglue: {
+		audio: "jianglue",
 		limited: true,
 		enable: "phaseUse",
 		async content(_event, _trigger, player) {
@@ -196,6 +200,7 @@ export default {
 		ai: { order: 1, result: { player: 1 } },
 	},
 	gz_hj_jueyan: {
+		audio: "drlt_jueyan",
 		mainSkill: true,
 		init(player) {
 			if (player.checkMainSkill("gz_hj_jueyan")) player.removeMaxHp();
@@ -266,6 +271,7 @@ export default {
 		},
 	},
 	gz_hj_keshou: {
+		audio: "keshou",
 		enable: ["chooseToUse", "chooseToRespond"],
 		filterCard: true,
 		selectCard: 2,
@@ -275,6 +281,7 @@ export default {
 		group: ["gz_hj_keshou_wuxie", "gz_hj_keshou_fish"],
 		subSkill: {
 			wuxie: {
+				audio: "gz_hj_keshou",
 				enable: ["chooseToUse", "chooseToRespond"],
 				filterCard: true,
 				selectCard: 2,
@@ -303,6 +310,7 @@ export default {
 		},
 	},
 	gz_hj_congjian: {
+		audio: "drlt_congjian",
 		forced: true,
 		trigger: { global: "damageBegin1" },
 		filter(event, player) {
@@ -312,6 +320,7 @@ export default {
 		async content(_event, trigger) { trigger.num++; },
 	},
 	gz_hj_fudi: {
+		audio: "gzfudi",
 		trigger: { player: "damageEnd" },
 		filter: (event, player) => event.source?.isIn() && player.countCards("h"),
 		async content(_event, trigger, player) {
@@ -329,6 +338,7 @@ export default {
 		},
 	},
 	gz_hj_yongsi: {
+		audio: "yongsi2.mp3",
 		enable: "phaseUse",
 		usable: 1,
 		filterTarget: (_card, player, target) => target !== player && target.hasHistory("gain", gain => gain.getParent()?.name === "draw"),

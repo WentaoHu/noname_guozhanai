@@ -279,6 +279,7 @@ function aiwuDiscardScore(card, player, needed, budget) {
 
 const skills = {
 	tianming: {
+		audio: "tianming",
 		trigger: { target: "useCardToTargeted" },
 		filter: event => event.card.name === "sha",
 		async content(_event, _trigger, player) {
@@ -288,6 +289,7 @@ const skills = {
 		},
 	},
 	mizhao: {
+		audio: "mizhao",
 		enable: "phaseUse",
 		usable: 1,
 		position: "he",
@@ -345,6 +347,7 @@ const skills = {
 		},
 	},
 	shiyuan: {
+		audio: "shiyuan",
 		trigger: { target: "useCardToTargeted" },
 		filter(event, player) {
 			const tier = event.player.hp > player.hp ? 2 : 1;
@@ -359,6 +362,7 @@ const skills = {
 		subSkill: { used: { onremove: true, charlotte: true } },
 	},
 	dushi: {
+		audio: "dushi",
 		global: "gz_han_dushi_block",
 		trigger: { player: "die" },
 		forced: true,
@@ -381,6 +385,7 @@ const skills = {
 		},
 	},
 	taoluan: {
+		audio: "taoluan",
 		enable: "chooseToUse",
 		preHidden: true,
 		filter(event, player) {
@@ -396,6 +401,7 @@ const skills = {
 			},
 			backup(links) {
 				return {
+					audio: "gz_han_taoluan",
 					viewAs: virtualCard(links[0]),
 					filterCard: () => false,
 					selectCard: -1,
@@ -451,6 +457,7 @@ const skills = {
 		ai: { order: 8, result: { player: 1 } },
 	},
 	mouzhu: {
+		audio: "mouzhu",
 		enable: "phaseUse",
 		usable: 1,
 		filterTarget: (_card, player, target) => target !== player && target.countCards("h"),
@@ -467,6 +474,7 @@ const skills = {
 		ai: { order: 6, result: { target: -1 } },
 	},
 	gounan: {
+		audio: "yanhuo",
 		trigger: { player: "die" },
 		forced: true,
 		forceDie: true,
@@ -490,6 +498,7 @@ const skills = {
 		},
 	},
 	lianji: {
+		audio: "xinlianji",
 		enable: "phaseUse",
 		position: "h",
 		filterCard: true,
@@ -543,6 +552,7 @@ const skills = {
 		},
 	},
 	dingzhu: {
+		audio: "moucheng",
 		bestDuel,
 		duelScore,
 		viceSkill: true,
@@ -575,6 +585,7 @@ const skills = {
 		},
 	},
 	minsi: {
+		audio: "minsi",
 		canMakeThirteen,
 		enable: "phaseUse",
 		usable: 1,
@@ -611,6 +622,7 @@ const skills = {
 		ai: { order: 8, result: { player: 2 } },
 	},
 	zhuide: {
+		audio: "zhuide",
 		trigger: { player: "die" },
 		forceDie: true,
 		filter: (_event, player) => player.countCards("he", { suit: "heart" }) > 0 && game.hasPlayer(target => target !== player),
@@ -637,6 +649,7 @@ const skills = {
 		},
 	},
 	zhukong: {
+		audio: "zhuikong",
 		trigger: { global: "phaseZhunbeiBegin" },
 		filter: (event, player) => event.player !== player && player.isDamaged() && player.canCompare(event.player),
 		check: (event, player) => !player.isFriendOf(event.player) && get.attitude(player, event.player) <= 0,
@@ -661,6 +674,7 @@ const skills = {
 		},
 	},
 	qiuyuan: {
+		audio: "qiuyuan",
 		trigger: { target: "useCardToTargeted" },
 		targetScore: qiuyuanScore,
 		filter(event, player) {
@@ -703,6 +717,7 @@ const skills = {
 		},
 	},
 	moukui: {
+		audio: "moukui",
 		trigger: { player: "useCardToPlayered" },
 		filter: event => event.card.name === "sha" && event.isFirstTarget && event.targets.length > 0,
 		async cost(event, trigger, player) {
@@ -739,6 +754,7 @@ const skills = {
 		},
 	},
 	chengzhao: {
+		audio: "chengzhao",
 		trigger: { global: "phaseEnd" },
 		filter: (_event, player) => hadCardsThisTurn(player) >= 2 && game.hasPlayer(other => player.canCompare(other)),
 		async cost(event, _trigger, player) {
@@ -768,6 +784,7 @@ const skills = {
 		},
 	},
 	aiwu: {
+		audio: "jielie",
 		discardScore: aiwuDiscardScore,
 		trigger: { global: "damageEnd" },
 		usable: 1,
@@ -807,6 +824,7 @@ const skills = {
 		},
 	},
 	juebie: {
+		audio: "kangge",
 		trigger: { global: "die" },
 		direct: true,
 		filter: (event, player) => player.isIn() && event.player !== player && event.player.isFriendOf(player) && game.hasPlayer(target => target !== event.player && target.isFriendOf(player)),
@@ -831,6 +849,7 @@ const skills = {
 		},
 	},
 	zhudian: {
+		audio: "bizhuan",
 		trigger: { target: "useCardToTargeted" },
 		filter: (event, player) => event.player !== player && get.color(event.card, event.player) === "black" && player.hasCard(card => player.canRecast(card), "he"),
 		async cost(event, _trigger, player) {
@@ -849,6 +868,7 @@ const skills = {
 		},
 	},
 	botong: {
+		audio: "tongbo",
 		enable: "chooseToUse",
 		filter(event, player) {
 			const cards = player.getCards("he");
@@ -860,6 +880,7 @@ const skills = {
 			},
 			backup(links) {
 				return {
+					audio: "gz_han_botong",
 					position: "he",
 					viewAs: { ...virtualCard(links[0]), storage: { gzHanBotong: true } },
 					filterCard(card, player) {
@@ -896,6 +917,7 @@ const skills = {
 		ai: { order: 3, result: { player: 1 } },
 	},
 	fenyue: {
+		audio: "fenyue",
 		enable: "phaseUse",
 		compareCardScore: fenyueCardScore,
 		filter(event, player) {
@@ -957,6 +979,7 @@ const skills = {
 		},
 	},
 	jinnu: {
+		audio: "dcjini",
 		trigger: { player: "phaseUseEnd" },
 		filter(event, player) {
 			const used = player.getHistory("useCard", use => use.getParent("phaseUse") === event);
@@ -968,6 +991,7 @@ const skills = {
 		},
 	},
 	weitun: {
+		audio: "dcminze",
 		trigger: { player: "phaseDiscardBefore" },
 		limited: true,
 		skillAnimation: true,
@@ -1048,6 +1072,7 @@ const skills = {
 		},
 	},
 	kannan: {
+		audio: "xinfu_kannan",
 		compareCardScore: kannanCompareCardScore,
 		enable: "phaseUse",
 		filter(event, player) {
@@ -1143,6 +1168,7 @@ const skills = {
 		},
 	},
 	jibing: {
+		audio: "twkunsi",
 		trigger: { player: "phaseDrawBegin2" },
 		filter: event => !event.numFixed,
 		async content(_event, trigger, player) {

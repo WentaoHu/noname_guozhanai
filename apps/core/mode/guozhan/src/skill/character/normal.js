@@ -1196,9 +1196,11 @@ export default {
 		inherit: "guicai",
 	},
 	gz_yingqi: {
+		audio: "refankui",
 		locked: true,
 	},
 	gz_qingzi: {
+		audio: "tiandu",
 		trigger: { player: "phaseZhunbeiBegin" },
 		filter(_event, player) {
 			return game.hasPlayer(current => current !== player && current.isFriendOf(player) && current.countCards("e") > 0);
@@ -1223,6 +1225,7 @@ export default {
 		},
 	},
 	gz_shebian: {
+		audio: "shebian",
 		trigger: { player: "loseHpEnd" },
 		filter(_event, player) {
 			return player.isIn() && player.canMoveCard();
@@ -1232,6 +1235,7 @@ export default {
 		},
 	},
 	gz_weikui: {
+		audio: "weikui",
 		enable: "phaseUse",
 		usable: 1,
 		filter(_event, player) {
@@ -1274,6 +1278,7 @@ export default {
 		},
 	},
 	gz_lizhan: {
+		audio: "lizhan",
 		trigger: { player: "phaseJieshuBegin" },
 		filter(_event, player) {
 			return game.hasPlayer(current => current.isDamaged());
@@ -1859,6 +1864,8 @@ export default {
 
 	/** @type {Skill} */
 	gz_mashu: {
+		audio: "tieji",
+		audioname2: { gz_hansui: "niluan" },
 		mod: {
 			globalFrom(from, to, distance) {
 				return distance - 1;
@@ -1867,14 +1874,17 @@ export default {
 	},
 	/** @type {Skill} */
 	gz_md_mashu: {
+		audio: "reqianxi",
 		inherit: "gz_mashu",
 	},
 	/** @type {Skill} */
 	gz_mt_mashu: {
+		audio: "twxiongzheng",
 		inherit: "gz_mashu",
 	},
 	/** @type {Skill} */
 	gz_pd_mashu: {
+		audio: "rejianchu",
 		inherit: "gz_mashu",
 	},
 
@@ -2268,6 +2278,7 @@ export default {
 		ai: { guanxing: true },
 	},
 	gz_cangji: {
+		audio: "reqicai",
 		usable: 1,
 		trigger: { player: "loseBefore" },
 		filter(event) {
@@ -2286,6 +2297,7 @@ export default {
 		},
 	},
 	gz_kanpo: {
+		audio: "kanpo",
 		inherit: "kanpo",
 		group: "gz_kanpo_watch",
 	},
@@ -2691,6 +2703,7 @@ export default {
 		},
 	},
 	gz_hongyan: {
+		audio: "hongyan",
 		locked: true,
 		mod: {
 			suit(card, suit) {
@@ -2832,12 +2845,14 @@ export default {
 		ai: { order: 4, result: { target: -1 } },
 	},
 	gz_guose: {
+		audio: "guose",
 		enable: "phaseUse",
 		filter: (_event, player) => player.countCards("hes", { suit: "diamond" }) > 0 && (!player.getStat("skill").gz_guose_le && !player.getStat("skill").gz_guose_delay || true),
 		async content() {},
 		group: ["gz_guose_le", "gz_guose_delay"],
 		subSkill: {
 			le: {
+				audio: "gz_guose",
 				enable: "phaseUse",
 				usable: 1,
 				filterCard: card => get.suit(card) === "diamond",
@@ -2850,6 +2865,7 @@ export default {
 				ai: { order: 8, result: { target: -1 } },
 			},
 			delay: {
+				audio: "gz_guose",
 				enable: "phaseUse",
 				usable: 1,
 				filter: (_event, player) => player.countCards("hes", { suit: "diamond" }) > 0 && game.hasPlayer(current => current.countCards("j") > 0),

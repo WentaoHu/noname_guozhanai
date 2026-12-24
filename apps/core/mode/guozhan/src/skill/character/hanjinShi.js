@@ -100,6 +100,7 @@ async function yinghunEffect(player) {
 /** @type {Record<string, Skill>} */
 export default {
 	gz_hj_xunxun: {
+		audio: "xunxun",
 		trigger: { player: "drawBegin" },
 		filter: (_event, player) => !player.hasHistory("gain", evt => evt.getParent()?.name == "draw"),
 		async content(_event, _trigger, player) {
@@ -110,6 +111,7 @@ export default {
 		},
 	},
 	gz_hj_qianxi: {
+		audio: "qianxi",
 		trigger: { player: "phaseZhunbeiBegin" },
 		async content(_event, _trigger, player) {
 			await player.draw();
@@ -140,6 +142,7 @@ export default {
 		},
 	},
 	gz_hj_guixiu: {
+		audio: "guixiu",
 		trigger: { player: ["showCharacterAfter", "phaseJieshuBegin"] },
 		forced: true,
 		filter(event, player) {
@@ -151,6 +154,7 @@ export default {
 		},
 	},
 	gz_hj_yongjue: {
+		audio: "yongjue",
 		enable: "phaseUse",
 		usable: 1,
 		filterTarget: (_card, _player, target) => target.isIn(),
@@ -199,6 +203,7 @@ export default {
 		},
 	},
 	gz_hj_hunshang: {
+		audio: "hunzi",
 		viceSkill: true,
 		init(player) {
 			if (player.checkViceSkill("gz_hj_hunshang") && !player.storage.gz_hj_hunshang_hp) {
@@ -217,6 +222,7 @@ export default {
 		},
 	},
 	gz_hj_fenming: {
+		audio: "fenming",
 		enable: "phaseUse",
 		filter: (_event, player) => !player.storage.gz_hj_fenming_link || !player.storage.gz_hj_fenming_discard,
 		chooseButton: {
@@ -230,7 +236,7 @@ export default {
 			check: () => 1,
 			backup(links, player) {
 				player.storage.gz_hj_fenming_choice = links[0];
-				return { async content(_event, _trigger, actor) { await lib.skill.gz_hj_fenming.settle(actor); } };
+				return { audio: "gz_hj_fenming", async content(_event, _trigger, actor) { await lib.skill.gz_hj_fenming.settle(actor); } };
 			},
 			prompt: () => "奋命",
 		},
@@ -253,6 +259,7 @@ export default {
 		ai: { order: 7 },
 	},
 	gz_hj_duanxie: {
+		audio: "duanxie",
 		trigger: { player: "linkAfter" },
 		forced: true,
 		filter: (event, player) => event.player === player && !player.isLinked(),
@@ -261,6 +268,7 @@ export default {
 		},
 	},
 	gz_hj_chuanxin: {
+		audio: "chuanxin",
 		trigger: { source: "damageBegin1" },
 		filter(event, player) {
 			return ["sha", "juedou"].includes(event.card?.name) && (player.storage.gz_hj_followers || []).length < 2;
@@ -283,6 +291,7 @@ export default {
 		},
 	},
 	gz_hj_longfei: {
+		audio: "fengshi",
 		zhenfa: "inline",
 		global: "gz_hj_longfei_sync",
 		onremove: syncLongfei,
@@ -368,6 +377,7 @@ export default {
 		},
 	},
 	gz_hj_zongrong: {
+		audio: "clanfuxun",
 		mod: {
 			targetInRange(card, player, target) {
 				if (target.isLinked()) return true;
@@ -378,6 +388,7 @@ export default {
 		},
 	},
 	gz_hj_chuanzheng: {
+		audio: "clanchenya",
 		limited: true,
 		enable: "phaseUse",
 		async content(_event, _trigger, player) {

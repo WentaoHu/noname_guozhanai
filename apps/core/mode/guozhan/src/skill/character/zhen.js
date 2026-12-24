@@ -137,6 +137,7 @@ export default {
 		},
 	},
 	heyi: {
+		audio: "twjuezhu",
 		zhenfa: "inline",
 		global: "heyi_distance",
 		subSkill: {
