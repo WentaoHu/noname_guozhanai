@@ -1,4 +1,4 @@
-import { game, get, ui, _status } from "noname";
+import { game, get, _status } from "noname";
 
 const sameFaction = (first, second) => first === second || first.isFriendOf(second);
 
@@ -231,22 +231,38 @@ export default {
 			const previous = history[history.indexOf(event) - 1];
 			const color = get.color(event.card);
 			if (!previous || !["red", "black"].includes(color) || get.color(previous.card) !== color) return [];
-			return (event.targets || []).filter(target => previous.targets?.includes(target) &&
-				player.getCards("h").some(card => player.canUse(get.autoViewAs({ name: "shunshou" }, [card]), target)));
+			return (event.targets || []).filter(target => target !== player && target.isIn() && previous.targets?.includes(target) &&
+				player.hasCard(card => player.canUse(get.autoViewAs({ name: "shunshou" }, [card]), target, false), "h"));
 		},
-		async content(_event, trigger, player) {
+		async cost(event, trigger, player) {
 			const targets = get.info("gz_hj_sidao").getTargets(trigger, player);
-			const { cards, targets: chosen } = await player.chooseCardTarget({
-				prompt: "伺盗：将一张手牌当【顺手牵羊】使用",
-				position: "h",
-				filterCard(card, player) {
-					return get.event().sidaoTargets.some(target => player.canUse(get.autoViewAs({ name: "shunshou" }, [card]), target));
-				},
-				filterTarget(_card, player, target) {
-					return get.event().sidaoTargets.includes(target) && player.canUse(get.autoViewAs({ name: "shunshou" }, ui.selected.cards), target);
-				},
-			}).set("sidaoTargets", targets).forResult();
-			if (cards?.length && chosen?.length) await player.useCard({ name: "shunshou" }, cards, chosen);
+			const result = await player.chooseCard("h", 1, "伺盗：是否将一张手牌当【顺手牵羊】对" + get.translation(targets) + "使用？")
+				.set("sidaoTargets", targets)
+				.set("filterCard", (card, player) => get.event().sidaoTargets.some(target =>
+					player.canUse(get.autoViewAs({ name: "shunshou" }, [card]), target, false)))
+				.set("ai", card => {
+					const owner = get.player();
+					const trick = get.autoViewAs({ name: "shunshou" }, [card]);
+					return get.event().sidaoTargets.some(target => owner.canUse(trick, target, false) && get.effect(target, trick, owner, owner) > 0)
+						? 7 - get.value(card) : 0;
+				}).forResult();
+			if (!result.bool) return;
+			const trick = get.autoViewAs({ name: "shunshou" }, result.cards);
+			const legal = targets.filter(target => player.canUse(trick, target, false));
+			if (!legal.length) return;
+			// 两张多目标牌可能有不止一个共同目标，只有这时才需要区分。
+			if (legal.length > 1) {
+				const choice = await player.chooseTarget("伺盗：选择【顺手牵羊】的目标", (_card, _player, target) => get.event().sidaoTargets.includes(target))
+					.set("sidaoTargets", legal)
+					.set("ai", target => get.effect(target, { name: "shunshou" }, get.player(), get.player())).forResult();
+				if (!choice.bool) return;
+				event.result = { bool: true, cards: result.cards, targets: choice.targets };
+			} else {
+				event.result = { bool: true, cards: result.cards, targets: legal };
+			}
+		},
+		async content(event, _trigger, player) {
+			await player.useCard({ name: "shunshou" }, event.cards, event.targets);
 		},
 	},
 	gz_hj_yingzheng: {
