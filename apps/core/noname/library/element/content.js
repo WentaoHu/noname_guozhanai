@@ -1958,8 +1958,9 @@ export const Content = {
 				 */
 				event.isPlayingAnimation = false;
 
-				// 动画时长
-				const animationDuration = lib.config.animation_choose_to_move ? 300 : 0;
+				// 触屏观星直接落牌，避免动画中断后一直锁住确认键。
+				const instantGuanxing = event.guanxingCount && lib.config.touchscreen;
+				const animationDuration = lib.config.animation_choose_to_move && !instantGuanxing ? 300 : 0;
 
 				// 初始化触摸点位置和元素偏移量
 				var touchStartX = 0;
@@ -2007,16 +2008,16 @@ export const Content = {
 					const original = Array.from(parent.children);
 					const filtered = [];
 					const movedButtons = new Set();
-					const eventMoved = Object.assign({}, event.moved);
+					const preview = event.moved.map(cards => cards.slice());
 					const addChildren = position === "first" ? b => buttonsDiv.insertBefore(b, buttonsDiv.firstChild) : b => buttonsDiv.appendChild(b);
-					const addMovedList = position === "first" ? l => event.moved[buttonsDiv._link].unshift(l) : l => event.moved[buttonsDiv._link].push(l);
+					const addMovedList = position === "first" ? l => preview[buttonsDiv._link].unshift(l) : l => preview[buttonsDiv._link].push(l);
 
 					for (const button of buttonList) {
 						if (button.parentElement !== parent) {
 							continue;
 						}
 
-						if (!filterMove(button, buttonsDiv._link, event.moved)) {
+						if (!filterMove(button, buttonsDiv._link, preview)) {
 							continue;
 						}
 
@@ -2043,7 +2044,6 @@ export const Content = {
 						previous = button;
 					}
 
-					Object.assign(event.moved, eventMoved);
 					return filtered;
 				};
 
@@ -2290,7 +2290,8 @@ export const Content = {
 						});
 					});
 
-					// 如果点击的是全选按钮我们不处理喵
+					// 轻点选牌也会提前返回，不能让下一次触摸继续拖动上一次的牌。
+					currentElement = null;
 					if (e.target.classList.contains("select-all")) {
 						return;
 					}
@@ -2414,7 +2415,9 @@ export const Content = {
 						clearSelected();
 					}
 
-					if (aniamtionPromise) {
+					if (aniamtionPromise && instantGuanxing) {
+						updateButtons();
+					} else if (aniamtionPromise) {
 						event.isPlayingAnimation = true;
 
 						aniamtionPromise.then(() => {
@@ -2422,8 +2425,6 @@ export const Content = {
 							updateButtons();
 						});
 					}
-
-					currentElement = null;
 				};
 
 				// 根据数据创建区域
@@ -2433,8 +2434,8 @@ export const Content = {
 					if (canMultiselect) {
 						const selectAll = ui.create.div(".select-all.popup.pointerdiv", event.dialog.content);
 						selectAll.innerHTML = "全选";
-						selectAll.listen(e => {
-							revertSelection(e.target.nextElementSibling);
+						selectAll.listen(() => {
+							if (!event.isPlayingAnimation) revertSelection(selectAll.nextElementSibling);
 						});
 					}
 					var buttons = ui.create.div(".buttons.popup.guanxing", event.dialog.content);
