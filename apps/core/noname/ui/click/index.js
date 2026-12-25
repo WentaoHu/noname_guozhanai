@@ -4571,6 +4571,26 @@ export class Click {
 		}
 		node.appendChild(ui.sidebar);
 		node.appendChild(ui.sidebar3);
+		const copyLog = document.createElement("button");
+		copyLog.className = "copy-log";
+		copyLog.textContent = ui.sidebar.childElementCount ? "复制最近30条" : "暂无记录";
+		copyLog.disabled = !ui.sidebar.childElementCount;
+		// 触屏上暂停层监听 touchend，按钮用原生 click 保留剪贴板所需的用户手势。
+		copyLog.addEventListener("touchend", event => event.stopPropagation());
+		copyLog.addEventListener("click", async event => {
+			event.stopPropagation();
+			// 日志按最新在前插入。按条截取后还原时间顺序，不受手机自动换行影响。
+			const entries = Array.from(ui.sidebar.children).slice(0, 30).reverse();
+			const text = entries.map(entry => entry.textContent.trim()).join("\n");
+			try {
+				await navigator.clipboard.writeText(text);
+				copyLog.textContent = `已复制${entries.length}条`;
+				setTimeout(() => (copyLog.textContent = "复制最近30条"), 1800);
+			} catch {
+				game.prompt(`###请手动复制以下记录###${text}`);
+			}
+		});
+		node.appendChild(copyLog);
 		ui.historybar.classList.add("paused");
 		ui.arena.classList.add("paused");
 		ui.window.classList.add("touchinfohidden");
