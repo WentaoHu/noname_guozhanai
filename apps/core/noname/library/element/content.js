@@ -1938,6 +1938,7 @@ export const Content = {
 				event.dialog.classList.add("scroll1");
 				event.dialog.classList.add("scroll2");
 				event.dialog.classList.add("fullwidth");
+				if (event.guanxingCount) event.dialog.dataset.guanxing = event.guanxingCount;
 				if (list.length > 2) {
 					ui.arena.classList.add("choose-to-move");
 					event.dialog.classList.add("fullheight");
@@ -2172,6 +2173,7 @@ export const Content = {
 					if (target) {
 						if (!target.copy) {
 							target.copy = target.cloneNode(true);
+							if (event.guanxingCount) target.copy.classList.add("guanxing-drag");
 							target.copy.style.opacity = "0.75";
 							target.copy.style.pointerEvents = "none";
 						}
@@ -13338,6 +13340,7 @@ export const Content = {
 		const cards = get.cards(event.num);
 		await game.cardsGotoOrdering(cards);
 		const next = player.chooseToMove("allowChooseAll");
+		next.set("guanxingCount", cards.length);
 		next.set("forceDie", event.forceDie);
 		next.set("includeOut", event.includeOut);
 		next.set("list", [["牌堆顶", cards], ["牌堆底"]]);

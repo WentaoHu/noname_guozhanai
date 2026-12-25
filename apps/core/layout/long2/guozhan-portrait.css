@@ -1,5 +1,6 @@
 /* 仅国战手杀布局的手机竖屏。单位为缩放前的游戏坐标。 */
 #window.guozhan-portrait {
+	--guanxing-scale: 1.54;
 	overflow: clip;
 	--guozhan-safe: calc(max(12px, env(safe-area-inset-bottom, 0px)) / var(--game-ui-scale));
 	--guozhan-top: calc(max(6px, env(safe-area-inset-top, 0px)) / var(--game-ui-scale));
@@ -80,6 +81,138 @@
 
 #window.guozhan-portrait #arena:not(.choose-character) .dialog .caption {
 	font-size: 23px;
+}
+
+/* 观星沿用游戏坐标系，拖动副本和牌堆内的牌共用缩放比例。 */
+#window.guozhan-portrait #arena:has(> .dialog[data-guanxing]) > #roundmenu {
+	visibility: hidden;
+}
+
+#window.guozhan-portrait:has(#arena > :is([data-guanxing="6"], [data-guanxing="7"])) {
+	--guanxing-scale: 1.2;
+}
+
+/* 较短的屏幕还要给下方的空牌堆留出一整行。 */
+@media (min-aspect-ratio: 1/2) {
+	#window.guozhan-portrait {
+		--guanxing-scale: 1.42;
+	}
+}
+
+#window.guozhan-portrait #arena:not(.choose-character) > .dialog.fullwidth[data-guanxing] {
+	left: 2% !important;
+	width: 96% !important;
+	top: 4px !important;
+	bottom: 318px;
+	height: auto !important;
+	background: none;
+	box-shadow: none;
+}
+
+/* 横竖屏切换时立即重排，避免通用过渡动画把最后一行暂时挤出窗口。 */
+#window.guozhan-portrait .dialog[data-guanxing] :is(.content, .caption, .select-all, .guanxing) {
+	transition: none;
+}
+
+#window.guozhan-portrait .dialog[data-guanxing] > .content-container {
+	display: flex;
+	flex-direction: column;
+	justify-content: safe center;
+	align-items: center;
+}
+
+#window.guozhan-portrait .dialog[data-guanxing] .content {
+	flex: none;
+	position: relative;
+	width: min(100%, 608px);
+	box-sizing: border-box;
+	padding: 14px;
+	border: 1px solid #b8965f;
+	border-radius: 16px;
+	background: linear-gradient(#392e23fa, #241c16fa);
+	box-shadow: inset 0 0 0 5px #e8ca8612;
+	color: #ffeed2;
+}
+
+#window.guozhan-portrait #arena .dialog[data-guanxing] .content > .caption {
+	box-sizing: border-box;
+	width: 100%;
+	margin: 0;
+	padding: 0 0 6px;
+	font-size: 22px;
+	line-height: 1.4;
+	color: #ffe1a2;
+}
+
+#window.guozhan-portrait .dialog[data-guanxing] .caption > .text {
+	font-size: 26px;
+	text-align: left;
+	padding-left: 8px;
+}
+
+#window.guozhan-portrait #arena .dialog[data-guanxing] .content > .caption.choosetomove {
+	display: flex;
+	align-items: center;
+	height: 68px;
+	padding: 0;
+}
+
+#window.guozhan-portrait #arena .dialog[data-guanxing] .content > .caption.choosetomove:last-child {
+	display: none;
+}
+
+#window.guozhan-portrait .dialog[data-guanxing] .select-all {
+	right: 14px;
+	margin-top: -68px;
+	min-width: 100px;
+	height: 64px;
+	padding: 0;
+	border-radius: 10px;
+	background: #6c5131;
+	color: #ffebc3;
+	font-size: 24px;
+	line-height: 64px;
+	text-align: center;
+}
+
+#window.guozhan-portrait .dialog[data-guanxing] .buttons.guanxing {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	align-items: center;
+	width: 100%;
+	min-height: calc(90px * var(--guanxing-scale) + 20px);
+	margin: 0;
+	padding: 10px;
+	gap: 14px;
+	background: #100a0670;
+	border-radius: 12px;
+	box-shadow: inset 0 0 0 1px #dabc8055;
+}
+
+#window.guozhan-portrait .dialog[data-guanxing] .guanxing:empty::before {
+	content: "点此放入";
+	color: #d6c6ac;
+	font-size: 24px;
+	pointer-events: none;
+}
+
+#window.guozhan-portrait .dialog[data-guanxing] .guanxing > .button.card {
+	zoom: var(--guanxing-scale);
+	margin: 0;
+	touch-action: none;
+}
+
+#window.guozhan-portrait > .guanxing-drag {
+	transform-origin: top left;
+	scale: var(--guanxing-scale);
+	margin: 0;
+}
+
+#window.guozhan-portrait #arena:has(> [data-guanxing]) #control > .control > div {
+	min-width: 200px;
+	min-height: 68px;
+	font-size: 26px;
 }
 
 #window.guozhan-portrait #arena:not(.chess) > #arenalog {
