@@ -1,7 +1,7 @@
 import { game, lib, _status } from "noname";
 
 // 单阶段用于隔离技能。需要回合开始、历史重置和回合结束时用 turn。
-export async function execute({ type, player: seat, turn = seat, phases, target, amount = 1 }) {
+export async function execute({ type, player: seat, turn = seat, phases, card, target, amount = 1 }) {
 	const actor = game.players[seat - 1];
 	const current = game.players[turn - 1];
 	if (!actor || !current) throw Error("无效座位");
@@ -13,6 +13,11 @@ export async function execute({ type, player: seat, turn = seat, phases, target,
 		const turnEvent = actor.phase();
 		if (phases) turnEvent.phaseList = phases.slice();
 		await turnEvent;
+	} else if (type === "useCard") {
+		const recipient = game.players[target - 1];
+		const handCard = actor.getCards("h").find(item => item.name === card);
+		if (!recipient || !handCard || !actor.canUse(handCard, recipient)) throw Error("无法对座位 " + target + " 使用 " + card);
+		await actor.useCard(handCard, recipient);
 	} else if (type === "discardEquip") {
 		await actor.discard(actor.getCards("e"));
 	} else if (type === "damage") {

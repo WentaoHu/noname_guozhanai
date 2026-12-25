@@ -1,4 +1,4 @@
-import { lib, get, ui } from "noname";
+import { game, lib, get, ui } from "noname";
 
 function selectButtons(event, indices) {
 	const dialog = typeof event.dialog === "number" ? get.idDialog(event.dialog) : event.dialog;
@@ -50,8 +50,26 @@ export function scriptDecision(event, player, queue, trace) {
 			current.result = selectButtons(current, result);
 		} else if (current.name === "chooseToDiscard") {
 			current.result = discardCards(current, result);
-		} else if (current.name === "chooseToUse" && !current.forced && result === false) {
-			current.result = { bool: false };
+		} else if (current.name === "chooseToUse") {
+			// 脚本跳过了选牌界面，仍用界面同一套条件核对可用的技能入口。
+			if (answer.skillOptions) {
+				const owner = current.player;
+				const skills = game.expandSkills(owner.getSkills("invisible").concat(lib.skill.global));
+				for (const [skill, expected] of Object.entries(answer.skillOptions)) {
+					const enabled = skills.includes(skill) && lib.filter.filterEnable(current, owner, skill);
+					if (enabled !== expected) throw Error(skill + " 可用性期望 " + expected + "，实际 " + enabled);
+				}
+			}
+			if (result === false && !current.forced) {
+				current.result = { bool: false };
+			} else if (current.nouse && typeof result?.card === "string") {
+				// 无懈等响应由父事件调用 useResult，脚本只选择合法的实体手牌。
+				const card = current.player.getCards("h").find(item => item.name === result.card && current.filterCard(item, current.player, current));
+				if (!card) throw Error("无法响应 " + result.card);
+				current.result = { bool: true, card: get.autoViewAs(card), cards: [card], targets: [] };
+			} else {
+				throw Error("非法用牌决策 " + JSON.stringify(result));
+			}
 		} else {
 			throw Error("未支持的决策 " + current.name);
 		}

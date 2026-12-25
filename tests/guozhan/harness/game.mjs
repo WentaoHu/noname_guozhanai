@@ -31,7 +31,8 @@ export async function runScenario(event) {
 	try {
 		if (!scenario.deck.length) throw Error("请为场景提供有序牌堆");
 		await setup(event, scenario);
-		player = game.players[scenario.action.player - 1];
+		player = game.players[(scenario.expectPlayer ?? scenario.action.player) - 1];
+		if (!player) throw Error("断言座位无效");
 		observe(decisions, trace);
 		await execute(scenario.action);
 		if (window.report?.error) return;
