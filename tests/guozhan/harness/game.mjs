@@ -9,6 +9,7 @@ async function setup(event, scenario) {
 	_status.mode = "normal";
 	lib.config.ignore_error = false;
 	lib.config.background_speak = false;
+	lib.config.game_speed = "vvfast";
 	lib.card.list = lib.guozhanPile.slice();
 	game.fixedPile = true;
 	game.prepareArena(scenario.players.length);

@@ -40,9 +40,9 @@ export const scenarios = [{
 }];
 ```
 
-- **初始状态**。按座位写明置的主副将。可选 `hp`、`maxHp`、`identity`、`hand`、`equip`、`judge`、`skills`、`marks`。卡牌用 `牌名:花色:点数`，省略点数默认 7。按牌堆顶到堆底列出 `deck`，用 `discard` 预置弃牌堆。为摸牌、亮牌和判定留足牌。每个页面使用相同算法按种子重置 Math.random，牌堆顺序单独指定。
-- **操作**。标准六阶段名依次为 `phaseZhunbei`、`phaseJudge`、`phaseDraw`、`phaseUse`、`phaseDiscard`、`phaseJieshu`。单阶段直接调用相应 Player 方法。需要回合历史、开始和结束时机时用 `{ type: "turn", player: 1 }`，可传 `phases: ["phaseDraw", "phaseDiscard"]` 限定阶段。用 `{ type: "useCard", player: 2, card: "nanman", target: 1 }` 从座位 2 的手牌中选取指定牌名的第一张，对座位 1 使用。本操作适用于明确指定一个目标的场景。另有 `discardEquip` 丢弃该角色装备和 `damage` 对 target 座位造成 amount 点伤害。turn 指当前回合座位，默认为行动者。
-- **决策**。按顺序匹配玩家、技能或父事件和事件名。chooseBool 接受布尔值，chooseButton 按亮出的按钮下标选择，chooseToDiscard 按实际可见牌区下标选择，chooseToUse 支持用 false 放弃非强制询问。在由父事件负责结算的响应窗口（例如无懈可击），用 `result: { card: "wuxie" }` 选择合法手牌。可用 `skillOptions` 指定待检查的技能 ID 及其预期可用性。没有答案、答案顺序错误、选择不合法或留有多余答案都会失败。新选择类型应在 [decisions.mjs](../tests/guozhan/harness/decisions.mjs) 中添加处理，保留真实结算步骤。
+- **初始状态**。按座位写明置的主副将。可选 `hp`、`maxHp`、`identity`、`hand`、`equip`、`judge`、`skills`、`marks`。卡牌用 `牌名:花色:点数[:属性]`，省略点数默认 7。例如 `sha:heart:4:fire` 是红桃 4 火杀。按牌堆顶到堆底列出 `deck`，用 `discard` 预置弃牌堆。为摸牌、亮牌和判定留足牌。每个页面使用相同算法按种子重置 Math.random，牌堆顺序单独指定。
+- **操作**。标准六阶段名依次为 `phaseZhunbei`、`phaseJudge`、`phaseDraw`、`phaseUse`、`phaseDiscard`、`phaseJieshu`。单阶段直接调用相应 Player 方法。需要回合历史、开始和结束时机时用 `{ type: "turn", player: 1 }`，可传 `phases: ["phaseDraw", "phaseDiscard"]` 限定阶段。用 `{ type: "useCard", player: 2, card: "nanman", target: 1 }` 从座位 2 的手牌中选取指定牌名的第一张，对座位 1 使用。本操作适用于明确指定一个目标的场景。另有 `discardEquip` 丢弃该角色装备和 `damage` 对 target 座位造成 amount 点伤害。turn 指当前回合座位，默认为行动者。 同一角色连续用牌可写 `{ type: "useCards", player: 1, plays: [{ card: "lianjunshengyan", target: 3 }, { card: "sha", target: 3 }] }`，逐张检查合法性并等待结算。
+- **决策**。按顺序匹配玩家、技能或父事件和事件名。chooseBool 接受布尔值，chooseButton 按亮出的按钮下标选择，chooseToDiscard 按实际可见牌区下标选择，chooseCard 可用 `result: { card: "shan" }` 选择一张合法的实体牌，或用 false 取消可选操作。chooseToUse 支持用 false 放弃非强制询问。在由父事件负责结算的响应窗口（例如无懈可击），用 `result: { card: "wuxie" }` 选择合法手牌。可用 `skillOptions` 指定待检查的技能 ID 及其预期可用性。没有答案、答案顺序错误、选择不合法或留有多余答案都会失败。新选择类型应在 [decisions.mjs](../tests/guozhan/harness/decisions.mjs) 中添加处理，保留真实结算步骤。
 - **断言**。expect 默认检查 action.player，可用场景顶层的 `expectPlayer` 指定其他座位，按需指定 hp、hand、equip、judge、deck、discard、skills、phases。牌区比较牌名和花色，保留重复张数。牌堆与阶段按顺序比较。skills 统计同名技能内容事件的执行次数。测试失败会打印初始场景、种子、决策、实际状态和最近 50 条事件。操作超时 20 秒，事件超过 1000 条视为异常。
 
 ## 验收场景与规则依据

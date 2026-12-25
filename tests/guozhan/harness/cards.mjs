@@ -1,11 +1,11 @@
 import { game, get, lib, ui } from "noname";
 
 export function createCard(spec) {
-	const [name, suit, number = 7] = spec.split(":");
+	const [name, suit, number = 7, nature] = spec.split(":");
 	if (!lib.card[name] || !lib.suit.includes(suit) || !Number.isInteger(+number) || +number < 1 || +number > 13) {
 		throw Error("无效卡牌 " + spec);
 	}
-	return game.createCard2(name, suit, Number(number));
+	return game.createCard2(name, suit, Number(number), nature);
 }
 
 export function snapshot(player) {

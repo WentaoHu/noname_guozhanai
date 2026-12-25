@@ -56,6 +56,15 @@ export function scriptDecision(event, player, queue, trace) {
 			current.result = { bool: result };
 		} else if (current.name === "chooseButton") {
 			current.result = selectButtons(current, result);
+		} else if (current.name === "chooseCard") {
+			if (result === false && !current.forced) {
+				current.result = { bool: false };
+			} else {
+				const card = current.player.getCards(current.position).find(item => item.name === result?.card && current.filterCard(item, current.player, current));
+				const [min, max] = get.select(current.selectCard);
+				if (!card || min > 1 || max === 0) throw Error("非法选牌 " + JSON.stringify(result));
+				current.result = { bool: true, cards: [card] };
+			}
 		} else if (current.name === "chooseToDiscard") {
 			current.result = discardCards(current, result);
 		} else if (current.name === "chooseToUse") {
