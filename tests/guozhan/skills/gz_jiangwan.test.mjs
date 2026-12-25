@@ -4,6 +4,16 @@ const unavailable = { gz_hj_beiwu: false, gz_hj_beiwu_wuzhong: false, gz_hj_beiw
 
 export const scenarios = [
 	{
+		name: "黄盖使用南蛮入侵，蒋琬空装备区用手牌无懈可击抵消，不能点备武",
+		seed: 12345,
+		players: [jiangwan, { ...opponent, hand: ["nanman:club"] }],
+		deck: ["sha:heart"],
+		action: { type: "useCard", player: 2, card: "nanman", target: 1 },
+		decisions: [{ player: 1, skill: "_wuxie", type: "chooseToUse", skillOptions: unavailable, result: { card: "wuxie" } }],
+		expectPlayer: 1,
+		expect: { hp: 3, hand: ["yuxi:club"], equip: [], discard: ["nanman:club", "wuxie:spade"] },
+	},
+	{
 		name: "蒋琬装备区为空，手中有玉玺也不能发动备武",
 		seed: 12345,
 		players: [jiangwan, opponent],

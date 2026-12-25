@@ -23,7 +23,7 @@ pnpm test:guozhan:built
 
 ## 怎样加一个用例
 
-在 [skills](../tests/guozhan/skills) 或 [rules](../tests/guozhan/rules) 下增加 `*.test.mjs`，导出 `scenarios` 数组即可。下面是一个可独立复制的例子。座位从 1 开始，选择按钮和牌的下标从 0 开始。
+武将技能按武将 ID 分文件，同一武将的所有场景放在同一个文件。例如 [蒋琬](../tests/guozhan/skills/gz_jiangwan.test.mjs)、[吕蒙](../tests/guozhan/skills/gz_lvmeng.test.mjs) 和 [孙尚香](../tests/guozhan/skills/gz_sunshangxiang.test.mjs)。公共机制在 [rules](../tests/guozhan/rules) 下按规则组织。新增 `*.test.mjs`，导出 `scenarios` 数组即可。下面是一个可独立复制的例子。座位从 1 开始，选择按钮和牌的下标从 0 开始。
 
 ```js
 export const scenarios = [{
@@ -41,9 +41,9 @@ export const scenarios = [{
 ```
 
 - **初始状态**。按座位写明置的主副将。可选 `hp`、`maxHp`、`identity`、`hand`、`equip`、`judge`、`skills`、`marks`。卡牌用 `牌名:花色:点数`，省略点数默认 7。按牌堆顶到堆底列出 `deck`，用 `discard` 预置弃牌堆。为摸牌、亮牌和判定留足牌。每个页面使用相同算法按种子重置 Math.random，牌堆顺序单独指定。
-- **操作**。标准六阶段名依次为 `phaseZhunbei`、`phaseJudge`、`phaseDraw`、`phaseUse`、`phaseDiscard`、`phaseJieshu`。单阶段直接调用相应 Player 方法。需要回合历史、开始和结束时机时用 `{ type: "turn", player: 1 }`，可传 `phases: ["phaseDraw", "phaseDiscard"]` 限定阶段。另有 `discardEquip` 丢弃该角色装备和 `damage` 对 target 座位造成 amount 点伤害。turn 指当前回合座位，默认为行动者。
-- **决策**。按顺序匹配玩家、技能或父事件和事件名。chooseBool 接受布尔值，chooseButton 按亮出的按钮下标选择，chooseToDiscard 按实际可见牌区下标选择，chooseToUse 支持放弃非强制询问。没有答案、答案顺序错误、选择不合法或留有多余答案都会失败。新选择类型应在 [decisions.mjs](../tests/guozhan/harness/decisions.mjs) 中添加处理，保留真实结算步骤。
-- **断言**。expect 针对 action.player，按需指定 hp、hand、equip、judge、deck、discard、skills、phases。牌区比较牌名和花色，保留重复张数。牌堆与阶段按顺序比较。skills 统计同名技能内容事件的执行次数。测试失败会打印初始场景、种子、决策、实际状态和最近 50 条事件。操作超时 20 秒，事件超过 1000 条视为异常。
+- **操作**。标准六阶段名依次为 `phaseZhunbei`、`phaseJudge`、`phaseDraw`、`phaseUse`、`phaseDiscard`、`phaseJieshu`。单阶段直接调用相应 Player 方法。需要回合历史、开始和结束时机时用 `{ type: "turn", player: 1 }`，可传 `phases: ["phaseDraw", "phaseDiscard"]` 限定阶段。用 `{ type: "useCard", player: 2, card: "nanman", target: 1 }` 从座位 2 的手牌中选取指定牌名的第一张，对座位 1 使用。本操作适用于明确指定一个目标的场景。另有 `discardEquip` 丢弃该角色装备和 `damage` 对 target 座位造成 amount 点伤害。turn 指当前回合座位，默认为行动者。
+- **决策**。按顺序匹配玩家、技能或父事件和事件名。chooseBool 接受布尔值，chooseButton 按亮出的按钮下标选择，chooseToDiscard 按实际可见牌区下标选择，chooseToUse 支持用 false 放弃非强制询问。在由父事件负责结算的响应窗口（例如无懈可击），用 `result: { card: "wuxie" }` 选择合法手牌。可用 `skillOptions` 指定待检查的技能 ID 及其预期可用性。没有答案、答案顺序错误、选择不合法或留有多余答案都会失败。新选择类型应在 [decisions.mjs](../tests/guozhan/harness/decisions.mjs) 中添加处理，保留真实结算步骤。
+- **断言**。expect 默认检查 action.player，可用场景顶层的 `expectPlayer` 指定其他座位，按需指定 hp、hand、equip、judge、deck、discard、skills、phases。牌区比较牌名和花色，保留重复张数。牌堆与阶段按顺序比较。skills 统计同名技能内容事件的执行次数。测试失败会打印初始场景、种子、决策、实际状态和最近 50 条事件。操作超时 20 秒，事件超过 1000 条视为异常。
 
 ## 验收场景与规则依据
 
@@ -52,6 +52,7 @@ export const scenarios = [{
 | 吕蒙选择涉猎 | 已拥有涉猎，进入摸牌阶段，亮五张，选第二和第三张 | 所选牌花色不同，可少取。剩余三张进弃牌堆，第六张留在牌堆顶，发动一次 |
 | 吕蒙放弃涉猎 | 选择不发动 | 正常摸顶上两张，涉猎发动零次 |
 | 孙尚香失去装备 | 在另一名角色回合弃置装备区的八卦阵 | 装备离区，回合外摸三张，回合内同条件摸一张 |
+| 蒋琬备武 | 空装备区、旧装备、无懈响应和出牌阶段 | 黄盖使用南蛮入侵时，蒋琬用手牌无懈可击抵消，保留玉玺且体力不变。备武只有合法转化入口。 |
 | 阶段复用 | 乐不思蜀判红桃、手牌超限、正常回合 | 检查判定牌与延时锦囊去向、实际弃牌、六个阶段的顺序 |
 
 技能依据见 [枭姬说明](../apps/core/mode/guozhan/src/translate/skill/character/normal.js) 和 [涉猎说明](../apps/core/mode/guozhan/src/translate/skill/character/wushuang.js)。吕蒙用例通过 addSkill 预置已获得的涉猎，独立验证摸牌替代。谋断的获得条件需要另一组用牌历史场景。孙尚香用例用真实弃装备事件和指定的当前回合角色隔离触发条件，尚未覆盖顺手牵羊等特定来源。
