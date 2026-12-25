@@ -56,6 +56,8 @@
 	left: auto;
 	top: auto;
 	transform: none !important;
+	/* 手机布局默认把外框固定为 40px，竖屏操作栏需要容纳更大的触摸区域和换行。 */
+	height: auto;
 	font-size: 20px;
 	max-width: 100%;
 	display: flex;
@@ -64,8 +66,11 @@
 }
 
 #window.guozhan-portrait #control > .control > div {
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	min-height: 52px;
-	line-height: 52px;
+	line-height: 1.2;
 	padding: 4px 10px;
 }
 
