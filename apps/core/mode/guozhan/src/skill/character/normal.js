@@ -210,6 +210,9 @@ export default {
 		subSkill: {
 			sha: {
 				charlotte: true,
+				onremove(player) {
+					player.removeGaintag("gz_tuxi_sha");
+				},
 				mod: {
 					cardname(card) {
 						if (get.itemtype(card) === "card" && card.hasGaintag("gz_tuxi_sha")) return "sha";

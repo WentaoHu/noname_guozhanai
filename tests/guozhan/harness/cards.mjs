@@ -1,4 +1,4 @@
-import { game, lib, ui } from "noname";
+import { game, get, lib, ui } from "noname";
 
 export function createCard(spec) {
 	const [name, suit, number = 7] = spec.split(":");
@@ -14,6 +14,8 @@ export function snapshot(player) {
 		hp: player.hp,
 		judge: names(player.getCards("j")).sort(),
 		hand: names(player.getCards("h")).sort(),
+		handNames: player.getCards("h").map(card => get.name(card, player)).sort(),
+		handTags: player.getCards("h").flatMap(card => card.gaintag || []).sort(),
 		equip: names(player.getCards("e")).sort(),
 		deck: names(ui.cardPile.children),
 		discard: names(ui.discardPile.children).sort(),
