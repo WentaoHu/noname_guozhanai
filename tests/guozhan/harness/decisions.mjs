@@ -1,4 +1,4 @@
-import { lib, get, ui } from "noname";
+import { game, lib, get, ui } from "noname";
 
 function selectButtons(event, indices) {
 	const dialog = typeof event.dialog === "number" ? get.idDialog(event.dialog) : event.dialog;
@@ -51,6 +51,15 @@ export function scriptDecision(event, player, queue, trace) {
 		} else if (current.name === "chooseToDiscard") {
 			current.result = discardCards(current, result);
 		} else if (current.name === "chooseToUse" && !current.forced && result === false) {
+			// 脚本跳过了选牌界面，仍用界面同一套条件核对可用的技能入口。
+			if (answer.skillOptions) {
+				const owner = current.player;
+				const skills = game.expandSkills(owner.getSkills("invisible").concat(lib.skill.global));
+				for (const [skill, expected] of Object.entries(answer.skillOptions)) {
+					const enabled = skills.includes(skill) && lib.filter.filterEnable(current, owner, skill);
+					if (enabled !== expected) throw Error(skill + " 可用性期望 " + expected + "，实际 " + enabled);
+				}
+			}
 			current.result = { bool: false };
 		} else {
 			throw Error("未支持的决策 " + current.name);

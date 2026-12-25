@@ -174,7 +174,6 @@ export default {
 		},
 	},
 	gz_hj_beiwu: {
-		enable: "chooseToUse",
 		hiddenCard(player, name) {
 			return ["wuzhong", "juedou"].includes(name) && player.hasCard(card => !equippedThisTurn(player, card), "e");
 		},
