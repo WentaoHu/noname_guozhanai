@@ -1,4 +1,4 @@
-import { lib, get, ui } from "noname";
+import { game, lib, get, ui } from "noname";
 
 function selectButtons(event, indices) {
 	const dialog = typeof event.dialog === "number" ? get.idDialog(event.dialog) : event.dialog;
@@ -44,7 +44,15 @@ export function scriptDecision(event, player, queue, trace) {
 			throw Error("未匹配决策 " + JSON.stringify({ request, answer }));
 		}
 		const { result } = answer;
-		if (current.name === "chooseBool" && typeof result === "boolean") {
+		if (current.name === "chooseTarget" && Array.isArray(result)) {
+			const targets = result.map(seat => game.players[seat - 1]);
+			const [min, max] = get.select(current.selectTarget);
+			if (targets.length < min || (max >= 0 && targets.length > max) || new Set(targets).size !== targets.length ||
+				targets.some(target => !target || !current.filterTarget(null, current.player, target))) {
+				throw Error("非法目标座位 " + result);
+			}
+			current.result = { bool: true, targets };
+		} else if (current.name === "chooseBool" && typeof result === "boolean") {
 			current.result = { bool: result };
 		} else if (current.name === "chooseButton") {
 			current.result = selectButtons(current, result);
