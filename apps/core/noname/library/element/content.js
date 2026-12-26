@@ -6025,9 +6025,17 @@ export const Content = {
 							event.dialog.addText(event.prompt2, event.prompt2.length <= 20);
 						}
 						if (Array.isArray(event.selectCard)) {
-							event.promptbar = event.dialog.add("0/" + get.numStr(event.selectCard[1], "card"));
-							event.custom.add.card = function () {
-								_status.event.promptbar.innerHTML = ui.selected.cards.length + "/" + get.numStr(_status.event.selectCard[1], "card");
+							// 有些技能的达标张数与允许弃置的上限不同。
+							const progress = () => {
+								const count = ui.selected.cards.length;
+								const goal = event.cardProgressTarget;
+								if (goal == null) return count + "/" + get.numStr(event.selectCard[1], "card");
+								if (goal === 0 || count > goal) return "已达标，已选" + count + "张";
+								return count + "/" + goal;
+							};
+							event.promptbar = event.dialog.add(progress());
+							event.custom.add.card = () => {
+								event.promptbar.innerHTML = progress();
 							};
 						}
 					} else if (get.itemtype(event.dialog) == "dialog") {

@@ -813,7 +813,9 @@ const skills = {
 			await player.discard(event.cards);
 			const needed = Math.max(0, 3 - event.cards.length);
 			const budget = get.attitude(target, player) > 0 ? aiwuBudget(player, target, target) : 0;
-			const { cards } = await target.chooseToDiscard("he", [1, Infinity], "哀舞：可弃牌，合计三张时双方各回复一点体力")
+			const prompt = needed ? `哀舞：唐姬已弃${event.cards.length}张，再弃${needed}张双方各回复1点体力` : "哀舞：合计已达三张，可直接取消或继续弃牌";
+			const { cards } = await target.chooseToDiscard("he", [1, Infinity], prompt)
+				.set("cardProgressTarget", needed)
 				.set("hanAiwuNeeded", needed)
 				.set("hanAiwuBudget", budget)
 				.set("ai", card => lib.skill.gz_han_aiwu.discardScore(card, get.player(), get.event("hanAiwuNeeded"), get.event("hanAiwuBudget")))
