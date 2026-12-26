@@ -236,6 +236,7 @@ export const start = async (event, trigger, player) => {
 		playerFirst = game.players[Math.floor(Math.random() * game.players.length)];
 	}
 
+	broadcastAll(() => game.preloadGuozhanAudio());
 	await event.trigger("gameStart");
 
 	await game.gameDraw(playerFirst);
