@@ -1,0 +1,39 @@
+
+.build-version[data-v-44c942c4] {
+  position: fixed;
+  inset-inline-start: max(8px, env(safe-area-inset-left));
+  inset-block-end: max(8px, env(safe-area-inset-bottom));
+  z-index: 2;
+  box-sizing: border-box;
+  max-width: min(24rem, calc(100vw - 16px));
+  zoom: calc(1 / var(--game-ui-scale, 1));
+  padding: 6px 10px;
+  border: 1px solid #ffffff38;
+  border-radius: 8px;
+  background: #192026ee;
+  color: #f7f5ef;
+  font: 12px/1.35 system-ui, sans-serif;
+  text-align: start;
+  white-space: normal;
+}
+.build-version header[data-v-44c942c4] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+.build-version a[data-v-44c942c4] {
+  color: #f7f5ef;
+  font-family: monospace;
+}
+.build-version-status[data-v-44c942c4] {
+  color: #bbdfc9;
+}
+.build-version p[data-v-44c942c4] {
+  display: -webkit-box;
+  margin: 3px 0 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
