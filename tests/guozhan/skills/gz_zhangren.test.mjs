@@ -15,6 +15,8 @@ export const scenarios = [false, true].map(accept => ({
 		// 固定种子下选第三张，验证按钮返回的武将 ID 能直接用于换将。
 		{ player: 3, skill: "gz_hj_chuanxin", type: "chooseButton", result: [2] },
 		{ player: 2, skill: "gz_hj_chuanxin", type: "chooseBool", result: accept },
+		// 目标拒绝换将后，张任自己获得无当飞军；本次伤害即可选择发动。
+		...(accept ? [] : [{ player: 3, skill: "gz_wudang", type: "chooseBool", result: false }]),
 	],
 	expectPlayer: 2,
 	expect: {

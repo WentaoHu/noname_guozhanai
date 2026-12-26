@@ -432,15 +432,15 @@ export default {
 		},
 	},
 	gz_wudang: {
-		trigger: { source: "damageEnd" },
-		forced: true,
+		// 实际伤害已结算，濒死求桃尚未开始。被防止的伤害不会触发。
+		trigger: { source: "damage" },
 		filter: event => event.card?.name === "sha" && event.num > 0 && event.player.isIn() && _status.currentPhase,
-		async content(_event, trigger, player) {
+		check: (event, player) => get.attitude(player, event.player) < 0,
+		logTarget: "player",
+		async content(_event, trigger) {
 			const target = trigger.player;
-			const layers = target.storage.gz_wudang_block ??= [];
-			layers.push(player);
 			target.addTempSkill("gz_wudang_block", { global: "phaseAfter" });
-			target.markSkill("gz_wudang_block");
+			target.addMark("gz_wudang_block", 1, false);
 		},
 		subSkill: {
 			block: {
@@ -452,24 +452,14 @@ export default {
 				trigger: { player: "recoverBefore", global: "phaseEnd" },
 				forced: true,
 				silent: true,
-				filter: (_event, player) => player.getStorage("gz_wudang_block").length > 0,
+				filter: (_event, player) => player.hasMark("gz_wudang_block"),
 				async content(_event, trigger, player) {
-					const layers = player.getStorage("gz_wudang_block");
+					const count = player.countMark("gz_wudang_block");
 					if (trigger.name === "recover") {
-						for (const source of [...new Set(layers)]) {
-							if (!source.isIn()) continue;
-							const prevent = await source.chooseBool(`无当飞军：是否阻止${get.translation(player)}这次回复？`)
-								.set("ai", () => get.attitude(get.player(), get.event().wudangTarget) < 0)
-								.set("wudangTarget", player).forResultBool();
-							if (!prevent) continue;
-							trigger.cancel();
-							layers.splice(layers.indexOf(source), 1);
-							if (layers.length) player.markSkill("gz_wudang_block");
-							else player.removeSkill("gz_wudang_block");
-							return;
-						}
+						trigger.cancel();
+						player.removeMark("gz_wudang_block", 1, false);
+						if (count === 1) player.removeSkill("gz_wudang_block");
 					} else {
-						const count = layers.length;
 						player.removeSkill("gz_wudang_block");
 						for (let index = 0; index < count && player.isIn(); index++) {
 							for (const position of ["h", "e", "j"]) {
