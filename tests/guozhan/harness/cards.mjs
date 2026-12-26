@@ -12,6 +12,7 @@ export function snapshot(player) {
 	const names = cards => Array.from(cards, card => card.name + ":" + card.suit);
 	return {
 		hp: player.hp,
+		vice: player.name2,
 		judge: names(player.getCards("j")).sort(),
 		hand: names(player.getCards("h")).sort(),
 		handNames: player.getCards("h").map(card => get.name(card, player)).sort(),

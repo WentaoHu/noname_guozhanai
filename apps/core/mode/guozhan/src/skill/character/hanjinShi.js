@@ -276,7 +276,7 @@ export default {
 		async content(_event, trigger, player) {
 			const shown = followerPool().randomSort().slice(0, 3);
 			if (!shown.length) return;
-			const result = await player.chooseButton(true, ["穿心：选择一种翼从", shown.map(name => [name, get.translation(name)])]).forResult();
+			const result = await player.chooseButton(true, ["穿心：选择一种翼从", [shown, "character"]]).forResult();
 			const name = result.links?.[0];
 			if (!name) return;
 			const deputy = trigger.player.name2;

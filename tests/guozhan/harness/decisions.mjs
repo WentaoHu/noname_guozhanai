@@ -1,7 +1,12 @@
 import { game, lib, get, ui } from "noname";
 
 function selectButtons(event, indices) {
-	const dialog = typeof event.dialog === "number" ? get.idDialog(event.dialog) : event.dialog;
+	let dialog = typeof event.dialog === "number" ? get.idDialog(event.dialog) : event.dialog;
+	// 使用引擎的真实按钮构造逻辑，避免脚本答复掩盖弹窗格式错误。
+	if (!dialog && Array.isArray(event.createDialog)) {
+		dialog = ui.create.dialog(...event.createDialog, "hidden");
+		dialog.close();
+	}
 	if (!dialog?.buttons) throw Error("找不到选牌窗口 " + event.dialog);
 	const buttons = indices.map(index => dialog.buttons[index]);
 	const [min, max] = get.select(event.selectButton);
