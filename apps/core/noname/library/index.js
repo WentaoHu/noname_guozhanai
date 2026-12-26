@@ -5089,7 +5089,7 @@ export class Library {
 						8: "八",
 					},
 					onclick(volume) {
-						game.saveConfig("volumn_audio", parseInt(volume));
+						game.setGameVolume("volumn_audio", parseInt(volume));
 					},
 				},
 				volumn_background: {
@@ -5107,8 +5107,7 @@ export class Library {
 						8: "八",
 					},
 					onclick(volume) {
-						game.saveConfig("volumn_background", parseInt(volume));
-						ui.backgroundMusic.volume = volume / 8;
+						game.setGameVolume("volumn_background", parseInt(volume));
 					},
 				},
 				clear_background_music: {
