@@ -1028,31 +1028,34 @@ const skills = {
 		},
 	},
 	minze: {
+		audio: "dcminze",
 		enable: "phaseUse",
 		position: "he",
 		selectCard: [1, 2],
 		filterCard: true,
 		discard: false,
 		lose: false,
-		filter(event, player) {
-			const phase = event.getParent("phaseUse");
-			return player.countCards("he") > 0 && (phase.hanMinzeUses || 0) < (phase.hanMinzeLimit || 1);
+		usable(_skill, player) {
+			return player.hasSkill("gz_han_minze_extra") ? 2 : 1;
+		},
+		filter(_event, player) {
+			return player.countCards("he") > 0;
 		},
 		filterTarget: (_card, player, target) => target !== player,
 		async content(event, _trigger, player) {
-			const phase = event.getParent("phaseUse");
-			phase.hanMinzeUses = (phase.hanMinzeUses || 0) + 1;
 			const target = event.target;
-			const fewestBefore = !game.hasPlayer(other => other.countCards("h") < target.countCards("h"));
+			const fewestBefore = target.isMinHandcard();
 			await player.give(event.cards, target);
-			if (fewestBefore || !game.hasPlayer(other => other.countCards("h") < player.countCards("h"))) {
-				phase.hanMinzeLimit = 2;
+			if (fewestBefore || player.isMinHandcard()) {
+				player.addTempSkill("gz_han_minze_extra", "phaseUseAfter");
 				await player.draw();
 			}
 		},
+		subSkill: { extra: { charlotte: true } },
 		ai: { order: 5, result: { target: 1 } },
 	},
 	jiebing: {
+		audio: "dcjini",
 		global: "gz_han_jiebing_use",
 		subSkill: {
 			use: {
@@ -1068,6 +1071,7 @@ const skills = {
 					},
 					backup(links) {
 						return {
+							audio: "gz_han_jiebing",
 							position: "h",
 							selectCard: -1,
 							filterCard: true,

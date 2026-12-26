@@ -95,6 +95,19 @@ export function scriptDecision(event, player, queue, trace) {
 			}
 			if (result === false && !current.forced) {
 				current.result = { bool: false };
+			} else if (result?.skill && result.cards && current.type === "phase") {
+				const { player } = current;
+				const { skill } = result;
+				const info = lib.skill[skill];
+				const target = game.players[result.target - 1];
+				const cards = result.cards.map(index => player.getCards(info.position)[index]);
+				const [min, max] = get.select(info.selectCard);
+				if (!player.hasSkill(skill) || !lib.filter.filterEnable(current, player, skill) || info.viewAs
+					|| cards.length < min || (max >= 0 && cards.length > max) || new Set(cards).size !== cards.length
+					|| cards.some(card => !card || !get.filter(info.filterCard)(card, player, current))
+					|| !target || !info.filterTarget(null, player, target)) throw Error("非法技能决策 " + skill);
+				current.result = { bool: true, skill, cards, targets: [target] };
+				await player.useResult(current.result, current);
 			} else if (result?.card && !current.nouse && (current.type === "dying" || result.target)) {
 				const { player } = current;
 				const target = current.dying || game.players[result.target - 1];
