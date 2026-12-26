@@ -1598,9 +1598,7 @@ export default {
 			if (player.countCards("h") || player.hasSkill("gz_kongcheng_active")) return false;
 			return event.getl?.(player)?.hs?.length > 0;
 		},
-		async cost(event, _trigger, player) {
-			event.result = await player.chooseBool(get.prompt2("gz_kongcheng")).set("ai", () => true).forResult();
-		},
+		forced: true,
 		async content(_event, _trigger, player) {
 			player.addSkill("gz_kongcheng_active");
 		},

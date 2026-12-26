@@ -2351,7 +2351,15 @@ export const Content = {
 						}
 
 						// 用flip动画移动过去喵
-						if (!card) {
+						if (event.guanxingCount && isDragging && buttons === curCard.parentElement) {
+							// 同区观星按落点插入。用下一张牌作锚点，移走原牌后下标不会偏移。
+							const before = children.find(child => {
+								if (child === curCard) return false;
+								const rect = child.getBoundingClientRect();
+								return e.clientY < rect.top || (e.clientY <= rect.bottom && e.clientX < rect.left + rect.width / 2);
+							});
+							aniamtionPromise = game.$elementGoto(curCard, buttons, before || "last", animationDuration);
+						} else if (!card) {
 							// 如果拖动在按钮区域而不是按钮
 							// 那么我们计算应该拖动到最前面还是最后面喵
 							let position = null;
