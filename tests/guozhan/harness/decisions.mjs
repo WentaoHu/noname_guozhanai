@@ -113,9 +113,15 @@ export function scriptDecision(event, player, queue, trace) {
 		}
 	}
 
+	// 保留引擎的交牌步骤，以便断言接收方实际得到的手牌。
+	if (event.name === "chooseToGive") {
+		event.setContent([reply, ...lib.element.content.chooseToGive.slice(1)]);
+		return;
+	}
+
 	// 弃牌事件的后续步骤会实际调用 player.discard，不能用选择结果替代结算。
-	if (["chooseToDiscard", "chooseToGive"].includes(event.name)) {
-		const steps = lib.element.content[event.name];
+	if (event.name === "chooseToDiscard") {
+		const steps = lib.element.content.chooseToDiscard;
 		event.setContent([reply, ...steps.slice(1)]);
 	} else {
 		event.setContent(reply);
