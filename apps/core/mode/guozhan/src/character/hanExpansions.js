@@ -11,7 +11,7 @@ const packs = {
 	},
 	guozhan_bian: {
 		gz_han_lingju: ["female", 3, "gz_han_lingju", ["jieyuan", "fenxin"]],
-		gz_han_wuqiongzhongji: ["male", 4, "gz_han_wuqiongzhongji", ["chujian", "xinji"]],
+		gz_han_wuqiongzhongji: ["male", 4, "gz_han_wuqiongzhongji", ["chujian", "xinji"], ["wufu"]],
 	},
 	guozhan_quan: {
 		gz_han_liuhong: ["male", 4, "liuhong", ["yujue"]],
@@ -25,13 +25,14 @@ const packs = {
 export const hanExpansionSort = Object.fromEntries(Object.entries(packs).map(([pack, roster]) => [pack, Object.keys(roster)]));
 
 export default Object.fromEntries(
-	Object.entries(Object.assign({}, ...Object.values(packs))).map(([id, [sex, hp, image, skills]]) => [
+	Object.entries(Object.assign({}, ...Object.values(packs))).map(([id, [sex, hp, image, skills, dieAudios]]) => [
 		id,
 		new lib.element.Character({
 			sex,
 			group: "han",
 			hp,
 			maxHp: hp,
+			dieAudios,
 			img: `image/character/${image}.jpg`,
 			skills: skills.map(skill => `gz_han_${skill}`),
 		}),

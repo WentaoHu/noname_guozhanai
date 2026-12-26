@@ -57,6 +57,9 @@ export function scriptDecision(event, player, queue, trace) {
 				throw Error("非法目标座位 " + result);
 			}
 			current.result = { bool: true, targets };
+		} else if (current.name === "chooseBool" && result === "ai") {
+			// 仅显式指定时才调用当前技能绑定的 AI 决策。
+			current.result = { bool: current.ai(current.getParent(), current.player) };
 		} else if (current.name === "chooseBool" && typeof result === "boolean") {
 			current.result = { bool: result };
 		} else if (current.name === "chooseButton") {
