@@ -9,6 +9,7 @@ export function initPlayer(player, spec, index) {
 	player.init(main, vice);
 	player.identity = spec.identity || player.group;
 	player.setIdentity(player.identity);
+	if (spec.shown != null) player.ai.shown = spec.shown;
 	if (maxHp != null) player.maxHp = maxHp;
 	if (hp != null) player.hp = hp;
 	for (const skill of skills) {
