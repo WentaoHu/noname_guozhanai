@@ -49,7 +49,10 @@ export function scriptDecision(event, player, queue, trace) {
 			throw Error("未匹配决策 " + JSON.stringify({ request, answer }));
 		}
 		const { result } = answer;
-		if (current.name === "chooseTarget" && Array.isArray(result)) {
+		if (result === "ai" && ["chooseCard", "chooseToDiscard"].includes(current.name)) {
+			// 显式要求测试技能 AI 时，让引擎的下一步执行选牌与确认。
+			current.result = "ai";
+		} else if (current.name === "chooseTarget" && Array.isArray(result)) {
 			const targets = result.map(seat => game.players[seat - 1]);
 			const [min, max] = get.select(current.selectTarget);
 			if (targets.length < min || (max >= 0 && targets.length > max) || new Set(targets).size !== targets.length ||
@@ -57,6 +60,9 @@ export function scriptDecision(event, player, queue, trace) {
 				throw Error("非法目标座位 " + result);
 			}
 			current.result = { bool: true, targets };
+		} else if (current.name === "chooseBool" && result === "ai") {
+			// 仅显式指定时才调用当前技能绑定的 AI 决策。
+			current.result = { bool: current.ai(current.getParent(), current.player) };
 		} else if (current.name === "chooseBool" && typeof result === "boolean") {
 			current.result = { bool: result };
 		} else if (current.name === "chooseButton") {
@@ -120,8 +126,8 @@ export function scriptDecision(event, player, queue, trace) {
 	}
 
 	// 弃牌事件的后续步骤会实际调用 player.discard，不能用选择结果替代结算。
-	if (event.name === "chooseToDiscard") {
-		const steps = lib.element.content.chooseToDiscard;
+	if (event.name === "chooseToDiscard" || (event.name === "chooseCard" && queue[0]?.result === "ai")) {
+		const steps = lib.element.content[event.name];
 		event.setContent([reply, ...steps.slice(1)]);
 	} else {
 		event.setContent(reply);

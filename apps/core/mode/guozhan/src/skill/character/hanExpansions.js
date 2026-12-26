@@ -260,8 +260,15 @@ const skills = {
 		},
 	},
 	chujian: {
+		audio: ["dczhonge", 2],
 		trigger: { global: "phaseUseBegin" },
 		filter: (event, player) => event.player !== player && (event.player.isMaxHp() || event.player.isMaxHandcard()),
+		check(event, player) {
+			const target = event.player;
+			if (target.identity === "unknown" || sameSide(player, target)) return false;
+			// 对方本阶段可对自己无限出杀，只在其手牌较少且明确敌对时冒险。
+			return target.countCards("h") <= 2 && get.attitude(player, target) < 0;
+		},
 		logTarget: "player",
 		async content(_event, trigger, player) {
 			trigger.player.addTempSkill("gz_han_chujian_due", phaseAfter);
@@ -290,6 +297,7 @@ const skills = {
 		},
 	},
 	xinji: {
+		audio: ["dcjuekai", 2],
 		noHidden: true,
 		forced: true,
 		trigger: { player: "dieBefore" },

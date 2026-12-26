@@ -261,18 +261,29 @@ function mizhaoScore(player, recipient, opponent, cards) {
 }
 
 function aiwuBudget(owner, target, viewer) {
-	return 3 * Math.max(0, get.recoverEffect(owner, owner, viewer) + get.recoverEffect(target, target, viewer));
+	// 唐姬满血时三张牌只能换一次回复，优先留给只剩一点体力的队友。
+	if (viewer === owner && !owner.isDamaged() && target.hp > 1) return 0;
+	const benefit = [owner, target].filter(current => current.isDamaged())
+		.reduce((sum, current) => sum + get.recoverEffect(current, current, viewer), 0);
+	return 3 * Math.max(0, benefit);
+}
+
+function aiwuCost(card, player) {
+	// 保留救援和反制牌，不能把它们算进凑够三张的低价值牌里。
+	if (["tao", "wuxie"].includes(get.name(card, player))) return Infinity;
+	const cost = giftCost(card, player);
+	return cost >= 6 ? Infinity : cost;
 }
 
 function aiwuDiscardScore(card, player, needed, budget) {
 	const remaining = needed - ui.selected.cards.length - 1;
 	if (remaining < 0 || budget <= 0) return 0;
-	const cost = giftCost(card, player);
+	const cost = aiwuCost(card, player);
 	const extra = player.getCards("he", other => other !== card && !ui.selected.cards.includes(other)
 		&& lib.filter.cardDiscardable(other, player, "gz_han_aiwu"))
-		.map(other => giftCost(other, player)).sort((a, b) => a - b);
+		.map(other => aiwuCost(other, player)).sort((a, b) => a - b);
 	if (extra.length < remaining) return 0;
-	const total = [...ui.selected.cards.map(selected => giftCost(selected, player)), cost, ...extra.slice(0, remaining)]
+	const total = [...ui.selected.cards.map(selected => aiwuCost(selected, player)), cost, ...extra.slice(0, remaining)]
 		.reduce((sum, value) => sum + value, 0);
 	return total <= budget ? Math.max(0.1, 10 - cost) : 0;
 }
@@ -793,7 +804,7 @@ const skills = {
 			const target = trigger.player;
 			const budget = get.attitude(player, target) > 0 ? aiwuBudget(player, target, player) : 0;
 			const own = player.getCards("he", card => lib.filter.cardDiscardable(card, player, "gz_han_aiwu"))
-				.map(card => giftCost(card, player)).sort((a, b) => a - b);
+				.map(card => aiwuCost(card, player)).sort((a, b) => a - b);
 			const needed = [2, 1, 3].find(count => {
 				const partnerNeeds = 3 - count;
 				if (own.length < count || target.countCards("he") < partnerNeeds) return false;
@@ -813,7 +824,9 @@ const skills = {
 			await player.discard(event.cards);
 			const needed = Math.max(0, 3 - event.cards.length);
 			const budget = get.attitude(target, player) > 0 ? aiwuBudget(player, target, target) : 0;
-			const { cards } = await target.chooseToDiscard("he", [1, Infinity], "哀舞：可弃牌，合计三张时双方各回复一点体力")
+			const prompt = needed ? `哀舞：唐姬已弃${event.cards.length}张，再弃${needed}张双方各回复1点体力` : "哀舞：合计已达三张，可直接取消或继续弃牌";
+			const { cards } = await target.chooseToDiscard("he", [1, Infinity], prompt)
+				.set("cardProgressTarget", needed)
 				.set("hanAiwuNeeded", needed)
 				.set("hanAiwuBudget", budget)
 				.set("ai", card => lib.skill.gz_han_aiwu.discardScore(card, get.player(), get.event("hanAiwuNeeded"), get.event("hanAiwuBudget")))
