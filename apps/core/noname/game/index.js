@@ -17,7 +17,7 @@ import { isClass, userAgentLowerCase, GeneratorFunction, AsyncFunction, delay } 
 import { DynamicStyle } from "./dynamic-style/index.js";
 import { GamePromises } from "./promises.js";
 import { Check } from "./check.js";
-import { warmShortAudio, playShortAudio } from "./shortAudio.js";
+import { warmShortAudio, playShortAudio, setMusicVolume, setEffectVolume } from "./shortAudio.js";
 
 import { security } from "@/util/sandbox.js";
 import { save } from "@/util/config.js";
@@ -2586,7 +2586,7 @@ export class Game {
 		if ((options.buffered || (shortEffect && typeof args[0] === "string")) && parsedPath.startsWith("audio/") && get.mode() === "guozhan") {
 			const url = lib.assetURL + parsedPath + (lib.path.extname(parsedPath) ? "" : ".mp3");
 			if (playShortAudio(url, {
-				volume: lib.config.volumn_audio / 8,
+				volume: () => lib.config.volumn_audio / 8,
 				canPlay: () => lib.config.repeat_audio || !_status.skillaudio.includes(parsedPath),
 				started() {
 					recordStart();
@@ -2603,7 +2603,9 @@ export class Game {
 		}
 
 		const audio = document.createElement("audio");
+		audio.classList.add("game-effect");
 		audio.volume = lib.config.volumn_audio / 8;
+		audio.muted = !lib.config.volumn_audio;
 		// 对局语音与音效只对应当前事件，网络恢复时不要补播积压的声音。
 		const stallLimit = 3000;
 		let deadline = Date.now() + stallLimit;
@@ -2857,7 +2859,9 @@ export class Game {
 		var str = "audio/skill/";
 		var audio = document.createElement("audio");
 		audio.autoplay = true;
+		audio.classList.add("game-effect");
 		audio.volume = lib.config.volumn_audio / 8;
+		audio.muted = !lib.config.volumn_audio;
 		audio.src = lib.assetURL + str + name + ".mp3";
 		audio.addEventListener("ended", function () {
 			this.remove();
@@ -2939,6 +2943,19 @@ export class Game {
 			}
 		} else {
 			playVoice(card.name);
+		}
+	}
+	/** @param {"volumn_background" | "volumn_audio"} key @param {number} level */
+	setGameVolume(key, level) {
+		game.saveConfig(key, level);
+		if (key === "volumn_background") {
+			setMusicVolume(ui.backgroundMusic, level / 8);
+			return;
+		}
+		setEffectVolume(level / 8);
+		for (const audio of ui.window?.querySelectorAll("audio.game-effect") || []) {
+			audio.volume = level / 8;
+			audio.muted = level === 0;
 		}
 	}
 	playBackgroundMusic() {

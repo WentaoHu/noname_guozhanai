@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import { rootURL, lib, game, get, _status, ui, ai } from "noname";
-import { unlockShortAudio } from "../game/shortAudio.js";
+import { unlockShortAudio, setMusicVolume } from "../game/shortAudio.js";
 import { userAgentLowerCase } from "@/util/index.js";
 import * as config from "@/util/config.js";
 import { setOnError } from "@/util/error.ts";
@@ -273,7 +273,9 @@ export async function boot() {
 
 	// iOS 要求在用户操作中创建或恢复播放环境，不能等到电脑出牌时才解锁。
 	const unlock = () => {
-		if (["guozhan", "connect"].includes(config.get("mode")) && (config.get("background_audio") || config.get("background_speak"))) unlockShortAudio();
+		if (!["guozhan", "connect"].includes(config.get("mode"))) return;
+		if (!config.get("background_audio") && !config.get("background_speak") && config.get("background_music") === "music_off") return;
+		if (unlockShortAudio()) setMusicVolume(ui.backgroundMusic, lib.config.volumn_background / 8);
 	};
 	document.addEventListener("touchend", unlock, { capture: true, passive: true });
 	document.addEventListener("click", unlock, true);

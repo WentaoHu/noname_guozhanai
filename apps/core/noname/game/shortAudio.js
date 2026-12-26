@@ -8,6 +8,37 @@ let bytes = 0;
 let warming = 0;
 let context;
 let output;
+let musicElement;
+let musicGain;
+
+// 部分手机允许写入 volume 但读回仍为 1。保留流式播放，改用独立增益调节。
+export function setMusicVolume(audio, volume) {
+	if (!audio) return;
+	audio.muted = volume === 0;
+	if (musicElement === audio) {
+		musicGain.gain.value = volume;
+		return;
+	}
+	audio.volume = volume;
+	if (audio.volume === volume || !context?.createMediaElementSource) return;
+	// 外站曲目接入 Web Audio 时可能因跨域限制而无声。
+	if (audio.src && /^https?:/.test(audio.src) && new URL(audio.src).origin !== location.origin) return;
+	try {
+		const gain = context.createGain();
+		gain.gain.value = volume;
+		const source = context.createMediaElementSource(audio);
+		source.connect(gain);
+		gain.connect(context.destination);
+		musicElement = audio;
+		musicGain = gain;
+	} catch {
+		// 无法接入 Web Audio 时仍可用媒体元素静音。
+	}
+}
+
+export function setEffectVolume(volume) {
+	if (output) output.gain.value = volume;
+}
 
 // 在触摸或点击的同步回调里执行。首次进入和系统打断后的下一次操作都可解锁。
 export function unlockShortAudio() {
@@ -27,6 +58,7 @@ export function unlockShortAudio() {
 		}
 		if (context.state !== "running") context.resume().catch(() => {});
 		pump();
+		return true;
 	} catch {
 		// 无法初始化 Web Audio 的环境沿用原有播放器。
 		context?.close().catch(() => {});
@@ -110,7 +142,7 @@ export function playShortAudio(url, { volume, canPlay, started, failed }) {
 	warmQueue.delete(url);
 	load(url).then(buffer => {
 		if (Date.now() >= deadline || document.hidden || context.state !== "running" || !canPlay()) return;
-		output.gain.value = volume;
+		output.gain.value = volume();
 		const source = context.createBufferSource();
 		source.buffer = buffer;
 		source.connect(output);

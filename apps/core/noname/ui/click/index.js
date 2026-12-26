@@ -1272,8 +1272,7 @@ export class Click {
 		if (volume === 1 && lib.config.volumn_background === 1) {
 			volume = 0;
 		}
-		game.saveConfig("volumn_background", volume);
-		ui.backgroundMusic.volume = volume / 8;
+		game.setGameVolume("volumn_background", volume);
 		for (var i = 0; i < 8; i++) {
 			if (i < lib.config.volumn_background) {
 				this.parentNode.childNodes[i].innerHTML = "●";
@@ -1291,7 +1290,7 @@ export class Click {
 		if (volume === 1 && lib.config.volumn_audio === 1) {
 			volume = 0;
 		}
-		game.saveConfig("volumn_audio", volume);
+		game.setGameVolume("volumn_audio", volume);
 		for (var i = 0; i < 8; i++) {
 			if (i < lib.config.volumn_audio) {
 				this.parentNode.childNodes[i].innerHTML = "●";

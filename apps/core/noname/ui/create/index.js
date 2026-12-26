@@ -1,3 +1,4 @@
+import { setMusicVolume } from "../../game/shortAudio.js";
 import { lib, game, get, _status, ai, ui } from "noname";
 import { menu } from "./menu/index.js";
 import { cardPackMenu } from "./menu/pages/cardPackMenu.js";
@@ -2468,8 +2469,8 @@ export class Create {
 		// if(lib.config.player_height_nova=='long') ui.arena.classList.add('player_autolong');
 		ui.arena.dataset.target_shake = lib.config.target_shake || "off";
 		ui.backgroundMusic = document.createElement("audio");
-		ui.backgroundMusic.volume = lib.config.volumn_background / 8;
 		game.playBackgroundMusic();
+		setMusicVolume(ui.backgroundMusic, lib.config.volumn_background / 8);
 		ui.backgroundMusic.autoplay = true;
 		ui.backgroundMusic.addEventListener("ended", game.playBackgroundMusic);
 		ui.window.appendChild(ui.backgroundMusic);
