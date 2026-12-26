@@ -1028,6 +1028,7 @@ const skills = {
 		},
 	},
 	minze: {
+		audio: "dcminze",
 		enable: "phaseUse",
 		position: "he",
 		selectCard: [1, 2],
@@ -1053,6 +1054,7 @@ const skills = {
 		ai: { order: 5, result: { target: 1 } },
 	},
 	jiebing: {
+		audio: "dcjini",
 		global: "gz_han_jiebing_use",
 		subSkill: {
 			use: {
@@ -1068,6 +1070,7 @@ const skills = {
 					},
 					backup(links) {
 						return {
+							audio: "gz_han_jiebing",
 							position: "h",
 							selectCard: -1,
 							filterCard: true,
