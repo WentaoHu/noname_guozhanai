@@ -25,7 +25,7 @@ const packs = {
 export const hanExpansionSort = Object.fromEntries(Object.entries(packs).map(([pack, roster]) => [pack, Object.keys(roster)]));
 
 export default Object.fromEntries(
-	Object.entries(Object.assign({}, ...Object.values(packs))).map(([id, [sex, hp, image, skills, dieAudios]]) => [
+	Object.entries(Object.assign({}, ...Object.values(packs))).map(([id, [sex, hp, image, skills, dieAudios = []]]) => [
 		id,
 		new lib.element.Character({
 			sex,
