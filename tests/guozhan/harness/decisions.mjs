@@ -70,6 +70,11 @@ export function scriptDecision(event, player, queue, trace) {
 				if (!card || min > 1 || max === 0) throw Error("非法选牌 " + JSON.stringify(result));
 				current.result = { bool: true, cards: [card] };
 			}
+		} else if (current.name === "chooseToGive") {
+			const card = current.player.getCards(current.position).find(item => item.name === result?.card
+				&& lib.filter.canBeGained(item, current.target, current.player) && current.filterCard(item, current.player, current));
+			if (!card || get.select(current.selectCard).join() !== "1,1") throw Error("非法交牌 " + JSON.stringify(result));
+			current.result = { bool: true, cards: [card], targets: [current.target] };
 		} else if (current.name === "chooseToDiscard") {
 			current.result = discardCards(current, result);
 		} else if (current.name === "chooseToUse") {
@@ -84,6 +89,17 @@ export function scriptDecision(event, player, queue, trace) {
 			}
 			if (result === false && !current.forced) {
 				current.result = { bool: false };
+			} else if (result?.card && !current.nouse && (current.type === "dying" || result.target)) {
+				const { player } = current;
+				const target = current.dying || game.players[result.target - 1];
+				const info = result.skill && lib.skill[result.skill];
+				const material = player.getCards(info?.position || "h").find(card => card.name === result.card);
+				if (!material || (result.skill && (!player.hasSkill(result.skill) || !lib.filter.filterEnable(current, player, result.skill)
+					|| !get.filter(info.filterCard)(material, player, current)))) throw Error("非法用牌 " + result.card);
+				const card = get.autoViewAs(info?.viewAs || material, [material]);
+				if (!target || !current.filterCard(card, player, current) || !current.filterTarget(card, player, target)) throw Error("非法用牌目标");
+				current.result = { bool: true, card, cards: [material], targets: [target], skill: result.skill };
+				await player.useResult(current.result, current);
 			} else if (current.nouse && typeof result?.card === "string") {
 				// 无懈等响应由父事件调用 useResult，脚本只选择合法的实体手牌。
 				const card = current.player.getCards("h").find(item => item.name === result.card && current.filterCard(item, current.player, current));
@@ -98,8 +114,8 @@ export function scriptDecision(event, player, queue, trace) {
 	}
 
 	// 弃牌事件的后续步骤会实际调用 player.discard，不能用选择结果替代结算。
-	if (event.name === "chooseToDiscard") {
-		const steps = lib.element.content.chooseToDiscard;
+	if (["chooseToDiscard", "chooseToGive"].includes(event.name)) {
+		const steps = lib.element.content[event.name];
 		event.setContent([reply, ...steps.slice(1)]);
 	} else {
 		event.setContent(reply);

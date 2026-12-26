@@ -888,6 +888,8 @@ game.import("card", function () {
 					},
 					result: {
 						target(player, target) {
+							// 横置角色直接摸牌，即使其不能被横置也要计算摸牌收益。
+							if (get.mode() === "guozhan" && target.isLinked()) return 1;
 							if (target.hasSkillTag("noLink") || target.hasSkillTag("nodamage")) {
 								return 0;
 							}
@@ -896,6 +898,11 @@ game.import("card", function () {
 									return target.isLinked() ? 1 : 0;
 								}
 								return target.isLinked() ? 0 : -1;
+							}
+							// 国战会扩展到整个势力档。已有敌人横置时，不为多连一人送牌。
+							if (get.mode() === "guozhan" && target.isEnemyOf(player)) {
+								const major = target.isMajor();
+								if (game.hasPlayer(other => other.isLinked() && other.isEnemyOf(player) && !other.hasSkill("diaohulishan") && other.isMajor() === major)) return 0;
 							}
 							return target.isLinked() ? 1 : -1;
 						},
