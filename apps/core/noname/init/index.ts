@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { rootURL, lib, game, get, _status, ui, ai } from "noname";
+import { unlockShortAudio } from "../game/shortAudio.js";
 import { userAgentLowerCase } from "@/util/index.js";
 import * as config from "@/util/config.js";
 import { setOnError } from "@/util/error.ts";
@@ -269,6 +270,14 @@ export async function boot() {
 	// if (config.get("layout") == "default") {
 	// 	config.set("layout", "mobile");
 	// }
+
+	// iOS 要求在用户操作中创建或恢复播放环境，不能等到电脑出牌时才解锁。
+	const unlock = () => {
+		if (["guozhan", "connect"].includes(config.get("mode")) && (config.get("background_audio") || config.get("background_speak"))) unlockShortAudio();
+	};
+	document.addEventListener("touchend", unlock, { capture: true, passive: true });
+	document.addEventListener("click", unlock, true);
+	document.addEventListener("keydown", unlock, true);
 
 	if (!config.get("touchscreen")) {
 		document.addEventListener("mousewheel", ui.click.windowmousewheel, { passive: true });

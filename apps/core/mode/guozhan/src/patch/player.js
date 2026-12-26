@@ -683,6 +683,7 @@ export class PlayerGuozhan extends lib.element.Player {
 						player.classList.remove("unseen2");
 						break;
 				}
+				game.preloadGuozhanAudio(player);
 				player.ai.shown = 1;
 				player.identity = identity;
 				player.setIdentity(identity);
@@ -706,6 +707,7 @@ export class PlayerGuozhan extends lib.element.Player {
 			this.identity,
 			this.group
 		);
+		game.preloadGuozhanAudio(this);
 		this.identityShown = true;
 		// @ts-expect-error 类型就是这么写的
 		for (var i = 0; i < skills.length; i++) {

@@ -17,6 +17,7 @@ import { isClass, userAgentLowerCase, GeneratorFunction, AsyncFunction, delay } 
 import { DynamicStyle } from "./dynamic-style/index.js";
 import { GamePromises } from "./promises.js";
 import { Check } from "./check.js";
+import { warmShortAudio, playShortAudio } from "./shortAudio.js";
 
 import { security } from "@/util/sandbox.js";
 import { save } from "@/util/config.js";
@@ -2474,10 +2475,47 @@ export class Game {
 			wss.on("connection", lib.init.connection);
 		}
 	}
+	/** 只加载本人和已明置武将，防止联机请求暴露其他人的暗将。 */
+	preloadGuozhanAudio(player) {
+		const warm = file => {
+			if (/^(card|skill|die|effect)\//.test(file)) warmShortAudio(lib.assetURL + "audio/" + file);
+		};
+		if (!player) {
+			if (lib.config.background_audio) {
+				for (const name of ["sha", "shan", "jiu", "sha_fire", "sha_thunder", "wuxie", "guohe", "shunshou", "wuzhong", "juedou", "nanman", "wanjian"]) {
+					for (const sex of ["male", "female"]) warm(`card/${sex}/${name}.mp3`);
+				}
+				for (const name of ["damage", "damage2", "damage_fire", "damage_thunder", "recover"]) warm(`effect/${name}.mp3`);
+			}
+			for (const current of game.players) game.preloadGuozhanAudio(current);
+			return;
+		}
+		if (!lib.config.background_speak) return;
+		for (const index of [0, 1]) {
+			if (player !== game.me && player.isUnseen(index)) continue;
+			const name = index ? player.name2 : player.name1;
+			const character = lib.character[name];
+			if (!character) continue;
+			for (const skill of character.skills || []) {
+				if (!lib.skill[skill]?.audio) continue;
+				try {
+					get.Audio.skill({ skill, player: name }).fileList.forEach(warm);
+				} catch (error) {
+					console.warn("跳过无法预加载的技能配音", skill, error);
+				}
+			}
+			try {
+				get.Audio.die({ player: name }).fileList.forEach(warm);
+			} catch (error) {
+				console.warn("跳过无法预加载的阵亡配音", name, error);
+			}
+		}
+	}
 	/**
 	 * @overload
 	 * @param { object } options
 	 * @param { string } options.path
+	 * @param { boolean } [options.buffered] 对局内置短音频使用解码缓存
 	 * //param { boolean } [options.broadcast = false]
 	 * @param { boolean } [options.addVideo = true]
 	 * @param { boolean } [options.video = false]
@@ -2534,6 +2572,36 @@ export class Game {
 			return;
 		}
 
+		const recordStart = () => {
+			_status.skillaudio.add(parsedPath);
+			setTimeout(() => _status.skillaudio.remove(parsedPath), 1000);
+			// if (broadcast) game.broadcast(game.playAudio, options);
+			if (addVideo) {
+				game.addVideo("playAudio", null, path);
+			}
+		};
+
+		// effect 目录也有长曲目，仅接管对局中的常规短音效。
+		const shortEffect = /^effect\/(?:damage|hujia_damage|recover|loseHp|loseMaxHp|link|equip)\w*(?:\.mp3)?$/.test(path);
+		if ((options.buffered || (shortEffect && typeof args[0] === "string")) && parsedPath.startsWith("audio/") && get.mode() === "guozhan") {
+			const url = lib.assetURL + parsedPath + (lib.path.extname(parsedPath) ? "" : ".mp3");
+			if (playShortAudio(url, {
+				volume: lib.config.volumn_audio / 8,
+				canPlay: () => lib.config.repeat_audio || !_status.skillaudio.includes(parsedPath),
+				started() {
+					recordStart();
+					if (!_status.video && !game.online) onCanPlay(new Event("canplay"));
+				},
+				failed(error) {
+					if (error.name === "EncodingError" || error.name === "NotSupportedError") {
+						game.playAudio({ ...options, buffered: false });
+					} else {
+						onError(error);
+					}
+				},
+			})) return;
+		}
+
 		const audio = document.createElement("audio");
 		audio.volume = lib.config.volumn_audio / 8;
 		// 对局语音与音效只对应当前事件，网络恢复时不要补播积压的声音。
@@ -2576,12 +2644,7 @@ export class Game {
 			deadline = 0;
 			if (started) return;
 			started = true;
-			_status.skillaudio.add(parsedPath);
-			setTimeout(() => _status.skillaudio.remove(parsedPath), 1000);
-			// if (broadcast) game.broadcast(game.playAudio, options);
-			if (addVideo) {
-				game.addVideo("playAudio", null, path);
-			}
+			recordStart();
 			if (_status.video || game.online) {
 				return;
 			}
@@ -2634,9 +2697,10 @@ export class Game {
 	 * @param { boolean } [options.autoplay = true]
 	 * @param { boolean } [options.random = true]
 	 * @param { boolean } [options.addVideo = true]
+	 * @param { boolean } [options.buffered = false]
 	 * @returns
 	 */
-	tryAudio({ audioList, autoplay = true, random = true, addVideo = true }) {
+	tryAudio({ audioList, autoplay = true, random = true, addVideo = true, buffered = false }) {
 		/**
 		 * @type {string}
 		 */
@@ -2665,6 +2729,7 @@ export class Game {
 			audio = random ? list.randomRemove() : list.shift();
 			return game.playAudio({
 				path: audio,
+				buffered,
 				addVideo,
 				onCanPlay: () => (refresh = true),
 				onError: play,
@@ -2753,7 +2818,7 @@ export class Game {
 		// if (!info.audio && info.sourceSkill) skill = info.sourceSkill.toString();
 
 		let audioList = get.Audio.skill({ skill, player, info: skillInfo, args }).fileList;
-		return game.tryAudio({ audioList });
+		return game.tryAudio({ audioList, buffered: true });
 	}
 	/**
 	 * @param { Player | string } player
@@ -2766,7 +2831,7 @@ export class Game {
 		}
 
 		const audioList = get.Audio.die({ player }).fileList;
-		return game.tryAudio({ audioList });
+		return game.tryAudio({ audioList, buffered: true });
 	}
 	/**
 	 * @deprecated
@@ -2848,14 +2913,15 @@ export class Game {
 		if (!lib.config.background_audio || (get.type(card) == "equip" && !lib.config.equip_audio)) {
 			return;
 		}
+		const playVoice = file => game.playAudio({ path: `card/${sex}/${file}`, buffered: true });
 		let nature = get.natureList(card)[0];
 		if (lib.natureAudio[card.name]) {
 			let useAudio = lib.natureAudio[card.name][nature];
 			if (useAudio === "default") {
-				game.playAudio("card", sex, `${card.name}_${nature}`);
+				playVoice(`${card.name}_${nature}`);
 				return;
 			} else if (useAudio && useAudio[sex]) {
-				game.playAudio(useAudio[sex]);
+				game.playAudio({ path: useAudio[sex], buffered: true });
 				return;
 			}
 		}
@@ -2869,10 +2935,10 @@ export class Game {
 			} else if (audio.startsWith("ext:")) {
 				game.playAudio(`${audioInfo[0]}:${audioInfo[1]}`, `${card.name}_${sex}.${audioInfo[2] || "mp3"}`);
 			} else {
-				game.playAudio("card", sex, `${audioInfo[0]}.${audioInfo[1] || "mp3"}`);
+				playVoice(`${audioInfo[0]}.${audioInfo[1] || "mp3"}`);
 			}
 		} else {
-			game.playAudio("card", sex, card.name);
+			playVoice(card.name);
 		}
 	}
 	playBackgroundMusic() {
