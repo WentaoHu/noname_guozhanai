@@ -1,7 +1,7 @@
 import { game, lib, _status } from "noname";
 
 // 单阶段用于隔离技能。需要回合开始、历史重置和回合结束时用 turn。
-export async function execute({ type, player: seat, turn = seat, phases, plays, card, target, amount = 1 }) {
+export async function execute({ type, player: seat, turn = seat, phases, slots, plays, card, target, amount = 1 }) {
 	const actor = game.players[seat - 1];
 	const current = game.players[turn - 1];
 	if (!actor || !current) throw Error("无效座位");
@@ -24,6 +24,13 @@ export async function execute({ type, player: seat, turn = seat, phases, plays, 
 		await actor.useCard(handCard, recipient);
 	} else if (type === "discardEquip") {
 		await actor.discard(actor.getCards("e"));
+	} else if (type === "recover") {
+		await actor.recover(amount);
+	} else if (type === "swapGenerals") {
+		const { swapGenerals } = await import("/mode/guozhan/src/generalSwap.js");
+		const [first, second] = slots;
+		const result = await swapGenerals(actor, first, game.players[target - 1], second).forResult();
+		if (!result.bool) throw Error("交换武将未成功");
 	} else if (type === "damage") {
 		await game.players[target - 1].damage(actor, amount);
 	} else {

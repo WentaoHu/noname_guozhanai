@@ -7,6 +7,7 @@ import { assertState } from "./assertions.mjs";
 
 async function setup(event, scenario) {
 	_status.mode = "normal";
+	_status.characterlist = []; // 移除武将时，国战会将旧武将归还将池。
 	lib.config.ignore_error = false;
 	lib.config.background_speak = false;
 	lib.config.game_speed = "vvfast";

@@ -1,0 +1,107 @@
+import { game, get, lib, _status } from "noname";
+
+export function replayGeneralSwap(player, { other, slots, generals }) {
+	const target = game.playerMap[other];
+	if (!target) return;
+	setSlots([player, target], slots, generals);
+}
+
+// 只传槽位。选择暗将时不可把其真实姓名放入其他角色的对话框。
+export function generalSlots(player) {
+	return [0, 1].filter(slot => lib.character[player["name" + (slot + 1)]]);
+}
+
+export async function chooseSlot(chooser, owner, prompt, fixed) {
+	const slots = generalSlots(owner);
+	if (fixed != null) return slots.includes(fixed) ? fixed : null;
+	if (slots.length < 2) return slots[0] ?? null;
+	const labels = slots.map(slot => {
+		const name = owner["name" + (slot + 1)];
+		return (slot ? "副将" : "主将") + (owner !== chooser && owner.isUnseen(slot) ? "（暗置）" : "·" + get.translation(name));
+	});
+	const result = await chooser.chooseControl(labels).set("prompt", prompt + "：" + get.translation(owner))
+		.set("ai", () => 1).forResult();
+	return slots[result.index] ?? null;
+}
+
+// 先完成双方所有选择，再创建一次交换事件。固定槽位同样在结算时复核。
+export async function offerSwap(chooser, a, b, reason, { first, second, forced = false } = {}) {
+	if (!a.isIn() || !b.isIn() || !generalSlots(a).length || !generalSlots(b).length) return false;
+	if ((first != null && !generalSlots(a).includes(first)) || (second != null && !generalSlots(b).includes(second))) return false;
+	if (!forced && !(await chooser.chooseBool(reason + "：是否交换武将？").set("ai", () => get.attitude(chooser, a) > 0).forResultBool())) return false;
+	const x = await chooseSlot(chooser, a, reason, first);
+	const y = await chooseSlot(chooser, b, reason, second);
+	if (x == null || y == null) return false;
+	const result = await swapGenerals(a, x, b, y).forResult();
+	return !!result.bool;
+}
+
+export function swapGenerals(a, x, b, y) {
+	const next = game.createEvent("swapGenerals");
+	next.player = a;
+	next.target = b;
+	next.slots = [x, y];
+	next.generals = [a["name" + (x + 1)], b["name" + (y + 1)]];
+	next.setContent(resolveSwap);
+	return next;
+}
+
+function valid(event) {
+	return event.generals[0] !== event.generals[1] && [event.player, event.target].every((p, i) =>
+		p.isIn() && generalSlots(p).includes(event.slots[i]) && p["name" + (event.slots[i] + 1)] === event.generals[i]);
+}
+
+// 联机端和主持端一起提交两个槽位，避免同一角色主副互换时按姓名查找错位。
+function setSlots(players, slots, names) {
+	for (let i = 0; i < 2; i++) {
+		const p = players[i], slot = slots[i];
+		p["name" + (slot + 1)] = names[1 - i];
+		p.skin[slot ? "name2" : "name"] = names[1 - i];
+	}
+	for (const p of new Set(players)) {
+		p.name = p.isUnseen(0) ? p.name2 : p.name1;
+		p.sex = lib.character[p.name].sex;
+		for (let i = 0; i < 2; i++) {
+			if (players[i] === p) p.$reinit(names[i], names[1 - i], "nosmooth", true);
+		}
+		p.update();
+	}
+}
+
+async function resolveSwap(event) {
+	event.result = { bool: false };
+	if (!valid(event)) return;
+	const players = [event.player, event.target];
+	const { slots, generals } = event;
+	for (let i = 0; i < 2; i++) {
+		if (players[i].isUnseen(slots[i])) await players[i].showCharacter(slots[i], true, true);
+		if (!valid(event) || players[i].isUnseen(slots[i])) return;
+	}
+	const moved = generals.map((name, i) => {
+		const owner = players[i];
+		const skills = get.character(name, 3).filter(skill => lib.skill[skill]);
+		const spent = skills.filter(skill => owner.awakenedSkills.includes(skill));
+		return { owner, skills, spent };
+	});
+	// 国战原有的主副将技在此标志下跳过开局扣减体力上限。
+	const previous = _status._isSwitchPos;
+	try {
+		_status._isSwitchPos = true;
+		game.broadcastAll(setSlots, players, slots, generals);
+		for (const { owner, skills, spent } of moved) {
+			for (const skill of spent) owner.restoreSkill(skill);
+			owner.removeSkill(skills);
+		}
+		for (const [i, { skills, spent }] of moved.entries()) {
+			const recipient = players[1 - i];
+			recipient.addSkill(skills.filter(skill => !lib.skill[skill]?.zhuSkill || recipient.isZhu2()));
+			for (const skill of spent) recipient.awakenSkill(skill);
+			recipient.checkConflict();
+		}
+	} finally {
+		_status._isSwitchPos = previous;
+	}
+	game.log(event.player, "与", event.target, "交换了武将", ...generals.map(name => "#b" + get.translation(name)));
+	game.addVideo("gzGeneralSwap", event.player, { other: event.target.dataset.position, slots, generals });
+	event.result = { bool: true };
+}

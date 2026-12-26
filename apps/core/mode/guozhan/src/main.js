@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
 import { broadcastAll } from "./patch/game.js";
+import { replayGeneralSwap } from "./generalSwap.js";
 import { guozhanFactions, guozhanCharacterFactions } from "./pool.js";
 
 /**
@@ -351,6 +352,7 @@ function applyGuozhanRound({ active, banned, changes, wild }) {
 }
 
 export const startBefore = () => {
+	game.videoContent.gzGeneralSwap = replayGeneralSwap;
 	const playback = localStorage.getItem(lib.configprefix + "playback");
 
 	// @ts-expect-error 祖宗之法就是这么写的
