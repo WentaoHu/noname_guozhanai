@@ -8,7 +8,8 @@
 | 阵势变权 | `guozhan_zhen`、`guozhan_shi`、`guozhan_bian`、`guozhan_quan`，上述五个势力每包各 2 名，共 40 名 |
 | 分壁 | `guozhan_fenbi` 全包 6 名，含晋将胡烈 |
 | 阵势变权的晋将 | 额外维护马隆、杜预、牵弘、王浑、荀勖、陈骞 6 名。即使默认隐藏也计入 |
+| 矢弩发 | `guozhan_bingqing_shi` 全包 12 名，含晋将胡奋、成济&成倅 |
 
-当前合计 127 名。名单按 [国战分包表](apps/core/mode/guozhan/src/character/sort.js) 和 [将池分类](apps/core/mode/guozhan/src/pool.js) 核对。按国战武将 ID 区分同名版本，已移到分壁的武将只统计一次。新增晋将需先确认归属。
+当前合计 139 名。名单按 [国战分包表](apps/core/mode/guozhan/src/character/sort.js) 和 [将池分类](apps/core/mode/guozhan/src/pool.js) 核对。按国战武将 ID 区分同名版本，已移到分壁的武将只统计一次。新增晋将需先确认归属。
 
 其余武将作为归档保留，包括独立晋国包「文德武备」「紫气东来·受命于天」、EX 和其他隐藏的未维护包。默认跳过这些武将的逐将检查、修复和回归。保留现有文件、开关和可见性。本约定只指导开发和测试选取样本。

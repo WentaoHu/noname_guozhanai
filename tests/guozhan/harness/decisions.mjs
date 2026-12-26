@@ -60,6 +60,9 @@ export function scriptDecision(event, player, queue, trace) {
 				throw Error("非法目标座位 " + result);
 			}
 			current.result = { bool: true, targets };
+		} else if (current.name === "chooseControl" && Number.isInteger(result)) {
+			if (!current.controls[result]) throw Error("无效选项 " + result);
+			current.result = { bool: true, index: result, control: current.controls[result] };
 		} else if (current.name === "chooseBool" && result === "ai") {
 			// 仅显式指定时才调用当前技能绑定的 AI 决策。
 			current.result = { bool: current.ai(current.getParent(), current.player) };
@@ -83,6 +86,8 @@ export function scriptDecision(event, player, queue, trace) {
 			current.result = { bool: true, cards: [card], targets: [current.target] };
 		} else if (current.name === "chooseToDiscard") {
 			current.result = discardCards(current, result);
+		} else if (current.name === "chooseToRespond" && result === false && !current.forced) {
+			current.result = { bool: false };
 		} else if (current.name === "chooseToUse") {
 			// 脚本跳过了选牌界面，仍用界面同一套条件核对可用的技能入口。
 			if (answer.skillOptions) {
@@ -99,14 +104,21 @@ export function scriptDecision(event, player, queue, trace) {
 				const { player } = current;
 				const { skill } = result;
 				const info = lib.skill[skill];
-				const target = game.players[result.target - 1];
-				const cards = result.cards.map(index => player.getCards(info.position)[index]);
-				const [min, max] = get.select(info.selectCard);
-				if (!player.hasSkill(skill) || !lib.filter.filterEnable(current, player, skill) || info.viewAs
+				const targets = (result.targets ?? [result.target]).map(seat => game.players[seat - 1]);
+				const zone = player.getCards(info.position || "h");
+				const cards = result.cards.map(index => typeof index === "string" ? zone.find(card => card.name === index) : zone[index]);
+				const [min, max] = get.select(info.selectCard ?? (info.filterCard ? 1 : 0));
+				const view = info.viewAs && typeof info.viewAs === "object" ? get.autoViewAs(info.viewAs, cards) : null;
+				const [minTargets, maxTargets] = view ? lib.filter.selectTarget(view, player) : get.select(info.selectTarget ?? 1);
+				const available = game.expandSkills(player.getSkills("invisible").concat(lib.skill.global));
+				if (!available.includes(skill) || !lib.filter.filterEnable(current, player, skill) || (info.viewAs && !view)
 					|| cards.length < min || (max >= 0 && cards.length > max) || new Set(cards).size !== cards.length
 					|| cards.some(card => !card || !get.filter(info.filterCard)(card, player, current))
-					|| !target || !info.filterTarget(null, player, target)) throw Error("非法技能决策 " + skill);
-				current.result = { bool: true, skill, cards, targets: [target] };
+					|| targets.length < minTargets || (maxTargets >= 0 && targets.length > maxTargets)
+					|| new Set(targets).size !== targets.length || targets.some(target => !target || !(view ?
+						player.canUse(view, target) : info.filterTarget(null, player, target)))) throw Error("非法技能决策 " + skill);
+				current.result = { bool: true, skill, cards, targets };
+				if (view) current.result.card = view;
 				await player.useResult(current.result, current);
 			} else if (result?.card && !current.nouse && (current.type === "dying" || result.target)) {
 				const { player } = current;

@@ -1,6 +1,12 @@
 export function assertState(actual, expect, trace) {
 	if (!Object.keys(expect).length) throw Error("至少需要一条断言");
 	for (const [key, value] of Object.entries(expect)) {
+		if (key === "hasSkills") {
+			for (const [name, expected] of Object.entries(value)) {
+				if (actual.activeSkills.includes(name) !== expected) throw Error(name + " 持有状态应为 " + expected);
+			}
+			continue;
+		}
 		if (key === "skills") {
 			for (const [skill, expected] of Object.entries(value)) {
 				const count = trace.filter(entry => entry.event === skill).length;
