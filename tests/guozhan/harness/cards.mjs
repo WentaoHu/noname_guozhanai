@@ -12,6 +12,8 @@ export function snapshot(player) {
 	const names = cards => Array.from(cards, card => card.name + ":" + card.suit);
 	return {
 		hp: player.hp,
+		linked: player.isLinked(),
+		expansions: names(player.getCards("x")).sort(),
 		inGame: player.isIn(),
 		marks: Object.fromEntries(Object.keys(player.marks).filter(skill => player.countMark(skill) > 0).map(skill => [skill, player.storage[skill]])),
 		main: player.name1,

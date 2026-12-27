@@ -1,6 +1,7 @@
 import qun from "./qun.js";
 import bingqing from "./bingqing.js";
 import bingqingNu from "./bingqingNu.js";
+import bingqingFa from "./bingqingFa.js";
 import han from "./han.js";
 import hanExpansions from "./hanExpansions.js";
 import normal from "./normal.js";
@@ -21,6 +22,7 @@ export default {
 	...han,
 	...bingqing,
 	...bingqingNu,
+	...bingqingFa,
 	...hanExpansions,
 	...rest,
 	...normal,

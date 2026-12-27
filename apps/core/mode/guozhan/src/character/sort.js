@@ -1,5 +1,6 @@
 import bingqing from "./bingqing.js";
 import bingqingNu from "./bingqingNu.js";
+import bingqingFa from "./bingqingFa.js";
 import han from "./han.js";
 import { hanExpansionSort } from "./hanExpansions.js";
 import normal, { sort as normalSort } from "./normal.js";
@@ -14,7 +15,7 @@ export default {
 	guozhan_han: Object.keys(han).filter(name => name !== "gz_han_luojun"),
 	guozhan_bingqing_shi: Object.keys(bingqing),
 	guozhan_bingqing_nu: Object.keys(bingqingNu),
-	guozhan_bingqing_fa: [],
+	guozhan_bingqing_fa: Object.keys(bingqingFa),
 	guozhan_fenbi: ["gz_han_luojun", "gz_jiangwan", "gz_zhanghong", "gz_hulie", "gz_guosi", "gz_cuiyan"],
 	[zhenSort]: [
 		...Object.keys(zhen).filter(name => name !== "gz_jiangwan"),

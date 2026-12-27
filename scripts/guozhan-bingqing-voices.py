@@ -1,4 +1,4 @@
-"""给矢、弩包生成将池、对局共享的配音清单。只读本地角色定义和语音文件名。"""
+"""给矢、弩、发包生成将池、对局共享的配音清单。只读本地角色定义和语音文件名。"""
 from pathlib import Path
 import json
 import re
@@ -55,6 +55,17 @@ FALLBACK = {
     "tianshu": "guanxing",
     "tijun": "qiaobian",
     "shizhong": "zhenlie",
+    # 发包
+    "jinchong": "qiaobian",
+    "shanglian": "jieming",
+    "xinggong": "mingjian",
+    "huikuo": "huituo",
+    "xiansi": "xiansi",
+    "canshi": "canshi",
+    "chouhai": "chouhai",
+    "neifa": "neifa",
+    "chunzhi": "yiji",
+    "lingduo": "fangzhu",
 }
 
 
@@ -63,8 +74,9 @@ def lines(key):
 
 
 def resolve():
-    roster = (SRC / "character/bingqing.js").read_text(encoding="utf8") + (SRC / "character/bingqingNu.js").read_text(encoding="utf8")
-    translations = (SRC / "translate/character/bingqing.js").read_text(encoding="utf8") + (SRC / "translate/character/bingqingNu.js").read_text(encoding="utf8")
+    packs = ("bingqing.js", "bingqingNu.js", "bingqingFa.js")
+    roster = "".join((SRC / "character" / filename).read_text(encoding="utf8") for filename in packs)
+    translations = "".join((SRC / "translate/character" / filename).read_text(encoding="utf8") for filename in packs)
     titles = dict(re.findall(r'gz_bq_(\w+): "([^"]+)"', translations))
     ids = re.findall(r'gz_bq_(\w+): \[.*?, (\[.*?\])\],', roster)
     sources = {}
@@ -94,7 +106,7 @@ def resolve():
             used.add(key)
             pairs.append(f"\t{skill}: {json.dumps(lines(key)[:2])}, // {titles[skill]}")
     if len(pairs) != len(FALLBACK):
-        raise ValueError("矢、弩包技能与配音清单不一致")
+        raise ValueError("矢、弩、发包技能与配音清单不一致")
     return pairs
 
 

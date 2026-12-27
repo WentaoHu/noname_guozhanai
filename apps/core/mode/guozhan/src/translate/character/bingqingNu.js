@@ -1,6 +1,5 @@
 export default {
 	guozhan_bingqing_nu: "兵情篇·弩",
-	guozhan_bingqing_fa: "兵情篇·发",
 	gz_bq_taoqian: "陶谦",
 	gz_bq_yangfenghanxian: "杨奉&韩暹",
 	gz_bq_caochun: "曹纯",

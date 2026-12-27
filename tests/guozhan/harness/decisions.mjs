@@ -37,6 +37,22 @@ function discardCards(event, indices) {
 }
 
 export function scriptDecision(event, player, queue, trace) {
+	// 脚本仅指定双方手牌的序号，替换、亮牌、胜负和弃牌由拼点事件执行。
+	if (event.name === "chooseToCompare" && queue[0]?.type === event.name) {
+		const answer = queue.shift();
+		const skill = event.getParent("trigger")?.skill || event.parent?.name;
+		if (answer.player !== player || answer.skill !== skill || !Array.isArray(answer.result) || answer.result.length !== 2) throw Error("非法拼点决策");
+		const fixed = {};
+		for (const [i, side] of [event.player, event.target].entries()) {
+			const card = side.getCards("h")[answer.result[i]];
+			if (!card || !event.player.canCompare(event.target)) throw Error("无效拼点牌");
+			fixed[side.playerid] = card;
+		}
+		event.fixedResult = fixed;
+		trace.push({ request: { player, skill, type: event.name }, answer });
+		return;
+	}
+
 	async function reply(current) {
 		const request = {
 			player,
@@ -69,6 +85,11 @@ export function scriptDecision(event, player, queue, trace) {
 			current.result = { bool: current.ai(current.getParent(), current.player) };
 		} else if (current.name === "chooseBool" && typeof result === "boolean") {
 			current.result = { bool: result };
+		} else if (current.name === "choosePlayerCard") {
+			const zone = current.target.getCards(current.position);
+			const card = zone[result];
+			if (!card || !current.filterButton({ link: card }, current.player) || get.select(current.selectButton)[0] !== 1) throw Error("非法选牌位置 " + result);
+			current.result = { bool: true, links: [card], cards: [card] };
 		} else if (current.name === "chooseButton") {
 			current.result = selectButtons(current, result);
 		} else if (current.name === "chooseCard") {
@@ -130,7 +151,10 @@ export function scriptDecision(event, player, queue, trace) {
 					|| !get.filter(info.filterCard)(material, player, current)))) throw Error("非法用牌 " + result.card);
 				const card = get.autoViewAs(info?.viewAs || material, [material]);
 				if (!target || !current.filterCard(card, player, current) || !current.filterTarget(card, player, target)) throw Error("非法用牌目标");
-				current.result = { bool: true, card, cards: [material], targets: [target], skill: result.skill };
+				// 南蛮等全体牌由正常选牌界面展开全部合法目标，脚本也走同一目标过滤器。
+				const targets = get.info(card).selectTarget === -1
+					? game.filterPlayer(t => current.filterTarget(card, player, t)) : [target];
+				current.result = { bool: true, card, cards: [material], targets, skill: result.skill };
 				await player.useResult(current.result, current);
 			} else if (current.nouse && typeof result?.card === "string") {
 				// 无懈等响应由父事件调用 useResult，脚本只选择合法的实体手牌。

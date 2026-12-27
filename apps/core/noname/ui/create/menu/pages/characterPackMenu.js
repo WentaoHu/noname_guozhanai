@@ -460,14 +460,10 @@ export const characterPackMenu = function (connectMenu) {
 					const packs = guozhanCategoryPacks(category, membership, list2);
 					for (const pack of packs) {
 						const ids = list2.filter(id => (membership[id] || "guozhan_other") === pack);
-						if (!ids.length && pack !== "guozhan_bingqing_fa") continue;
+						if (!ids.length) continue;
 						const label = pack === "guozhan_other" ? "其他" : get.translation(pack);
 						if (category.localSwitch) addExpansionToggle(page, mode, label, pack);
 						else if (packs.length > 1 || category.label === "纵横") heading(label);
-						if (!ids.length) {
-							ui.create.div(".guozhan-pool-note", "暂无武将", page);
-							continue;
-						}
 						renderCharacters(ids);
 					}
 					if (!category.packs) {
