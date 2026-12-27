@@ -26,4 +26,4 @@
 - 将原图复制到本仓库 `apps/core/image/guozhan/character/`，按国战武将 ID 或 `gz_shibing_` 加翼从拼音命名。文件名使用小写 ASCII，重名加编号，如张翼 `gz_bq_zhangyi_shu054.jpg` 与张嶷 `gz_bq_zhangyi.jpg`。保留游戏 ID，更新 img 路径，记录编号和来源。参考[矢弩发归档表](archive/guozhan/bingqing/README.md)。
 - 国战立绘逐步迁到独立目录。旧图保留在发布目录外的 archive 中或按原路径共用。网页构建优先打包国战专用图，其他将需要的共用图继续保留。不要把整个外部素材库打进 PWA。
 - 发布前检查 `pnpm build:web` 的图片路径、实际加载和 `dist/web` 总字节数，保持低于 1,000,000,000 字节。
-- 标准和阵势变权的武将及翼从编号见[立绘归档表](archive/guozhan/standard/README.md)。刘宠对应 HAN016，韩遂对应 QUN027。诸葛亮丞相和卧龙分别对应 SHU004 和 SHU011。
+- 标准、阵势变权和分壁的武将及翼从编号见[立绘归档表](archive/guozhan/standard/README.md)。刘宠对应 HAN016，韩遂对应 QUN027。诸葛亮丞相和卧龙分别对应 SHU004 和 SHU011。

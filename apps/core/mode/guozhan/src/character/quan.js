@@ -83,7 +83,7 @@ export default {
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_hj_yajun", "gz_hj_daixing"],
-		img: "image/character/gz_cuiyan.jpg",
+		img: "image/guozhan/character/gz_cuiyan.jpg",
 	}),
 	gz_jiananfeng: new Character({
 		sex: "female",

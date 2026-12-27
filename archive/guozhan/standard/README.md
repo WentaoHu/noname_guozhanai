@@ -1,8 +1,8 @@
-# 标准与阵势变权立绘归档
+# 标准、阵势变权与分壁立绘归档
 
 [FreeKill 原图目录](https://github.com/SSadamune/Free-kill-hanjin/tree/c1196499c14525707cce1cea8a1ae78ac2eb2539/image/generals) 中的 qiao_heg__ 加编号对应本项目文件名。全部按原始 JPEG 复制到 apps/core/image/guozhan/character。
 
-旧图保留在 apps/core/image/character，按下表可从版本 95c58627d 恢复。最后一栏记录迁移前默认使用的文件名。原来和其他模式共用的图片仍保留在原库。
+共用旧图保留在 apps/core/image/character。标准和阵势变权的旧图可从版本 95c58627d 恢复，分壁的旧图可从版本 6d1e16af9 恢复。最后一栏记录迁移前默认使用的文件名。
 
 设计文档的刘宠 HAN016A 在上游为 HAN016。韩遂按上游 QUN027 匹配。双将与同名版本按编号区分。
 
@@ -145,3 +145,9 @@
 | 翼从 | 八阵兵 | retinue_bazhenbing | gz_shibing_bazhen.jpg | gz_shibing_bazhen.jpg |
 | 翼从 | 胡车儿 | retinue_hucheer | gz_shibing_huche.jpg | gz_shibing_huche.jpg |
 | 翼从 | 象兵 | retinue_xiangbing | gz_shibing_xiangbing.jpg | gz_shibing_xiangbing.jpg |
+| 分壁 | 骆俊 | han016b | gz_han_luojun.jpg | zhangwen.jpg |
+| 分壁 | 蒋琬 | shu018a | gz_jiangwan.jpg | gz_jiangwan.jpg |
+| 分壁 | 张纮 | wu015b | gz_zhanghong.jpg | gz_zhanghong.jpg |
+| 分壁 | 胡烈 | jin022a | gz_hulie.jpg | default_silhouette_male.jpg |
+| 分壁 | 郭汜 | qun022b | gz_guosi.jpg | gz_guosi.jpg |
+| 分壁 | 崔琰 | wei021a | gz_cuiyan.jpg | gz_cuiyan.jpg |

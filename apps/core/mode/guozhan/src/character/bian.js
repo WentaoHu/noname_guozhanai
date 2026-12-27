@@ -75,7 +75,7 @@ export default {
 		hp: 4,
 		maxHp: 4,
 		skills: ["gz_hj_xiongsuan", "gz_hj_sidao"],
-		img: "image/character/gz_guosi.jpg",
+		img: "image/guozhan/character/gz_guosi.jpg",
 	}),
 	gz_xunxu: new Character({
 		img: "image/guozhan/character/gz_xunxu.jpg",
