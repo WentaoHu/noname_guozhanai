@@ -3,30 +3,31 @@ const Character = lib.element.Character;
 
 export default {
 	gz_caohong: new Character({
+		img: "image/guozhan/character/gz_caohong.jpg",
 		sex: "male",
 		group: "wei",
 		hp: 4,
 		maxHp: 4,
 		skills: ["fake_huyuan", "heyi"],
-		hasSkinInGuozhan: true,
 	}),
 	gz_jiangwei: new Character({
+		img: "image/guozhan/character/gz_jiangwei.jpg",
 		sex: "male",
 		group: "shu",
 		hp: 4,
 		maxHp: 4,
 		skills: ["gz_hj_tiaoxin", "gz_hj_tianfu", "gz_hj_chengzhi"],
-		hasSkinInGuozhan: true,
 	}),
 	gz_xusheng: new Character({
+		img: "image/guozhan/character/gz_xusheng.jpg",
 		sex: "male",
 		group: "wu",
 		hp: 4,
 		maxHp: 4,
 		skills: ["gz_hj_yicheng", "gz_hj_pojun"],
-		hasSkinInGuozhan: true,
 	}),
 	gz_jiangqing: new Character({
+		img: "image/guozhan/character/gz_jiangqing.jpg",
 		sex: "male",
 		group: "wu",
 		hp: 4,
@@ -34,12 +35,12 @@ export default {
 		skills: ["gz_hj_shangyi", "niaoxiang"],
 	}),
 	gz_feiyi: new Character({
+		img: "image/guozhan/character/gz_feiyi.jpg",
 		sex: "male",
 		group: "shu",
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_shengxi", "gz_hj_shoucheng"],
-		hasSkinInGuozhan: true,
 	}),
 	gz_jiangwan: new Character({
 		sex: "male",
@@ -50,12 +51,12 @@ export default {
 		hasSkinInGuozhan: true,
 	}),
 	gz_yuji: new Character({
+		img: "image/guozhan/character/gz_yuji.jpg",
 		sex: "male",
 		group: "qun",
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_hj_qianhuan"],
-		hasSkinInGuozhan: true,
 	}),
 };
 

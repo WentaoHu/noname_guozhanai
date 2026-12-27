@@ -6,7 +6,6 @@ const xiliang = {
 	follower: "gz_shibing_xiliang",
 	name: "西凉精骑",
 	factions: ["shu", "qun"],
-	portrait: "gz_shibing_xiliang",
 	skills: ["gz_xiliang"],
 };
 
@@ -18,7 +17,6 @@ const commanders = {
 		card: "shan",
 		cardName: "闪",
 		unique: true,
-		portrait: "mushun",
 		skills: ["gz_mushun_discard"],
 	},
 	gz_han_jianshuo: {
@@ -27,7 +25,6 @@ const commanders = {
 		factions: ["han"],
 		card: "shan",
 		cardName: "闪",
-		portrait: "gz_shibing_xiyuanjun",
 		skills: ["gz_xiyuanjun"],
 	},
 	gz_guanyu: {
@@ -37,7 +34,6 @@ const commanders = {
 		card: "jiu",
 		cardName: "酒",
 		unique: true,
-		portrait: "zhoucang",
 		skills: ["gz_piganlidan"],
 	},
 	gz_zhaoyun: {
@@ -46,7 +42,6 @@ const commanders = {
 		factions: ["shu"],
 		card: "wuxie",
 		cardName: "无懈可击",
-		portrait: "gz_shibing_baima",
 		skills: ["gz_baima"],
 	},
 	gz_machao: { ...xiliang, card: "sha", cardName: "杀" },
@@ -66,7 +61,6 @@ const commanders = {
 		factions: ["qun"],
 		card: "tiesuo",
 		cardName: "铁索连环",
-		portrait: "huangjinleishi",
 		skills: ["gz_huangjin_leishi"],
 	},
 	gz_zhangliao: {
@@ -75,7 +69,6 @@ const commanders = {
 		factions: ["wei"],
 		card: "sha",
 		cardName: "杀",
-		portrait: "gz_shibing_bingzhou",
 		skills: ["gz_bingzhou"],
 	},
 	gz_xuzhu: {
@@ -84,7 +77,6 @@ const commanders = {
 		factions: ["wei"],
 		card: "juedou",
 		cardName: "决斗",
-		portrait: "gz_shibing_huwei",
 		skills: ["gz_huwei"],
 	},
 	gz_dianwei: {
@@ -93,7 +85,6 @@ const commanders = {
 		factions: ["wei"],
 		card: "juedou",
 		cardName: "决斗",
-		portrait: "gz_shibing_huwei",
 		skills: ["gz_huwei"],
 	},
 	gz_ganning: {
@@ -102,7 +93,6 @@ const commanders = {
 		factions: ["wu"],
 		card: "wuxie",
 		cardName: "无懈可击",
-		portrait: "gz_shibing_jinfan",
 		skills: ["gz_jinfan"],
 	},
 	gz_re_taishici: {
@@ -112,7 +102,6 @@ const commanders = {
 		card: "sha",
 		cardName: "杀",
 		unique: true,
-		portrait: "gz_shibing_qua",
 		skills: ["gz_qua"],
 	},
 	gz_caoren: {
@@ -122,7 +111,6 @@ const commanders = {
 		card: "wuxie",
 		cardName: "国无懈可击",
 		unique: true,
-		portrait: "gz_shibing_niujin",
 		skills: ["gz_niujin"],
 	},
 	gz_lijue: {
@@ -131,7 +119,6 @@ const commanders = {
 		factions: ["qun"],
 		card: "huogong",
 		cardName: "火攻",
-		portrait: "gz_shibing_feixiong",
 		skills: ["gz_feixiong"],
 	},
 	gz_guosi: {
@@ -140,7 +127,6 @@ const commanders = {
 		factions: ["qun"],
 		card: "huogong",
 		cardName: "火攻",
-		portrait: "gz_shibing_feixiong",
 		skills: ["gz_feixiong"],
 	},
 	gz_zangba: {
@@ -150,7 +136,6 @@ const commanders = {
 		card: "sha",
 		nature: "thunder",
 		cardName: "雷杀",
-		img: "image/guozhan/character/gz_shibing_qingzhou.jpg",
 		skills: ["gz_qingzhou"],
 	},
 	gz_chendong: {
@@ -159,7 +144,6 @@ const commanders = {
 		factions: ["wu"],
 		card: "lulitongxin",
 		cardName: "勠力同心",
-		portrait: "gz_shibing_lujiang",
 		skills: ["gz_lujiang"],
 	},
 	gz_jun_zhangjiao: {
@@ -168,7 +152,6 @@ const commanders = {
 		factions: ["qun"],
 		card: "tiesuo",
 		cardName: "铁索连环",
-		portrait: "huangjinleishi",
 		skills: ["gz_huangjin_leishi"],
 	},
 	gz_jiangwei: {
@@ -177,7 +160,6 @@ const commanders = {
 		factions: ["shu"],
 		card: "shan",
 		cardName: "闪",
-		portrait: "gz_shibing_bazhen",
 		skills: ["gz_bazhen"],
 	},
 	gz_malong: {
@@ -186,7 +168,6 @@ const commanders = {
 		factions: ["jin"],
 		card: "shan",
 		cardName: "闪",
-		portrait: "gz_shibing_bazhen",
 		skills: ["gz_bazhen"],
 	},
 	gz_wangping: {
@@ -195,7 +176,6 @@ const commanders = {
 		factions: ["shu"],
 		card: "sha",
 		cardName: "杀",
-		img: "image/guozhan/character/gz_shibing_wudang.jpg",
 		skills: ["gz_wudang"],
 	},
 	gz_zhangxiu: {
@@ -205,7 +185,6 @@ const commanders = {
 		card: "shunshou",
 		cardName: "顺手牵羊",
 		unique: true,
-		portrait: "gz_shibing_huche",
 		skills: ["gz_huche"],
 	},
 	gz_zhurong: {
@@ -215,18 +194,17 @@ const commanders = {
 		card: "sha",
 		cardName: "杀",
 		ignoreDistance: true,
-		portrait: "gz_shibing_xiangbing",
 		skills: ["gz_xiangbing"],
 	},
 };
 
 // 同种翼从共享身份和技能，各统领独立指定印牌。
 const troops = {
-	danyang: { follower: "gz_shibing_danyang", name: "丹阳青巾", factions: ["han", "wu"], img: "image/guozhan/character/gz_shibing_danyang.jpg", skills: ["gz_bq_danyang"] },
-	hubao: { follower: "gz_shibing_hubao", name: "虎豹骑", factions: ["wei"], img: "image/guozhan/character/gz_shibing_hubao.jpg", skills: ["gz_bq_hubao"] },
-	jiefan: { follower: "gz_shibing_jiefan", name: "解烦卫", factions: ["wu"], img: "image/guozhan/character/gz_shibing_jiefan.jpg", skills: ["gz_bq_jiefan"] },
-	xianzhen: { follower: "gz_shibing_xianzhen", name: "陷阵营", factions: ["qun"], img: "image/guozhan/character/gz_shibing_xianzhen.jpg", skills: ["gz_bq_xianzhen"] },
-	suwei: { follower: "gz_shibing_suwei", name: "宿卫中军", factions: ["jin"], img: "image/guozhan/character/gz_shibing_suwei.jpg", skills: ["gz_bq_suwei"] },
+	danyang: { follower: "gz_shibing_danyang", name: "丹阳青巾", factions: ["han", "wu"], skills: ["gz_bq_danyang"] },
+	hubao: { follower: "gz_shibing_hubao", name: "虎豹骑", factions: ["wei"], skills: ["gz_bq_hubao"] },
+	jiefan: { follower: "gz_shibing_jiefan", name: "解烦卫", factions: ["wu"], skills: ["gz_bq_jiefan"] },
+	xianzhen: { follower: "gz_shibing_xianzhen", name: "陷阵营", factions: ["qun"], skills: ["gz_bq_xianzhen"] },
+	suwei: { follower: "gz_shibing_suwei", name: "宿卫中军", factions: ["jin"], skills: ["gz_bq_suwei"] },
 	wudang: commanders.gz_wangping,
 	qingzhou: commanders.gz_zangba,
 };
@@ -256,7 +234,7 @@ export const followerCharacters = Object.fromEntries(
 			maxHp: 0,
 			skills: entry.skills || [],
 			isUnseen: true,
-			img: entry.img || "image/character/" + (entry.portrait || "shibing1") + ".jpg",
+			img: "image/guozhan/character/" + entry.follower + ".jpg",
 		}),
 	])
 );

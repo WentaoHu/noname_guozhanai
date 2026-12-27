@@ -239,6 +239,7 @@ export default {
 		skills: ["gzqizhi", "gzjinqu"],
 	}),
 	gz_xurong: new Character({
+		img: "image/guozhan/character/gz_xurong.jpg",
 		sex: "male",
 		group: "qun",
 		hp: 4,
@@ -534,12 +535,12 @@ export default {
 		doubleGroup: ["wei", "shu"],
 	}),
 	gz_guohuai: new Character({
+		img: "image/guozhan/character/gz_guohuai.jpg",
 		sex: "male",
 		group: "wei",
 		hp: 4,
 		maxHp: 4,
 		skills: ["gz_hj_jingce", "gz_hj_pigong", "gz_hj_pingyu"],
-		hasSkinInGuozhan: true,
 	}),
 	gz_guanqiujian: new Character({
 		sex: "male",

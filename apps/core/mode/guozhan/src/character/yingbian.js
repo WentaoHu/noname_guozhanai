@@ -28,12 +28,12 @@ export default {
 		img: "image/character/jsrg_wangjun.jpg",
 	}),
 	gz_malong: new Character({
+		img: "image/guozhan/character/gz_malong.jpg",
 		sex: "male",
 		group: "jin",
 		hp: 4,
 		maxHp: 4,
 		skills: ["gz_hj_fengxie", "gz_hj_zhuixing"],
-		img: "image/character/jsrg_malong.jpg",
 	}),
 	gz_simalun: new Character({
 		sex: "male",
@@ -149,6 +149,7 @@ export default {
 		skills: bool ? ["gzyimie", "gztairan"] : ["gz_yimie", "gz_ruilve"],
 	}),
 	gz_duyu: new Character({
+		img: "image/guozhan/character/gz_duyu.jpg",
 		sex: "male",
 		group: "jin",
 		hp: 4,
