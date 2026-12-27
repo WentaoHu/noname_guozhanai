@@ -82,6 +82,7 @@ export const start = async (event, trigger, player) => {
 				break;
 		}
 
+		applyEquipmentSettings();
 		// @ts-expect-error 祖宗之法就是这么写的
 		game.fixedPile = true;
 
@@ -179,6 +180,7 @@ export const start = async (event, trigger, player) => {
 		}
 
 		if (_status.mode != "free") {
+			applyEquipmentSettings();
 			// @ts-expect-error 祖宗之法就是这么写的
 			game.fixedPile = true;
 		} else {
@@ -409,3 +411,9 @@ export const onreinit = () => {
 	}
 	if (lib.configOL.guozhanRound) applyGuozhanRound(lib.configOL.guozhanRound);
 };
+
+function applyEquipmentSettings() {
+	if (get.guozhanPoolSettings().jilinqianyi !== true) {
+		lib.card.list = lib.card.list.filter(card => card[2] !== "jilinqianyi");
+	}
+}

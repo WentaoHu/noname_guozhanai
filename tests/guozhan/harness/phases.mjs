@@ -24,6 +24,9 @@ export async function execute({ type, player: seat, turn = seat, phases, slots, 
 		const handCard = actor.getCards("h").find(item => item.name === card);
 		if (!recipient || !handCard || !actor.canUse(handCard, recipient)) throw Error("无法对座位 " + target + " 使用 " + card);
 		await actor.useCard(handCard, recipient);
+	} else if (type === "showCharacter") {
+		// 强制即时结算，否则明置会延迟到测试快照之后。
+		await actor.showCharacter(2, true, true);
 	} else if (type === "discardEquip") {
 		await actor.discard(actor.getCards("e"));
 	} else if (type === "recover") {

@@ -25,4 +25,24 @@ export const voices = {
 	zhuanzheng: ["skill/qiaomeng1.mp3", "skill/qiaomeng2.mp3"], // 转征
 	yangdao: ["skill/oltousui1.mp3", "skill/oltousui2.mp3"], // 养刀
 	chuming: ["skill/olchuming1.mp3", "skill/olchuming2.mp3"], // 畜鸣
+	lizhi: ["skill/zhaohuo1.mp3", "skill/zhaohuo2.mp3"], // 厉治
+	zhouyou: ["skill/yixiang1.mp3", "skill/yixiang2.mp3"], // 州忧
+	bajia: ["skill/zhongyong1.mp3", "skill/zhongyong2.mp3"], // 拔驾
+	durui: ["skill/shanjia1.mp3", "skill/shanjia2.mp3"], // 督锐
+	sizhen: ["skill/residi1.mp3", "skill/residi2.mp3"], // 司镇
+	yuexian: ["skill/wurong1.mp3", "skill/wurong2.mp3"], // 越险
+	dianjun: ["skill/oldianjun1.mp3", "skill/oldianjun2.mp3"], // 殿军
+	kangrui: ["skill/dcmurui1.mp3", "skill/dcmurui2.mp3"], // 抗锐
+	shanji: ["skill/qingguo1.mp3", "skill/qingguo2.mp3"], // 闪击
+	huajia: ["skill/yizhong1.mp3", "skill/yizhong2.mp3"], // 华甲
+	gongqi: ["skill/gongji1.mp3", "skill/gongji2.mp3"], // 弓骑
+	chiyuan: ["skill/jiefan1.mp3", "skill/jiefan2.mp3"], // 驰援
+	xunji: ["skill/xianzhen1.mp3", "skill/xianzhen2.mp3"], // 迅击
+	huanjia: ["skill/jinjiu1.mp3", "skill/jinjiu2.mp3"], // 擐甲
+	xiewei: ["skill/olxiewei1.mp3", "skill/olxiewei2.mp3"], // 卸尾
+	youque: ["skill/olyouque1.mp3", "skill/olyouque2.mp3"], // 诱阙
+	jinu: ["skill/luoshen1.mp3", "skill/luoshen2.mp3"], // 积弩
+	tianshu: ["skill/guanxing1.mp3", "skill/guanxing2.mp3"], // 天述
+	tijun: ["skill/qiaobian1.mp3", "skill/qiaobian2.mp3"], // 替军
+	shizhong: ["skill/zhenlie1.mp3", "skill/zhenlie2.mp3"], // 誓众
 };

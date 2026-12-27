@@ -5,7 +5,7 @@ export const guozhanFactions = ["wei", "shu", "wu", "qun", "han", "jin"];
 export const guozhanCategories = [
 	{ label: "标准", packs: ["guozhan_default", "guozhan_han"], standard: true },
 	{ label: "阵势变权", packs: ["guozhan_zhen", "guozhan_shi", "guozhan_bian", "guozhan_quan"], hideUnmaintainedJin: true },
-	{ label: "矢弩发", packs: ["guozhan_bingqing_shi"], byFaction: true },
+	{ label: "矢弩发", packs: ["guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa"] },
 	{ label: "SP", packs: ["guozhan_sp"], byFaction: true, unmaintained: true },
 	{ label: "不臣", packs: ["guozhan_double"], unmaintained: true },
 	{ label: "纵横", packs: ["guozhan_single"], unmaintained: true },
@@ -22,6 +22,8 @@ export const guozhanExpansionSwitches = [
 	["阵", "guozhan_zhen"],
 	["势", "guozhan_shi"],
 	["矢", "guozhan_bingqing_shi"],
+	["弩", "guozhan_bingqing_nu"],
+	["发", "guozhan_bingqing_fa"],
 	["变", "guozhan_bian"],
 	["权", "guozhan_quan"],
 	["SP", "guozhan_sp"],

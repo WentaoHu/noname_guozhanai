@@ -146,7 +146,7 @@ const commanders = {
 	gz_zangba: {
 		follower: "gz_shibing_qingzhou",
 		name: "青州精锐",
-		factions: ["wei"],
+		factions: ["wei", "qun"],
 		card: "sha",
 		nature: "thunder",
 		cardName: "雷杀",
@@ -220,6 +220,27 @@ const commanders = {
 	},
 };
 
+// 同种翼从共享身份和技能，各统领独立指定印牌。
+const troops = {
+	danyang: { follower: "gz_shibing_danyang", name: "丹阳青巾", factions: ["han", "wu"], portrait: "gz_shibing_qua", skills: ["gz_bq_danyang"] },
+	hubao: { follower: "gz_shibing_hubao", name: "虎豹骑", factions: ["wei"], portrait: "gz_shibing_huwei", skills: ["gz_bq_hubao"] },
+	jiefan: { follower: "gz_shibing_jiefan", name: "解烦卫", factions: ["wu"], portrait: "gz_shibing_jinfan", skills: ["gz_bq_jiefan"] },
+	xianzhen: { follower: "gz_shibing_xianzhen", name: "陷阵营", factions: ["qun"], portrait: "gz_shibing_feixiong", skills: ["gz_bq_xianzhen"] },
+	suwei: { follower: "gz_shibing_suwei", name: "宿卫中军", factions: ["jin"], portrait: "gz_shibing_niujin", skills: ["gz_bq_suwei"] },
+	wudang: commanders.gz_wangping,
+	qingzhou: commanders.gz_zangba,
+};
+
+commanders.gz_bq_taoqian = { ...troops.danyang, card: "sha", cardName: "杀" };
+commanders.gz_bq_caochun = { ...troops.hubao, card: "sha", cardName: "杀" };
+commanders.gz_bq_caozhen = { ...troops.hubao, card: "shan", cardName: "闪" };
+commanders.gz_bq_zhangyi = { ...troops.wudang, card: "sha", cardName: "杀" };
+commanders.gz_bq_heqi = { ...troops.danyang, card: "zhujinqiyuan", cardName: "逐近弃远" };
+commanders.gz_bq_handang = { ...troops.jiefan, card: "sha", cardName: "杀" };
+commanders.gz_bq_gaoshun = { ...troops.xianzhen, card: "zhujinqiyuan", cardName: "逐近弃远" };
+commanders.gz_bq_guanhai = { ...troops.qingzhou, card: "tiesuo", cardName: "铁索连环" };
+commanders.gz_bq_mengguan = { ...troops.suwei, card: "zhujinqiyuan", cardName: "逐近弃远" };
+
 const definitions = [...new Map(Object.values(commanders).map(entry => [entry.follower, entry])).values()];
 const names = player => [player.name1, player.name2];
 const isSoldier = name => name?.startsWith("gz_shibing");
@@ -247,6 +268,16 @@ export function getCommanderInfo(name) {
 }
 
 export const commanderTranslations = {
+	gz_bq_danyang: "丹阳青巾",
+	gz_bq_danyang_info: "锁定技，每回合每名角色限一次，当你使用牌指定一名拥有丹阳青巾的角色为目标后，你摸一张牌。",
+	gz_bq_hubao: "虎豹骑",
+	gz_bq_hubao_info: "每回合首张由拥有虎豹骑的角色使用且目标唯一的【杀】结算后，你可以对相同目标使用一张【杀】并摸一张牌。",
+	gz_bq_jiefan: "解烦卫",
+	gz_bq_jiefan_info: "限定技，出牌阶段，你可以弃置两张牌并令一名角色回复1点体力。若为你，则你复原自己一个“出牌阶段限一次”的技能，否则你复原其一个限定技。",
+	gz_bq_xianzhen: "陷阵营",
+	gz_bq_xianzhen_info: "当你使用【杀】造成伤害时，你可以弃置一张【桃】、【酒】或装备牌，然后此伤害+1。",
+	gz_bq_suwei: "宿卫中军",
+	gz_bq_suwei_info: "其他势力角色回合结束时，你可以判定X次（X为你本回合使用过的牌数），其中每包含一种颜色，你视为对其使用一张【杀】。",
 	...Object.fromEntries(Object.entries(commanders).map(([general, entry]) => [
 		general + "_commander_notes",
 		`${entry.unique ? "偏将（限一）" : "翼从"}：${entry.name}。印牌：【${entry.cardName}】${entry.ignoreDistance ? "（无距离限制）" : ""}。`

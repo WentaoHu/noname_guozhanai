@@ -1,4 +1,5 @@
 import bingqing from "./bingqing.js";
+import bingqingNu from "./bingqingNu.js";
 import han from "./han.js";
 import hanExpansions from "./hanExpansions.js";
 import sort from "./sort.js";
@@ -14,6 +15,7 @@ import wushuang from "./wushuang.js";
 export default {
 	...han,
 	...bingqing,
+	...bingqingNu,
 	...hanExpansions,
 	...sort,
 	...normal,
