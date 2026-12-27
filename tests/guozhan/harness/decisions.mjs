@@ -48,8 +48,9 @@ export function scriptDecision(event, player, queue, trace) {
 		if (!answer || Object.entries(request).some(([k, v]) => v !== answer[k])) {
 			throw Error("未匹配决策 " + JSON.stringify({ request, answer }));
 		}
+		if (answer.forced != null && Boolean(current.forced) !== answer.forced) throw Error("决策是否强制与预期不符");
 		const { result } = answer;
-		if (result === "ai" && ["chooseCard", "chooseToDiscard"].includes(current.name)) {
+		if (result === "ai" && ["chooseCard", "chooseToDiscard", "chooseTarget"].includes(current.name)) {
 			// 显式要求测试技能 AI 时，让引擎的下一步执行选牌与确认。
 			current.result = "ai";
 		} else if (current.name === "chooseTarget" && Array.isArray(result)) {
@@ -109,7 +110,7 @@ export function scriptDecision(event, player, queue, trace) {
 				const cards = result.cards.map(index => typeof index === "string" ? zone.find(card => card.name === index) : zone[index]);
 				const [min, max] = get.select(info.selectCard ?? (info.filterCard ? 1 : 0));
 				const view = info.viewAs && typeof info.viewAs === "object" ? get.autoViewAs(info.viewAs, cards) : null;
-				const [minTargets, maxTargets] = view ? lib.filter.selectTarget(view, player) : get.select(info.selectTarget ?? 1);
+				const [minTargets, maxTargets] = view ? lib.filter.selectTarget(view, player) : get.select(info.selectTarget ?? (info.filterTarget ? 1 : 0));
 				const available = game.expandSkills(player.getSkills("invisible").concat(lib.skill.global));
 				if (!available.includes(skill) || !lib.filter.filterEnable(current, player, skill) || (info.viewAs && !view)
 					|| cards.length < min || (max >= 0 && cards.length > max) || new Set(cards).size !== cards.length
@@ -151,7 +152,7 @@ export function scriptDecision(event, player, queue, trace) {
 	}
 
 	// 弃牌事件的后续步骤会实际调用 player.discard，不能用选择结果替代结算。
-	if (event.name === "chooseToDiscard" || (event.name === "chooseCard" && queue[0]?.result === "ai")) {
+	if (event.name === "chooseToDiscard" || (["chooseCard", "chooseTarget"].includes(event.name) && queue[0]?.result === "ai")) {
 		const steps = lib.element.content[event.name];
 		event.setContent([reply, ...steps.slice(1)]);
 	} else {

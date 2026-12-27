@@ -2,6 +2,21 @@ import { game, get, lib, ui, _status } from "noname";
 
 const sameFaction = (first, second) => first === second || first.isFriendOf(second);
 
+// 交牌会触发其他技能，AI 预估与实际结算分别取一次当时的体力。
+function fudiTargets(player, source) {
+	const list = game.filterPlayer(target => sameFaction(target, source) && target.hp >= player.hp);
+	if (!list.length) return [];
+	const highest = Math.max(...list.map(target => target.hp));
+	return list.filter(target => target.hp === highest);
+}
+
+function fudiScore(target, player) {
+	const effect = get.damageEffect(target, player, player);
+	if (get.attitude(player, target) >= 0 || effect <= 0) return Math.min(0, effect);
+	// 只在合法、伤害有利的敌人之间比较威胁度。
+	return Math.max(1, get.guozhanThreat(player, target));
+}
+
 /** @type {Record<string, Skill>} */
 export default {
 	gz_hj_zhengbi: {
@@ -323,18 +338,27 @@ export default {
 		audio: "gzfudi",
 		trigger: { player: "damageEnd" },
 		filter: (event, player) => event.source?.isIn() && player.countCards("h"),
-		async content(_event, trigger, player) {
-			const given = await player.chooseCard("h", "附敌：交给来源一张手牌").forResult();
-			if (!given.bool) return;
-			await player.give(given.cards, trigger.source);
-			const mates = game.filterPlayer(current => sameFaction(current, trigger.source) && current.hp >= player.hp);
-			if (!mates.length) return;
-			const max = Math.max(...mates.map(current => current.hp));
-			const result = await player
-				.chooseTarget("附敌：对其势力中体力最大的角色造成伤害", (_card, _player, target) => get.event().fudiTargets.includes(target))
-				.set("fudiTargets", mates.filter(target => target.hp === max))
-				.forResult();
-			if (result.targets?.[0]) await result.targets[0].damage(player);
+		async cost(event, trigger, player) {
+			const attack = fudiTargets(player, trigger.source).some(target => fudiScore(target, player) > 0);
+			event.result = await player.chooseCard("h", get.prompt2(event.skill, trigger.source))
+				.set("ai", card => get.event().attack ? 8 - get.value(card) : 0)
+				.set("attack", attack).forResult();
+		},
+		async content(event, trigger, player) {
+			await player.give(event.cards, trigger.source);
+			const tied = fudiTargets(player, trigger.source);
+			if (!tied.length) return;
+			let victim = tied[0];
+			if (tied.length > 1) {
+				const targets = await player.chooseTarget("附敌：选择一名体力最高的角色受到伤害", true,
+					(_card, _player, target) => get.event().fudiTargets.includes(target))
+					.set("fudiTargets", tied)
+					.set("ai", target => fudiScore(target, get.player()))
+					.forResult("targets");
+				victim = targets[0];
+			}
+			// 交牌后必须结算，由从谏在 damageBegin1 统一加伤。
+			await victim.damage(player);
 		},
 	},
 	gz_hj_yongsi: {

@@ -119,32 +119,40 @@ export default {
 	},
 	gz_hj_huaxing: {
 		audio: "huashen",
-		usable: 1,
 		enable: "phaseUse",
 		trigger: { player: "damageEnd", global: "dyingAfter" },
 		filter(event, player) {
 			if (event.name === "damage") return event.num > 0;
-			return event.name !== "dying" || (event.player !== player && event.player.isIn() && event.player.hp > 0);
+			if (event.name === "dying") return event.player !== player && event.player.isIn() && event.player.hp > 0;
+			return !event.getParent("phaseUse", true)?.gzHjHuaxingUsed;
 		},
 		async content(event, _trigger, player) {
-			const remaining = Reflect.get(_status, "characterlist");
-			const enabled = get.guozhanEnabledCharacters();
-			const pool = (remaining || []).filter(name => enabled.includes(name) && !game.hasPlayer2(current => get.nameList(current).includes(name)));
-			const count = Math.min(pool.length, player.storage.gz_hj_huaxing_first ? 1 : 3);
-			if (count) {
-				const { links } = await player.chooseButton(true, count, [`化形：扣置${count}张武将牌`, [pool, "character"]]).forResult();
-				if (links?.length) {
-					remaining.removeArray(links);
-					player.storage.gz_hj_huaxing_first = true;
-					player.markAuto("gz_hj_huaxing", links);
-				}
+			// 主动次数仅属于本出牌阶段，不占用受伤或脱离濒死的触发机会。
+			if (event.getParent().name === "useSkill") event.getParent("phaseUse").gzHjHuaxingUsed = true;
+			const remaining = (_status.characterlist ??= []);
+			const enabled = new Set(get.guozhanEnabledCharacters());
+			// 魂被移去、换下或技能被移除时仍可回到公共将池，但本局化形不再抽取。
+			const seen = (_status.gzHjHuaxingSeen ??= new Set());
+			const excluded = new Set([...game.players, ...game.dead].flatMap(current =>
+				get.nameList(current).concat(current.getStorage("gz_hj_huaxing"))));
+			const pool = [...new Set(remaining)].filter(name =>
+				enabled.has(name) && !seen.has(name) && !excluded.has(name));
+			const drawn = pool.randomGets(seen.size ? 1 : 3);
+			if (drawn.length) {
+				for (const name of drawn) seen.add(name);
+				remaining.removeArray(drawn);
+				player.markAuto("gz_hj_huaxing", drawn);
 			}
 			const souls = player.getStorage("gz_hj_huaxing");
 			if (!souls.length) return;
 			const choices = player.hasViceCharacter() ? ["移去一张", "变更副将"] : ["移去一张"];
-			const { control } = await player.chooseControl(choices).set("prompt", "化形").forResult();
-			const { links } = await player.chooseButton(true, [`化形：${control}，请选择一张“魂”`, [souls, "character"]]).forResult();
-			const name = links?.[0];
+			const control = choices.length === 1 ? choices[0] : await player.chooseControl(choices)
+				.set("prompt", "化形").forResult("control");
+			let name = souls[0];
+			if (souls.length > 1) {
+				const { links } = await player.chooseButton(true, [`化形：${control}，请选择一张“魂”`, [souls, "character"]]).forResult();
+				name = links?.[0];
+			}
 			if (!name) return;
 			player.unmarkAuto("gz_hj_huaxing", [name]);
 			if (control === "变更副将") {
@@ -154,7 +162,7 @@ export default {
 				await event.trigger("removeCharacterBefore");
 				player.viceChanged = true;
 				await player.reinitCharacter(vice, name);
-				if (enabled.includes(vice)) remaining.add(vice);
+				if (enabled.has(vice)) remaining.add(vice);
 			} else {
 				remaining.add(name);
 			}

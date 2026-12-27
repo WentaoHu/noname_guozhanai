@@ -6,7 +6,9 @@ export async function execute({ type, player: seat, turn = seat, phases, slots, 
 	const current = game.players[turn - 1];
 	if (!actor || !current) throw Error("无效座位");
 	_status.currentPhase = current;
-	if (lib.phaseName.includes(type)) {
+	if (type === "sequence") {
+		for (const action of plays) await execute({ player: seat, turn, ...action });
+	} else if (lib.phaseName.includes(type)) {
 		await actor[type]();
 	} else if (type === "turn") {
 		if (current !== actor || phases?.some(name => !lib.phaseName.includes(name))) throw Error("非法回合设置");
