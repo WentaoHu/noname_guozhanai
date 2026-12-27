@@ -3,6 +3,7 @@ const Character = lib.element.Character;
 
 export default {
 	gz_caocao: new Character({
+		img: "image/guozhan/character/gz_caocao.jpg",
 		sex: "male",
 		group: "wei",
 		hp: 4,
@@ -11,6 +12,7 @@ export default {
 		dieAudios: ["caocao"],
 	}),
 	gz_simayi: new Character({
+		img: "image/guozhan/character/gz_simayi.jpg",
 		sex: "male",
 		group: "wei",
 		hp: 3,
@@ -19,6 +21,7 @@ export default {
 		dieAudios: ["simayi"],
 	}),
 	gz_xiahoudun: new Character({
+		img: "image/guozhan/character/gz_xiahoudun.jpg",
 		sex: "male",
 		group: "wei",
 		hp: 4,
@@ -27,6 +30,7 @@ export default {
 		dieAudios: ["xiahoudun"],
 	}),
 	gz_zhangliao: new Character({
+		img: "image/guozhan/character/gz_zhangliao.jpg",
 		sex: "male",
 		group: "wei",
 		hp: 4,
@@ -35,6 +39,7 @@ export default {
 		dieAudios: ["zhangliao"],
 	}),
 	gz_xuzhu: new Character({
+		img: "image/guozhan/character/gz_xuzhu.jpg",
 		sex: "male",
 		group: "wei",
 		hp: 4,
@@ -43,33 +48,34 @@ export default {
 		dieAudios: ["xuzhu"],
 	}),
 	gz_guojia: new Character({
+		img: "image/guozhan/character/gz_guojia.jpg",
 		sex: "male",
 		group: "wei",
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_qingzi", "gz_yiji"],
-		hasSkinInGuozhan: true,
 		dieAudios: ["guojia"],
 	}),
 	gz_zhenji: new Character({
+		img: "image/guozhan/character/gz_zhenji.jpg",
 		sex: "female",
 		group: "wei",
 		hp: 3,
 		maxHp: 3,
 		skills: ["luoshen", "qingguo"],
-		hasSkinInGuozhan: true,
 		dieAudios: ["zhenji"],
 	}),
 	gz_xiahouyuan: new Character({
+		img: "image/guozhan/character/gz_xiahouyuan.jpg",
 		sex: "male",
 		group: "wei",
 		hp: 4,
 		maxHp: 4,
 		skills: ["gz_shensu", "gz_shebian"],
-		hasSkinInGuozhan: true,
 		dieAudios: ["xiahouyuan"],
 	}),
 	gz_zhanghe: new Character({
+		img: "image/guozhan/character/gz_zhanghe.jpg",
 		sex: "male",
 		group: "wei",
 		hp: 4,
@@ -78,6 +84,7 @@ export default {
 		dieAudios: ["zhanghe"],
 	}),
 	gz_xuhuang: new Character({
+		img: "image/guozhan/character/gz_xuhuang.jpg",
 		sex: "male",
 		group: "wei",
 		hp: 4,
@@ -86,6 +93,7 @@ export default {
 		dieAudios: ["xuhuang"],
 	}),
 	gz_caoren: new Character({
+		img: "image/guozhan/character/gz_caoren.jpg",
 		sex: "male",
 		group: "wei",
 		hp: 4,
@@ -94,15 +102,16 @@ export default {
 		dieAudios: ["caoren"],
 	}),
 	gz_dianwei: new Character({
+		img: "image/guozhan/character/gz_dianwei.jpg",
 		sex: "male",
 		group: "wei",
 		hp: 5,
 		maxHp: 5,
 		skills: ["gz_qiangxi"],
-		hasSkinInGuozhan: true,
 		dieAudios: ["dianwei"],
 	}),
 	gz_xunyu: new Character({
+		img: "image/guozhan/character/gz_xunyu.jpg",
 		sex: "male",
 		group: "wei",
 		hp: 3,
@@ -111,25 +120,26 @@ export default {
 		dieAudios: ["xunyu"],
 	}),
 	gz_caopi: new Character({
+		img: "image/guozhan/character/gz_caopi.jpg",
 		sex: "male",
 		group: "wei",
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_xingshang", "gz_fangzhu"],
-		hasSkinInGuozhan: true,
 		dieAudios: ["caopi"],
 	}),
 	gz_yuejin: new Character({
+		img: "image/guozhan/character/gz_yuejin.jpg",
 		sex: "male",
 		group: "wei",
 		hp: 4,
 		maxHp: 4,
 		skills: ["gz_xiaoguo"],
-		hasSkinInGuozhan: true,
 		dieAudios: ["yuejin"],
 	}),
 
 	gz_liubei: new Character({
+		img: "image/guozhan/character/gz_liubei.jpg",
 		sex: "male",
 		group: "shu",
 		hp: 4,
@@ -138,15 +148,16 @@ export default {
 		dieAudios: ["liubei"],
 	}),
 	gz_guanyu: new Character({
+		img: "image/guozhan/character/gz_guanyu.jpg",
 		sex: "male",
 		group: "shu",
 		hp: 5,
 		maxHp: 5,
 		skills: ["gz_wusheng"],
-		hasSkinInGuozhan: true,
 		dieAudios: ["guanyu"],
 	}),
 	gz_zhangfei: new Character({
+		img: "image/guozhan/character/gz_zhangfei.jpg",
 		sex: "male",
 		group: "shu",
 		hp: 4,
@@ -155,15 +166,16 @@ export default {
 		dieAudios: ["zhangfei"],
 	}),
 	gz_zhugeliang: new Character({
+		img: "image/guozhan/character/gz_zhugeliang.jpg",
 		sex: "male",
 		group: "shu",
 		hp: 4,
 		maxHp: 4,
 		skills: ["gz_guanxing", "gz_kongcheng"],
-		hasSkinInGuozhan: true,
 		dieAudios: ["zhugeliang"],
 	}),
 	gz_zhaoyun: new Character({
+		img: "image/guozhan/character/gz_zhaoyun.jpg",
 		sex: "male",
 		group: "shu",
 		hp: 4,
@@ -172,6 +184,7 @@ export default {
 		dieAudios: ["zhaoyun"],
 	}),
 	gz_machao: new Character({
+		img: "image/guozhan/character/gz_machao.jpg",
 		sex: "male",
 		group: "shu",
 		hp: 4,
@@ -180,24 +193,25 @@ export default {
 		dieAudios: ["machao"],
 	}),
 	gz_huangyueying: new Character({
+		img: "image/guozhan/character/gz_huangyueying.jpg",
 		sex: "female",
 		group: "shu",
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_jizhi", "gz_cangji"],
-		hasSkinInGuozhan: true,
 		dieAudios: ["huangyueying"],
 	}),
 	gz_huangzhong: new Character({
+		img: "image/guozhan/character/gz_huangzhong.jpg",
 		sex: "male",
 		group: "shu",
 		hp: 4,
 		maxHp: 4,
 		skills: ["gz_liegong"],
-		hasSkinInGuozhan: true,
 		dieAudios: ["huangzhong"],
 	}),
 	gz_weiyan: new Character({
+		img: "image/guozhan/character/gz_weiyan.jpg",
 		sex: "male",
 		group: "shu",
 		hp: 4,
@@ -206,6 +220,7 @@ export default {
 		dieAudios: ["weiyan"],
 	}),
 	gz_pangtong: new Character({
+		img: "image/guozhan/character/gz_pangtong.jpg",
 		sex: "male",
 		group: "shu",
 		hp: 3,
@@ -216,14 +231,15 @@ export default {
 	// 后续的武将如果不是本身拥有国战的技能，暂时都摆了，解耦时记得把技能从原来的包拿过来
 	// 描述也是
 	gz_sp_zhugeliang: new Character({
+		img: "image/guozhan/character/gz_sp_zhugeliang.jpg",
 		sex: "male",
 		group: "shu",
 		hp: 3,
 		maxHp: 3,
 		skills: ["huoji", "bazhen", "gz_kanpo"],
-		hasSkinInGuozhan: true,
 	}),
 	gz_liushan: new Character({
+		img: "image/guozhan/character/gz_liushan.jpg",
 		sex: "male",
 		group: "shu",
 		hp: 3,
@@ -231,6 +247,7 @@ export default {
 		skills: ["xiangle", "gz_fangquan"],
 	}),
 	gz_menghuo: new Character({
+		img: "image/guozhan/character/gz_menghuo.jpg",
 		sex: "male",
 		group: "shu",
 		hp: 4,
@@ -238,6 +255,7 @@ export default {
 		skills: ["huoshou", "gz_zaiqi"],
 	}),
 	gz_zhurong: new Character({
+		img: "image/guozhan/character/gz_zhurong.jpg",
 		sex: "female",
 		group: "shu",
 		hp: 4,
@@ -245,15 +263,16 @@ export default {
 		skills: ["juxiang", "lieren"],
 	}),
 	gz_ganfuren: new Character({
+		img: "image/guozhan/character/gz_ganfuren.jpg",
 		sex: "female",
 		group: "shu",
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_shushen", "shenzhi"],
-		hasSkinInGuozhan: true,
 	}),
 
 	gz_sunquan: new Character({
+		img: "image/guozhan/character/gz_sunquan.jpg",
 		sex: "male",
 		group: "wu",
 		hp: 4,
@@ -261,6 +280,7 @@ export default {
 		skills: ["gz_zhiheng"],
 	}),
 	gz_ganning: new Character({
+		img: "image/guozhan/character/gz_ganning.jpg",
 		sex: "male",
 		group: "wu",
 		hp: 4,
@@ -268,6 +288,7 @@ export default {
 		skills: ["qixi"],
 	}),
 	gz_lvmeng: new Character({
+		img: "image/guozhan/character/gz_lvmeng.jpg",
 		sex: "male",
 		group: "wu",
 		hp: 4,
@@ -275,6 +296,7 @@ export default {
 		skills: ["gz_keji", "gz_mouduan"],
 	}),
 	gz_huanggai: new Character({
+		img: "image/guozhan/character/gz_huanggai.jpg",
 		sex: "male",
 		group: "wu",
 		hp: 4,
@@ -282,14 +304,15 @@ export default {
 		skills: ["gz_kurou", "gz_zhaxiang"],
 	}),
 	gz_zhouyu: new Character({
+		img: "image/guozhan/character/gz_zhouyu.jpg",
 		sex: "male",
 		group: "wu",
 		hp: 4,
 		maxHp: 4,
 		skills: ["gz_yingzi", "gz_fanjian"],
-		hasSkinInGuozhan: true,
 	}),
 	gz_daqiao: new Character({
+		img: "image/guozhan/character/gz_daqiao.jpg",
 		sex: "female",
 		group: "wu",
 		hp: 3,
@@ -297,38 +320,39 @@ export default {
 		skills: ["gz_guose", "liuli"],
 	}),
 	gz_luxun: new Character({
+		img: "image/guozhan/character/gz_luxun.jpg",
 		sex: "male",
 		group: "wu",
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_qianxun", "gz_duoshi"],
-		hasSkinInGuozhan: true,
 	}),
 	gz_sunshangxiang: new Character({
+		img: "image/guozhan/character/gz_sunshangxiang.jpg",
 		sex: "female",
 		group: "wu",
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_jieyin", "gz_xiaoji"],
-		hasSkinInGuozhan: true,
 	}),
 	gz_sunjian: new Character({
+		img: "image/guozhan/character/gz_sunjian.jpg",
 		sex: "male",
 		group: "wu",
 		hp: 5,
 		maxHp: 5,
 		skills: ["yinghun"],
-		hasSkinInGuozhan: true,
 	}),
 	gz_xiaoqiao: new Character({
+		img: "image/guozhan/character/gz_xiaoqiao.jpg",
 		sex: "female",
 		group: "wu",
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_tianxiang", "gz_hongyan"],
-		hasSkinInGuozhan: true,
 	}),
 	gz_re_taishici: new Character({
+		img: "image/guozhan/character/gz_re_taishici.jpg",
 		sex: "male",
 		group: "wu",
 		hp: 4,
@@ -338,6 +362,7 @@ export default {
 		dieAudios: ["re_taishici"],
 	}),
 	gz_zhoutai: new Character({
+		img: "image/guozhan/character/gz_zhoutai.jpg",
 		sex: "male",
 		group: "wu",
 		hp: 4,
@@ -345,6 +370,7 @@ export default {
 		skills: ["gz_buqu", "gz_fenji"],
 	}),
 	gz_re_lusu: new Character({
+		img: "image/guozhan/character/gz_re_lusu.jpg",
 		sex: "male",
 		group: "wu",
 		hp: 3,
@@ -352,12 +378,12 @@ export default {
 		skills: ["gz_haoshi", "gz_dimeng"],
 	}),
 	gz_zhangzhang: new Character({
+		img: "image/guozhan/character/gz_zhangzhang.jpg",
 		sex: "male",
 		group: "wu",
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_zhijian", "gz_guzheng"],
-		hasSkinInGuozhan: true,
 	}),
 	gz_zhanghong: new Character({
 		sex: "male",
@@ -368,15 +394,16 @@ export default {
 		hasSkinInGuozhan: true,
 	}),
 	gz_dingfeng: new Character({
+		img: "image/guozhan/character/gz_dingfeng.jpg",
 		sex: "male",
 		group: "wu",
 		hp: 4,
 		maxHp: 4,
 		skills: ["gz_duanbing", "fenxun"],
-		hasSkinInGuozhan: true,
 	}),
 
 	gz_huatuo: new Character({
+		img: "image/guozhan/character/gz_huatuo.jpg",
 		sex: "male",
 		group: "qun",
 		hp: 3,
@@ -384,30 +411,31 @@ export default {
 		skills: ["new_chuli", "gz_qun_jishi"],
 	}),
 	gz_lvbu: new Character({
+		img: "image/guozhan/character/gz_lvbu.jpg",
 		sex: "male",
 		group: "qun",
 		hp: 5,
 		maxHp: 5,
 		skills: ["wushuang", "gz_qun_xiaomeng"],
-		hasSkinInGuozhan: true,
 	}),
 	gz_diaochan: new Character({
+		img: "image/guozhan/character/gz_diaochan.jpg",
 		sex: "female",
 		group: "qun",
 		hp: 3,
 		maxHp: 3,
 		skills: ["lijian", "rebiyue"],
-		hasSkinInGuozhan: true,
 	}),
 	gz_re_yuanshao: new Character({
+		img: "image/guozhan/character/gz_re_yuanshao.jpg",
 		sex: "male",
 		group: "qun",
 		hp: 4,
 		maxHp: 4,
 		skills: ["gz_luanji"],
-		hasSkinInGuozhan: true,
 	}),
 	gz_yanwen: new Character({
+		img: "image/guozhan/character/gz_yanwen.jpg",
 		sex: "male",
 		group: "qun",
 		hp: 4,
@@ -415,14 +443,15 @@ export default {
 		skills: ["gz_qun_shuangxiong"],
 	}),
 	gz_jiaxu: new Character({
+		img: "image/guozhan/character/gz_jiaxu.jpg",
 		sex: "male",
 		group: "qun",
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_qun_wansha", "luanwu", "gz_weimu"],
-		hasSkinInGuozhan: true,
 	}),
 	gz_pangde: new Character({
+		img: "image/guozhan/character/gz_pangde.jpg",
 		sex: "male",
 		group: "qun",
 		hp: 4,
@@ -430,6 +459,7 @@ export default {
 		skills: ["gz_pd_mashu", "gz_qun_menghan"],
 	}),
 	gz_zhangjiao: new Character({
+		img: "image/guozhan/character/gz_zhangjiao.jpg",
 		sex: "male",
 		group: "qun",
 		hp: 3,
@@ -437,6 +467,7 @@ export default {
 		skills: ["releiji", "guidao"],
 	}),
 	gz_caiwenji: new Character({
+		img: "image/guozhan/character/gz_caiwenji.jpg",
 		sex: "female",
 		group: "qun",
 		hp: 3,
@@ -444,6 +475,7 @@ export default {
 		skills: ["gz_qun_beige", "gz_duanchang"],
 	}),
 	gz_mateng: new Character({
+		img: "image/guozhan/character/gz_mateng.jpg",
 		sex: "male",
 		group: "qun",
 		hp: 4,
@@ -451,6 +483,7 @@ export default {
 		skills: ["gz_mt_mashu", "xiongyi"],
 	}),
 	gz_jiling: new Character({
+		img: "image/guozhan/character/gz_jiling.jpg",
 		sex: "male",
 		group: "qun",
 		hp: 4,
@@ -458,6 +491,7 @@ export default {
 		skills: ["gz_qun_shuangren"],
 	}),
 	gz_tianfeng: new Character({
+		img: "image/guozhan/character/gz_tianfeng.jpg",
 		sex: "male",
 		group: "qun",
 		hp: 3,
@@ -465,14 +499,15 @@ export default {
 		skills: ["gz_qun_sijian", "gz_suishi"],
 	}),
 	gz_panfeng: new Character({
+		img: "image/guozhan/character/gz_panfeng.jpg",
 		sex: "male",
 		group: "qun",
 		hp: 4,
 		maxHp: 4,
 		skills: ["gz_qun_kuangfu"],
-		hasSkinInGuozhan: true,
 	}),
 	gz_zoushi: new Character({
+		img: "image/guozhan/character/gz_zoushi.jpg",
 		sex: "female",
 		group: "qun",
 		hp: 3,
@@ -480,12 +515,12 @@ export default {
 		skills: ["gz_qun_huoshui", "gz_qun_qingcheng"],
 	}),
 	gz_hansui: new Character({
+		img: "image/guozhan/character/gz_hansui.jpg",
 		sex: "male",
 		group: "qun",
 		hp: 4,
 		maxHp: 4,
 		skills: ["gz_mashu", "gz_qun_xiaoni"],
-		img: "image/character/hansui.jpg",
 	}),
 };
 

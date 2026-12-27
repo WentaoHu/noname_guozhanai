@@ -34,13 +34,15 @@ const copy = (source: string, destination = source) =>
 	fs.cp(source, path.join(output, destination), { recursive: true });
 
 async function copyWebImages() {
+	const portraits = await fs.readdir("apps/core/image/guozhan/character");
+	const dedicated = new Set(portraits.map(file => path.parse(file).name));
 	const guozhanNames = new Set<string>();
 	const sources = await fs.readdir("apps/core/mode/guozhan", { recursive: true });
 	for (const file of sources.filter(file => file.endsWith(".js"))) {
 		const content = await fs.readFile(path.join("apps/core/mode/guozhan", file), "utf8");
 		for (const name of content.matchAll(/\b[a-z][a-z_\d]+\b/g)) {
-			// 兵情篇立绘随 image/guozhan 独立复制，避免同名旧图也进入网页包。
-			if (name[0].startsWith("gz_bq_")) continue;
+			// 有国战专属立绘的 ID 不再推导共用图库中的旧文件名。
+			if (dedicated.has(name[0]) || name[0].startsWith("gz_bq_")) continue;
 			guozhanNames.add(name[0]);
 			if (name[0].startsWith("gz_")) {
 				// Some rosters derive the default portrait by dropping their namespace.
@@ -57,6 +59,7 @@ async function copyWebImages() {
 		filter(source) {
 			if (path.dirname(path.resolve(source)) !== path.resolve("apps/core/image/character")) return true;
 			const name = path.parse(source).name;
+			if (dedicated.has(name)) return false;
 			return name.startsWith("gz_") || name.startsWith("shibing") || guozhanNames.has(name);
 		},
 	});

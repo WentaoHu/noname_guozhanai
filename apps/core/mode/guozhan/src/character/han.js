@@ -20,13 +20,6 @@ const roster = {
 	gz_han_jianshuo: ["male", 4, ["jibing"]],
 };
 
-const portraits = {
-	liuchong: "gz_han_liuchong",
-	luojun: "zhangwen",
-	liuyao: "gz_han_liuyao",
-	jianshuo: "tw_jianshuo",
-};
-
 export default Object.fromEntries(
 	Object.entries(roster).map(([id, [sex, hp, skills]]) => {
 		const name = id.slice("gz_han_".length);
@@ -39,7 +32,7 @@ export default Object.fromEntries(
 				maxHp: hp,
 				skills: skills.map(skill => "gz_han_" + skill),
 				junName: name === "liuxie" ? "gz_jun_han_liuxie" : undefined,
-				img: "image/character/" + (portraits[name] || name) + ".jpg",
+				img: id === "gz_han_luojun" ? "image/character/zhangwen.jpg" : `image/guozhan/character/${id}.jpg`,
 			}),
 		];
 	})
