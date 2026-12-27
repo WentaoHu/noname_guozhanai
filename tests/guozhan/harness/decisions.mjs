@@ -120,7 +120,41 @@ export function scriptDecision(event, player, queue, trace) {
 					if (enabled !== expected) throw Error(skill + " 可用性期望 " + expected + "，实际 " + enabled);
 				}
 			}
-			if (result === false && !current.forced) {
+			if (answer.aiTargets) {
+				const { skill, card, rejected, allowed } = answer.aiTargets;
+				const player = current.player;
+				if (!player.hasSkill(skill) || !lib.filter.filterEnable(current, player, skill)) throw Error("不可用技能 " + skill);
+				current.backup(skill);
+				try {
+					const material = player.getCards(current.position).find(item => item.name === card);
+					if (!material || !current.filterCard(material, player, current)) throw Error("无效技能用牌 " + card);
+					ui.selected.cards.push(material);
+					for (const seat of [...rejected, ...allowed]) {
+						const target = game.players[seat - 1];
+						if (!current.filterTarget(get.card(), player, target)) throw Error("非法测试目标 " + seat);
+						const score = current.ai2(target);
+						if (rejected.includes(seat) ? !(score < 0) : !Number.isFinite(score)) throw Error("目标评分异常 " + seat + " " + score);
+					}
+				} finally {
+					ui.selected.cards.length = 0;
+					current.restore();
+				}
+			}
+			if (result?.buttonSkill) {
+				// 仅替代点击。让原 chooseToUse 创建备份技能、编译 precontent 并真正用牌。
+				const { player } = current;
+				const id = result.buttonSkill;
+				if (!current.skill) {
+					if (!lib.skill[id]?.chooseButton || !lib.filter.filterEnable(current, player, id)) throw Error("不可用的按钮技能 " + id);
+					current.result = { bool: true, skill: id, cards: [], targets: [] };
+				} else {
+					if (current.skill !== id + "_backup") throw Error("技能备份不匹配");
+					const card = get.autoViewAs(lib.skill[current.skill].viewAs, []);
+					const target = game.players[result.target - 1];
+					if (!current._backup.filterCard(card, player, current) || !current.filterTarget(card, player, target)) throw Error("非法转化目标");
+					current.result = { bool: true, skill: current.skill, card, cards: [], targets: [target] };
+				}
+			} else if (result === false && !current.forced) {
 				current.result = { bool: false };
 			} else if (result?.skill && result.cards && current.type === "phase") {
 				const { player } = current;
@@ -176,7 +210,7 @@ export function scriptDecision(event, player, queue, trace) {
 	}
 
 	// 弃牌事件的后续步骤会实际调用 player.discard，不能用选择结果替代结算。
-	if (event.name === "chooseToDiscard" || (["chooseCard", "chooseTarget"].includes(event.name) && queue[0]?.result === "ai")) {
+	if ((event.name === "chooseToUse" && queue[0]?.result?.buttonSkill) || event.name === "chooseToDiscard" || (["chooseCard", "chooseTarget"].includes(event.name) && queue[0]?.result === "ai")) {
 		const steps = lib.element.content[event.name];
 		event.setContent([reply, ...steps.slice(1)]);
 	} else {

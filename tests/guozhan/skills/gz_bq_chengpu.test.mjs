@@ -31,3 +31,22 @@ scenarios.push({
 	],
 	expectPlayer: 3, expect: { marks: { yinyang_mark: 1 }, discard: ["sha:club", "shan:heart"] },
 });
+
+scenarios.push({
+	name: "矢·醇义：孙策选第二枚阴阳鱼当酒，保留先驱",
+	seed: 887,
+	players: [
+		{ ...owner, vice: "gz_ganning", marks: {} },
+		{ main: "gz_sunce", vice: "gz_sunquan", marks: { xianqu_mark: 1, yinyang_mark: 1 } },
+		enemy,
+	],
+	deck: ["shan:heart"],
+	action: { type: "phaseUse", player: 2 },
+	decisions: [
+		{ player: 2, skill: "phaseUse", type: "chooseToUse", result: { buttonSkill: "gz_bq_chunyi_use", target: 2 } },
+		{ player: 2, skill: "chooseToUse", type: "chooseButton", result: [1] },
+		{ player: 2, skill: "phaseUse", type: "chooseToUse", result: { buttonSkill: "gz_bq_chunyi_use", target: 2 } },
+		{ player: 2, skill: "phaseUse", type: "chooseToUse", result: false },
+	],
+	expect: { marks: { xianqu_mark: 1 }, skills: { jiu: 1 } },
+});

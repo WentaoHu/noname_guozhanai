@@ -332,8 +332,10 @@ const skills = {
 						return {
 							audio: "gz_bq_chunyi", selectCard: -1, filterCard: () => false,
 							viewAs: { name: "jiu", suit: "none", isCard: true },
-							precontent(event, trigger, player) {
-								player.removeMark(links[0], 1);
+							// 同步函数会被分步编译，标记随备份技能保存，避免依赖外层 links。
+							chunyiMark: links[0],
+							async precontent(event, trigger, player) {
+								player.removeMark(lib.skill[event.result.skill].chunyiMark, 1);
 							},
 						};
 					},
