@@ -44,3 +44,20 @@ export const scenarios = [
 		expect: { equip: ["bagua:spade"] },
 	},
 ];
+
+scenarios.push({
+	name: "备武：AI 决斗排除同势力无当飞军，保留敌人",
+	seed: 1934,
+	players: [
+		{ ...opponent, shown: 1 },
+		{ ...jiangwan, equip: ["bagua:spade"], hand: [], shown: 1 },
+		{ main: "gz_shibing_wudang", vice: "gz_zhaoyun", hp: 1, identity: "shu", shown: 1 },
+	],
+	deck: ["shan:heart"],
+	action: { type: "phaseUse", player: 2 },
+	decisions: [{
+		player: 2, skill: "phaseUse", type: "chooseToUse", result: false,
+		aiTargets: { skill: "gz_hj_beiwu_juedou", card: "bagua", rejected: [3], allowed: [1] },
+	}],
+	expect: { equip: ["bagua:spade"] },
+});

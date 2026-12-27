@@ -1,11 +1,18 @@
 import { game, get, lib, ui, _status } from "noname";
 
 export function createCard(spec) {
-	const [name, suit, number = 7, nature] = spec.split(":");
+	const [name, suit, number = 7, nature, tag] = spec.split(":");
 	if (!lib.card[name] || !lib.suit.includes(suit) || !Number.isInteger(+number) || +number < 1 || +number > 13) {
 		throw Error("无效卡牌 " + spec);
 	}
-	return game.createCard2(name, suit, Number(number), nature);
+	const card = game.createCard2(name, suit, Number(number), nature || undefined);
+	if (tag) {
+		const entry = lib.guozhanPile.find(([color, rank, key]) => color === suit && rank === Number(number) && key === name);
+		if (!entry?.[4]?.includes(tag)) throw Error("牌堆不含该标记 " + spec);
+		_status.cardtag ??= {};
+		(_status.cardtag[tag] ??= []).push(card.cardid);
+	}
+	return card;
 }
 
 export function snapshot(player) {

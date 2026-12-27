@@ -152,16 +152,17 @@ export default {
 		audio: "shoucheng",
 		trigger: { global: "loseAfter" },
 		filter(event, player) {
-			if (event.player === _status.currentPhase || !event.player.isFriendOf(player)) return false;
+			if (!event.player.isIn() || event.player === _status.currentPhase || !event.player.isFriendOf(player)) return false;
 			if (!event.hs?.length || event.player.countCards("h")) return false;
 			return !player.getStorage("gz_hj_shoucheng_used").includes(event.player);
 		},
 		logTarget: "player",
 		async content(_event, trigger, player) {
+			if (!trigger.player.isIn()) return;
 			player.markAuto("gz_hj_shoucheng_used", [trigger.player]);
 			player.addTempSkill("gz_hj_shoucheng_clear", { global: "phaseAfter" });
 			await trigger.player.draw(2);
-			if (trigger.player.countCards("he")) await trigger.player.chooseToDiscard("he", true);
+			if (trigger.player.isIn() && trigger.player.countCards("he")) await trigger.player.chooseToDiscard("he", true);
 		},
 		subSkill: {
 			clear: {
@@ -180,7 +181,16 @@ export default {
 		group: ["gz_hj_beiwu_wuzhong", "gz_hj_beiwu_juedou"],
 		subSkill: {
 			wuzhong: { inherit: "gz_hj_beiwu_base", viewAs: { name: "wuzhong" }, prompt: "将装备区里一张非本回合置入的牌当【无中生有】使用" },
-			juedou: { inherit: "gz_hj_beiwu_base", viewAs: { name: "juedou" }, prompt: "将装备区里一张非本回合置入的牌当【决斗】使用" },
+			juedou: {
+				inherit: "gz_hj_beiwu_base",
+				viewAs: { name: "juedou" },
+				prompt: "将装备区里一张非本回合置入的牌当【决斗】使用",
+				ai2(target) {
+					const player = get.player();
+					if (sameFaction(player, target) || get.attitude(player, target) >= 0) return -Infinity;
+					return get.cacheEffectUse(target);
+				},
+			},
 		},
 	},
 	gz_hj_beiwu_base: {
