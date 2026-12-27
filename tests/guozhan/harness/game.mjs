@@ -7,7 +7,8 @@ import { assertState } from "./assertions.mjs";
 
 async function setup(event, scenario) {
 	_status.mode = "normal";
-	_status.characterlist = []; // 移除武将时，国战会将旧武将归还将池。
+	// 对局内移除、替换武将会修改公共将池。每局使用独立副本。
+	_status.characterlist = scenario.characterPool?.slice() || [];
 	lib.config.ignore_error = false;
 	lib.config.background_speak = false;
 	lib.config.game_speed = "vvfast";
