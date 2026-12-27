@@ -1,5 +1,5 @@
-import { chromium } from "playwright-core";
-import { readFile, stat, readdir } from "node:fs/promises";
+import { launchBrowser, origin, serveGuozhan } from "./harness/browser.mjs";
+import { readdir } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -16,41 +16,13 @@ for (const dir of ["skills", "rules"]) {
 }
 if (!scenarios.length) throw Error("没有匹配的用例 " + pattern);
 
-const root = resolve(testRoot, "../../dist/web");
-const origin = "http://127.0.0.1:8991";
-const modePath = "/mode/guozhan/index.js";
-const mode = await readFile(resolve(root, "mode/guozhan/index.js"), "utf8");
-const hooked = mode.replace(/^\s*start,\s*$/m, "\n\tstart: runScenario,");
-if (mode === hooked) throw Error("找不到国战 start 入口，请检查网页构建");
-const browser = await chromium.launch({
-	channel: process.env.HARNESS_BROWSER || (process.platform === "win32" ? "msedge" : "chrome"),
-	headless: true,
-	args: ["--mute-audio"],
-});
+const browser = await launchBrowser();
 
 async function run(scenario) {
 	const errors = [];
 	const page = await browser.newPage({ serviceWorkers: "block" });
 	try {
-		await page.route("**/*", async route => {
-			const url = new URL(route.request().url());
-			if (url.origin !== origin) return route.abort();
-			const path = decodeURIComponent(url.pathname);
-			if (["image", "media", "font"].includes(route.request().resourceType())) return route.abort();
-			if (path === modePath) {
-				return route.fulfill({
-					contentType: "text/javascript",
-					body: 'import { runScenario } from "/tests/harness/game.mjs";\n' + hooked,
-				});
-			}
-			const test = path.startsWith("/tests/");
-			const base = test ? testRoot : root;
-			const file = resolve(base, test ? path.slice(7) : path.slice(1) || "index.html");
-			if (!file.startsWith(base + sep) || !(await stat(file).catch(() => null))?.isFile()) {
-				return route.fulfill({ status: 404 });
-			}
-			return route.fulfill({ path: file });
-		});
+		await serveGuozhan(page, "harness/game.mjs");
 		await page.addInitScript(data => {
 			localStorage.setItem("gplv3_noname_alerted", "true");
 			window.scenario = data;

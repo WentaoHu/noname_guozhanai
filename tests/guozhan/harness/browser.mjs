@@ -1,0 +1,40 @@
+import { chromium } from "playwright-core";
+import { readFile, stat } from "node:fs/promises";
+import { resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const testRoot = resolve(fileURLToPath(new URL("../", import.meta.url)));
+const root = resolve(testRoot, "../../dist/web");
+export const origin = "http://127.0.0.1:8991";
+const modePath = "/mode/guozhan/index.js";
+const mode = await readFile(resolve(root, "mode/guozhan/index.js"), "utf8");
+
+export const launchBrowser = () => chromium.launch({
+	channel: process.env.HARNESS_BROWSER || (process.platform === "win32" ? "msedge" : "chrome"),
+	headless: true,
+	args: ["--mute-audio"],
+});
+
+export async function serveGuozhan(page, entry) {
+	const hooked = mode.replace(/^\s*start,\s*$/m, "\n\tstart: runScenario,");
+	if (mode === hooked) throw Error("找不到国战 start 入口，请检查网页构建");
+	await page.route("**/*", async route => {
+		const url = new URL(route.request().url());
+		if (url.origin !== origin) return route.abort();
+		const path = decodeURIComponent(url.pathname);
+		if (["image", "media", "font"].includes(route.request().resourceType())) return route.abort();
+		if (path === modePath) {
+			return route.fulfill({
+				contentType: "text/javascript",
+				body: `import { runScenario } from "/tests/${entry}";\n` + hooked,
+			});
+		}
+		const test = path.startsWith("/tests/");
+		const base = test ? testRoot : root;
+		const file = resolve(base, test ? path.slice(7) : path.slice(1) || "index.html");
+		if (!file.startsWith(base + sep) || !(await stat(file).catch(() => null))?.isFile()) {
+			return route.fulfill({ status: 404 });
+		}
+		return route.fulfill({ path: file });
+	});
+}
