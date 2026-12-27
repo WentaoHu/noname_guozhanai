@@ -391,7 +391,7 @@ export default {
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_shuishan", "gz_roufu"],
-		hasSkinInGuozhan: true,
+		img: "image/guozhan/character/gz_zhanghong.jpg",
 	}),
 	gz_dingfeng: new Character({
 		img: "image/guozhan/character/gz_dingfeng.jpg",

@@ -48,7 +48,7 @@ export default {
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_hj_beiwu", "gz_hj_liuzhu"],
-		hasSkinInGuozhan: true,
+		img: "image/guozhan/character/gz_jiangwan.jpg",
 	}),
 	gz_yuji: new Character({
 		img: "image/guozhan/character/gz_yuji.jpg",

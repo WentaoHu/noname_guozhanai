@@ -32,7 +32,7 @@ export default Object.fromEntries(
 				maxHp: hp,
 				skills: skills.map(skill => "gz_han_" + skill),
 				junName: name === "liuxie" ? "gz_jun_han_liuxie" : undefined,
-				img: id === "gz_han_luojun" ? "image/character/zhangwen.jpg" : `image/guozhan/character/${id}.jpg`,
+				img: `image/guozhan/character/${id}.jpg`,
 			}),
 		];
 	})

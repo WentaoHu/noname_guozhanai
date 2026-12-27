@@ -80,7 +80,7 @@ export default {
 		hp: 4,
 		maxHp: 4,
 		skills: ["gz_hj_miluan", "gz_hj_huihua"],
-		img: "image/character/default_silhouette_male.jpg",
+		img: "image/guozhan/character/gz_hulie.jpg",
 	}),
 	gz_wanghun: new Character({
 		img: "image/guozhan/character/gz_wanghun.jpg",
