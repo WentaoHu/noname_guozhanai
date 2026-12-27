@@ -150,7 +150,7 @@ const commanders = {
 		card: "sha",
 		nature: "thunder",
 		cardName: "雷杀",
-		portrait: "gz_shibing_qingzhou",
+		img: "image/guozhan/character/gz_shibing_qingzhou.jpg",
 		skills: ["gz_qingzhou"],
 	},
 	gz_chendong: {
@@ -195,7 +195,7 @@ const commanders = {
 		factions: ["shu"],
 		card: "sha",
 		cardName: "杀",
-		portrait: "gz_shibing_wudang",
+		img: "image/guozhan/character/gz_shibing_wudang.jpg",
 		skills: ["gz_wudang"],
 	},
 	gz_zhangxiu: {
@@ -222,11 +222,11 @@ const commanders = {
 
 // 同种翼从共享身份和技能，各统领独立指定印牌。
 const troops = {
-	danyang: { follower: "gz_shibing_danyang", name: "丹阳青巾", factions: ["han", "wu"], portrait: "gz_shibing_danyang", skills: ["gz_bq_danyang"] },
-	hubao: { follower: "gz_shibing_hubao", name: "虎豹骑", factions: ["wei"], portrait: "gz_shibing_hubao", skills: ["gz_bq_hubao"] },
-	jiefan: { follower: "gz_shibing_jiefan", name: "解烦卫", factions: ["wu"], portrait: "gz_shibing_jiefan", skills: ["gz_bq_jiefan"] },
-	xianzhen: { follower: "gz_shibing_xianzhen", name: "陷阵营", factions: ["qun"], portrait: "gz_shibing_xianzhen", skills: ["gz_bq_xianzhen"] },
-	suwei: { follower: "gz_shibing_suwei", name: "宿卫中军", factions: ["jin"], portrait: "gz_shibing_suwei", skills: ["gz_bq_suwei"] },
+	danyang: { follower: "gz_shibing_danyang", name: "丹阳青巾", factions: ["han", "wu"], img: "image/guozhan/character/gz_shibing_danyang.jpg", skills: ["gz_bq_danyang"] },
+	hubao: { follower: "gz_shibing_hubao", name: "虎豹骑", factions: ["wei"], img: "image/guozhan/character/gz_shibing_hubao.jpg", skills: ["gz_bq_hubao"] },
+	jiefan: { follower: "gz_shibing_jiefan", name: "解烦卫", factions: ["wu"], img: "image/guozhan/character/gz_shibing_jiefan.jpg", skills: ["gz_bq_jiefan"] },
+	xianzhen: { follower: "gz_shibing_xianzhen", name: "陷阵营", factions: ["qun"], img: "image/guozhan/character/gz_shibing_xianzhen.jpg", skills: ["gz_bq_xianzhen"] },
+	suwei: { follower: "gz_shibing_suwei", name: "宿卫中军", factions: ["jin"], img: "image/guozhan/character/gz_shibing_suwei.jpg", skills: ["gz_bq_suwei"] },
 	wudang: commanders.gz_wangping,
 	qingzhou: commanders.gz_zangba,
 };
@@ -256,7 +256,7 @@ export const followerCharacters = Object.fromEntries(
 			maxHp: 0,
 			skills: entry.skills || [],
 			isUnseen: true,
-			img: "image/character/" + (entry.portrait || "shibing1") + ".jpg",
+			img: entry.img || "image/character/" + (entry.portrait || "shibing1") + ".jpg",
 		}),
 	])
 );

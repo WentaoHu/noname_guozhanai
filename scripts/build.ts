@@ -39,6 +39,8 @@ async function copyWebImages() {
 	for (const file of sources.filter(file => file.endsWith(".js"))) {
 		const content = await fs.readFile(path.join("apps/core/mode/guozhan", file), "utf8");
 		for (const name of content.matchAll(/\b[a-z][a-z_\d]+\b/g)) {
+			// 兵情篇立绘随 image/guozhan 独立复制，避免同名旧图也进入网页包。
+			if (name[0].startsWith("gz_bq_")) continue;
 			guozhanNames.add(name[0]);
 			if (name[0].startsWith("gz_")) {
 				// Some rosters derive the default portrait by dropping their namespace.

@@ -1,25 +1,25 @@
 import { lib } from "noname";
 
 const roster = {
-	gz_bq_taoqian: ["male", "han", 3, "taoqian", ["lizhi", "zhouyou"]],
-	gz_bq_yangfenghanxian: ["male", "han", 4, "yangfenghanxian", ["bajia"]],
-	gz_bq_caochun: ["male", "wei", 4, "caochun", ["durui"]],
-	gz_bq_caozhen: ["male", "wei", 4, "caozhen", ["sizhen"]],
-	gz_bq_zhangyi: ["male", "shu", 4, "zhangyi", ["yuexian"]],
-	gz_bq_zhangyì: ["male", "shu", 4, "zhangyì", ["dianjun", "kangrui"]],
-	gz_bq_heqi: ["male", "wu", 4, "heqi", ["shanji", "huajia"]],
-	gz_bq_handang: ["male", "wu", 4, "handang", ["gongqi", "chiyuan"]],
-	gz_bq_gaoshun: ["male", "qun", 4, "gaoshun", ["xunji", "huanjia"]],
-	gz_bq_guanhai: ["male", "qun", 4, "guanhai", ["xiewei", "youque"]],
-	gz_bq_mengguan: ["male", "jin", 4, "mengguan", ["jinu", "tianshu"]],
-	gz_bq_lixiu: ["female", "jin", 4, "lixiu", ["tijun", "shizhong"]],
+	gz_bq_taoqian: ["male", "han", 3, ["lizhi", "zhouyou"]],
+	gz_bq_yangfenghanxian: ["male", "han", 4, ["bajia"]],
+	gz_bq_caochun: ["male", "wei", 4, ["durui"]],
+	gz_bq_caozhen: ["male", "wei", 4, ["sizhen"]],
+	gz_bq_zhangyi: ["male", "shu", 4, ["yuexian"]],
+	gz_bq_zhangyì: ["male", "shu", 4, ["dianjun", "kangrui"]],
+	gz_bq_heqi: ["male", "wu", 4, ["shanji", "huajia"]],
+	gz_bq_handang: ["male", "wu", 4, ["gongqi", "chiyuan"]],
+	gz_bq_gaoshun: ["male", "qun", 4, ["xunji", "huanjia"]],
+	gz_bq_guanhai: ["male", "qun", 4, ["xiewei", "youque"]],
+	gz_bq_mengguan: ["male", "jin", 4, ["jinu", "tianshu"]],
+	gz_bq_lixiu: ["female", "jin", 4, ["tijun", "shizhong"]],
 };
 
-export default Object.fromEntries(Object.entries(roster).map(([id, [sex, group, hp, image, skills]]) => [
+export default Object.fromEntries(Object.entries(roster).map(([id, [sex, group, hp, skills]]) => [
 	id,
 	new lib.element.Character({
 		sex, group, hp, maxHp: hp,
-		img: "image/character/" + image + ".jpg",
+		img: "image/guozhan/character/" + (id === "gz_bq_zhangyì" ? "gz_bq_zhangyi_shu054" : id) + ".jpg",
 		skills: skills.map(skill => "gz_bq_" + skill),
 	}),
 ]));
