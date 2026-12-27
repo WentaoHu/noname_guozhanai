@@ -45,4 +45,14 @@ export const voices = {
 	tianshu: ["skill/guanxing1.mp3", "skill/guanxing2.mp3"], // 天述
 	tijun: ["skill/qiaobian1.mp3", "skill/qiaobian2.mp3"], // 替军
 	shizhong: ["skill/zhenlie1.mp3", "skill/zhenlie2.mp3"], // 誓众
+	jinchong: ["skill/dclianzhi1.mp3", "skill/dclianzhi2.mp3"], // 近宠
+	shanglian: ["skill/dclingfang1.mp3", "skill/dclingfang2.mp3"], // 伤怜
+	xinggong: ["skill/mingjian1.mp3", "skill/mingjian2.mp3"], // 兴宫
+	huikuo: ["skill/huituo1.mp3", "skill/huituo2.mp3"], // 恢廓
+	xiansi: ["skill/xiansi1.mp3", "skill/xiansi2.mp3"], // 陷嗣
+	canshi: ["skill/guiming1.mp3", "skill/guiming2.mp3"], // 残蚀
+	chouhai: ["skill/chouhai1.mp3", "skill/chouhai2.mp3"], // 仇海
+	neifa: ["skill/dcneifa1.mp3", "skill/dcneifa2.mp3"], // 内伐
+	chunzhi: ["skill/yiji1.mp3", "skill/yiji2.mp3"], // 纯质
+	lingduo: ["skill/fangzhu1.mp3", "skill/fangzhu2.mp3"], // 凌夺
 };

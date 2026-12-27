@@ -283,12 +283,14 @@ export class PlayerGuozhan extends lib.element.Player {
 			source.discard(source.getCards("he"));
 			delete source.shijun;
 		} else if (source && source.identity != "unknown") {
+			// 仇海只增加已有击杀奖励，不改变同势力惩罚。
+			const extra = Number(source.hasSkill("gz_bq_chouhai")) + Number(that.hasSkill("gz_bq_chouhai"));
 			if (source.identity == "ye" && !source.getStorage("yexinjia_friend").length) {
-				source.draw(3);
+				source.draw(3 + extra);
 			} else if (source.shijun2) {
 				delete source.shijun2;
 				source.draw(
-					1 +
+					1 + extra +
 						game.countPlayer(function (current) {
 							return current.group == that.group;
 						})
@@ -298,7 +300,7 @@ export class PlayerGuozhan extends lib.element.Player {
 					source.discard(source.getCards("he"));
 				} else {
 					source.draw(
-						1 +
+						1 + extra +
 							game.countPlayer(function (current) {
 								// @ts-expect-error 类型就是这么写的
 								if (current == that) {
@@ -315,7 +317,7 @@ export class PlayerGuozhan extends lib.element.Player {
 					);
 				}
 			} else if (that.identity != source.identity) {
-				source.draw(get.population(that.identity) + 1);
+				source.draw(get.population(that.identity) + 1 + extra);
 			} else {
 				source.discard(source.getCards("he"));
 			}
@@ -847,6 +849,9 @@ export class PlayerGuozhan extends lib.element.Player {
 			}
 		}
 		const bingqingPairs = {
+			bq_dongguiren: ["han_liuxie"],
+			bq_yuantanyuanxiyuanshang: ["zhenji"],
+			bq_simazhong: ["jiananfeng"],
 			bq_yangfenghanxian: ["xuhuang"],
 			bq_zhangyì: ["liaohua"],
 			bq_handang: ["huanggai", "bq_chengpu"],
