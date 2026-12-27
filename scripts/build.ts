@@ -68,7 +68,7 @@ async function copyWebImages() {
 console.log("合并打包结果");
 await Promise.all([
 	copy("apps/core/dist", "."),
-	copy("apps/core/audio", "audio"),
+	copy(staticWeb ? "assets/guozhan/audio" : "apps/core/audio", "audio"),
 	staticWeb ? copyWebImages() : copy("apps/core/image", "image"),
 	...(staticWeb ? [copy("apps/mobile/icon.png", "icon.png")] : [copy("apps/core/extension", "extension")]),
 	copy("docs"),
