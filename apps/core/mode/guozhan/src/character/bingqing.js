@@ -12,7 +12,7 @@ const roster = {
 	gz_bq_guyong: ["male", "wu", 3, "guyong", ["mizhong", "bingyi"]],
 	gz_bq_gaolan: ["male", "qun", 4, "gaolan", ["xizhen", "shandi"]],
 	gz_bq_caifuren: ["female", "qun", 3, "caifuren", ["qieting", "xianzhou"]],
-	gz_bq_hufen: ["male", "jin", 4, "huzun", ["weihui", "lianzhan", "zhuanzheng"]],
+	gz_bq_hufen: ["male", "jin", 4, "hufen", ["weihui", "lianzhan", "zhuanzheng"]],
 	gz_bq_chengjichengcui: ["male", "jin", 4, "chengjichengcui", ["yangdao", "chuming"]],
 };
 

@@ -6,7 +6,7 @@ const roster = {
 	gz_bq_liufeng: ["male", "shu", 4, "liufeng", ["xiansi"]],
 	gz_bq_sunhao: ["male", "wu", 4, "sunhao", ["canshi", "chouhai"]],
 	gz_bq_yuantanyuanxiyuanshang: ["male", "qun", 4, "yuantanyuanxiyuanshang", ["neifa"]],
-	gz_bq_simazhong: ["male", "jin", 3, "shibing1", ["chunzhi", "lingduo"]],
+	gz_bq_simazhong: ["male", "jin", 3, "simazhong", ["chunzhi", "lingduo"]],
 };
 
 export default Object.fromEntries(Object.entries(roster).map(([id, [sex, group, hp, image, skills]]) => [
