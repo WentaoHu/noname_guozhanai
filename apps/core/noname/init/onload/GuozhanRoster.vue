@@ -49,6 +49,7 @@
           <p v-if="!sections.length">此分类暂无可浏览的武将</p>
           <section v-for="section in sections" :key="section.label" class="roster-section">
             <h3>{{ translate(section.label) }}</h3>
+            <p v-if="!section.ids.length">暂无武将</p>
             <ul class="roster-grid">
               <li v-for="id in section.ids" :key="id">
                 <button type="button" :data-character="id" @click="chooseCharacter(id)">
@@ -109,7 +110,7 @@ const sections = computed(() => {
   return guozhanCategoryPacks(current, membership, ids).map(pack => ({
     label: pack === "guozhan_other" ? "其他" : pack,
     ids: ids.filter(id => (membership[id] || "guozhan_other") === pack),
-  })).filter(section => section.ids.length);
+  })).filter(section => section.ids.length || section.label === "guozhan_bingqing_fa");
 });
 
 async function open() {

@@ -1,10 +1,13 @@
 import { game, get, lib, ui, _status } from "noname";
+import { guozhanPackEnabled } from "../../pool.js";
 
 const limitedFollowers = new Set(["gz_shibing_mushun", "gz_shibing_zhoucang", "gz_shibing_qua", "gz_shibing_niujin"]);
 
 const followerPool = () => Object.keys(lib.character).filter(name => {
 	if (!name.startsWith("gz_shibing_") || limitedFollowers.has(name)) return false;
-	if (!get.character(name)?.skills?.length) return false;
+	const skills = get.character(name)?.skills;
+	if (!skills?.length) return false;
+	if (skills.some(key => key.startsWith("gz_bq_")) && !guozhanPackEnabled(get.guozhanPoolSettings(), "guozhan_bingqing_nu")) return false;
 	return !game.hasPlayer(current => current.name1 === name || current.name2 === name);
 });
 
