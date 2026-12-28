@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
 import { broadcast, broadcastAll } from "./game.js";
+import { canSwap } from "../generalSwap.js";
 
 import { PlayerGuozhan as Player } from "./player.js";
 
@@ -1002,6 +1003,7 @@ export const hideCharacter = async (event, _trigger, player) => {
 			break;
 	}
 
+	player.updateSoldierName();
 	broadcast(
 		(player, name, sex, num, skills) => {
 			player.name = name;
@@ -1463,10 +1465,12 @@ export const mayChangeVice = async (event, _trigger, player) => {
 export const transCharacter = async (event, _trigger, player) => {
 	// @ts-expect-error 祖宗之法就是这么做的
 	const { target, num1, num2 } = event;
+	if (!canSwap(player, num1 - 1, target, num2 - 1)) return;
 	const str = [num1, num2].map(i => (i == 1 ? "主" : "副")).toUniqued();
 	game.log(player, "与", target, `进行了${str}将易位`);
 	await player.showCharacter(num1 - 1);
 	await target.showCharacter(num2 - 1);
+	if (!canSwap(player, num1 - 1, target, num2 - 1)) return;
 	const name1 = player[`name${num1}`],
 		name2 = target[`name${num2}`];
 	const getSkills = (current, name) => {

@@ -2494,6 +2494,7 @@ export class Game {
 		for (const index of [0, 1]) {
 			if (player !== game.me && player.isUnseen(index)) continue;
 			const name = index ? player.name2 : player.name1;
+			if (name?.startsWith("gz_shibing")) continue;
 			const character = lib.character[name];
 			if (!character) continue;
 			for (const skill of character.skills || []) {

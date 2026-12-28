@@ -343,7 +343,7 @@ function activeCommanders(identity) {
 }
 
 function removableSlots(player, commander) {
-	if (names(player).some(isSoldier)) return [];
+	if (!player.canRemoveCharacter()) return [];
 	return names(player).flatMap((name, slot) => {
 		if (!name || name === commander) return [];
 		if (!player.isUnseen(slot) && (get.is.jun(name) || get.character(name).group === "ye")) return [];

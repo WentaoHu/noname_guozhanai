@@ -3933,6 +3933,7 @@ export class Player extends HTMLDivElement {
 			player.name = player.name2;
 			player.sex = get.character(player.name2, 0);
 		}
+		player.updateSoldierName?.();
 	}
 	$reinit12(newPairs) {
 		const player = this;
@@ -3987,6 +3988,7 @@ export class Player extends HTMLDivElement {
 		} else {
 			return this;
 		}
+		this.updateSoldierName?.();
 		if (!online) {
 			for (var i = 0; i < info1[3].length; i++) {
 				this.removeSkill(info1[3][i]);

@@ -45,7 +45,7 @@ async function list(root) {
 }
 
 const pack = resolve("assets/guozhan/audio");
-const { files, generals, followers, skills } = await dependencies();
+const { files, generals, soldiers, followers, skills } = await dependencies();
 if (followers !== 23 || !skills || !files.length) throw Error("请核对国战翼从和技能清单");
 const required = new Set(files);
 
@@ -71,7 +71,7 @@ if (importing || process.argv.includes("--compare")) {
 		await mkdir(dirname(dest), { recursive: true });
 		await copyFile(resolve(legacy, file), dest);
 	}
-	console.log({ generals, followers, skills, imported: additions.length });
+	console.log({ generals, soldiers, followers, skills, imported: additions.length });
 }
 if (!importing) {
 	const published = resolve("dist/web/audio");
@@ -83,5 +83,5 @@ if (!importing) {
 		if (!actual.has(file) || !index[dir]?.[1].includes(file.slice(split + 1))) throw Error("网页缺少 " + file);
 	}
 	if (actual.size !== stored.size) throw Error("网页包存在额外音频");
-	console.log({ generals, followers, skills, files: stored.size });
+	console.log({ generals, soldiers, followers, skills, files: stored.size });
 }

@@ -119,7 +119,7 @@ const skills = {
 			const diff = source?.isIn() ? Math.min(5, source.countCards("h") - player.countCards("h")) : 0;
 			const choices = [];
 			if (diff > 0) choices.push("摸" + get.cnNumber(diff) + "张牌");
-			if (player.name2 && player.hasViceCharacter()) choices.push("移除副将并回复体力");
+			if (player.canRemoveCharacter()) choices.push("移除副将并回复体力");
 			if (!choices.length) return;
 			const choice = await player.chooseControl(...choices, "cancel2").set("prompt", get.prompt(event.name))
 				.set("ai", () => 0).forResult("control");

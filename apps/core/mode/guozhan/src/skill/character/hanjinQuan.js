@@ -418,8 +418,8 @@ export default {
 		filter: (event, player) => !player.getStorage("gz_hj_feilu_used").includes(event.player),
 		async content(_event, trigger, player) {
 			player.markAuto("gz_hj_feilu_used", [trigger.player]);
-			const control = await trigger.player.chooseControl("移除武将", "失去废戮").set("prompt", "废戮：移除一个武将并回复1点体力，或令贾南风失去此技能并且你死亡").forResult("control");
-			if (control === "移除武将") {
+			const control = trigger.player.canRemoveCharacter() && await trigger.player.chooseControl("移除武将", "失去废戮").set("prompt", "废戮：移除一个武将并回复1点体力，或令贾南风失去此技能并且你死亡").forResult("control");
+			if (control === "移除武将" && trigger.player.canRemoveCharacter()) {
 				const slot = trigger.player.name2 ? await player.chooseControl("主将", "副将").forResult("index") : 0;
 				await trigger.player.removeCharacter(slot);
 				await trigger.player.recover();

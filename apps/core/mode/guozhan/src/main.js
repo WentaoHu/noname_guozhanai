@@ -109,14 +109,7 @@ export const start = async (event, trigger, player) => {
 					game.players[i].node.name2.hide();
 				}
 				for (const character in pack) {
-					lib.character[character] = pack[character];
-					if (!lib.translate["#" + character + ":die"] && !lib.character[character].dieAudios?.length) {
-						let list = lib.character?.[character.slice(3)]?.dieAudios;
-						lib.character[character].dieAudios = list?.length ? list : [character.slice(3)];
-					}
-					if (!lib.translate[character]) {
-						lib.translate[character] = lib.translate[character.slice(3)];
-					}
+					game.registerGuozhanCharacter(character, pack[character]);
 				}
 				const shenInGuozhan = _status.connectMode ? lib.configOL.shenInGuozhan : get.config("shenInGuozhan");
 				for (const character in lib.character) {
@@ -160,16 +153,9 @@ export const start = async (event, trigger, player) => {
 				// @ts-expect-error 祖宗之法就是这么写的
 				const pack = lib.yingbian_guozhan;
 				for (const i in pack) {
-					lib.character[i] = pack[i];
 					// @ts-expect-error 祖宗之法就是这么写的
 					lib.characterPack.mode_guozhan[i] = pack[i];
-					if (!lib.translate["#" + i + ":die"] && !lib.character[i].dieAudios?.length) {
-						let list = lib.character?.[i.slice(3)]?.dieAudios;
-						lib.character[i].dieAudios = list?.length ? list : [i.slice(3)];
-					}
-					if (!lib.translate[i]) {
-						lib.translate[i] = lib.translate[i.slice(3)];
-					}
+					game.registerGuozhanCharacter(i, pack[i]);
 				}
 				break;
 			}
@@ -365,14 +351,7 @@ export const startBefore = () => {
 			}
 		}
 		// @ts-expect-error 祖宗之法就是这么写的
-		lib.character[character] = lib.characterPack.mode_guozhan[character];
-		if (!lib.translate["#" + character + ":die"] && !lib.character[character].dieAudios?.length) {
-			let list = lib.character?.[character.slice(3)]?.dieAudios;
-			lib.character[character].dieAudios = list?.length ? list : [character.slice(3)];
-		}
-		if (!lib.translate[character]) {
-			lib.translate[character] = lib.translate[character.slice(3)];
-		}
+		game.registerGuozhanCharacter(character, lib.characterPack.mode_guozhan[character]);
 	}
 	const shenInGuozhan = _status.connectMode ? lib.configOL.shenInGuozhan : get.config("shenInGuozhan");
 	for (const character in lib.character) {
@@ -390,14 +369,7 @@ export const onreinit = () => {
 	const pack = lib.characterPack.mode_guozhan;
 
 	for (const character in pack) {
-		lib.character[character] = pack[character];
-		if (!lib.translate["#" + character + ":die"] && !lib.character[character].dieAudios?.length) {
-			let list = lib.character?.[character.slice(3)]?.dieAudios;
-			lib.character[character].dieAudios = list?.length ? list : [character.slice(3)];
-		}
-		if (!lib.translate[character]) {
-			lib.translate[character] = lib.translate[character.slice(3)];
-		}
+		game.registerGuozhanCharacter(character, pack[character]);
 	}
 
 	const shenInGuozhan = _status.connectMode ? lib.configOL.shenInGuozhan : get.config("shenInGuozhan");

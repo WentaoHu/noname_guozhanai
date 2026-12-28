@@ -489,6 +489,11 @@ export class PlayerGuozhan extends lib.element.Player {
 		return next;
 	}
 
+	// 普通士兵和翼从都占用士兵槽，至少要保留一张武将牌。
+	canRemoveCharacter() {
+		return !!this.name1 && !!this.name2 && this.hasMainCharacter() && this.hasViceCharacter();
+	}
+
 	/**
 	 * 移去武将牌（变成士兵）
 	 *
@@ -496,6 +501,7 @@ export class PlayerGuozhan extends lib.element.Player {
 	 * @returns
 	 */
 	removeCharacter(num) {
+		if (!this.canRemoveCharacter()) return;
 		var name = this["name" + (num + 1)];
 		var next = game.createEvent("removeCharacter");
 		// @ts-expect-error 类型就是这么写的
@@ -507,9 +513,10 @@ export class PlayerGuozhan extends lib.element.Player {
 		return next;
 	}
 	$removeCharacter(num) {
+		if (!this.canRemoveCharacter()) return;
 		var name = this["name" + (num + 1)];
 		var info = lib.character[name];
-		if (!info || name.startsWith("gz_shibing")) {
+		if (!info) {
 			return;
 		}
 		const group = this.identity && this.identity !== "unknown" && this.identity !== "ye" ? this.identity : info[1];
@@ -582,6 +589,18 @@ export class PlayerGuozhan extends lib.element.Player {
 	 */
 	hasViceCharacter() {
 		return this.name2.indexOf("gz_shibing") != 0;
+	}
+	// 保留主副将槽位，只用明置的武将代表组合，避免泄露暗将。
+	updateSoldierName() {
+		if (!this.name1 || !this.name2) return;
+		const mainSoldier = this.name1.startsWith("gz_shibing");
+		const viceSoldier = this.name2.startsWith("gz_shibing");
+		if (!mainSoldier && !viceSoldier) return;
+		if (!this.isUnseen(0)) {
+			this.name = mainSoldier && !viceSoldier && !this.isUnseen(1) ? this.name2 : this.name1;
+		} else if (!this.isUnseen(1)) {
+			this.name = this.name2;
+		}
 	}
 	$showCharacter(num, log) {
 		var showYe = false;
@@ -665,6 +684,7 @@ export class PlayerGuozhan extends lib.element.Player {
 				this.classList.remove("unseen2");
 				break;
 		}
+		this.updateSoldierName();
 		game.broadcast(
 			// @ts-expect-error 类型就是这么写的
 			function (player, name, sex, num, identity, group) {
