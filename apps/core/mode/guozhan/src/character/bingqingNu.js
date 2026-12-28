@@ -1,4 +1,5 @@
 import { lib } from "noname";
+import { bingqingDieAudios } from "./bingqingDieAudios.js";
 
 const roster = {
 	gz_bq_taoqian: ["male", "han", 3, ["lizhi", "zhouyou"]],
@@ -19,6 +20,7 @@ export default Object.fromEntries(Object.entries(roster).map(([id, [sex, group, 
 	id,
 	new lib.element.Character({
 		sex, group, hp, maxHp: hp,
+		dieAudios: bingqingDieAudios(id),
 		img: "image/guozhan/character/" + (id === "gz_bq_zhangyì" ? "gz_bq_zhangyi_shu054" : id) + ".jpg",
 		skills: skills.map(skill => "gz_bq_" + skill),
 	}),
