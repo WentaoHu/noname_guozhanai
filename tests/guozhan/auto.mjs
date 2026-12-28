@@ -1,3 +1,5 @@
+import { saveCoverage } from "./summary.mjs";
+import { installCoverage } from "./coverage.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -5,7 +7,7 @@ import { launchBrowser, origin, serveGuozhan } from "./harness/browser.mjs";
 
 const { values, positionals } = parseArgs({
 	allowPositionals: true,
-	options: { verbose: { type: "boolean", default: false } },
+	options: { packs: { type: "string" }, parallel: { type: "string", default: "1" }, verbose: { type: "boolean", default: false } },
 });
 const count = Number(positionals[0] ?? 10);
 if (positionals.length > 1 || !Number.isSafeInteger(count) || count < 1) throw Error("请指定正整数局数");
@@ -15,13 +17,18 @@ const gameLog = (index, message) => log("[Game " + index + "/" + count + "] " + 
 const output = join("test-results", "guozhan", new Date().toISOString().replaceAll(":", "-"));
 await mkdir(output, { recursive: true });
 
-async function setupMatch() {
+const parallel = Number(values.parallel);
+if (!Number.isSafeInteger(parallel) || parallel < 1) throw Error("Invalid parallel count");
+const selected = values.packs?.split(",");
+
+async function setupMatch(selected) {
 	const { lib, game, ui, _status } = await import("/noname.js");
 	const mode = (await import("/mode/guozhan/index.js")).default;
 	const packs = mode.characterSort.mode_guozhan;
-	const enabled = ["guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa", "guozhan_buchen_shang"];
+	const enabled = selected ?? ["guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa", "guozhan_buchen_shang"];
+	if (enabled.some(key => !packs[key]?.length)) throw Error("Invalid character pack");
 	const pool = new Set(enabled.flatMap(key => packs[key]));
-	if (pool.size !== 51) throw Error("请核对矢弩发与不臣上将池");
+	if (!selected && pool.size !== 51) throw Error("请核对矢弩发与不臣上将池");
 	lib.config.guozhan_pool = {
 		packs: Object.fromEntries(Object.keys(packs).map(key => [key, enabled.includes(key)])),
 		factions: { jin: true },
@@ -37,6 +44,20 @@ async function setupMatch() {
 
 	const seen = new WeakSet();
 	const recent = [];
+	const describe = player => player && ({
+		seat: player.getSeatNum?.(), main: player.name1, deputy: player.name2,
+	});
+	const describeCard = card => card && ({
+		name: card.name, suit: card.suit, number: card.number, nature: card.nature,
+	});
+	// Forward immediately so a blocked renderer cannot erase the last play.
+	const originalLog = game.log;
+	game.log = function (...args) {
+		const result = originalLog.apply(this, args);
+		const text = ui.sidebar?.firstChild?.textContent;
+		if (text) void window.savePlay("gameLog", { eventIndex: events, text });
+		return result;
+	};
 	let events = 0;
 	lib.announce.subscribe("Noname.Game.Event.Changed", ([event]) => {
 		if (!event || seen.has(event)) return;
@@ -44,7 +65,20 @@ async function setupMatch() {
 		if (event.name === "chooseCharacter" && !_status.auto) ui.click.auto("forced");
 		seen.add(event);
 		events++;
-		recent.push({ event: event.name, skill: event.skill, seat: event.player?.getSeatNum?.() });
+		const entry = {
+			event: event.name, skill: event.skill, seat: event.player?.getSeatNum?.(),
+			parent: event.parent?.name, trigger: event.triggername, card: event.card?.name,
+			target: event.target?.getSeatNum?.(),
+		};
+		recent.push(entry);
+		if (["useCard", "respond", "useSkill", "logSkillBegin", "useCardToTarget"].includes(event.name)) {
+			void window.savePlay("cardHistory", {
+				eventIndex: events, round: game.roundNumber, phase: game.phaseNumber,
+				...entry, player: describe(event.player), card: describeCard(event.card),
+				cards: event.cards?.map?.(describeCard), target: describe(event.target),
+				targets: event.targets?.map?.(describe), parentSkill: event.parent?.skill,
+			});
+		}
 		if (recent.length > 30) recent.shift();
 	});
 	let ending;
@@ -65,21 +99,29 @@ async function setupMatch() {
 		if (!_status.auto) throw Error("托管未开启");
 		return seats;
 	};
+	return enabled;
 }
 
 async function play(browser, index) {
 	const started = Date.now();
 	const page = await browser.newPage({ viewport: { width: 1280, height: 760 }, serviceWorkers: "block" });
-	const report = { index, status: "failed", errors: [], resourceErrors: 0 };
+	const session = await page.context().newCDPSession(page);
+	const scripts = new Map();
+	session.on("Debugger.scriptParsed", script => scripts.set(script.scriptId, script.url));
+
+	const report = { index, status: "failed", errors: [], resourceErrors: 0, gameLog: [], cardHistory: [] };
 	const record = (type, message) => {
 		const error = report.errors.find(item => item.type === type && item.message === message);
 		if (error) error.count++;
 		else {
-			report.errors.push({ type, message, count: 1 });
+			report.errors.push({ type, message, count: 1, eventIndex: report.cardHistory.at(-1)?.eventIndex });
 			gameLog(index, message.split("\n")[0]);
 		}
 	};
-	page.on("pageerror", error => record("pageerror", error.stack || error.message));
+	page.on("pageerror", error => {
+		report.exceptionStack ??= error.stack || error.message;
+		record("pageerror", error.stack || error.message);
+	});
 	page.on("crash", () => record("crash", "浏览器页面崩溃"));
 	page.on("console", message => {
 		if (message.type() !== "error") return;
@@ -93,10 +135,35 @@ async function play(browser, index) {
 		void dialog.dismiss().catch(() => {});
 	});
 	try {
+		await session.send("Debugger.enable");
 		await serveGuozhan(page);
+		await page.exposeFunction("savePlay", (key, entry) => {
+			if (key === "gameLog" || key === "cardHistory") report[key].push(entry);
+		});
+		await page.exposeFunction("saveGameError", message => {
+			report.exceptionStack = message;
+			record("gameReport", message);
+		});
+		await page.addInitScript(() => {
+			// The copy button reads this textarea, including combined reports and mapped frames.
+			let previous = "";
+			function capture() {
+				const text = document.querySelector("dialog.noname-error-dialog textarea")?.value;
+				if (!text || text === previous) return;
+				previous = text;
+				void window.saveGameError(text);
+			}
+			window.addEventListener("noname-error-report", () => queueMicrotask(capture));
+			window.addEventListener("error", () => queueMicrotask(capture));
+			window.addEventListener("unhandledrejection", () => queueMicrotask(capture));
+			window.addEventListener("beforetoggle", event => {
+				if (event.target.matches?.("dialog.noname-error-dialog")) queueMicrotask(capture);
+			}, true);
+		});
 		await page.addInitScript(() => localStorage.setItem("gplv3_noname_alerted", "true"));
 		await page.goto(origin + "/");
-		await page.evaluate(setupMatch);
+		const enabled = await page.evaluate(setupMatch, selected);
+		await page.evaluate(installCoverage, enabled);
 		await page.locator('#splash > div[link="guozhan"]').click();
 		const ok = page.getByText("确定", { exact: true }).last();
 		while (!report.seats && Date.now() - started < 30000) {
@@ -112,12 +179,34 @@ async function play(browser, index) {
 		}
 		if (!report.seats) throw Error("选将超时");
 		gameLog(index, report.seats.length + " players initialized");
+		report.roster = await page.evaluate(() => window.coverageRoster());
+		report.skills = await page.evaluate(() => window.skillCoverage());
 		const autoStart = Date.now();
 		let lastChange = autoStart, previous = -1, nextProgress = autoStart + 10000;
 		while (true) {
 			const wait = verbose ? Math.max(1, Math.min(4000, nextProgress - Date.now())) : 4000;
 			await page.waitForTimeout(wait);
-			const state = await page.evaluate(() => window.matchAudit());
+			let timer;
+			const snapshot = await Promise.race([
+				page.evaluate(() => ({ state: window.matchAudit(), skills: window.skillCoverage() })),
+				new Promise((_, reject) => {
+					timer = setTimeout(() => reject(Error("Browser audit timed out after 30 seconds")), 30000);
+				}),
+			]).catch(async error => {
+				const pauseEvent = new Promise(resolve => session.once("Debugger.paused", resolve));
+				void session.send("Debugger.pause").catch(() => {});
+				const paused = await Promise.race([pauseEvent, new Promise(resolve => setTimeout(() => resolve(null), 5000))]);
+				if (paused) {
+					report.frames = paused.callFrames.map(({ functionName, url, location }) => ({
+						functionName, url: url || scripts.get(location.scriptId),
+						line: location.lineNumber + 1, column: location.columnNumber + 1,
+					}));
+					void session.send("Debugger.resume").catch(() => {});
+				}
+				throw error;
+			}).finally(() => clearTimeout(timer));
+			const { state } = snapshot;
+			report.skills = snapshot.skills;
 			report.state = state;
 			if (verbose && Date.now() >= nextProgress) {
 				const seconds = Math.floor((Date.now() - autoStart) / 1000);
@@ -126,11 +215,12 @@ async function play(browser, index) {
 			}
 			if (state.over && state.ending) {
 				await page.waitForTimeout(800);
+				report.skills = await page.evaluate(() => window.skillCoverage());
 				report.status = "finished";
 				break;
 			}
 			if (state.events !== previous) lastChange = Date.now();
-			if (Date.now() - lastChange >= 12000 && report.errors.some(e => e.type === "pageerror" || /\w+Error:/.test(e.message))) {
+			if (Date.now() - lastChange >= 12000 && report.errors.some(e => e.type === "gameReport" || e.type === "pageerror" || /\w+Error:/.test(e.message))) {
 				report.status = "exception";
 				break;
 			}
@@ -159,15 +249,19 @@ const started = Date.now();
 log("[Batch] Starting " + count + " games");
 const browser = await launchBrowser();
 try {
-	for (let index = 1; index <= count; index++) {
+	const run = async index => {
 		gameLog(index, "Starting...");
 		const report = await play(browser, index).catch(error => ({
 			index, status: "failed", resourceErrors: 0, errors: [{ type: "runner", message: error.message, count: 1 }],
 		}));
 		await writeFile(join(output, "game-" + index + ".json"), JSON.stringify(report, null, 2));
+		if (report.exceptionStack) await writeFile(join(output, "game-" + index + "-stack.txt"), report.exceptionStack);
 		if (report.errors[0]?.type === "runner" && report.seconds == null) gameLog(index, report.errors[0].message.split("\n")[0]);
 		gameLog(index, "Report saved: game-" + index + ".json");
-		results.push(report);
+		results[index - 1] = report;
+	};
+	for (let first = 1; first <= count; first += parallel) {
+		await Promise.all(Array.from({ length: Math.min(parallel, count - first + 1) }, (_, offset) => run(first + offset)));
 	}
 } finally {
 	await browser.close();
@@ -189,6 +283,7 @@ const summary = {
 	})),
 	output,
 };
-await writeFile(join(output, "summary.json"), JSON.stringify(summary, null, 2));
-console.log(JSON.stringify(summary));
+await saveCoverage(output, summary, results);
+const { coverage, ...batch } = summary;
+console.log(JSON.stringify({ ...batch, played: coverage.played, recorded: coverage.recorded }));
 if (failures.length) process.exitCode = 1;
