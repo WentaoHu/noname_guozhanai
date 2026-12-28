@@ -6,7 +6,7 @@ import { showYexingsContent, chooseCharacterContent, chooseCharacterOLContent } 
 
 import {
 	guozhanFactions, readGuozhanPoolSettings, guozhanFactionEnabled, guozhanPackMembership,
-	guozhanCharacterFactions, guozhanCharacterEnabled,
+	guozhanCharacterFactions, guozhanCharacterEnabled, guozhanRosterCharacterVisible,
 } from "../pool.js";
 
 export class GetGuozhan extends Get {
@@ -141,7 +141,7 @@ export class GetGuozhan extends Get {
 	 * @returns {boolean}
 	 */
 	guozhanReverse(name1, name2) {
-		if (get.is.double(name2)) {
+		if (get.guozhanDoubleGroups(name2)) {
 			return false;
 		}
 		if (["gz_xunyou", "gz_lvfan", "gz_liubei"].includes(name2)) {
@@ -211,10 +211,10 @@ export class GetGuozhan extends Get {
 		const group1 = lib.character[name1][1];
 		const group2 = lib.character[name2][1];
 		// @ts-expect-error 祖宗之法就是这么写的
-		const doublex = get.is.double(name1, true);
+		const doublex = get.guozhanDoubleGroups(name1);
 		if (doublex) {
 			// @ts-expect-error 祖宗之法就是这么写的
-			const double = get.is.double(name2, true);
+			const double = get.guozhanDoubleGroups(name2);
 			if (double) {
 				return doublex.some(group => double.includes(group));
 			}
@@ -224,7 +224,7 @@ export class GetGuozhan extends Get {
 			return group2 != "ye";
 		}
 		// @ts-expect-error 祖宗之法就是这么写的
-		const double = get.is.double(name2, true);
+		const double = get.guozhanDoubleGroups(name2);
 		if (double) {
 			return double.includes(group1);
 		}
@@ -313,6 +313,14 @@ export class GetGuozhan extends Get {
 		return synergy[pair] || 0;
 	}
 
+	// 主副将、托管和联机只可声明本局开放的势力。单一选项由 group 直接确定。
+	guozhanDoubleGroups(name) {
+		const groups = get.is.double(name, true);
+		if (!groups || !_status.guozhanActiveFactions) return groups;
+		const choices = groups.filter(group => !guozhanFactions.includes(group) || _status.guozhanActiveFactions.includes(group));
+		return choices.length > 1 ? choices : false;
+	}
+
 	guozhanPoolSettings() {
 		return _status.guozhanPoolSettings || (_status.connectMode
 			? (lib.configOL.guozhanPool || {})
@@ -361,6 +369,7 @@ export class GetGuozhan extends Get {
 		const wild = get.guozhanYexinjiaPool();
 		return list.filter(name => {
 			const info = lib.character[name];
+			if (!guozhanRosterCharacterVisible(info)) return false;
 			if (info.group === "ye") return wild.includes(name);
 			return guozhanCharacterFactions(info).some(group => !guozhanFactions.includes(group) || active.includes(group));
 		});

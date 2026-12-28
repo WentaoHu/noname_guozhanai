@@ -89,27 +89,27 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 			const selectGroup = ["ye", ...lib.selectGroup];
 
 			// @ts-expect-error 祖宗之法就是这么写的
-			if (get.is.double(name1, true)) {
+			if (get.guozhanDoubleGroups(name1)) {
 				// @ts-expect-error 祖宗之法就是这么写的
 				if (selectGroup.includes(lib.character[name2][1])) {
 					const next = game.me
 						// @ts-expect-error 祖宗之法就是这么写的
-						.chooseControl(get.is.double(name1, true));
+						.chooseControl(get.guozhanDoubleGroups(name1));
 
 					next.set("prompt", "请选择主将代表的势力");
 					// @ts-expect-error 祖宗之法就是这么写的
 					next.set("ai", () => _status.event.controls.randomGet());
 
 					result2 = await next.forResult();
-				} else if (!get.is.double(name2, true)) {
+				} else if (!get.guozhanDoubleGroups(name2)) {
 					result2 = { control: lib.character[name2][1] };
 				}
 				// 仙人之兮列如麻
 				// @ts-expect-error 祖宗之法就是这么写的
-				else if (get.is.double(name1, true).removeArray(get.is.double(name2, true)).length == 0 || get.is.double(name2, true).removeArray(get.is.double(name1, true)).length == 0) {
+				else if (get.guozhanDoubleGroups(name1).removeArray(get.guozhanDoubleGroups(name2)).length == 0 || get.guozhanDoubleGroups(name2).removeArray(get.guozhanDoubleGroups(name1)).length == 0) {
 					const next = game.me
 						// @ts-expect-error 祖宗之法就是这么写的
-						.chooseControl(get.is.double(name2, true).filter(group => get.is.double(name1, true).includes(group)));
+						.chooseControl(get.guozhanDoubleGroups(name2).filter(group => get.guozhanDoubleGroups(name1).includes(group)));
 
 					next.set("prompt", "请选择你代表的势力");
 					// @ts-expect-error 祖宗之法就是这么写的
@@ -119,15 +119,15 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 				} else {
 					result2 = {
 						// @ts-expect-error 祖宗之法就是这么写的
-						control: get.is.double(name1, true).find(group => get.is.double(name2, true).includes(group)),
+						control: get.guozhanDoubleGroups(name1).find(group => get.guozhanDoubleGroups(name2).includes(group)),
 					};
 				}
 			}
 			// @ts-expect-error 祖宗之法就是这么写的
-			else if (selectGroup.includes(lib.character[name1][1]) && get.is.double(name2, true)) {
+			else if (selectGroup.includes(lib.character[name1][1]) && get.guozhanDoubleGroups(name2)) {
 				const next = game.me
 					// @ts-expect-error 祖宗之法就是这么写的
-					.chooseControl(get.is.double(name2, true));
+					.chooseControl(get.guozhanDoubleGroups(name2));
 
 				next.set("prompt", "请选择副将代表的势力");
 				// @ts-expect-error 祖宗之法就是这么写的
@@ -582,24 +582,24 @@ export const chooseCharacterOLContent = async (event, _trigger, _player) => {
 		const name1 = chooseCharacterResult[i][0];
 		const name2 = chooseCharacterResult[i][1];
 		// @ts-expect-error 祖宗之法就是这么写的
-		if (get.is.double(name1, true)) {
+		if (get.guozhanDoubleGroups(name1)) {
 			// @ts-expect-error 祖宗之法就是这么写的
 			if (selectGroup.includes(lib.character[name2][1])) {
 				chosen.push(lib.playerOL[i]);
 				chosenCharacter.push([name1, name2]);
-			} else if (!get.is.double(name2, true)) {
+			} else if (!get.guozhanDoubleGroups(name2)) {
 				// @ts-expect-error 祖宗之法就是这么写的
 				lib.playerOL[i].trueIdentity = lib.character[name2][1];
 				// @ts-expect-error 祖宗之法就是这么写的
-			} else if (get.is.double(name1, true).removeArray(get.is.double(name2, true)).length == 0 || get.is.double(name2, true).removeArray(get.is.double(name1, true)).length == 0) {
+			} else if (get.guozhanDoubleGroups(name1).removeArray(get.guozhanDoubleGroups(name2)).length == 0 || get.guozhanDoubleGroups(name2).removeArray(get.guozhanDoubleGroups(name1)).length == 0) {
 				chosen.push(lib.playerOL[i]);
 				chosenCharacter.push([name1, name2]);
 			} else {
 				// @ts-expect-error 祖宗之法就是这么写的
-				lib.playerOL[i].trueIdentity = get.is.double(name1, true).find(group => get.is.double(name2, true).includes(group));
+				lib.playerOL[i].trueIdentity = get.guozhanDoubleGroups(name1).find(group => get.guozhanDoubleGroups(name2).includes(group));
 			}
 			// @ts-expect-error 祖宗之法就是这么写的
-		} else if (selectGroup.includes(lib.character[name1][1]) && get.is.double(name2, true)) {
+		} else if (selectGroup.includes(lib.character[name1][1]) && get.guozhanDoubleGroups(name2)) {
 			chosen.push(lib.playerOL[i]);
 			chosenCharacter.push([name1, name2]);
 		}
@@ -613,19 +613,19 @@ export const chooseCharacterOLContent = async (event, _trigger, _player) => {
 			let str;
 			let choice;
 			// @ts-expect-error 祖宗之法就是这么写的
-			if (get.is.double(name1, true)) {
+			if (get.guozhanDoubleGroups(name1)) {
 				str = "请选择你代表的势力";
 				// @ts-expect-error 祖宗之法就是这么写的
 				if (selectGroup.includes(lib.character[name2][1])) {
-					choice = get.is.double(name1, true);
+					choice = get.guozhanDoubleGroups(name1);
 				} else {
-					choice = get.is.double(name2, true).filter(group => get.is.double(name1, true).includes(group));
+					choice = get.guozhanDoubleGroups(name2).filter(group => get.guozhanDoubleGroups(name1).includes(group));
 				}
 			}
 			if (selectGroup.includes(lib.character[name1][1])) {
 				str = "请选择你的副将代表的势力";
 				// @ts-expect-error 祖宗之法就是这么写的
-				choice = get.is.double(name2, true);
+				choice = get.guozhanDoubleGroups(name2);
 			}
 			chosen[i] = [chosen[i], [str, [choice.map(i => ["", "", "group_" + i]), "vcard"]], 1, true];
 		}
@@ -1271,7 +1271,7 @@ export const changeViceOnline = async (event, _trigger, player) => {
 			if (group == group2) {
 				goon = true;
 			} else {
-				const double = get.is.double(characterlist[i], ["true"]);
+				const double = get.guozhanDoubleGroups(characterlist[i]);
 				if (double && (typeof double == "boolean" || double.includes(group))) {
 					goon = true;
 				}
@@ -1347,7 +1347,7 @@ export const changeVice = [
 					goon = true;
 				} else {
 					// @ts-expect-error 类型就是这么写的
-					var double = get.is.double(_status.characterlist[i], true);
+					var double = get.guozhanDoubleGroups(_status.characterlist[i]);
 					// @ts-expect-error 类型就是这么写的
 					if (double && double.includes(group)) {
 						goon = true;

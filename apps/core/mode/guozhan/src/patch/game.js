@@ -437,31 +437,29 @@ export class GameGuozhan extends Game {
 				player.init(mainx, vicex, false);
 				const selectGroup = ["ye", ...lib.selectGroup];
 				// @ts-expect-error 祖宗之法就是这么写的
-				if (get.is.double(mainx, true)) {
+				if (get.guozhanDoubleGroups(mainx)) {
 					// @ts-expect-error 祖宗之法就是这么写的
 					if (selectGroup.includes(lib.character[vicex][1])) {
 						// @ts-expect-error 祖宗之法就是这么写的
-						player.trueIdentity = get.is.double(mainx, true).randomGet();
-					} else if (!get.is.double(vicex, true)) {
+						player.trueIdentity = get.guozhanDoubleGroups(mainx).randomGet();
+					} else if (!get.guozhanDoubleGroups(vicex)) {
 						player.trueIdentity = lib.character[vicex][1];
 					}
 					// @ts-expect-error 祖宗之法就是这么写的
-					else if (get.is.double(mainx, true).removeArray(get.is.double(vicex, true)).length == 0 || get.is.double(vicex, true).removeArray(get.is.double(mainx, true)).length == 0) {
+					else if (get.guozhanDoubleGroups(mainx).removeArray(get.guozhanDoubleGroups(vicex)).length == 0 || get.guozhanDoubleGroups(vicex).removeArray(get.guozhanDoubleGroups(mainx)).length == 0) {
 						// @ts-expect-error 祖宗之法就是这么写的
-						player.trueIdentity = get.is
+						player.trueIdentity = get.guozhanDoubleGroups(vicex)
 							// @ts-expect-error 祖宗之法就是这么写的
-							.double(vicex, true)
-							// @ts-expect-error 祖宗之法就是这么写的
-							.filter(group => get.is.double(mainx, true).includes(group))
+							.filter(group => get.guozhanDoubleGroups(mainx).includes(group))
 							.randomGet();
 					}
 					// @ts-expect-error 祖宗之法就是这么写的
 					else {
-						player.trueIdentity = get.is.double(mainx, true).find(group => get.is.double(vicex, true).includes(group));
+						player.trueIdentity = get.guozhanDoubleGroups(mainx).find(group => get.guozhanDoubleGroups(vicex).includes(group));
 					}
 					// @ts-expect-error 祖宗之法就是这么写的
-				} else if (selectGroup.includes(lib.character[mainx][1]) && get.is.double(vicex, true)) {
-					player.trueIdentity = get.is.double(vicex, true).randomGet();
+				} else if (selectGroup.includes(lib.character[mainx][1]) && get.guozhanDoubleGroups(vicex)) {
+					player.trueIdentity = get.guozhanDoubleGroups(vicex).randomGet();
 				}
 				if (back) {
 					list.remove(player.name1);

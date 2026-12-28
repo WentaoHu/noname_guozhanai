@@ -30,7 +30,7 @@ export class PlayerGuozhan extends lib.element.Player {
 			}
 			return "ye";
 		}
-		if (get.is.double(this.name2)) {
+		if (get.guozhanDoubleGroups(this.name2)) {
 			return lib.character[this.name1].group;
 		}
 		if (num == 1) {

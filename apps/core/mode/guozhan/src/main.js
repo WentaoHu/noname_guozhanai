@@ -310,7 +310,8 @@ async function prepareGuozhanPool(count) {
 		if (!info.doubleGroup?.length) continue;
 		const groups = info.doubleGroup.filter(group => !guozhanFactions.includes(group) || active.includes(group));
 		if (!groups.length || groups.length === info.doubleGroup.length) continue;
-		changes[name] = { group: groups.includes(info.group) ? info.group : groups[0], doubleGroup: groups.length > 1 ? groups : [] };
+		// 仅调整本局默认势力。保留武将牌上的完整势力，选将时再取交集。
+		if (!groups.includes(info.group)) changes[name] = { group: groups[0] };
 	}
 	const round = { active, banned, changes, wild: get.guozhanYexinjiaPool() };
 	if (_status.connectMode) lib.configOL.guozhanRound = round;

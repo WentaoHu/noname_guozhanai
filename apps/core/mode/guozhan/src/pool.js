@@ -4,7 +4,7 @@ export const guozhanFactions = ["wei", "shu", "wu", "qun", "han", "jin"];
 
 export const guozhanCategories = [
 	{ label: "标准", packs: ["guozhan_default", "guozhan_han"], standard: true },
-	{ label: "阵势变权", packs: ["guozhan_zhen", "guozhan_shi", "guozhan_bian", "guozhan_quan"], hideUnmaintainedJin: true },
+	{ label: "阵势变权", packs: ["guozhan_zhen", "guozhan_shi", "guozhan_bian", "guozhan_quan"] },
 	{ label: "矢弩发", packs: ["guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa"] },
 	{ label: "SP", packs: ["guozhan_sp"], byFaction: true, unmaintained: true },
 	{ label: "不臣", packs: ["guozhan_buchen_shang", "guozhan_buchen_zhong", "guozhan_buchen_xia"] },
@@ -13,7 +13,6 @@ export const guozhanCategories = [
 	{ label: "野心家", packs: ["guozhan_yexinjia"] },
 	{ label: "君主", packs: ["guozhan_jun"] },
 	{ label: "偏将&士兵", followers: true },
-	{ label: "晋国", packs: ["guozhan_jin", "guozhan_jinEX1"], localSwitch: true, unmaintained: true },
 	{ label: "EX", localSwitch: true, unmaintained: true },
 ];
 
@@ -48,8 +47,9 @@ export function showUnmaintainedGuozhan(settings) {
 	return settings.showUnmaintained === true;
 }
 
-export function guozhanRosterCharacterVisible(category, info, settings) {
-	return !category.hideUnmaintainedJin || info.group !== "jin" || showUnmaintainedGuozhan(settings);
+// 晋将保留完整定义供开发和资源检查。双势力的另一侧也不能绕过限制。
+export function guozhanRosterCharacterVisible(info) {
+	return info.group !== "jin" && !info.doubleGroup?.includes("jin");
 }
 
 export function guozhanCommandersEnabled(settings) {
@@ -57,7 +57,7 @@ export function guozhanCommandersEnabled(settings) {
 }
 
 export function guozhanFactionEnabled(settings, faction) {
-	return settings.factions?.[faction] ?? faction !== "jin";
+	return faction !== "jin" && (settings.factions?.[faction] ?? true);
 }
 
 export function guozhanPackEnabled(settings, pack) {
@@ -79,7 +79,7 @@ export function guozhanPackMembership(sort) {
 
 export function guozhanCategoryPacks(category, membership, ids) {
 	return category.packs || [...new Set(ids.map(id => membership[id] || "guozhan_other"))].filter(pack =>
-		!guozhanCategories.some(item => item.packs?.includes(pack))
+		!["guozhan_jin", "guozhan_jinEX1"].includes(pack) && !guozhanCategories.some(item => item.packs?.includes(pack))
 	);
 }
 
@@ -88,6 +88,7 @@ export function guozhanCharacterFactions(info) {
 }
 
 export function guozhanCharacterEnabled(settings, name, info, pack) {
+	if (!guozhanRosterCharacterVisible(info)) return false;
 	if (name.startsWith("gz_jun_") && settings.jun !== true) return false;
 	if (info.group === "ye" && settings.wild !== true) return false;
 	if (pack && !guozhanPackEnabled(settings, pack)) return false;

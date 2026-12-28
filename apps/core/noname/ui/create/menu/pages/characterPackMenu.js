@@ -249,6 +249,7 @@ export const characterPackMenu = function (connectMenu) {
 		ui.create.div(".guozhan-pool-note", "开关在下一局生效。启用超过四个势力时，每局随机保留四个。", page);
 		title("按势力");
 		for (const faction of guozhanFactions) {
+			if (faction === "jin") continue;
 			addPoolToggle(page, mode, get.translation(faction),
 				settings => guozhanFactionEnabled(settings, faction),
 				(settings, enabled) => { settings.factions = { ...settings.factions, [faction]: enabled }; }
@@ -307,7 +308,7 @@ export const characterPackMenu = function (connectMenu) {
 					settings.commanders = enabled;
 				});
 				ui.create.div(".guozhan-pool-note", "开关在下一局生效。关闭后，统领不能升级士兵或让同势力角色印牌。", page);
-				const ids = Object.keys(_info).filter(id => id.startsWith("gz_shibing_"));
+				const ids = Object.keys(_info).filter(id => id.startsWith("gz_shibing_") && guozhanRosterCharacterVisible(_info[id]));
 				const grid = ui.create.div(".guozhan-card-grid", page);
 				for (const button of ui.create.buttons(ids, "character", grid)) {
 					button.classList.add("noclick");
@@ -323,7 +324,7 @@ export const characterPackMenu = function (connectMenu) {
 			var boolAI = lib.config[`forbidai_user_${mode}`];
 			for (var i in _info) {
 				const characterInfo = _info[i];
-				if (characterInfo.isUnseen || (category && i.startsWith("gz_shibing"))) {
+				if (characterInfo.isUnseen || (category && (i.startsWith("gz_shibing") || !guozhanRosterCharacterVisible(characterInfo)))) {
 					continue;
 				}
 				if (connectMenu && lib.connectBanned.includes(i)) {
@@ -420,7 +421,7 @@ export const characterPackMenu = function (connectMenu) {
 				const settings = category && readGuozhanPoolSettings(usesConnectPackConfig(mode));
 				const info = this.guozhanExtension ? lib.characterPack[this.guozhanExtension]?.[this.link] : _info[this.link];
 				const pack = this.guozhanExtension || membership[this.link] || "guozhan_other";
-				if (settings && info) this.classList.toggle("forcehide", !guozhanRosterCharacterVisible(category, info, settings));
+				if (settings && info) this.classList.toggle("forcehide", !guozhanRosterCharacterVisible(info));
 				const disabledByPool = settings && info && !guozhanCharacterEnabled(settings, this.link, info, pack);
 				if (disabledByPool || _list?.includes(this.link)) {
 					this.classList.add("banned");

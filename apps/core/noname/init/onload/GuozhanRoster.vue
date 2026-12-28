@@ -6,10 +6,23 @@
   >
     <header class="roster-header">
       <h2 id="roster-title">国战将池</h2>
+      <button v-if="roster" type="button" :aria-expanded="configuring" @click="toggleSettings">{{ configuring ? "返回武将" : "将池设置" }}</button>
       <button type="button" @click="dialog?.close()">关闭</button>
     </header>
     <p v-if="loading" role="status">正在加载武将</p>
     <p v-else-if="!roster" role="status">将池加载失败，请关闭后重试</p>
+    <section v-else-if="configuring" class="roster-body" aria-label="将池设置">
+      <p>单机设置自动保存，下局生效。开启超过四个势力时，每局随机保留四个。</p>
+      <section v-for="group in controls" :key="group.label" class="roster-section">
+        <h3>{{ group.label }}</h3>
+        <div class="options">
+          <button v-for="option in group.items" :key="option.key" type="button" role="switch"
+            :aria-checked="option.enabled" @click="saveOption(group.field, option.key, !option.enabled)">
+            {{ option.label }}
+          </button>
+        </div>
+      </section>
+    </section>
     <template v-else>
       <nav class="roster-tabs" aria-label="武将分类">
         <button
@@ -20,14 +33,21 @@
           @click="chooseCategory(item)"
         >{{ item.label }}</button>
       </nav>
-      <label class="roster-filter">
-        <input type="checkbox" :checked="showUnmaintainedGuozhan(settings)" @change="toggleUnmaintained" />
-        显示未维护武将
-      </label>
+      <div class="roster-summary">
+        <label class="roster-filter">
+          <input type="checkbox" :checked="showUnmaintainedGuozhan(settings)" @change="toggleUnmaintained" />
+          显示未维护武将
+        </label>
+        <small>单机 · 自动保存，下局生效</small>
+      </div>
       <section ref="body" class="roster-body" aria-label="武将列表">
         <template v-if="selected">
           <button type="button" @click="selected = null">返回列表</button>
-          <h3>{{ characterName(selected) }} · {{ translate(roster.characters[selected].group) }}</h3>
+          <div class="skill-heading">
+            <h3>{{ characterName(selected) }} · {{ factions(selected) }}</h3>
+            <button v-if="!category.followers" type="button" role="switch" :aria-checked="!banned.includes(selected)"
+              @click="toggleCharacter(selected)">{{ status(selected) }}</button>
+          </div>
           <article v-for="{ skill, name, files } in details" :key="skill">
             <header class="skill-heading">
               <h4>{{ name }}</h4>
@@ -48,13 +68,25 @@
         <template v-else>
           <p v-if="!sections.length">此分类暂无可浏览的武将</p>
           <section v-for="section in sections" :key="section.label" class="roster-section">
-            <h3>{{ translate(section.label) }}</h3>
+            <div class="skill-heading">
+              <h3>{{ translate(section.label) }}</h3>
+              <button v-if="category.followers" type="button" role="switch" :aria-checked="guozhanCommandersEnabled(settings)"
+                @click="saveOption('', 'commanders', !guozhanCommandersEnabled(settings))">启用统领</button>
+              <template v-else>
+                <button type="button" role="switch" :aria-checked="packEnabled(section.ids[0])"
+                  @click="togglePack(section.ids[0])">{{ packLabel(section.ids[0]) }}</button>
+                <small>入池 {{ section.ids.filter(available).length }} / {{ section.ids.length }}</small>
+              </template>
+            </div>
             <ul class="roster-grid">
               <li v-for="id in section.ids" :key="id">
                 <button type="button" :data-character="id" @click="chooseCharacter(id)">
                   <img :src="portrait(id)" alt="" loading="lazy" @error="usePlaceholder" />
                   <span>{{ characterName(id) }}</span>
+                  <small>{{ factions(id) }}</small>
                 </button>
+                <button v-if="!category.followers" type="button" role="switch" :aria-label="characterName(id)"
+                  :aria-checked="!banned.includes(id)" @click="toggleCharacter(id)">{{ status(id) }}</button>
               </li>
             </ul>
           </section>
@@ -69,12 +101,13 @@ import { computed, onUnmounted, ref, shallowRef, watch } from "vue";
 import { rosterVoices } from "./rosterVoices";
 import { game, get, lib } from "noname";
 import {
+  guozhanCharacterFactions, guozhanCharacterEnabled, guozhanCommandersEnabled, guozhanExpansionSwitches, guozhanFactionEnabled, guozhanPackEnabled,
   guozhanCategories, guozhanCategoryPacks, guozhanFactions, guozhanPackMembership,
   guozhanPoolConfigKey, guozhanRosterCharacterVisible, readGuozhanPoolSettings, showUnmaintainedGuozhan,
 } from "../../../mode/guozhan/src/pool.js";
 
 type Category = (typeof guozhanCategories)[number];
-type Character = { group: string; skills: string[]; isUnseen?: boolean; img?: string; hasSkinInGuozhan?: boolean };
+type Character = { group: string; doubleGroup?: string[]; skills: string[]; isUnseen?: boolean; img?: string; hasSkinInGuozhan?: boolean };
 type Roster = {
   characters: Record<string, Character>;
   membership: Record<string, string>;
@@ -86,7 +119,9 @@ const dialog = ref<HTMLDialogElement>();
 const body = ref<HTMLElement>();
 const roster = shallowRef<Roster>();
 const loading = ref(false);
-const settings = ref(readGuozhanPoolSettings(false));
+const configuring = ref(false);
+const banned = shallowRef<string[]>([]);
+const settings = shallowRef(readGuozhanPoolSettings(false));
 const category = shallowRef<Category>(guozhanCategories[0]);
 const selected = ref<string | null>(null);
 const categories = computed(() => guozhanCategories.filter(item => !item.unmaintained || showUnmaintainedGuozhan(settings.value)));
@@ -95,9 +130,10 @@ const sections = computed(() => {
   const { characters, membership } = roster.value;
   const current = category.value;
   const ids = Object.keys(characters).filter(id => {
-    if (current.followers) return id.startsWith("gz_shibing_");
     const info = characters[id];
-    return !info.isUnseen && !id.startsWith("gz_shibing") && guozhanRosterCharacterVisible(current, info, settings.value);
+    if (!guozhanRosterCharacterVisible(info)) return false;
+    if (current.followers) return id.startsWith("gz_shibing_");
+    return !info.isUnseen && !id.startsWith("gz_shibing");
   });
   if (current.followers) return [{ label: current.label, ids }];
   if (current.standard || current.byFaction) {
@@ -112,7 +148,76 @@ const sections = computed(() => {
   })).filter(section => section.ids.length);
 });
 
+const controls = computed(() => {
+  const config = settings.value;
+  return [
+    { label: "势力", field: "factions", items: guozhanFactions.filter(key => key !== "jin").map(key => ({
+      key, label: translate(key), enabled: guozhanFactionEnabled(config, key),
+    })) },
+    { label: "分包", field: "packs", items: guozhanExpansionSwitches.map(([label, key]) => ({
+      key, label, enabled: guozhanPackEnabled(config, key),
+    })) },
+    { label: "特殊规则", field: "", items: [
+      { key: "jun", label: "君主", enabled: config.jun === true },
+      { key: "wild", label: "野心家", enabled: config.wild === true },
+      { key: "jilinqianyi", label: "戢鳞潜翼", enabled: config.jilinqianyi === true },
+      { key: "commanders", label: "启用统领", enabled: guozhanCommandersEnabled(config) },
+    ] },
+  ];
+});
+
+function toggleSettings() {
+  selected.value = null;
+  configuring.value = !configuring.value;
+}
+
+function saveOption(field: string, key: string, value: boolean) {
+  const config = settings.value;
+  settings.value = field ? { ...config, [field]: { ...config[field], [key]: value } } : { ...config, [key]: value };
+  game.saveConfig(guozhanPoolConfigKey(false), settings.value);
+}
+
+function factions(id: string) {
+  return guozhanCharacterFactions(roster.value!.characters[id]).map(translate).join(" / ");
+}
+
+function packKey(id: string) {
+  return category.value.standard ? "guozhan_default" : roster.value!.membership[id] || "guozhan_other";
+}
+
+function packLabel(id: string) {
+  return guozhanExpansionSwitches.find(([, key]) => key === packKey(id))?.[0] || "启用分包";
+}
+
+function packEnabled(id: string) {
+  return guozhanPackEnabled(settings.value, packKey(id));
+}
+
+function togglePack(id: string) {
+  saveOption("packs", packKey(id), !packEnabled(id));
+}
+
+function available(id: string) {
+  return !banned.value.includes(id) && guozhanCharacterEnabled(settings.value, id, roster.value!.characters[id], packKey(id));
+}
+
+function status(id: string) {
+  if (banned.value.includes(id)) return "已禁用";
+  if (!packEnabled(id)) return "分包关";
+  if (available(id)) return "已启用";
+  if (id.startsWith("gz_jun_") && !settings.value.jun) return "君主关";
+  if (roster.value!.characters[id].group === "ye" && !settings.value.wild) return "野心关";
+  return "势力关";
+}
+
+function toggleCharacter(id: string) {
+  banned.value = banned.value.includes(id) ? banned.value.filter(name => name !== id) : [...banned.value, id];
+  game.saveConfig("guozhan_banned", banned.value);
+}
+
 async function open() {
+  configuring.value = false;
+  banned.value = lib.config.guozhan_banned || [];
   settings.value = readGuozhanPoolSettings(false);
   if (!categories.value.includes(category.value)) chooseCategory(categories.value[0]);
   dialog.value?.showModal();
@@ -154,8 +259,7 @@ function chooseCharacter(id: string) {
 }
 
 function toggleUnmaintained(event: Event) {
-  settings.value = { ...readGuozhanPoolSettings(false), showUnmaintained: (event.target as HTMLInputElement).checked };
-  game.saveConfig(guozhanPoolConfigKey(false), settings.value);
+  saveOption("", "showUnmaintained", (event.target as HTMLInputElement).checked);
   const id = selected.value;
   if (!categories.value.includes(category.value)) chooseCategory(categories.value[0]);
   else if (id && !sections.value.some(section => section.ids.includes(id))) selected.value = null;
@@ -309,6 +413,8 @@ function usePlaceholder(event: Event) {
 }
 .roster-tabs { display: flex; flex-wrap: wrap; gap: 5px; }
 .roster-tabs button[aria-pressed="true"] { background: #795c35; border-color: #e0bd7e; }
+.roster-summary { position: static; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+.roster-summary small { color: #dfc597; }
 .roster-filter { display: flex; align-items: center; gap: 5px; align-self: flex-start; cursor: pointer; }
 .roster-body {
   flex: 1;
@@ -327,7 +433,26 @@ function usePlaceholder(event: Event) {
   margin: 5px 0 0;
   padding: 0;
 }
-.roster-grid button { display: flex; flex-direction: column; width: 100%; padding: 0; overflow: hidden; }
+.roster-grid [data-character] { display: flex; flex-direction: column; width: 100%; padding: 0; overflow: hidden; }
 .roster-grid img { width: 100%; aspect-ratio: 5 / 6; object-fit: cover; object-position: top; }
 .roster-grid span { align-self: center; padding: 4px; }
+.roster-header h2 { margin-right: auto; font-size: 18px; }
+.options { position: static; display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 8px; margin-top: 6px; }
+.roster-dialog [role="switch"] { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 6px; background: #362e26; }
+.roster-dialog [role="switch"]::before {
+  content: ""; width: 24px; height: 14px; border-radius: 8px; flex: none;
+  background: radial-gradient(circle at 7px center, #eee 5px, transparent 6px) #766c61;
+}
+.roster-dialog [aria-checked="true"]::before {
+  background: radial-gradient(circle at 17px center, #fff 5px, transparent 6px) #428466;
+}
+.roster-grid li { display: flex; flex-direction: column; gap: 3px; }
+.roster-grid [data-character] { flex: 1; }
+.roster-grid small { align-self: center; color: #f3d297; margin: auto 0 4px; }
+.roster-grid [role="switch"] { font-size: 12px; padding-inline: 2px; }
+.roster-grid li:has([aria-checked="false"]) img { filter: grayscale(1); opacity: .55; }
+@media (max-width: 540px), (max-height: 480px) {
+  .roster-dialog { padding: 8px; }
+  .roster-tabs { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; flex-shrink: 0; }
+}
 </style>
