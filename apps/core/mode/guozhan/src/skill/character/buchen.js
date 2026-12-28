@@ -50,7 +50,16 @@ const skills = {
 	liejie: {
 		trigger: { player: "damageEnd" },
 		async cost(event, trigger, player) {
-			event.result = await player.chooseToDiscard("he", [1, 2], get.prompt2(event.skill)).forResult();
+			const source = trigger.source;
+			const canPressure = source?.isIn() && source !== player;
+			event.result = await player.chooseToDiscard("he", [1, 2], get.prompt2(event.skill))
+				.set("ai", card => {
+					// 优先以红牌施压，濒危时保留救命牌和最后一张闪。
+					const name = get.name(card, player);
+					if (name === "tao" || (player.hp <= 2 && name === "shan" && player.countCards("h", "shan") <= 1)) return -1;
+					const bonus = canPressure && get.color(card, player) === "red" ? 3 : 0;
+					return 5 + bonus - get.value(card, player);
+				}).forResult();
 		},
 		async content(event, trigger, player) {
 			const n = event.cards.filter(c => get.color(c, player) === "red").length;
@@ -58,7 +67,10 @@ const skills = {
 			const source = trigger.source;
 			if (!n || !source?.isIn()) return;
 			if (source.countDiscardableCards(source, "he") >= n &&
-				await source.chooseBool("烈节：是否弃置" + n + "张牌？否则" + get.translation(player) + "摸等量牌").set("choice", get.attitude(source, player) < 0).set("ai", () => get.event().choice).forResultBool()) {
+				await source.chooseBool("烈节：是否弃置" + n + "张牌？否则" + get.translation(player) + "摸等量牌")
+					.set("ai", () => get.attitude(source, player) < 0 &&
+						source.countCards("he", card => lib.filter.cardDiscardable(card, source) && get.value(card, source) < 5) >= n)
+					.forResultBool()) {
 				await source.chooseToDiscard("he", n, true);
 			} else await player.draw(n);
 		},

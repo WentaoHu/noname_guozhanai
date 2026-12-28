@@ -36,7 +36,7 @@ export async function runScenario(event) {
 		await setup(event, scenario);
 		player = game.players[(scenario.expectPlayer ?? scenario.action.player) - 1];
 		if (!player) throw Error("断言座位无效");
-		observe(decisions, trace);
+		observe(decisions, trace, scenario.bots);
 		await execute(scenario.action);
 		if (window.report?.error) return;
 		const actual = snapshot(player);

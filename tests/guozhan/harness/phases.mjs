@@ -1,7 +1,7 @@
-import { game, lib, _status } from "noname";
+import { game, get, lib, _status } from "noname";
 
 // 单阶段用于隔离技能。需要回合开始、历史重置和回合结束时用 turn。
-export async function execute({ type, player: seat, turn = seat, phases, roundStart = false, slots, plays, card, target, amount = 1 }) {
+export async function execute({ type, player: seat, turn = seat, phases, roundStart = false, slots, plays, card, target, nature, amount = 1 }) {
 	const actor = game.players[seat - 1];
 	const current = game.players[turn - 1];
 	if (!actor || !current) throw Error("无效座位");
@@ -69,8 +69,19 @@ export async function execute({ type, player: seat, turn = seat, phases, roundSt
 		const [first, second] = slots;
 		const result = await swapGenerals(actor, first, game.players[target - 1], second).forResult();
 		if (result.bool !== (type === "swapGenerals")) throw Error("交换武将结果与预期不符");
+	} else if (type === "distance") {
+		const recipient = game.players[target - 1];
+		if (get.distance(actor, recipient) !== amount) throw Error("距离异常 " + get.distance(actor, recipient));
+	} else if (type === "phaseEnd") {
+		await _status.event.trigger("phaseEnd");
 	} else if (type === "damage") {
-		await game.players[target - 1].damage(actor, amount);
+		const recipient = game.players[target - 1];
+		if (nature) await recipient.damage(actor, amount, nature);
+		else await recipient.damage(actor, amount);
+	} else if (type === "draw") {
+		await actor.draw(amount);
+	} else if (type === "link") {
+		await actor.link(true);
 	} else {
 		throw Error("未知操作 " + type);
 	}
