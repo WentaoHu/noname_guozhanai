@@ -62,6 +62,8 @@ export function scriptDecision(event, player, queue, trace) {
 			type: current.name,
 		};
 		const answer = queue.shift();
+		// player.when 在运行时生成随机后缀。
+		if (request.skill?.startsWith("player_when_") && answer?.skill === "player_when") request.skill = "player_when";
 		trace.push({ request, answer });
 		if (!answer || Object.entries(request).some(([k, v]) => v !== answer[k])) {
 			throw Error("未匹配决策 " + JSON.stringify({ request, answer }));

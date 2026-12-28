@@ -12,6 +12,18 @@ export function observe(decisions, trace) {
 		if (trace.length > 1000) {
 			window.report = { error: "超过 1000 个事件，可能循环触发" };
 			event.setContent(async () => { throw Error("事件循环超限"); });
+		} else if (event.name === "discardPlayerCard" && decisions[0]?.type === event.name) {
+			// 只指定弃置选择。确认时留给引擎执行装备离区和失牌触发。
+			const answer = decisions.shift();
+			const skill = event.getParent("trigger")?.skill;
+			if (answer.skill !== skill || answer.player !== player || event.forced) throw Error("不匹配的可选弃牌");
+			if (answer.result === false) event.setContent(async current => { current.result = { bool: false }; });
+			else if (answer.result == null) event.setContent(async () => {});
+			else {
+				const card = event.target.getCards(event.position)[answer.result];
+				if (!card || !event.filterButton({ link: card }, event.player)) throw Error("不可弃置该牌");
+				event.directresult = [card];
+			}
 		} else if (event.name.startsWith("choose")) {
 			scriptDecision(event, player, decisions, trace);
 		}
