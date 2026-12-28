@@ -5,6 +5,7 @@ const Character = lib.element.Character;
 import bingqing from "./bingqing.js";
 import bingqingNu from "./bingqingNu.js";
 import buchen from "./buchen.js";
+import buchenXia from "./buchenXia.js";
 import bingqingFa from "./bingqingFa.js";
 import han from "./han.js";
 import hanExpansions from "./hanExpansions.js";
@@ -164,6 +165,7 @@ export const pack = {
 	...sp,
 	...yingbian,
 	...wushuang,
+	...buchenXia,
 	...buchen,
 	...buchenZhong,
 };

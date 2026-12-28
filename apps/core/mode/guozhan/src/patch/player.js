@@ -865,6 +865,15 @@ export class PlayerGuozhan extends lib.element.Player {
 			gz_re_xushu: ["gz_sp_zhugeliang", "gz_pangtong"],
 			gz_wujing: ["gz_sunjian"],
 			gz_bc_fugu: ["gz_jin_simashi"],
+			gz_bc_baoxin: ["gz_yujin"],
+			gz_bc_liuzan: ["gz_zhugeke"],
+			gz_bc_liubiao: ["gz_huangzu"],
+			gz_xiahouba: ["gz_jiangwei"],
+			gz_wenqin: ["gz_guanqiujian"],
+			gz_xf_sufei: ["gz_ganning"],
+			gz_bc_maridi: ["gz_han_caiyong"],
+			gz_zhugeke: ["gz_dingfeng"],
+			gz_jin_guohuai: ["gz_jin_jiachong"],
 		};
 		if (buchenPairs[name1]?.includes(name2) || buchenPairs[name2]?.includes(name1)) return true;
 		if (choosing && lib.character[name1][1] != "ye" && lib.character[name2][1] != "ye" && lib.character[name1][1] != lib.character[name2][1]) {

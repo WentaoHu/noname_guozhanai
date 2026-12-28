@@ -2,6 +2,7 @@ import buchenZhong from "./buchenZhong.js";
 import bingqing from "./bingqing.js";
 import bingqingNu from "./bingqingNu.js";
 import buchen from "./buchen.js";
+import buchenXia from "./buchenXia.js";
 import bingqingFa from "./bingqingFa.js";
 import han from "./han.js";
 import hanExpansions from "./hanExpansions.js";
@@ -30,6 +31,7 @@ export default {
 	...sp,
 	...yingbian,
 	...wushuang,
+	...buchenXia,
 	...buchen,
 	...buchenZhong,
 };

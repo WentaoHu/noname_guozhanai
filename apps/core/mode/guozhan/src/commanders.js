@@ -209,6 +209,7 @@ const troops = {
 	qingzhou: commanders.gz_zangba,
 };
 
+commanders.gz_zhugeke = { ...troops.danyang, card: "jiedao", cardName: "借刀杀人" };
 commanders.gz_bq_taoqian = { ...troops.danyang, card: "sha", cardName: "杀" };
 commanders.gz_bq_caochun = { ...troops.hubao, card: "sha", cardName: "杀" };
 commanders.gz_bq_caozhen = { ...troops.hubao, card: "shan", cardName: "闪" };
