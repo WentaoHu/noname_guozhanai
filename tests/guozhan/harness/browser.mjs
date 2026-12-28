@@ -15,15 +15,16 @@ export const launchBrowser = () => chromium.launch({
 	args: ["--mute-audio"],
 });
 
+// 只有场景测试替换 start 入口。整局托管按原样加载网页和资源。
 export async function serveGuozhan(page, entry) {
 	const hooked = mode.replace(/^\s*start,\s*$/m, "\n\tstart: runScenario,");
-	if (mode === hooked) throw Error("找不到国战 start 入口，请检查网页构建");
+	if (entry && mode === hooked) throw Error("找不到国战 start 入口，请检查网页构建");
 	await page.route("**/*", async route => {
 		const url = new URL(route.request().url());
 		if (url.origin !== origin) return route.abort();
 		const path = decodeURIComponent(url.pathname);
-		if (["image", "media", "font"].includes(route.request().resourceType())) return route.abort();
-		if (path === modePath) {
+		if (entry && ["image", "media", "font"].includes(route.request().resourceType())) return route.abort();
+		if (entry && path === modePath) {
 			return route.fulfill({
 				contentType: "text/javascript",
 				body: `import { runScenario } from "/tests/${entry}";\n` + hooked,

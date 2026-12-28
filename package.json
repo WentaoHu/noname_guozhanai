@@ -15,6 +15,7 @@
         "test:guozhan": "pnpm build:web && node tests/guozhan/run.mjs",
         "test:guozhan:built": "node tests/guozhan/run.mjs",
         "test:guozhan:audio": "node tests/guozhan/audio.mjs",
+        "test:guozhan:auto": "node tests/guozhan/auto.mjs",
         "lint": "pnpm -r lint"
     },
     "devDependencies": {
