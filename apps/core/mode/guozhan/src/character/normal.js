@@ -476,6 +476,7 @@ export default {
 		skills: ["gz_qun_beige", "gz_duanchang"],
 	}),
 	gz_mateng: new Character({
+		dieAudios: ["mateng.mp3"],
 		img: "image/guozhan/character/gz_mateng.jpg",
 		sex: "male",
 		group: "qun",

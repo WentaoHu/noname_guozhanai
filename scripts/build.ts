@@ -59,6 +59,8 @@ async function copyWebImages() {
 		filter(source) {
 			if (path.dirname(path.resolve(source)) !== path.resolve("apps/core/image/character")) return true;
 			const name = path.parse(source).name;
+			// 暗置武将和立绘缺失时，引擎按性别动态拼接默认剪影路径。
+			if (name.startsWith("default_silhouette_")) return true;
 			if (dedicated.has(name)) return false;
 			return name.startsWith("gz_") || name.startsWith("shibing") || guozhanNames.has(name);
 		},

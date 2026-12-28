@@ -6,6 +6,8 @@
 
 汉将阵亡音频来自本仓库 apps/core/audio/die，去掉 gz_han_ 前缀后按同名文件复制，蹇硕使用 tw_jianshuo.mp3。刘宠和骆俊仅有合将录音，暂不播放。界袁绍直接使用库内 yuanshao.mp3。
 
+马腾阵亡直接引用本仓库 apps/core/audio/die/mateng.mp3。定澜夜明珠及其装备技能均无配音。桃、诏书和党锢之祸暂不播放卡牌人声，桃回复体力时沿用 effect/recover.mp3。
+
 ## 更新流程
 
 1. 在 audio/skill 或 audio/die 添加本地语音，更新技能或角色对应的配音配置。卡牌按 audio/card/male 和 audio/card/female 分类。公共音效、快捷语音和背景音乐分别放在 effect、voice 和 background。
