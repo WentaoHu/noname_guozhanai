@@ -13,8 +13,7 @@ async function setupMatch() {
 	const packs = mode.characterSort.mode_guozhan;
 	const enabled = ["guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa"];
 	const pool = new Set(enabled.flatMap(key => packs[key]));
-	const chosen = ["gz_bq_chengpu", "gz_bq_handang"];
-	if (pool.size !== 30 || !chosen.every(id => pool.has(id))) throw Error("请核对矢弩发将池");
+	if (pool.size !== 30) throw Error("请核对矢弩发将池");
 	lib.config.guozhan_pool = {
 		packs: Object.fromEntries(Object.keys(packs).map(key => [key, enabled.includes(key)])),
 		factions: { jin: true },
@@ -22,8 +21,7 @@ async function setupMatch() {
 	};
 	lib.config.mode_config.guozhan.player_number = 8;
 	lib.config.mode_config.guozhan.guozhan_mode = "normal";
-	// 用引擎自己的再战机制预选主副将，保留正常发牌、全局触发与胜负结算。
-	lib.config.continue_name = chosen;
+	delete lib.config.continue_name;
 	lib.config.version = lib.version;
 	lib.config.game_speed = "vvfast";
 	lib.config.ignore_error = false;
@@ -34,6 +32,8 @@ async function setupMatch() {
 	let events = 0;
 	lib.announce.subscribe("Noname.Game.Event.Changed", ([event]) => {
 		if (!event || seen.has(event)) return;
+		// 选将前开启托管，让引擎为我方也走 chooseCharacter 的随机配对分支。
+		if (event.name === "chooseCharacter" && !_status.auto) ui.click.auto("forced");
 		seen.add(event);
 		events++;
 		recent.push({ event: event.name, skill: event.skill, seat: event.player?.getSeatNum?.() });
@@ -50,12 +50,10 @@ async function setupMatch() {
 		events, recent, ending, over: !!_status.over, auto: !!_status.auto,
 		round: game.roundNumber, phase: game.phaseNumber, alive: game.players.length,
 	});
-	window.startAuto = () => {
+	window.readSeats = () => {
 		if (!game.me?.name1 || !game.players.every(p => p.name2)) return;
 		const seats = game.players.map(p => [p.name1, p.name2]);
-		if (seats.length !== 8 || seats.flat().some(id => !pool.has(id))) throw Error("座次或分包异常 " + JSON.stringify(seats));
-		if (game.me.name1 !== chosen[0] || game.me.name2 !== chosen[1]) throw Error("主副将预选未生效");
-		if (!_status.auto) ui.click.auto("forced");
+		if (seats.length !== 8 || new Set(seats.flat()).size !== 16 || seats.flat().some(id => !pool.has(id))) throw Error("座次或分包异常 " + JSON.stringify(seats));
 		if (!_status.auto) throw Error("托管未开启");
 		return seats;
 	};
@@ -93,7 +91,7 @@ async function play(browser, index) {
 		while (!report.seats && Date.now() - started < 30000) {
 			await page.waitForTimeout(500);
 			if (await ok.isVisible()) await ok.click({ timeout: 2000 });
-			report.seats = await page.evaluate(() => window.startAuto());
+			report.seats = await page.evaluate(() => window.readSeats());
 		}
 		if (!report.seats) throw Error("选将超时");
 		const autoStart = Date.now();
