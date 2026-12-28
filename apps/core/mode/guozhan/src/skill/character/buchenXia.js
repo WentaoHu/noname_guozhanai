@@ -1,6 +1,7 @@
 import { game, get, lib, ui, _status } from "noname";
 
 const ally = (a, b) => a === b || (!!b && a.isFriendOf(b));
+const juyiTarget = (target, player) => target === player ? "你自己" : get.translation(target);
 const damage = c => get.is.damageCard(c);
 const virtual = name => ({ name, isCard: true });
 const sha = () => virtual("sha");
@@ -116,13 +117,19 @@ const skills = {
 	},
 	juyi_shu: {
 		trigger: { global: "useCardToTarget" },
-		filter: (e, p) => trick(e.card) && damage(e.card) && (p === e.target || e.target.hp === 1),
+		filter: (e, p) => (p === e.target || e.target.hp === 1) && !e.excluded.includes(e.target) && trick(e.card) && damage(e.card),
+		logTarget: "target",
+		prompt(e, p) {
+			const target = juyiTarget(e.target, p);
+			return "是否发动【拒役】，取消【" + get.translation(e.card.name) + "】对" + target + "的效果？";
+		},
 		async content(e, t, p) {
-			t.getParent().excluded.add(t.target);
+			t.excluded.add(t.target);
+			const target = juyiTarget(t.target, p);
 			if (
 				!(await p
 					.chooseToUse({
-						prompt: "拒役：对使用者使用杀，否则失去体力",
+						prompt: `拒役：已取消【${get.translation(t.card.name)}】对${target}的效果。请对${get.translation(t.player)}使用【杀】，否则失去1点体力`,
 						filterCard: { name: "sha" },
 						filterTarget: (c, p, x) => x === get.event().victim && lib.filter.filterTarget(c, p, x),
 						victim: t.player,
