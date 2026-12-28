@@ -25,6 +25,10 @@ export async function execute({ type, player: seat, turn = seat, phases, roundSt
 		for (const play of plays) {
 			await execute({ type: "useCard", player: seat, turn, card: play.card, target: play.target });
 		}
+	} else if (type === "addToExpansion") {
+		const material = actor.getCards("h").find(item => item.name === card);
+		if (!material || !lib.skill[slots[0]]) throw Error("武将牌上的牌无效");
+		await actor.addToExpansion(material, actor, "giveAuto").gaintag.add(slots[0]);
 	} else if (type === "getUseValue") {
 		const handCard = actor.getCards("h").find(item => item.name === card);
 		if (!handCard || !actor.hasUseTarget(handCard)) throw Error("缺少可用手牌 " + card);

@@ -324,17 +324,30 @@ const skills = {
 		filter: (e, p) => enemy(p, e.player) && !e.player.inRange(p),
 		async content(event, trigger, player) {
 			const t = trigger.player;
-			if (player.countDiscardableCards(t, "e") && await t.discardPlayerCard(player, "e", "礼下：可弃置一张装备并失去1点体力，否则回合结束时士燮可与你各摸一张牌").forResultBool()) {
-				player.logSkill(event.name, t);
-				await t.loseHp();
-				return;
-			}
-			player.when({ global: "phaseEnd" }).then(async (event, trigger, player) => {
-				if (trigger.player.isIn() && await player.chooseBool("礼下：是否与" + get.translation(trigger.player) + "各摸一张牌？").forResultBool()) {
-					player.logSkill("gz_bc_lixia", trigger.player);
-					await game.asyncDraw([player, trigger.player]);
+			// 同一准备阶段的量反等技能可能在礼下结算前令回合角色阵亡。
+			if (!t.isIn() || !player.isIn()) return;
+			if (player.countDiscardableCards(t, "e")) {
+				const result = await t.discardPlayerCard(player, "e", "礼下：可弃置一张装备并失去1点体力，否则回合结束时士燮可与你各摸一张牌").forResult();
+				// 选择被中断时没有结果。只有明确放弃弃牌才进入共同摸牌分支。
+				if (result?.bool == null || !t.isIn() || !player.isIn()) return;
+				if (result.bool) {
+					player.logSkill(event.name, t);
+					await t.loseHp();
+					return;
 				}
-			});
+			}
+			// 回合中途阵亡或跳过回合结束时，销毁本次预约，避免顺延给其他角色。
+			player.when({ global: ["phaseEnd", "phaseAfter", "dieAfter"] })
+				.filter(e => e.player === t)
+				.then(async (event, trigger, player) => {
+					const current = trigger.player;
+					if (event.triggername !== "phaseEnd" || !current.isIn() || !player.isIn()) return;
+					const result = await player.chooseBool("礼下：是否与" + get.translation(current) + "各摸一张牌？").forResult();
+					if (result?.bool && current.isIn() && player.isIn()) {
+						player.logSkill("gz_bc_lixia", current);
+						await game.asyncDraw([player, current]);
+					}
+				});
 		},
 	},
 	pingjiang: {
