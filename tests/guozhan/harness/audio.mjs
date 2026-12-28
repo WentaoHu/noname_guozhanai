@@ -53,8 +53,39 @@ function checkSoldiers() {
 async function collectAudio() {
 	const { default: mode } = await import("/mode/guozhan/index.js");
 	const rosterSkills = Object.assign({}, ...Object.values(lib.imported.character || {}).map(pack => pack.skill), lib.skill, mode.skill);
-	const players = new Set(packs.flatMap(pack => mode.characterSort.mode_guozhan[pack]));
-	if (players.size !== 178) throw Error("请核对国战维护名单和分包数量");
+	const sort = mode.characterSort.mode_guozhan;
+	const players = new Set(packs.flatMap(pack => sort[pack]));
+	let expected = 178;
+	for (const [pack, count, archived] of [["guozhan_buchen_zhong", 21, 2], ["guozhan_buchen_xia", 22, 10]]) {
+		if (sort[pack].length === archived) continue;
+		if (sort[pack].length !== count) throw Error(pack + " 人数异常");
+		for (const id of sort[pack]) players.add(id);
+		expected += count;
+	}
+	if (players.size !== expected) throw Error("请核对国战维护名单和分包数量");
+	const portraits = new Set();
+	for (const pack of ["guozhan_buchen_zhong", "guozhan_buchen_xia"]) {
+		if (sort[pack].length < 21) continue;
+		for (const id of sort[pack]) {
+			if (Object.values(sort).filter(list => list.includes(id)).length !== 1) throw Error("重复入池 " + id);
+			const follower = getCommanderInfo(id)?.follower;
+			for (const name of [id, follower].filter(Boolean)) {
+				const general = lib.characterPack.mode_guozhan[name];
+				if (general.img !== "image/guozhan/character/" + name + ".jpg") throw Error("立绘路径错误 " + name);
+				for (const key of general.skills) {
+					if (!lib.skill[key] || !lib.translate[key + "_info"]) throw Error("缺少技能或说明 " + key);
+				}
+				portraits.add(general.img);
+			}
+		}
+	}
+	for (const path of portraits) {
+		const response = await fetch("/" + path);
+		if (!response.ok) throw Error("无法读取 " + path);
+		const image = await createImageBitmap(await response.blob());
+		if (!image.width || !image.height) throw Error("立绘解码失败 " + path);
+		image.close();
+	}
 	const soldiers = checkSoldiers();
 	const generals = players.size;
 	const skills = new Set();

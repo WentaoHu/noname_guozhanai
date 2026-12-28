@@ -1,3 +1,4 @@
+import buchenZhong from "./buchenZhong.js";
 import qun from "./qun.js";
 import bingqing from "./bingqing.js";
 import bingqingNu from "./bingqingNu.js";
@@ -39,4 +40,5 @@ export default {
 	...yingbian,
 	...wushuang,
 	...buchen,
+	...buchenZhong,
 };
