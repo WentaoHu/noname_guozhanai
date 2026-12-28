@@ -852,6 +852,13 @@ export class PlayerGuozhan extends lib.element.Player {
 			return false;
 		}
 		const buchenPairs = {
+			gz_yanrou: ["gz_han_liuyu"],
+			gz_bc_liuji: ["gz_sunquan"],
+			gz_bc_duangui: ["gz_han_zhangrang"],
+			gz_bc_sunziliufang: ["gz_bq_caorui"],
+			gz_bc_huanghao: ["gz_liushan"],
+			gz_bc_cenhun: ["gz_bq_sunhao"],
+			gz_bc_zhangbaozhangliang: ["gz_zhangjiao"],
 			gz_bc_yufan: ["gz_sunce"],
 			gz_mengda: ["gz_fazheng", "gz_tw_xiahoushang"],
 			gz_bc_wuyan: ["gz_lukang"],

@@ -17,6 +17,29 @@
 | 每回合 | getHistory 或 addTempSkill | 严白虎 gz_bc_yijili 按 damage 事件次数计，虞翻 gz_bc_zongxuan 按张数计。默认临时技能在 phaseAfter 或下一回合 phaseBeforeStart 到期 |
 | 轮次技 | round 为 1 | 谯周 gz_bc_huiming 每轮一次。额外回合不单独重置 |
 
+## 不臣·中结算边界
+
+[技能实现](../apps/core/mode/guozhan/src/skill/character/buchenZhong.js)的短名统一加 gz_bc_ 前缀注册。[场景回归](../tests/guozhan/skills/buchenZhong.test.mjs)覆盖部分边界。
+
+| 术语 | 时机 | 顺序与边界 |
+| --- | --- | --- |
+| 队列与转移 | damageBegin4 | dizai 先检查人数和 inline，按座次询问，仅首位同意者消耗次数。 |
+| 获得牌后 | gainAfter、loseAsyncAfter | yanhang 按杀、闪分别记次，交牌前记次，防止递归。 |
+| 拼点牌亮出前 | compareCardShowBefore → compare → chooseToCompareAfter | jusang 先记录发动者，再减该方三点。平局也能取回仍在处理区或弃牌堆的牌。 |
+| 濒死救援 | dying | gongqin 摸四再弃四，四花色才视为桃。jiecao 查全局用桃史，第一人接受后终止，即使未凑齐花色。 |
+| 卜算与疏 | phaseZhunbeiBegin → chooseToUse | jianshu 分顶底留一张疏，之后才询问队友。无队友也留疏。zhongqin 使用全部疏，国是 guo 牌签。 |
+| 交换与额外变更 | phaseZhunbeiBegin、phaseDiscardEnd | jianshu 通过 generalSwap.js 固定黄权槽，暗将只显示槽位。shezhao 按弃牌花色和体力筛选，不消耗常规变更次数，不能换则失去体力。 |
+| 击杀奖惩替换 | dieAfter2 → dieAfter → phaseEnd | gongao 以 noDieAfter2 跳过常规奖惩，依次伤害同势力存活者，回合结束复查，野心家不合并。 |
+| 首次明置 | showCharacterAfter | juyi 检查 toShow，拒绝也消耗首次机会。先卜算摸牌，后查主将及全场势力，已有野心家不再得标记。 |
+| 连续用牌 | useCard | zhuliu 仅统计本人回合。切换类别或使用回复牌打断计数，第二张伤害牌或第三张非伤害非回复牌结算后归零。 |
+| 最少手牌 | phaseUseBegin → phaseUseEnd | qingzhong 在原阶段登记，结束时重新比较。自己并列最少时可点自己，不交换。 |
+| 座次连续 | phaseUse | duyun 允许首尾相邻，先确定全部交牌再依次交给邻座。仅同势力收到且仍持有原牌者有使用机会。 |
+| 移出游戏 | useCardAfter、useCard2、useCardToTarget | hengzi、lishang、jiejun 复用 diaohulishan，当前回合及濒死角色不可移出。劫君后再成为锦囊目标即解除暗置义务。 |
+| 每轮限两次 | phaseJieshuBegin → roundStart | raoxi 检查本回合失牌史，发动时记次，额外回合不清除。 |
+| 重铸与副类别 | phaseUse | xingzhu 转化与重铸共享同副类别次数，recast 不视为使用勠力同心。 |
+| 非传导属性伤害 | damageBegin3 | zhongshi 先检查属性、notLink 和自身横置，再依次重置队友，无人重置不加伤。 |
+| 助战 | yingbianZhuzhanBegin → yingbianZhuzhanAfter | jiezhao 置顶后结算助战，仅本人助战锦囊可更换。按使用者合法性过滤原目标，选完才取消原牌。 |
+
 ## 伤害和用牌
 
 | 文案 | 引擎时机 | 参考与边界 |
