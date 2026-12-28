@@ -427,6 +427,7 @@ export default {
 		skills: ["lijian", "rebiyue"],
 	}),
 	gz_re_yuanshao: new Character({
+		dieAudios: ["yuanshao.mp3"],
 		img: "image/guozhan/character/gz_re_yuanshao.jpg",
 		sex: "male",
 		group: "qun",

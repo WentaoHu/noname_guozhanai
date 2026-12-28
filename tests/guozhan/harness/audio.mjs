@@ -15,6 +15,14 @@ function checkSoldiers() {
 	const files = player => get.Audio.die({ player }).fileList;
 	const expected = files(general);
 	if (!expected.length || !soldiers.length) throw Error("未加载士兵或曹操阵亡语音");
+	const hiddenPair = { name: "unknown1", name1: general, name2: "gz_guanyu" };
+	if (JSON.stringify(files(hiddenPair)) !== JSON.stringify(expected)) throw Error("双暗将阵亡应使用主将语音");
+	for (const [id, file] of Object.entries({
+		gz_han_huangfusong: "huangfusong", gz_han_zhangrang: "zhangrang", gz_han_jianshuo: "tw_jianshuo",
+		gz_han_liuxie: "liuxie", gz_han_liubian: "liubian", gz_re_yuanshao: "yuanshao",
+	})) {
+		if (!files(id).includes("die/" + file + ".mp3")) throw Error(id + " 阵亡语音错误");
+	}
 	// 只明置士兵时，连技能解析器也不应调用。
 	const previousSpeak = lib.config.background_speak;
 	const { die, skill } = get.Audio;

@@ -37,6 +37,8 @@ function discardCards(event, indices) {
 }
 
 export function scriptDecision(event, player, queue, trace) {
+	// 让引擎校验卡牌并结算使用，仅拦截内部的选择目标等决策。
+	if (event.name === "chooseUseTarget") return;
 	// 脚本仅指定双方手牌的序号，替换、亮牌、胜负和弃牌由拼点事件执行。
 	if (event.name === "chooseToCompare" && queue[0]?.type === event.name) {
 		const answer = queue.shift();
@@ -73,7 +75,7 @@ export function scriptDecision(event, player, queue, trace) {
 			const targets = result.map(seat => game.players[seat - 1]);
 			const [min, max] = get.select(current.selectTarget);
 			if (targets.length < min || (max >= 0 && targets.length > max) || new Set(targets).size !== targets.length ||
-				targets.some(target => !target || !current.filterTarget(null, current.player, target))) {
+				targets.some(target => !target || !current.filterTarget(current._get_card ?? null, current.player, target))) {
 				throw Error("非法目标座位 " + result);
 			}
 			current.result = { bool: true, targets };
@@ -91,7 +93,7 @@ export function scriptDecision(event, player, queue, trace) {
 			if (!card || !current.filterButton({ link: card }, current.player) || get.select(current.selectButton)[0] !== 1) throw Error("非法选牌位置 " + result);
 			current.result = { bool: true, links: [card], cards: [card] };
 		} else if (current.name === "chooseButton") {
-			current.result = selectButtons(current, result);
+			current.result = result === false && !current.forced ? { bool: false } : selectButtons(current, result);
 		} else if (current.name === "chooseCard") {
 			if (result === false && !current.forced) {
 				current.result = { bool: false };
@@ -190,6 +192,11 @@ export function scriptDecision(event, player, queue, trace) {
 					? game.filterPlayer(t => current.filterTarget(card, player, t)) : [target];
 				current.result = { bool: true, card, cards: [material], targets, skill: result.skill };
 				await player.useResult(current.result, current);
+			} else if (current.respondTo && !current.nouse && result?.card === "shan") {
+				const card = current.player.getCards("h").find(item => item.name === "shan" && current.filterCard(item, current.player, current));
+				if (!card) throw Error("无法使用闪");
+				current.result = { bool: true, card: get.autoViewAs(card), cards: [card], targets: [] };
+				current.result.result = await current.player.useResult(current.result, current).forResult();
 			} else if (current.nouse && typeof result?.card === "string") {
 				// 无懈等响应由父事件调用 useResult，脚本只选择合法的实体手牌。
 				const card = current.player.getCards("h").find(item => item.name === result.card && current.filterCard(item, current.player, current));

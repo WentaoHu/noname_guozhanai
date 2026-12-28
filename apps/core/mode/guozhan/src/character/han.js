@@ -28,6 +28,8 @@ export default Object.fromEntries(
 			new lib.element.Character({
 				sex,
 				group: "han",
+				// 直接引用独立音频库。刘宠与骆俊仅有合将录音，暂不共用。
+				dieAudios: [["liuchong", "luojun"].includes(name) ? "false" : (name === "jianshuo" ? "tw_jianshuo" : name) + ".mp3"],
 				hp,
 				maxHp: hp,
 				skills: skills.map(skill => "gz_han_" + skill),
