@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { launchBrowser, origin, serveGuozhan } from "./harness/browser.mjs";
+
+const browser = await launchBrowser();
+try {
+	const page = await browser.newPage({ serviceWorkers: "block", viewport: { width: 390, height: 800 } });
+	page.setDefaultTimeout(8000);
+	await serveGuozhan(page);
+	await page.addInitScript(() => localStorage.setItem("gplv3_noname_alerted", "true"));
+	await page.goto(origin + "/");
+	const dialog = page.locator(".roster-dialog");
+	const button = name => dialog.getByRole("button", { name, exact: true });
+	const toggle = name => dialog.getByRole("switch", { name, exact: true });
+	const open = async () => {
+		await page.locator('#splash [aria-label="将池"]').click();
+		await button("不臣").click();
+	};
+	await open();
+	const rows = await page.evaluate(async () => {
+		const mode = (await import("/mode/guozhan/index.js")).default;
+		const pool = await import("/mode/guozhan/src/pool.js");
+		return ["shang", "zhong", "xia"].map(part => {
+			const pack = "guozhan_buchen_" + part;
+			const settings = { showUnmaintained: true, factions: { jin: true }, packs: { [pack]: true } };
+			return mode.characterSort.mode_guozhan[pack].map(id => {
+				const info = mode.characterPack.mode_guozhan[id];
+				return { id, name: mode.translate[id], groups: pool.guozhanCharacterFactions(info),
+					enabled: pool.guozhanCharacterEnabled(settings, id, info, pack) };
+			});
+		});
+	});
+	assert.deepEqual(rows.map(row => row.length), [21, 21, 22]);
+	await dialog.getByLabel("显示未维护武将").check();
+	for (const [index, part] of ["shang", "zhong", "xia"].entries()) {
+		const doc = await readFile("docs/skill_source/hanjin_buchen_" + part + "_generals.md", "utf8");
+		const titles = [...doc.matchAll(/^## ([A-Z&]+)\d[\d&]* .*? \d+ ([^（\r\n ]+)/gm)];
+		for (const { id, name, groups, enabled } of rows[index]) {
+			const expected = titles.filter(match => match[2] === name).map(match => match[1].toLowerCase().split("&"));
+			assert.deepEqual(expected, [groups], id);
+			assert.equal(enabled, !groups.includes("jin"), id);
+			assert.equal(await dialog.locator('[data-character="' + id + '"]').count(), Number(enabled), id);
+		}
+	}
+	const mengda = dialog.locator('[data-character="gz_mengda"]');
+	assert.match(await mengda.innerText(), /魏 \/ 蜀/);
+	await mengda.click();
+	assert.match(await dialog.locator("h3").innerText(), /孟达 · 魏 \/ 蜀/);
+	await button("返回列表").click();
+	await button("将池设置").click();
+	assert.equal(await toggle("晋").count(), 0);
+	await toggle("魏").click();
+	await toggle("不臣·上").click();
+	await button("返回武将").click();
+	await toggle("唐咨").click();
+	await page.reload();
+	await open();
+	assert.equal(await toggle("唐咨").getAttribute("aria-checked"), "false");
+	assert.equal(await toggle("孟达").innerText(), "已启用");
+	await mengda.locator("img").evaluate(image => { image.loading = "eager"; return image.decode(); });
+	assert.match(await mengda.locator("img").getAttribute("src"), /gz_mengda.jpg$/);
+	await button("关闭").click();
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.locator('#splash > div[link="guozhan"]').click();
+	await page.waitForFunction(async () => (await import("/noname.js"))._status.guozhanActiveFactions);
+	const result = await page.evaluate(async () => {
+		const { get, lib, _status } = await import("/noname.js");
+		const ids = get.guozhanPrepareChoicePool(get.guozhanEnabledCharacters());
+		const vice = lib.element.Player.prototype.getGuozhanGroup.call({ name1: "gz_zhonghui", name2: "gz_mengda" }, 1);
+		return {
+			vice, mengda: ids.includes("gz_mengda"), tangzi: ids.includes("gz_tangzi"),
+			groups: get.is.double("gz_mengda", true),
+			wei: get.guozhanCanChoosePair("gz_mengda", "gz_caocao"),
+			shu: get.guozhanCanChoosePair("gz_mengda", "gz_liubei"),
+			jin: _status.guozhanActiveFactions.includes("jin"),
+		};
+	});
+	assert.deepEqual(result, { vice: "shu", mengda: true, tangzi: false, groups: ["wei", "shu"], wei: false, shu: true, jin: false });
+	console.log("PASS 不臣三篇势力、含晋隐藏、主页将池保存、立绘及禁魏后的孟达配将");
+} finally {
+	await browser.close();
+}
