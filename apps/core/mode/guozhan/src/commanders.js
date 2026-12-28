@@ -220,6 +220,10 @@ commanders.gz_bq_gaoshun = { ...troops.xianzhen, card: "zhujinqiyuan", cardName:
 commanders.gz_bq_guanhai = { ...troops.qingzhou, card: "tiesuo", cardName: "铁索连环" };
 commanders.gz_bq_mengguan = { ...troops.suwei, card: "zhujinqiyuan", cardName: "逐近弃远" };
 
+commanders.gz_bc_gongsunzan = { ...commanders.gz_zhaoyun, factions: ["qun", "han"], card: "zhujinqiyuan", cardName: "逐近弃远" };
+commanders.gz_bc_zhangbaozhangliang = { ...commanders.gz_zhangjiao, card: "shuiyanqijunx", cardName: "水淹七军" };
+commanders.gz_bc_zhouchu = { follower: "gz_shibing_wunan_jun", name: "无难军", factions: ["wu", "jin"], skills: ["gz_bc_wunan"], card: "sha", cardName: "杀" };
+
 const definitions = [...new Map(Object.values(commanders).map(entry => [entry.follower, entry])).values()];
 const names = player => [player.name1, player.name2];
 const isSoldier = name => name?.startsWith("gz_shibing");

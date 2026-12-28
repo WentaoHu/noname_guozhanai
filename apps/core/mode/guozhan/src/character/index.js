@@ -1,3 +1,4 @@
+import buchenZhong from "./buchenZhong.js";
 import { lib } from "noname";
 const Character = lib.element.Character;
 
@@ -166,6 +167,7 @@ export const pack = {
 	...wushuang,
 	...buchenXia,
 	...buchen,
+	...buchenZhong,
 };
 
 export { default as intro } from "./intro.js";

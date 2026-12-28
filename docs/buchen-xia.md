@@ -51,4 +51,7 @@
 - pnpm test:guozhan:audio 通过。generals: 200, followers: 23, skills: 633, files: 1052。浏览器按角色实际 img 地址读取并解码本篇所有武将及关联翼从，检查重复入池、技能注册与说明。
 - node tests/guozhan/run.mjs 不臣 通过 15 个场景，含本篇 10 个、上篇 5 个。未逐技能覆盖全部交互、多人联机、AI 整局与长期回放。
 - 缺少同版阵亡语音的武将为呼延氏、霍弋、马日磾、杨艳&杨芷。翼从沿用士兵静音规则。
-- 合并时检查 character/sort.js 的两个 Object.keys 分包、三个 index.js、commanders.js、patch/player.js、tests/guozhan/harness/audio.mjs、术语表及音频说明。两篇全部合入应为 221 名维护武将、24 种翼从。保留上篇 pool.js 的三组开关。
+
+### 同步中篇后的复验
+
+合并 main 的 ef909aeb0（PR #121）后，character/sort.js 同时保留中、下篇的 Object.keys 注册。三篇按 ID 去重后共维护 221 名国战武将、24 种翼从。网页构建通过，dist/web 为 344,961,344 字节。音频与立绘检查通过，覆盖 1,120 个音频文件。三篇共 25 个技能场景全部通过。
