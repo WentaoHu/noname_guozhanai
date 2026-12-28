@@ -34,3 +34,26 @@
 | 距离为一 | globalDistance | 董昭 gz_bc_daoyun_distance 单向生效，严白虎 gz_bc_zhidao_focus 和 reverse 双向生效 |
 
 [不臣上技能实现](../apps/core/mode/guozhan/src/skill/character/buchen.js) · [势力锦囊](../apps/core/card/buchen.js) · [国战牌包](../apps/core/card/guozhan.js) · [场景回归](../tests/guozhan/skills/buchen.test.mjs)
+
+## 不臣·下结算边界
+
+[技能实现](../apps/core/mode/guozhan/src/skill/character/buchenXia.js)的短名统一加 gz_bc_ 前缀注册。[场景回归](../tests/guozhan/skills/buchenXia.test.mjs)覆盖部分边界。
+
+| 术语 | 时机 | 顺序与边界 |
+| --- | --- | --- |
+| 剩余杀次数 | useCardAfter → phaseJieshuBegin | xuelu 自己回合使用锦囊后增加次数，红色基本牌另摸一张。结束阶段用 getCardUsable 扣除已用次数，不足一次不拆牌。 |
+| 取消目标 | useCardToTarget | juyi_shu 对每个合格目标单独加入 excluded，再出杀或失去体力，多目标牌其他目标照常结算。 |
+| 处于阵法 | useCard、phaseUseBegin | yingshou、jixian 判断队列、围攻或被围攻。应绶仅奖励同阵同势力者首杀，阵外红桃锦囊改名。 |
+| 被响应过 | phaseJieshuBegin | zhongyi 追溯本回合 useCard 和 respond 的 respondTo，按伤害牌名去重。先失去体力，只有此次转化造成伤害才回复。 |
+| 应变已触发 | useCardAfter | hefu 检查 card.yingbian，只有标签不算。每回合一次，使用者为本人时摸两次。 |
+| 暗置后禁止明置 | damageEnd → phaseAfter | yongyi 先由目标选项，再由拥有者指定槽位。通过 guozhanRevealEnabled 限制这张武将牌，另一张不受影响。 |
+| 至少与不足全选 | phaseUseBegin | baolie 检查他人攻击范围，候选不超过体力时全选。对方体力等于自己也无距离次数限制。 |
+| 多目标结算后 | useCardAfter | chenglve 先摸再查本人伤害史，只有同一张牌造成伤害才可给阴阳鱼。 |
+| 摸牌阶段状态 | phaseDrawBegin1 → phaseDrawBegin2 | zhangding 并列最多也计一项，三项均没有才跳阶段。加三不单独明置武将，不改固定摸牌数。 |
+| 额外阶段 | phaseUseEnd | guanwei 仅统计同一阶段。至少两次同花色，成本同花色按摸牌、出牌顺序插入，不另开回合。 |
+| 无视防止与减伤 | damageBegin1 | gongqing 仅约束本次伤害。防伤技能仍可支付成本、横置，伤害可增不可减。失去体力不是伤害。 |
+| 复原武将牌 | damageBegin4 | zhongjue 横置或叠置时先弃牌再减伤，随后无手牌或一点体力时解除横置和叠置。 |
+| 上一张非装备牌 | useCardToPlayered | shujian 跳过装备，仅按首个指定目标事件比较两组目标。第三次成功发动才允许交三张牌回复。 |
+| 军令 | phaseJieshuBegin → useCardToTarget | bingjie 本人执行后保存军令与指定对象，直到下回合开始，每回合首次成为他人伤害牌目标时询问，拒绝则取消该目标。 |
+| 币与等量目标 | loseAfter、loseAsyncAfter → phaseJieshuBegin | liuzhuan 仅收仍在弃牌堆的方片弃牌。先移去全部币，合法人数不足时不使用无中生有。 |
+| 弃装备后视为使用 | phaseZhunbeiBegin | xishe 先弃装备再虚拟出杀，体力严格大于目标时不可响应。击杀后备选及新副将保持隐藏。 |
