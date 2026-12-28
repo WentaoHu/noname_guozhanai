@@ -1,10 +1,13 @@
+import { availableTricks, buchenCards, buchenRules, buchenCardText, factionEffect } from "./buchen.js";
 import { lib, game, ui, get, ai, _status } from "noname";
 game.import("card", function () {
 	return {
 		name: "guozhan",
 		connect: true,
 		card: {
+			...buchenCards,
 			zhaoshu: {
+				availableTricks,
 				audio: true,
 				mode: ["guozhan"],
 				bingzhu: ["刘协", "刘宏", "袁术", "司马炎"],
@@ -19,6 +22,8 @@ game.import("card", function () {
 					["diamond", 1, "gz_kefuzhongyuan", "shu"],
 					["heart", 1, "gz_guguoanbang", "wu"],
 					["club", 12, "gz_wenheluanwu", "qun"],
+					["spade", 13, "gz_dangguzhihuo", "han"],
+					["diamond", 13, "gz_sihaiguiping", "jin"],
 				],
 				async content(event) {
 					const cards = event.cards.filter(card => ["o", "d"].includes(get.position(card, true)));
@@ -42,13 +47,14 @@ game.import("card", function () {
 				ai: { equipValue: 6 },
 			},
 			gz_haolingtianxia: {
+				destroy: "discardPile",
 				audio: true,
 				mode: ["guozhan"],
 				fullskin: true,
 				type: "trick",
 				enable: true,
 				filterTarget(card, player, target) {
-					return target != player && !target.isMinHp();
+					return !target.isMinHp();
 				},
 				async content(event, trigger, player) {
 					const target = event.target,
@@ -72,18 +78,18 @@ game.import("card", function () {
 						}
 						let choiceList = ["弃置一张牌，视为对" + str + "使用一张【杀】", "弃置" + str + "一张牌"],
 							choices = ["出杀", "弃牌", "cancel2"];
-						if (current[judge] == "wei") {
+						if (factionEffect(event, current, "wei")) {
 							choiceList[0] = choiceList[0].slice(6);
 							choiceList[1] = "获得" + choiceList[1].slice(2);
 							choices[1] = "得牌";
 						}
-						if (!current.canUse(card, target, false) || (current[judge] != "wei" && !current.countDiscardableCards(current, "he"))) {
+						if (!current.canUse(card, target, false) || (!factionEffect(event, current, "wei") && !current.countDiscardableCards(current, "h"))) {
 							choiceList[0] = '<span style="opacity:0.5">' + choiceList[0] + "</span>";
 							choices.remove("出杀");
 						}
 						if (!target.countCards("he")) {
 							choiceList[1] = '<span style="opacity:0.5">' + choiceList[1] + "</span>";
-							choices.remove(current[judge] == "wei" ? "得牌" : "弃牌");
+							choices.remove(factionEffect(event, current, "wei") ? "得牌" : "弃牌");
 						}
 						if (choices.length > 1) {
 							const { control } = await current
@@ -112,12 +118,12 @@ game.import("card", function () {
 								.forResult();
 							if (control != "cancel2") {
 								if (control == "出杀") {
-									if (current[judge] != "wei") {
-										await current.chooseToDiscard("he", true);
+									if (!factionEffect(event, current, "wei")) {
+										await current.chooseToDiscard("h", true);
 									}
 									await current.useCard(card, target, false);
 								} else {
-									await current[current[judge] == "wei" ? "gainPlayerCard" : "discardPlayerCard"](target, true, "he").set("boolline", true);
+									await current[factionEffect(event, current, "wei") ? "gainPlayerCard" : "discardPlayerCard"](target, true, "he").set("boolline", true);
 								}
 							}
 						}
@@ -140,6 +146,7 @@ game.import("card", function () {
 				},
 			},
 			gz_kefuzhongyuan: {
+				destroy: "discardPile",
 				audio: true,
 				mode: ["guozhan"],
 				fullskin: true,
@@ -152,19 +159,19 @@ game.import("card", function () {
 						judge = get.mode() == "guozhan" ? "identity" : "group";
 					let p1 = "请选择【杀】的目标",
 						p2 = "或点击「取消」摸一张牌";
-					if (target[judge] == "shu") {
+					if (factionEffect(event, target, "shu")) {
 						p1 += "（伤害+1）";
 						p2 = "或点击「取消」摸两张牌";
 					}
 					const next = target.chooseUseTarget("sha", p1, p2, false);
-					if (target[judge] == "shu") {
+					if (factionEffect(event, target, "shu")) {
 						next.set("oncard", function () {
 							_status.event.baseDamage++;
 						});
 					}
 					const result = await next.forResult();
 					if (!result.bool) {
-						target.draw(target[judge] == "shu" ? 2 : 1);
+						target.draw(factionEffect(event, target, "shu") ? 2 : 1);
 					}
 				},
 				ai: {
@@ -189,6 +196,7 @@ game.import("card", function () {
 				},
 			},
 			gz_guguoanbang: {
+				destroy: "discardPile",
 				audio: true,
 				mode: ["guozhan"],
 				fullskin: true,
@@ -219,7 +227,7 @@ game.import("card", function () {
 						})
 						.set("targetx", targets)
 						.forResult();
-					if (target[judge] != "wu" || !result.cards?.someInD("d")) {
+					if (!factionEffect(event, target, "wu") || !result.cards?.someInD("d")) {
 						return;
 					}
 					const give_cards = result.cards.filterInD("d");
@@ -306,7 +314,7 @@ game.import("card", function () {
 					result: {
 						target(player, target) {
 							const judge = get.mode() == "guozhan" ? "identity" : "group";
-							if (target[judge] != "wu") {
+							if (target[judge] !== "wu") {
 								return 3;
 							}
 							return Math.max(3, Math.min(8, 2 * game.countPlayer(current => current[judge] == "wu")));
@@ -315,6 +323,7 @@ game.import("card", function () {
 				},
 			},
 			gz_wenheluanwu: {
+				destroy: "discardPile",
 				audio: true,
 				mode: ["guozhan"],
 				fullskin: true,
@@ -331,12 +340,13 @@ game.import("card", function () {
 					if (!target.countCards("h") || !player.isIn()) {
 						return;
 					} else {
-						target.showHandcards();
+						await target.showHandcards();
 					}
 					const str = get.translation(target);
 					const result = await player
 						.chooseControl()
 						.set("prompt", "文和乱武：请选择一项")
+						.set("qunBonus", factionEffect(event, target, "qun"))
 						.set("choiceList", ["令" + str + "弃置两张类型不同的手牌", "弃置" + str + "的一张手牌"])
 						.set("ai", () => {
 							let target = _status.event.getParent().target,
@@ -349,7 +359,7 @@ game.import("card", function () {
 							hs.forEach(i => {
 								type.add(get.type2(i, target));
 							});
-							if (target[judge] !== "qun") {
+							if (!get.event().qunBonus) {
 								if (Boolean(att > 0) === Boolean(type.length > 1)) {
 									return 1;
 								}
@@ -394,8 +404,8 @@ game.import("card", function () {
 					} else {
 						result2 = await player.discardPlayerCard(target, "h", true, "visible").forResult();
 					}
-					if (target[judge] == "qun" && target.isIn() && !target.countCards("h") && result2.bool) {
-						await target.draw(Math.min(5, target.hp));
+					if (factionEffect(event, target, "qun") && target.isIn() && !target.countCards("h") && result2.bool) {
+						await target.drawTo(target.hp);
 					}
 				},
 				ai: {
@@ -1027,13 +1037,12 @@ game.import("card", function () {
 				type: "trick",
 				enable() {
 					return game.hasPlayer(function (current) {
-						return current.isUnseen();
+						return current.identity === "unknown";
 					});
 				},
 				mode: ["guozhan"],
-				//global:['g_chiling1','g_chiling2','g_chiling3'],
 				filterTarget(card, player, target) {
-					return target.isUnseen();
+					return target.identity === "unknown";
 				},
 				selectTarget: -1,
 				chooseai(_event, player) {
@@ -1049,6 +1058,8 @@ game.import("card", function () {
 				},
 				async content(event) {
 					const { target } = event;
+					const use = event.getParent("useCard");
+					if (use?.name === "useCard") use.gz_bc_edict = true;
 					const options = [];
 					const slots = [];
 					if (!target.hasSkillTag("nomingzhi", false, null, true)) {
@@ -1072,29 +1083,13 @@ game.import("card", function () {
 						await target.draw();
 					}
 				},
-				destroy(card, targetPosition, player, event) {
-					if ((event.name != "lose" && event.name != "cardsDiscard") || targetPosition != "discardPile") {
-						return false;
-					}
-					var evt = event.getParent().relatedEvent;
-					if (evt && evt.name == "useCard") {
-						return false;
-					}
+				global: "g_chiling3",
+				async finishEdict(owner, card) {
+					if (game.hasPlayer(t => t.identity === "unknown") || !owner?.isIn() || lib.inpile.includes("zhaoshu")) return false;
+					game.broadcastAll(() => lib.inpile.add("zhaoshu"));
+					if (card) await game.cardsGotoSpecial([card]);
+					await owner.gain(game.createCard2("zhaoshu", "club", 3), "gain2");
 					return true;
-				},
-				onDestroy() {
-					var currentPhase = _status.currentPhase;
-					if (currentPhase) {
-						_status.chiling = true;
-						currentPhase.addTempSkill("g_chiling3");
-					}
-					if (!lib.inpile.includes("zhaoshu")) {
-						game.broadcastAll(() => lib.inpile.add("zhaoshu"));
-						var card = game.createCard2("zhaoshu", "club", 3);
-						game.log(card, "被置于了牌堆底");
-						ui.cardPile.appendChild(card);
-						game.updateRoundNumber();
-					}
 				},
 				ai: {
 					order: 6,
@@ -1515,6 +1510,7 @@ game.import("card", function () {
 			},
 		},
 		skill: {
+			...buchenRules,
 			gz_han_chixiao_skill: {
 				equipSkill: true,
 				forced: true,
@@ -1537,12 +1533,12 @@ game.import("card", function () {
 				enable: "phaseUse",
 				usable: 1,
 				filter(_event, player) {
-					return lib.card.zhaoshu.factionTricks.some(trick => !lib.inpile.includes(trick[2]))
+					return lib.card.zhaoshu.availableTricks().some(trick => !lib.inpile.includes(trick[2]))
 						&& new Set(player.getExpansions("zhaoshu_cards").map(card => get.suit(card, false)).filter(suit => lib.suit.includes(suit))).size >= 4;
 				},
 				delay: false,
 				async content(_event, _trigger, player) {
-					const list = lib.card.zhaoshu.factionTricks.filter(trick => !lib.inpile.includes(trick[2]));
+					const list = lib.card.zhaoshu.availableTricks().filter(trick => !lib.inpile.includes(trick[2]));
 					if (!list.length) return;
 					let reward;
 					if (player.hasSkill("gz_han_chuping")) {
@@ -1553,7 +1549,7 @@ game.import("card", function () {
 					if (!reward) return;
 					const [suit, number, name] = reward;
 					game.broadcastAll(name => lib.inpile.add(name), name);
-					await player.loseToDiscardpile(player.getExpansions("zhaoshu_cards"));
+					await player.lose(player.getExpansions("zhaoshu_cards"), ui.special);
 					await player.gain(game.createCard2(name, suit, number), "gain2");
 				},
 				ai: {
@@ -2152,57 +2148,29 @@ game.import("card", function () {
 				},
 			},
 			g_chiling3: {
-				mode: ["guozhan"],
-				trigger: { player: "phaseEnd" },
-				forced: true,
-				popup: false,
-				filter() {
-					return _status.chiling == true;
+				trigger: { global: ["cardsDiscardAfter", "loseAfter", "loseAsyncAfter", "phaseEnd"] },
+				forced: true, silent: true, firstDo: true,
+				filter(event, player) {
+					if (player !== _status.currentPhase || event.name === "lose" && event.getlx === false) return false;
+					if (event.name === "phase") return !!_status.gzPendingEdict;
+					return event.cards?.some(c => c.name === "chiling" && get.position(c, true) === "d");
 				},
-				content() {
-					"step 0";
-					_status.chiling = false;
-					var targets = game.filterPlayer(function (target) {
-						return target.isUnseen();
-					});
-					targets.sort(lib.sort.seat);
-					event.targets = targets;
-					"step 1";
-					if (event.targets.length) {
-						var target = event.targets.shift();
-						event.current = target;
-						var choiceList = ["明置一张武将牌，然后摸一张牌", "失去1点体力"];
-						if (target.countCards("he", { type: "equip" })) {
-							choiceList.push("弃置一张装备牌");
+				async content(event, trigger, player) {
+					if (trigger.name !== "phase") {
+						const card = trigger.cards.find(c => c.name === "chiling" && get.position(c, true) === "d");
+						const used = !!(trigger.getParent().relatedEvent?.gz_bc_edict || trigger.getParent("useCard")?.gz_bc_edict && trigger.getParent().name === "orderingDiscard");
+						if (used && await lib.card.chiling.finishEdict(player, card)) return;
+						_status.gzPendingEdict = { card, used };
+						return;
+					}
+					const { card, used } = _status.gzPendingEdict;
+					delete _status.gzPendingEdict;
+					if (!used) {
+						for (const t of game.filterPlayer(t => t.identity === "unknown").sortBySeat()) {
+							if (t.isIn() && t.identity === "unknown") await lib.card.chiling.content({ target: t, getParent: () => null });
 						}
-						target.chooseControl(lib.card.chiling.chooseai).set("prompt", "敕令").set("choiceList", choiceList);
-					} else {
-						event.finish();
 					}
-					"step 2";
-					var target = event.current;
-					if (result.control == "选项一") {
-						target
-							.chooseControl("主将", "副将", function () {
-								return Math.floor(Math.random() * 2);
-							})
-							.set("prompt", "选择要明置的武将牌");
-					} else if (result.control == "选项二") {
-						target.loseHp();
-						event.goto(1);
-					} else {
-						target.chooseToDiscard("he", { type: "equip" }, true);
-						event.goto(1);
-					}
-					"step 3";
-					var target = event.current;
-					if (result.index == 0) {
-						target.showCharacter(0);
-					} else {
-						target.showCharacter(1);
-					}
-					target.draw();
-					event.goto(1);
+					await lib.card.chiling.finishEdict(player, card);
 				},
 			},
 			g_diaohulishan: {},
@@ -2398,6 +2366,7 @@ game.import("card", function () {
 			},
 		},
 		translate: {
+			...buchenCardText,
 			liulongcanjia: "六龙骖驾",
 			liulongcanjia_info: "锁定技。此牌占用1个进攻坐骑和1个防御坐骑槽位，且不可被替换。你计算与其他角色的距离-1，其他角色计算与你的距离+1。",
 			minguangkai: "明光铠",
@@ -2437,7 +2406,7 @@ game.import("card", function () {
 			lianjunshengyan_info: "出牌阶段，对你和你选择的除你的势力外的一个势力的所有角色使用。若目标角色：为你，你选择摸Y张牌并回复X-Y点体力（X为该势力的角色数，Y∈[0,X]）；不为你，其摸一张牌，然后重置。",
 			lianjunshengyan_info_boss: "出牌阶段，对场上所有角色使用。你摸X张牌（X为存活角色数），其他角色依次选择回复1点体力或摸一张牌。",
 			chiling: "敕令",
-			chiling_info: "①出牌阶段，对所有没有势力的角色使用。目标角色选择一项：1、明置一张武将牌，然后摸一张牌；2、弃置一张装备牌；3、失去1点体力。②当【敕令】因判定或弃置而置入弃牌堆时，系统将之移出游戏并将【诏书】置于牌堆底，然后系统于当前回合结束后视为对所有没有势力的角色使用【敕令】。",
+			chiling_info: "所有未确定势力的角色各选择明置一张武将牌并摸一张牌、弃置一张装备牌或失去1点体力。进入弃牌堆的回合结束时，若未触发效果，未确定势力者依次结算。若均已确定势力，移除此牌，当前回合角色获得诏书。",
 			diaohulishan: "调虎离山",
 			diaohulishan_info: "出牌阶段，对至多两名其他角色使用。目标角色于此回合视为移出游戏。",
 			huoshaolianying: "火烧连营",
@@ -2469,13 +2438,13 @@ game.import("card", function () {
 			huxinjing_info: "此牌可对其他角色使用。当你受到伤害时，若伤害值大于1或大于等于你的体力值，则你可以将所有【护心镜】置入弃牌堆，然后防止此伤害。",
 			huxinjing_info_guozhan: "当你受到伤害时，若伤害值大于等于你的体力值，则你可以将所有【护心镜】置入弃牌堆，然后防止此伤害。",
 			gz_haolingtianxia: "号令天下",
-			gz_haolingtianxia_info: "出牌阶段，对一名体力值不为全场最少的角色使用。所有其他角色依次可以选择一项：①弃置一张牌（魏势力角色无需弃牌），视为对目标角色使用一张【杀】；②弃置目标角色的一张牌（魏势力角色改为获得其一张牌）。",
+			gz_haolingtianxia_info: "出牌阶段，对一名体力值不为全场最少的角色使用。所有其他角色依次可以选择一项：①弃置一张手牌（魏势力角色无需弃牌），视为对目标角色使用一张【杀】；②弃置目标角色的一张牌（魏势力角色改为获得其一张牌）。",
 			gz_kefuzhongyuan: "克复中原",
 			gz_kefuzhongyuan_info: "出牌阶段，对任意名角色使用。目标角色选择一项：①视为使用一张【杀】（蜀势力角色以此法使用【杀】的伤害值基数+1）；②摸一张牌（蜀势力角色改为摸两张牌）。",
 			gz_guguoanbang: "固国安邦",
 			gz_guguoanbang_info: "出牌阶段，对你自己使用。你摸八张牌，然后弃置至少六张手牌。然后若你的势力为吴，则你可以将你以此法弃置的牌交给其他吴势力角色（每名角色至多获得两张牌）。",
 			gz_wenheluanwu: "文和乱武",
-			gz_wenheluanwu_info: "出牌阶段，对所有角色使用。目标角色展示所有手牌，然后你选择一项：①令其弃置两张类型不同的手牌；②你弃置其一张手牌。然后若其为群势力角色且其没有手牌，则其将手牌摸至当前体力值（至多为5）。",
+			gz_wenheluanwu_info: "出牌阶段，对所有角色使用。目标角色展示所有手牌，然后你选择一项：①令其弃置两张类型不同的手牌；②你弃置其一张手牌。然后若其为群势力角色且其没有手牌，则其将手牌摸至当前体力值。",
 			gz_han_chixiao: "赤霄剑",
 			gz_han_chixiao_skill: "赤霄剑",
 			gz_han_chixiao_info: "锁定技，当你使用【杀】指定目标后，若你与其势力大小不同，其需交给你一张红色手牌，否则其不能抵消此【杀】。",
@@ -2483,7 +2452,7 @@ game.import("card", function () {
 			zhaoshu_skill: "锦囊召唤",
 			zhaoshu_global: "诏书",
 			zhaoshu_cards: "应",
-			zhaoshu_info: "<li>【敕令】移出游戏后，把【诏书】加入牌堆底。</li><li>出牌阶段，持有【诏书】的人可以从手牌将其置于武将牌上。</li><li>每名同势力角色在自己的出牌阶段可供牌一次，将一张手牌放到【诏书】上。该角色属于小势力时，一次可以放至多两张。</li><li>每个出牌阶段可兑换一次。若【诏书】上的牌已经凑齐四种花色，拥有者可移去上面所有牌，获得一张随机的势力锦囊。君刘协受【初平】影响，改为自选。</li>",
+			zhaoshu_info: "<li>【敕令】移出游戏后，当前回合角色获得【诏书】。</li><li>出牌阶段，持有【诏书】的人可以从手牌将其置于武将牌上。</li><li>每名同势力角色在自己的出牌阶段可供牌一次，将一张手牌放到【诏书】上。该角色属于小势力时，一次可以放至多两张。</li><li>每个出牌阶段可兑换一次。若【诏书】上的牌已经凑齐四种花色，拥有者可移去上面所有牌，获得一张随机的势力锦囊。君刘协受【初平】影响，改为自选。</li>",
 			zhaoshu_rule_notes: "此版本的【诏书】放在武将牌上。兑换时，移去的牌进入弃牌堆。持有【玉玺】时通常无法享受小势力一次供两张牌的额度。",
 		},
 		list: [

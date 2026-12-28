@@ -364,7 +364,7 @@ const skills = {
 	xiewei: {
 		enable: ["chooseToUse", "chooseToRespond"], hiddenCard: (p, name) => p.countCards("h") && ["sha", "shan"].includes(name) && !p.getStorage("gz_bq_xiewei").includes(name),
 		filter(e, p) {
-			return p.countCards("h") && ["sha", "shan"].some(name => !p.getStorage("gz_bq_xiewei").includes(name) && e.filterCard({ name, isCard: true }, p, e));
+			return typeof e.filterCard === "function" && p.countCards("h") && ["sha", "shan"].some(name => !p.getStorage("gz_bq_xiewei").includes(name) && e.filterCard({ name, isCard: true }, p, e));
 		},
 		chooseButton: {
 			dialog(e, p) {

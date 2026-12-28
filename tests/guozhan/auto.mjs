@@ -19,9 +19,9 @@ async function setupMatch() {
 	const { lib, game, ui, _status } = await import("/noname.js");
 	const mode = (await import("/mode/guozhan/index.js")).default;
 	const packs = mode.characterSort.mode_guozhan;
-	const enabled = ["guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa"];
+	const enabled = ["guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa", "guozhan_buchen_shang"];
 	const pool = new Set(enabled.flatMap(key => packs[key]));
-	if (pool.size !== 30) throw Error("请核对矢弩发将池");
+	if (pool.size !== 51) throw Error("请核对矢弩发与不臣上将池");
 	lib.config.guozhan_pool = {
 		packs: Object.fromEntries(Object.keys(packs).map(key => [key, enabled.includes(key)])),
 		factions: { jin: true },

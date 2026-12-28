@@ -5,7 +5,7 @@ import { rosterVoices } from "/noname/init/onload/rosterVoices.js";
 const packs = [
 	"guozhan_default", "guozhan_han", "guozhan_fenbi",
 	"guozhan_zhen", "guozhan_shi", "guozhan_bian", "guozhan_quan",
-	"guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa",
+	"guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa", "guozhan_buchen_shang",
 ];
 
 function checkSoldiers() {
@@ -54,7 +54,7 @@ async function collectAudio() {
 	const { default: mode } = await import("/mode/guozhan/index.js");
 	const rosterSkills = Object.assign({}, ...Object.values(lib.imported.character || {}).map(pack => pack.skill), lib.skill, mode.skill);
 	const players = new Set(packs.flatMap(pack => mode.characterSort.mode_guozhan[pack]));
-	if (players.size !== 157) throw Error("请核对国战维护名单和分包数量");
+	if (players.size !== 178) throw Error("请核对国战维护名单和分包数量");
 	const soldiers = checkSoldiers();
 	const generals = players.size;
 	const skills = new Set();
