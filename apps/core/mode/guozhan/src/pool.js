@@ -8,7 +8,6 @@ export const guozhanCategories = [
 	{ label: "矢弩发", packs: ["guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa"] },
 	{ label: "SP", packs: ["guozhan_sp"], byFaction: true, unmaintained: true },
 	{ label: "不臣", packs: ["guozhan_buchen_shang", "guozhan_buchen_zhong", "guozhan_buchen_xia"] },
-	{ label: "双势力旧将", packs: ["guozhan_double"], unmaintained: true },
 	{ label: "分壁", packs: ["guozhan_fenbi"], localSwitch: true },
 	{ label: "野心家", packs: ["guozhan_yexinjia"] },
 	{ label: "君主", packs: ["guozhan_jun"] },
@@ -29,7 +28,6 @@ export const guozhanExpansionSwitches = [
 	["不臣·上", "guozhan_buchen_shang"],
 	["不臣·中", "guozhan_buchen_zhong"],
 	["不臣·下", "guozhan_buchen_xia"],
-	["双势力旧将", "guozhan_double"],
 	["分壁", "guozhan_fenbi"],
 ];
 

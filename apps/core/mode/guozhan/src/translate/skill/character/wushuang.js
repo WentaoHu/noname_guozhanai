@@ -2,12 +2,6 @@ import { lib, game, ui, get, ai, _status } from "noname";
 
 export default {
 	//官盗 国战无双
-	gz_quedi: "却敌",
-	gz_quedi_info: "①你使用【杀】或【决斗】指定唯一目标时，可以选择一项：1.获得其一张手牌；2.弃置一张基本牌并令此牌造成伤害+1。②你杀死一名角色后，可以交换主副将。",
-	gz_zhuifeng: "椎锋",
-	gz_zhuifeng_info: `${get.poptip("guozhan_mainSkill")}，出牌阶段限一次，你可以视为使用一张【决斗】。`,
-	gz_chongjian: "冲坚",
-	gz_chongjian_info: `${get.poptip("guozhan_viceSkill")}，你可以将一张装备牌当作无次数限制的【杀】或【酒】使用或打出。`,
 	gz_jungong: "峻攻",
 	gz_jungong_info: "出牌阶段限一次，你可以失去1点体力或弃置一张牌，视为使用一张无距离次数限制的【杀】。",
 	gz_dengli: "等力",

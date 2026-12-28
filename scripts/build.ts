@@ -91,5 +91,12 @@ if (staticWeb) {
 	}
 
 	await indexDirectory("");
+
+	// 通用资源清单还包含归档武将的立绘和配音。静态网页只发布实际打包的条目。
+	const manifest = path.join(output, "game", "asset.json");
+	const assets: string[] = JSON.parse(await fs.readFile(manifest, "utf8"));
+	const files = new Set(Object.entries(directories).flatMap(([dir, [, names]]) => names.map(name => path.posix.join(dir, name))));
+	const published = assets.filter(file => files.has(file));
+	await fs.writeFile(manifest, JSON.stringify(published, null, "\t"));
 	await fs.writeFile(path.join(output, "web-files.json"), JSON.stringify(directories));
 }

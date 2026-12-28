@@ -36,8 +36,6 @@ export default {
 	guozhan_buchen_shang: Object.keys(buchen),
 	guozhan_buchen_zhong: Object.keys(buchenZhong),
 	guozhan_buchen_xia: Object.keys(buchenXia),
-	// 谷爱凌
-	guozhan_double: ["gz_db_wenyang"],
 	// 野心家
 	guozhan_yexinjia: ["gz_zhonghui", "gz_simazhao", "gz_gongsunyuan", "gz_sunchen", "gz_zhugedan", "gz_pot_weiyan", "gz_sb_lvbu", "gz_yl_yuanshu", "gz_jsrg_liuyan"],
 	// 晋势力
