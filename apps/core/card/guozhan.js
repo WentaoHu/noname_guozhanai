@@ -471,7 +471,7 @@ game.import("card", function () {
 				},
 			},
 			dinglanyemingzhu: {
-				audio: true,
+				audio: false,
 				mode: ["guozhan"],
 				bingzhu: ["孙权"],
 				fullskin: true,
@@ -1714,7 +1714,7 @@ game.import("card", function () {
 				},
 			},
 			dinglanyemingzhu_skill: {
-				audio: "zhiheng",
+				audio: false,
 				equipSkill: true,
 				inherit: "zhiheng",
 				filter(event, player) {

@@ -98,7 +98,7 @@ async function collectAudio() {
 	const mateng = get.Audio.die({ player: "gz_mateng" }).fileList;
 	if (!mateng.includes("die/mateng.mp3")) throw Error("马腾阵亡语音错误");
 	const pearl = get.Audio.skill({ skill: "dinglanyemingzhu_skill" }).fileList;
-	if (pearl.length !== 2 || ![1, 2].every(i => pearl.includes("skill/zhiheng" + i + ".mp3"))) throw Error("定澜夜明珠应沿用制衡配音");
+	if (pearl.length) throw Error("定澜夜明珠应跳过技能配音");
 	const previousAudio = game.playAudio;
 	const previousFlag = lib.config.background_audio;
 	const paths = [];
@@ -106,7 +106,7 @@ async function collectAudio() {
 		lib.config.background_audio = true;
 		game.playAudio = options => paths.push(options.path);
 		for (const sex of ["male", "female"]) {
-			for (const name of ["tao", "zhaoshu", "gz_dangguzhihuo", "sha"]) game.playCardAudio(name, sex);
+			for (const name of ["tao", "zhaoshu", "dinglanyemingzhu", "gz_dangguzhihuo", "sha"]) game.playCardAudio(name, sex);
 		}
 	} finally {
 		game.playAudio = previousAudio;

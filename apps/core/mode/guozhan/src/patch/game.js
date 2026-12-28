@@ -5,7 +5,7 @@ export class GameGuozhan extends Game {
 	playCardAudio(card, sex) {
 		// 国战独立库暂无这些牌的男女声。桃的回复音效由体力回复事件播放。
 		const name = typeof card === "string" ? card : card.name;
-		if (["tao", "zhaoshu", "gz_dangguzhihuo"].includes(name)) return;
+		if (["tao", "zhaoshu", "dinglanyemingzhu", "gz_dangguzhihuo"].includes(name)) return;
 		return super.playCardAudio(card, sex);
 	}
 
