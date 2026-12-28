@@ -32,6 +32,21 @@ function protectedEquipment(event, player) {
 const skills = {
 	cuipo: {
 		audio: "olcuipo",
+		mod: {
+			aiOrder(player, card, order) {
+				if (order <= 0 || !player.isPhaseUsing() || !get.tag(card, "damage") || get.tag(card, "multitarget")) return;
+				if (get.cardNameLength(card, player) !== player.getHistory("useCard").length + 1) return;
+				// 只提高可获利伤害牌的优先级，保留先拆防具的机会。
+				const profitable = game.hasPlayer(target => {
+					if (get.attitude(player, target) >= 0 || !player.canUse(card, target)) return false;
+					if (get.name(card, player) === "sha" && (target.getEquip(2) || target.getKnownCards(player, "shan").length)) return false;
+					return get.effect(target, card, player, player) > 0;
+				});
+				if (!profitable) return;
+				// 普通杀顺序约 3，过河拆桥为 9。
+				return order + 7;
+			},
+		},
 		trigger: { player: "useCardToPlayered" },
 		forced: true,
 		filter(event, player) {
@@ -79,7 +94,19 @@ const skills = {
 			const card = { name: "chiling", isCard: true, storage: { hanYongliang: true } };
 			await player.useCard(card, event.target);
 		},
-		ai: { order: 5, result: { target: -1 } },
+		ai: {
+			order: 5,
+			result: {
+				target(player, target) {
+					// 敕令允许暗将明置摸牌，明将有装备时可弃装备抵消失去体力。
+					if (player.isFriendOf(target)) return 0;
+					if (target.isUnseen() && !target.hasSkillTag("nomingzhi", false, null, true)) return 0;
+					if (target.countCards("e") || target.getKnownCards(player).some(card => get.type(card) === "equip")) return -0.6;
+					if (target.hp <= 1) return target.countCards("h") ? -3 : -5;
+					return target.hp === 2 ? -1.5 : -1;
+				},
+			},
+		},
 	},
 	beikou: {
 		audio: "nzry_mingren",

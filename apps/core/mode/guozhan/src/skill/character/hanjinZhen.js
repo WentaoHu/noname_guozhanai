@@ -12,6 +12,25 @@ const factionCount = target => game.countPlayer(current => current === target ||
 const sameFaction = (first, second) => first === second || first.isFriendOf(second) || (first.identity && first.identity === second.identity && !["unknown", "ye"].includes(first.identity));
 const pigongCanReceive = (recipient, giver) => recipient !== giver && recipient.isIn() && !recipient.isUnseen()
 	&& !["unknown", "ye"].includes(giver.identity) && recipient.identity === giver.identity;
+
+// 失牌后越缺牌、体力越低，失去这张牌的代价越大。
+function transferNeed(target, handCount) {
+	return Math.max(0, 3 - handCount) + Math.max(0, 3 - target.hp);
+}
+
+function transferScore(player, giver) {
+	const count = giver.countCards("h");
+	if (!count || player.isFriendOf(giver) || get.attitude(player, giver) >= 0) return 0;
+	const recipients = game.filterPlayer(target => pigongCanReceive(target, giver));
+	if (!recipients.length) return 0;
+	const priorities = recipients.map(target => transferNeed(target, target.countCards("h"))).sort((a, b) => a - b);
+	const moved = Math.min(count, priorities.length);
+	const loss = transferNeed(giver, count - moved);
+	// 手牌不足时优先分给需求较低的敌人，按其中需求最高者估计风险。
+	const benefit = priorities[moved - 1];
+	return Math.max(0, loss - benefit);
+}
+
 const canMoveOnto = (owner, player) => owner !== player && owner.isIn() && (owner.getCards("e").some(card => player.canEquip(card, false)) || owner.getCards("j").some(card => player.canAddJudge(card)));
 const revealedOwns = skill => game.hasPlayer(current => [0, 1].some(slot => {
 	const name = current["name" + (slot + 1)];
@@ -45,10 +64,7 @@ export default {
 			event.result = await player.chooseTarget(
 				"疲攻：选择一名已明置武将牌的角色，令其交给同势力的其他角色各一张手牌",
 				(_card, _player, target) => target.isIn() && !target.isUnseen()
-			).set("ai", target => {
-				if (!target.countCards("h") || !game.hasPlayer(recipient => lib.skill.gz_hj_pigong.canReceive(recipient, target))) return 0;
-				return -get.attitude(get.player(), target);
-			}).forResult();
+			).set("ai", target => transferScore(get.player(), target)).forResult();
 		},
 		async content(event, _trigger, player) {
 			const giver = event.targets[0];
@@ -64,7 +80,7 @@ export default {
 						true,
 						(_card, _player, target) => get.event().recipients.includes(target)
 					).set("recipients", recipients.slice())
-						.set("ai", target => get.attitude(get.player(), target))
+						.set("ai", target => -transferNeed(target, target.countCards("h")) - 1)
 						.forResult();
 					recipients.splice(0, recipients.length, ...(targets || []).sortBySeat());
 				}
@@ -91,8 +107,17 @@ export default {
 			return game.hasPlayer(current => current !== player && current.hasSkill("gz_hj_pingyu") && current.isFriendOf(player));
 		},
 		async content(event, trigger, player) {
+			// 由被攻击者判断自己能否出闪。保留玩家求援的选择。
 			const helper = game.findPlayer(current => current !== player && current.hasSkill("gz_hj_pingyu") && current.isFriendOf(player));
 			if (!helper) return;
+			if (!trigger.isMine() && !trigger.isOnline()) {
+				const available = player.countCards("hs", card =>
+					get.name(card, player) === "shan" && trigger.filterCard(card, player, trigger)
+				);
+				const spare = helper.hp > 1 && helper.getKnownCards(player, "shan").length > 1;
+				const preserveLast = player.hp === 1 && available === 1 && spare;
+				if (available >= (trigger.shanRequired || 1) && !preserveLast) return;
+			}
 			player.storage.gz_hj_pingyu_asking = true;
 			const result = await helper.chooseToRespond(`屏御：是否替${get.translation(player)}打出一张【闪】？`, { name: "shan" }).forResult();
 			player.storage.gz_hj_pingyu_asking = false;
@@ -116,7 +141,24 @@ export default {
 			const harmed = player.hasHistory("damage", evt => evt.card?.name === "sha" && evt.source === target && evt.getParent("gz_hj_tiaoxin", true));
 			if (!harmed && target.countCards("he")) await player.discardPlayerCard(target, "he", true);
 		},
-		ai: { order: 6, result: { target: -1 } },
+		ai: {
+			order: 6,
+			result: {
+				target(player, target) {
+					if (player === target || player.isFriendOf(target) || !target.countCards("he")) return 0;
+					const health = player.hp + (player.hujia || 0);
+					if (health <= 2) {
+						// 每个有手牌的目标都可能出杀。翼从等一次性响应不能重复计算。
+						const threats = [...ui.selected.targets, target].filter(current =>
+							!current.isAllCardsKnown(player) || current.getKnownCards(player, "sha").length
+						).length;
+						const dodges = player.countCards("hs", "shan") || Number(player.hasShan());
+						if (threats - dodges >= health) return 0;
+					}
+					return -1;
+				},
+			},
+		},
 	},
 	gz_hj_tianfu: {
 		audio: "tianfu",
@@ -225,10 +267,11 @@ export default {
 			await inspectAndTrim(player, event.target);
 		},
 		group: "gz_hj_shangyi_respond",
-		ai: { order: 8, result: { target: -1 } },
+		ai: { order: 8, result: { target: (player, target) => -shangyiGain(player, target) } },
 		subSkill: {
 			respond: {
 				audio: "gz_hj_shangyi",
+				check: (event, player) => shangyiGain(player, event.respondTo[0]) > 0,
 				trigger: { player: ["respondAfter", "useCardAfter"] },
 				filter(event, player) {
 					const source = event.respondTo?.[0];
@@ -236,7 +279,7 @@ export default {
 				},
 				async content(_event, trigger, player) {
 					const source = trigger.respondTo[0];
-					const yes = await player.chooseBool(`尚义：是否令${get.translation(source)}观看你的手牌，然后你观看其暗置武将牌和手牌，并可弃置其每种黑色花色的手牌各一张？`).set("ai", () => true).forResult("bool");
+					const yes = await player.chooseBool(`尚义：是否令${get.translation(source)}观看你的手牌，然后你观看其暗置武将牌和手牌，并可弃置其每种黑色花色的手牌各一张？`).set("ai", () => shangyiGain(player, source) > 0).forResult("bool");
 					if (!yes) return;
 					await source.viewHandcards(player);
 					await inspectAndTrim(player, source);
@@ -339,12 +382,24 @@ export default {
 		filter: event => get.tag(event.card, "damage") && event.targets?.some(target => target.countCards("e", mountOrTreasure) || event.player.countCards("e", mountOrTreasure)),
 		async content(_event, trigger, player) {
 			const targets = trigger.targets.filter(target => target.isIn());
-			const result = await player.chooseTarget("剽戮：选择一个目标", (_card, _player, target) => targets.includes(target)).set("ai", target => get.damageEffect(target, player, player)).forResult();
+			const result = await player.chooseTarget("剽戮：选择一个目标", (_card, _player, target) => targets.includes(target)).set("ai", target => {
+				const benefit = get.damageEffect(target, player, player);
+				if (target.hasSkillTag("filterDamage", null, { player, card: trigger.card })) return 0;
+				if (benefit <= 0) return 0;
+				return benefit + Math.max(equipmentScore(target, player), equipmentScore(player, player));
+			}).forResult();
 			const target = result.targets?.[0];
 			if (!target) return;
 			const owners = [player, target].filter((owner, index, list) => owner.countCards("e", mountOrTreasure) && list.indexOf(owner) === index);
 			if (!owners.length) return;
-			const owner = owners.length === 1 ? owners[0] : (await player.chooseTarget("剽戮：弃置你或其的一张坐骑或宝物", (_card, _player, current) => owners.includes(current)).forResult()).targets?.[0];
+			let owner = owners[0];
+			if (owners.length > 1) {
+				const choice = await player
+					.chooseTarget("剽戮：弃置你或其的一张坐骑或宝物", (_card, _player, current) => owners.includes(current))
+					.set("ai", current => equipmentScore(current, player) + 1)
+					.forResult();
+				owner = choice.targets?.[0];
+			}
 			if (!owner) return;
 			const discarded = await player.discardPlayerCard(owner, "e", card => mountOrTreasure(card), true).forResult();
 			if (!discarded?.bool) return;
@@ -549,6 +604,23 @@ export default {
 function lastCopyable(player) {
 	const history = player.getHistory("useCard", event => ["basic", "trick"].includes(get.type(event.card, "trick")));
 	return history.length ? history[history.length - 1].card : null;
+}
+
+function shangyiGain(player, target) {
+	if (player.isFriendOf(target) || get.attitude(player, target) >= 0) return 0;
+	const generals = target.isUnseen(2) && !player.storage.zhibi?.includes(target) ? 1 : 0;
+	const known = target.getKnownCards(player);
+	const unknown = target.countCards("h") - known.length;
+	const suits = new Set(known.map(card => get.suit(card, target)).filter(suit => suit === "club" || suit === "spade"));
+	const exposed = player.countCards("h") - player.getKnownCards(target).length;
+	return Math.max(0, generals + suits.size + Math.min(3, unknown) - Math.min(2, exposed) * 0.4);
+}
+
+function equipmentScore(owner, player) {
+	const cards = owner.getDiscardableCards(player, "e", mountOrTreasure);
+	if (!cards.length) return -Infinity;
+	if (owner === player) return -Math.max(0, Math.min(...cards.map(card => get.value(card, owner))));
+	return Math.max(0, ...cards.map(card => get.value(card, owner)));
 }
 
 async function inspectAndTrim(player, target) {
