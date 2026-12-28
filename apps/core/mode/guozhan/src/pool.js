@@ -7,8 +7,8 @@ export const guozhanCategories = [
 	{ label: "阵势变权", packs: ["guozhan_zhen", "guozhan_shi", "guozhan_bian", "guozhan_quan"], hideUnmaintainedJin: true },
 	{ label: "矢弩发", packs: ["guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa"] },
 	{ label: "SP", packs: ["guozhan_sp"], byFaction: true, unmaintained: true },
-	{ label: "不臣", packs: ["guozhan_double"], unmaintained: true },
-	{ label: "纵横", packs: ["guozhan_single"], unmaintained: true },
+	{ label: "不臣", packs: ["guozhan_buchen_shang", "guozhan_buchen_zhong", "guozhan_buchen_xia"] },
+	{ label: "双势力旧将", packs: ["guozhan_double"], unmaintained: true },
 	{ label: "分壁", packs: ["guozhan_fenbi"], localSwitch: true },
 	{ label: "野心家", packs: ["guozhan_yexinjia"] },
 	{ label: "君主", packs: ["guozhan_jun"] },
@@ -27,8 +27,10 @@ export const guozhanExpansionSwitches = [
 	["变", "guozhan_bian"],
 	["权", "guozhan_quan"],
 	["SP", "guozhan_sp"],
-	["不臣", "guozhan_double"],
-	["纵横捭阖", "guozhan_single"],
+	["不臣·上", "guozhan_buchen_shang"],
+	["不臣·中", "guozhan_buchen_zhong"],
+	["不臣·下", "guozhan_buchen_xia"],
+	["双势力旧将", "guozhan_double"],
 	["分壁", "guozhan_fenbi"],
 ];
 
@@ -61,6 +63,7 @@ export function guozhanFactionEnabled(settings, faction) {
 export function guozhanPackEnabled(settings, pack) {
 	// The Han roster is one section of the standard pack.
 	const key = pack === "guozhan_han" ? "guozhan_default" : pack;
+	if (key === "guozhan_buchen_xia") return settings.packs?.[key] ?? settings.packs?.guozhan_single ?? false;
 	return settings.packs?.[key] ?? defaultPacks.has(key);
 }
 

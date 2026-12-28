@@ -422,7 +422,7 @@ const skills = {
 				&& (player.countCards("he") || lib.skill.gz_han_zhuanpeng.hasImperialTrick(player, event.player));
 		},
 		hasImperialTrick(player, target) {
-			const group = lib.card.zhaoshu.factionTricks.find(trick => trick[3] === target.identity);
+			const group = lib.card.zhaoshu.availableTricks().find(trick => trick[3] === target.identity);
 			return group && player.hasAllHistory("useCard", event => event.card.name === group[2]);
 		},
 		async content(_event, trigger, player) {

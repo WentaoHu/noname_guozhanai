@@ -851,6 +851,15 @@ export class PlayerGuozhan extends lib.element.Player {
 		if (name2.indexOf("gz_shibing") == 0) {
 			return false;
 		}
+		const buchenPairs = {
+			gz_bc_yufan: ["gz_sunce"],
+			gz_mengda: ["gz_fazheng", "gz_tw_xiahoushang"],
+			gz_bc_wuyan: ["gz_lukang"],
+			gz_re_xushu: ["gz_sp_zhugeliang", "gz_pangtong"],
+			gz_wujing: ["gz_sunjian"],
+			gz_bc_fugu: ["gz_jin_simashi"],
+		};
+		if (buchenPairs[name1]?.includes(name2) || buchenPairs[name2]?.includes(name1)) return true;
 		if (choosing && lib.character[name1][1] != "ye" && lib.character[name2][1] != "ye" && lib.character[name1][1] != lib.character[name2][1]) {
 			return false;
 		}
