@@ -68,6 +68,9 @@ export function scriptDecision(event, player, queue, trace) {
 		if (!answer || Object.entries(request).some(([k, v]) => v !== answer[k])) {
 			throw Error("未匹配决策 " + JSON.stringify({ request, answer }));
 		}
+		if (answer.promptIncludes && !current.prompt?.includes(answer.promptIncludes)) {
+			throw Error("提示应包含" + answer.promptIncludes + "，实际为" + current.prompt);
+		}
 		if (answer.forced != null && Boolean(current.forced) !== answer.forced) throw Error("决策是否强制与预期不符");
 		const { result } = answer;
 		if (result === "ai" && ["chooseCard", "chooseToDiscard", "chooseTarget"].includes(current.name)) {
