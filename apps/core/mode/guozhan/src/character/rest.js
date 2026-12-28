@@ -94,14 +94,6 @@ export default {
 		doubleGroup: ["wei", "qun"],
 		hasSkinInGuozhan: true,
 	}),
-	gz_db_wenyang: new Character({
-		sex: "male",
-		group: "wei",
-		hp: 4,
-		maxHp: 4,
-		skills: ["gz_quedi", "gz_zhuifeng", "gz_chongjian"],
-		doubleGroup: ["wei", "wu"],
-	}),
 	gz_dongzhao: new Character({
 		sex: "male",
 		group: "wei",

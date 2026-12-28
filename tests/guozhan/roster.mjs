@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { launchBrowser, origin, serveGuozhan } from "./harness/browser.mjs";
 
+const assets = JSON.parse(await readFile("dist/web/game/asset.json", "utf8"));
+assert.ok(assets.includes("image/character/default_silhouette_male.jpg"));
+const archived = /db_wenyang\.|\/db(quedi|zhuifeng|chongjian|choujue)\d+\.mp3$/;
+assert.deepEqual(assets.filter(file => archived.test(file)), []);
+
 const browser = await launchBrowser();
 try {
 	const page = await browser.newPage({ serviceWorkers: "block", viewport: { width: 390, height: 800 } });
@@ -16,6 +21,14 @@ try {
 		await page.locator('#splash [aria-label="将池"]').click();
 		await button("不臣").click();
 	};
+	// 模拟旧存档中仍开启双势力旧包的情况。
+	await page.locator('#splash [aria-label="将池"]').waitFor();
+	await page.evaluate(async () => {
+		const { game, lib } = await import("/noname.js");
+		const { guozhanPoolConfigKey } = await import("/mode/guozhan/src/pool.js");
+		const key = guozhanPoolConfigKey(false);
+		game.saveConfig(key, { ...lib.config[key], packs: { ...lib.config[key]?.packs, guozhan_double: true } });
+	});
 	await open();
 	const rows = await page.evaluate(async () => {
 		const mode = (await import("/mode/guozhan/index.js")).default;
@@ -32,6 +45,14 @@ try {
 	});
 	assert.deepEqual(rows.map(row => row.length), [21, 21, 22]);
 	await dialog.getByLabel("显示未维护武将").check();
+	assert.equal(await button("双势力旧将").count(), 0);
+	const legacy = await page.evaluate(async () => {
+		const mode = (await import("/mode/guozhan/index.js")).default;
+		const ids = ["gz_db_wenyang", "guozhan_double", "gz_quedi", "gz_zhuifeng", "gz_chongjian"];
+		return ids.filter(id => mode.characterPack.mode_guozhan[id] || mode.characterSort.mode_guozhan[id] || mode.skill[id] || mode.translate[id]);
+	});
+	assert.deepEqual(legacy, []);
+	assert.deepEqual(rows[2].find(row => row.id === "gz_wenqin")?.groups, ["wei", "wu"]);
 	for (const [index, part] of ["shang", "zhong", "xia"].entries()) {
 		const doc = await readFile("docs/skill_source/hanjin_buchen_" + part + "_generals.md", "utf8");
 		const titles = [...doc.matchAll(/^## ([A-Z&]+)\d[\d&]* .*? \d+ ([^（\r\n ]+)/gm)];
@@ -49,6 +70,7 @@ try {
 	await button("返回列表").click();
 	await button("将池设置").click();
 	assert.equal(await toggle("晋").count(), 0);
+	assert.equal(await toggle("双势力旧将").count(), 0);
 	await toggle("魏").click();
 	await toggle("不臣·上").click();
 	await button("返回武将").click();
@@ -66,6 +88,7 @@ try {
 	const result = await page.evaluate(async () => {
 		const { get, lib, _status } = await import("/noname.js");
 		const ids = get.guozhanPrepareChoicePool(get.guozhanEnabledCharacters());
+		if (ids.includes("gz_db_wenyang")) throw Error("旧配置使已归档文鸯回到选将池");
 		const vice = lib.element.Player.prototype.getGuozhanGroup.call({ name1: "gz_zhonghui", name2: "gz_mengda" }, 1);
 		return {
 			vice, mengda: ids.includes("gz_mengda"), tangzi: ids.includes("gz_tangzi"),
@@ -76,7 +99,7 @@ try {
 		};
 	});
 	assert.deepEqual(result, { vice: "shu", mengda: true, tangzi: false, groups: ["wei", "shu"], wei: false, shu: true, jin: false });
-	console.log("PASS 不臣三篇势力、含晋隐藏、主页将池保存、立绘及禁魏后的孟达配将");
+	console.log("PASS 双势力旧将归档、不臣三篇势力、含晋隐藏、主页将池保存、立绘及禁魏后的孟达配将");
 } finally {
 	await browser.close();
 }

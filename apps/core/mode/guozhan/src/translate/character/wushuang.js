@@ -1,5 +1,4 @@
 export default {
-	gz_db_wenyang: "文鸯",
 	gz_gaolan: "高览",
 	gz_caoang: "曹昂",
 	gz_zhangxingcai: "张星彩",

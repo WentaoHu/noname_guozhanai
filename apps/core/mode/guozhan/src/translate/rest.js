@@ -633,7 +633,6 @@ export default {
 	//guozhan_jinEX2: "受命于天",
 	guozhan_single: "纵横捭阖",
 	guozhan_fenbi: "分壁",
-	guozhan_double: "双势力武将",
 	guozhan_yexinjia: "野心家武将",
 	guozhan_decade2: "十周年专属",
 	guozhan_online: "Online专属",
