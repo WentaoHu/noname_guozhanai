@@ -1132,7 +1132,8 @@ game.import("card", function () {
 									return false;
 								}
 								const cardx = get.autoViewAs({ name: get.name(card), nature: get.nature(card), cards: [card] }, [card]);
-								if (!player.hasUseTarget(cardx, null, true)) {
+								// 托管评分时可能尚未选牌，所有同名牌都会经 getUseValue 再次进入本函数。
+								if (cardx.name === "diaohulishan" || !player.hasUseTarget(cardx, null, true)) {
 									return false;
 								}
 								const select = get.select(cardx);
@@ -1142,11 +1143,13 @@ game.import("card", function () {
 									}
 									return false;
 								}
-								let eff1 = player.getUseValue(cardx, null, true);
+								const before = player.getUseValue(cardx, null, true);
 								target.addSkill("undist");
-								let eff2 = player.getUseValue(cardx, null, true);
-								target.removeSkill("undist");
-								return eff2 > eff1;
+								try {
+									return player.getUseValue(cardx, null, true) > before;
+								} finally {
+									target.removeSkill("undist");
+								}
 							});
 						},
 					},

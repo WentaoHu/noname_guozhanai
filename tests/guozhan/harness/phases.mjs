@@ -25,6 +25,27 @@ export async function execute({ type, player: seat, turn = seat, phases, roundSt
 		for (const play of plays) {
 			await execute({ type: "useCard", player: seat, turn, card: play.card, target: play.target });
 		}
+	} else if (type === "getUseValue") {
+		const handCard = actor.getCards("h").find(item => item.name === card);
+		if (!handCard || !actor.hasUseTarget(handCard)) throw Error("缺少可用手牌 " + card);
+		// 同名牌重新进入评分会堵住浏览器事件循环，测试中在第二次进入时立即报错。
+		const result = lib.card[card].ai.result;
+		const score = result.player;
+		let evaluating = false;
+		result.player = function (...args) {
+			if (evaluating) throw Error(card + " 递归计算自身收益");
+			evaluating = true;
+			try {
+				return score.apply(this, args);
+			} finally {
+				evaluating = false;
+			}
+		};
+		try {
+			if (!Number.isFinite(actor.getUseValue(handCard))) throw Error("用牌收益异常 " + card);
+		} finally {
+			result.player = score;
+		}
 	} else if (type === "useCard") {
 		const recipient = game.players[target - 1];
 		const handCard = actor.getCards("h").find(item => item.name === card);
