@@ -229,14 +229,23 @@ const skills = {
 					if (used(p, "gz_bc_yanhang_used", name)) continue;
 					const cards = t.getg(o)?.filter(c => o.getCards("h").includes(c) && get.name(c, o) === name);
 					if (!cards?.length) continue;
-					const card = (await o.chooseButton(["雁行：展示并交给同队列角色", cards]).forResult()).links?.[0];
+					const recipients = game.filterPlayer(x => x !== o && line(p, x));
+					if (!recipients.length) continue;
+					// 获牌者决定是否转交。避免交出自己急需的最后一张闪。
+					const score = (card, x) => {
+						if (get.attitude(o, x) <= 0 || x.hasSkillTag("nogain")) return -1;
+						const scarce = name === "shan" && o.countCards("h", "shan") === 1;
+						if (scarce && (o.hp <= 2 || x.countCards("h") >= o.countCards("h"))) return -1;
+						return 6 + Math.max(0, 3 - x.countCards("h")) - get.value(card, o);
+					};
+					const card = (await o.chooseButton(["雁行：展示并交给同队列角色", cards])
+						.set("ai", button => Math.max(...recipients.map(x => score(button.link, x)))).forResult()).links?.[0];
 					if (!card) continue;
-					const x = await pick(
-						o,
-						"雁行",
-						game.filterPlayer(x => x !== o && line(p, x))
-					);
+					const { targets } = await o.chooseTarget("雁行", true, (_, actor, target) => recipients.includes(target))
+						.set("ai", target => score(card, target)).forResult();
+					const x = targets?.[0];
 					if (!x) continue;
+					p.logSkill(e.name, x);
 					remember(p, "gz_bc_yanhang_used", name);
 					await o.showCards([card]);
 					await o.give(card, x);
@@ -518,7 +527,7 @@ const skills = {
 			use: {
 				enable: "phaseUse",
 				usable: 1,
-				filterTarget: (c, p, t) => t.hasSkill("gz_bc_shili") && p.canCompare(t),
+				filterTarget: (c, p, t) => p !== t && t.hasSkill("gz_bc_shili") && p.canCompare(t),
 				async content(e, t, p) {
 					const o = e.target,
 						r = await p.chooseToCompare(o).forResult();
@@ -529,7 +538,19 @@ const skills = {
 						if (i >= 0) await o.hideCharacter(i);
 					}
 				},
-				ai: { order: 4, result: { target: -1 } },
+				ai: {
+					order: 7,
+					result: {
+						player(p, target) {
+							// 拼点由出牌者发起，避免用关键手牌冒险给祖郎补牌。
+							if (!target || get.attitude(p, target) >= 0 || !p.canCompare(target)) return 0;
+							const threshold = target.countCards("h") > 2 ? 12 : 10;
+							const best = p.getCards("h").sort((a, b) => get.number(b, p) - get.number(a, p))[0];
+							if (!best || get.number(best, p) < threshold || get.name(best, p) === "tao") return 0;
+							return get.value(best, p) < 6 ? 1 : 0;
+						},
+					},
+				},
 			},
 		},
 	},
@@ -801,10 +822,14 @@ const skills = {
 			game
 				.getGlobalHistory("everything", u => u.name === "damage" && u.hasNature() && u.player.hasHistory("damage", x => x === u))
 				.reduce((n, x) => n + x.num, 0) >= 3 && p.hasUseTarget(sha(), true, false),
+		check: (e, p) => game.hasPlayer(o => p.canUse(sha(), o, true, false) && get.effect(o, sha(), p, p) > 0),
 		async content(e, t, p) {
 			p.addTempSkill("gz_bc_yibian_more", "useCardAfter");
-			await p.chooseUseTarget(sha(), true, false);
-			p.removeSkill("gz_bc_yibian_more");
+			try {
+				await p.chooseUseTarget(sha(), true, false).set("ai", target => get.effect(target, sha(), p, p));
+			} finally {
+				p.removeSkill("gz_bc_yibian_more");
+			}
 		},
 		subSkill: {
 			more: {
