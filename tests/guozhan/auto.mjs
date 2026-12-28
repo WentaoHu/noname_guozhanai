@@ -1,9 +1,17 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { parseArgs } from "node:util";
 import { launchBrowser, origin, serveGuozhan } from "./harness/browser.mjs";
 
-const count = Number(process.argv[2] ?? 10);
-if (!Number.isSafeInteger(count) || count < 1) throw Error("请指定正整数局数");
+const { values, positionals } = parseArgs({
+	allowPositionals: true,
+	options: { verbose: { type: "boolean", default: false } },
+});
+const count = Number(positionals[0] ?? 10);
+if (positionals.length > 1 || !Number.isSafeInteger(count) || count < 1) throw Error("请指定正整数局数");
+const verbose = values.verbose;
+const log = message => { if (verbose) console.log(message); };
+const gameLog = (index, message) => log("[Game " + index + "/" + count + "] " + message);
 const output = join("test-results", "guozhan", new Date().toISOString().replaceAll(":", "-"));
 await mkdir(output, { recursive: true });
 
@@ -66,7 +74,10 @@ async function play(browser, index) {
 	const record = (type, message) => {
 		const error = report.errors.find(item => item.type === type && item.message === message);
 		if (error) error.count++;
-		else report.errors.push({ type, message, count: 1 });
+		else {
+			report.errors.push({ type, message, count: 1 });
+			gameLog(index, message.split("\n")[0]);
+		}
 	};
 	page.on("pageerror", error => record("pageerror", error.stack || error.message));
 	page.on("crash", () => record("crash", "浏览器页面崩溃"));
@@ -90,16 +101,29 @@ async function play(browser, index) {
 		const ok = page.getByText("确定", { exact: true }).last();
 		while (!report.seats && Date.now() - started < 30000) {
 			await page.waitForTimeout(500);
-			if (await ok.isVisible()) await ok.click({ timeout: 2000 });
+			if (await ok.isVisible()) {
+				try {
+					await ok.click({ timeout: 3000 });
+				} catch (error) {
+					if (error.name !== "TimeoutError") throw error;
+				}
+			}
 			report.seats = await page.evaluate(() => window.readSeats());
 		}
 		if (!report.seats) throw Error("选将超时");
+		gameLog(index, report.seats.length + " players initialized");
 		const autoStart = Date.now();
-		let lastChange = autoStart, previous = -1;
+		let lastChange = autoStart, previous = -1, nextProgress = autoStart + 10000;
 		while (true) {
-			await page.waitForTimeout(4000);
+			const wait = verbose ? Math.max(1, Math.min(4000, nextProgress - Date.now())) : 4000;
+			await page.waitForTimeout(wait);
 			const state = await page.evaluate(() => window.matchAudit());
 			report.state = state;
+			if (verbose && Date.now() >= nextProgress) {
+				const seconds = Math.floor((Date.now() - autoStart) / 1000);
+				gameLog(index, seconds + "s | Round " + (state.round ?? "?") + " | Alive " + state.alive + " | Events " + state.events);
+				nextProgress = autoStart + (Math.floor((Date.now() - autoStart) / 10000) + 1) * 10000;
+			}
 			if (state.over && state.ending) {
 				await page.waitForTimeout(800);
 				report.status = "finished";
@@ -132,13 +156,17 @@ async function play(browser, index) {
 
 const results = [];
 const started = Date.now();
+log("[Batch] Starting " + count + " games");
 const browser = await launchBrowser();
 try {
 	for (let index = 1; index <= count; index++) {
+		gameLog(index, "Starting...");
 		const report = await play(browser, index).catch(error => ({
 			index, status: "failed", resourceErrors: 0, errors: [{ type: "runner", message: error.message, count: 1 }],
 		}));
 		await writeFile(join(output, "game-" + index + ".json"), JSON.stringify(report, null, 2));
+		if (report.errors[0]?.type === "runner" && report.seconds == null) gameLog(index, report.errors[0].message.split("\n")[0]);
+		gameLog(index, "Report saved: game-" + index + ".json");
 		results.push(report);
 	}
 } finally {
