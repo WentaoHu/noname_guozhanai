@@ -62,6 +62,16 @@ export class Audio {
 			throw new ReferenceError(`player is not defined`);
 		}
 
+		// 国战阵亡可能早于明置，按槽位选择武将，避免沿用士兵的皮肤。
+		if (typeof player !== "string" && player.name1 && player.name2) {
+			const mainSoldier = player.name1.startsWith("gz_shibing");
+			const viceSoldier = player.name2.startsWith("gz_shibing");
+			if (mainSoldier || viceSoldier) {
+				const name = mainSoldier ? player.name2 : player.name1;
+				if (player.name !== name) player = name;
+			}
+		}
+
 		let formatedInfo;
 		if (info != void 0 && (typeof info !== "object" || Array.isArray(info))) {
 			formatedInfo = { dieAudios: info };

@@ -2,6 +2,21 @@ import { lib, game, Game, ui, get, ai, _status } from "noname";
 import { showYexingsContent, chooseCharacterContent, chooseCharacterOLContent } from "./content.js";
 
 export class GameGuozhan extends Game {
+	registerGuozhanCharacter(name, character) {
+		lib.character[name] = character;
+		const base = name.slice(3);
+		if (name.startsWith("gz_shibing")) {
+			// 普通士兵和翼从都没有独立阵亡语音，禁止回退到去掉 gz_ 的角色名。
+			character.dieAudios = ["false"];
+		} else if (!lib.translate["#" + name + ":die"] && !character.dieAudios?.length) {
+			const list = lib.character[base]?.dieAudios;
+			character.dieAudios = list?.length ? list : [base];
+		}
+		if (!lib.translate[name]) {
+			lib.translate[name] = lib.translate[base];
+		}
+	}
+
 	/**
 	 * 不确定是干啥的，反正恒返回真
 	 *

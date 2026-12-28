@@ -1,4 +1,4 @@
-import { lib, get } from "noname";
+import { lib, get, game } from "noname";
 import { getCommanderInfo } from "/mode/guozhan/src/commanders.js";
 import { rosterVoices } from "/noname/init/onload/rosterVoices.js";
 
@@ -8,12 +8,54 @@ const packs = [
 	"guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa",
 ];
 
+function checkSoldiers() {
+	const soldiers = Object.keys(lib.characterPack.mode_guozhan).filter(name => name.startsWith("gz_shibing"));
+	const general = "gz_caocao";
+	const { canRemoveCharacter, hasMainCharacter, hasViceCharacter, updateSoldierName } = lib.element.Player.prototype;
+	const files = player => get.Audio.die({ player }).fileList;
+	const expected = files(general);
+	if (!expected.length || !soldiers.length) throw Error("未加载士兵或曹操阵亡语音");
+	// 只明置士兵时，连技能解析器也不应调用。
+	const previousSpeak = lib.config.background_speak;
+	const { die, skill } = get.Audio;
+	let calls = 0;
+	try {
+		lib.config.background_speak = true;
+		get.Audio.die = get.Audio.skill = () => {
+			calls++;
+			return { fileList: [] };
+		};
+		for (const name of soldiers) game.preloadGuozhanAudio({ name1: name, name2: general, isUnseen: slot => slot === 1 });
+	} finally {
+		lib.config.background_speak = previousSpeak;
+		get.Audio.die = die;
+		get.Audio.skill = skill;
+	}
+	if (calls) throw Error("士兵不应预加载语音");
+
+	for (const soldier of soldiers) {
+		const hidden = { name: soldier, name1: soldier, name2: general, isUnseen: slot => slot === 1 };
+		updateSoldierName.call(hidden);
+		if (hidden.name !== soldier) throw Error(soldier + " 暴露了暗置副将");
+		if (files(soldier).length) throw Error(soldier + " 不应加载阵亡语音");
+		for (const [name1, name2] of [[soldier, general], [general, soldier]]) {
+			const pair = { name: name1, name1, name2, isUnseen: () => false };
+			if (canRemoveCharacter.call({ name1, name2, hasMainCharacter, hasViceCharacter })) throw Error(soldier + " 允许移除最后一名武将");
+			if (JSON.stringify(files(pair)) !== JSON.stringify(expected)) throw Error(name1 + " / " + name2 + " 阵亡语音错误");
+			updateSoldierName.call(pair);
+			if (pair.name !== general) throw Error(name1 + " / " + name2 + " 组合名错误");
+		}
+	}
+	return soldiers.length;
+}
+
 // 在国战 startBefore 注册角色、继承和阵亡语音后，使用引擎解析实际文件名。
 async function collectAudio() {
 	const { default: mode } = await import("/mode/guozhan/index.js");
 	const rosterSkills = Object.assign({}, ...Object.values(lib.imported.character || {}).map(pack => pack.skill), lib.skill, mode.skill);
 	const players = new Set(packs.flatMap(pack => mode.characterSort.mode_guozhan[pack]));
 	if (players.size !== 157) throw Error("请核对国战维护名单和分包数量");
+	const soldiers = checkSoldiers();
 	const generals = players.size;
 	const skills = new Set();
 	const files = new Set(["card/default.mp3"]);
@@ -75,7 +117,7 @@ async function collectAudio() {
 			if (players.has(player)) add(get.Audio.skill({ skill, player }).fileList);
 		}
 	}
-	return { files: [...files], generals, followers: players.size - generals, skills: skills.size };
+	return { files: [...files], generals, soldiers, followers: players.size - generals, skills: skills.size };
 }
 
 export async function runScenario() {

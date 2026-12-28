@@ -158,6 +158,7 @@ export default {
 	},
 	gz_hj_yongjue: {
 		audio: "yongjue",
+		filter: (_event, player) => player.canRemoveCharacter(),
 		enable: "phaseUse",
 		usable: 1,
 		filterTarget: (_card, _player, target) => target.isIn(),
@@ -283,7 +284,7 @@ export default {
 			const name = result.links?.[0];
 			if (!name) return;
 			const deputy = trigger.player.name2;
-			const canSwap = deputy && !deputy.startsWith("gz_shibing");
+			const canSwap = trigger.player.canRemoveCharacter();
 			const accept = canSwap && await trigger.player.chooseBool(`穿心：是否将副将变更为${get.translation(name)}？否则伤害+1。`).forResult("bool");
 			if (accept) {
 				await trigger.player.reinit(deputy, name, false);
@@ -392,11 +393,12 @@ export default {
 	},
 	gz_hj_chuanzheng: {
 		audio: "clanchenya",
+		filter: (_event, player) => player.canRemoveCharacter(),
 		limited: true,
 		enable: "phaseUse",
 		async content(_event, _trigger, player) {
 			player.awakenSkill("gz_hj_chuanzheng");
-			if (player.name2) await player.removeCharacter(1);
+			await player.removeCharacter(1);
 			player.addSkill("gz_hj_xianjie");
 			player.addTempSkill("gz_hj_chuanzheng_reward");
 		},

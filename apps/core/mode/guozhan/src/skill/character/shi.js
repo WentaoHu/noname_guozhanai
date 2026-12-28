@@ -100,7 +100,7 @@ export default {
 		audio: "cunsi",
 		enable: "phaseUse",
 		filter(_event, player) {
-			return player.checkMainSkill("gz_cunsi", false) || player.checkViceSkill("gz_cunsi", false);
+			return player.canRemoveCharacter() && (player.checkMainSkill("gz_cunsi", false) || player.checkViceSkill("gz_cunsi", false));
 		},
 		unique: true,
 		forceunique: true,
@@ -346,6 +346,7 @@ export default {
 	fake_baoling: {
 		audio: ["baoling1.mp3", "baoling2.mp3"],
 		inherit: "baoling",
+		filter: (_event, player) => player.canRemoveCharacter(),
 		init(player) {
 			player.checkMainSkill("fake_baoling");
 		},

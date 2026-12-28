@@ -11,8 +11,16 @@ export function generalSlots(player) {
 	return [0, 1].filter(slot => lib.character[player["name" + (slot + 1)]]);
 }
 
-export async function chooseSlot(chooser, owner, prompt, fixed) {
-	const slots = generalSlots(owner);
+export function canSwap(a, x, b, y) {
+	if (a === b) return x !== y;
+	// 跨角色交换时，接收士兵的一方必须在另一槽保有武将。
+	const left = [a.name1, a.name2];
+	const right = [b.name1, b.name2];
+	const isGeneral = name => name && !name.startsWith("gz_shibing");
+	return (isGeneral(left[1 - x]) || isGeneral(right[y])) && (isGeneral(right[1 - y]) || isGeneral(left[x]));
+}
+
+export async function chooseSlot(chooser, owner, prompt, fixed, slots = generalSlots(owner)) {
 	if (fixed != null) return slots.includes(fixed) ? fixed : null;
 	if (slots.length < 2) return slots[0] ?? null;
 	const labels = slots.map(slot => {
@@ -29,9 +37,12 @@ export async function offerSwap(chooser, a, b, reason, { first, second, forced =
 	if (!a.isIn() || !b.isIn() || !generalSlots(a).length || !generalSlots(b).length) return false;
 	if ((first != null && !generalSlots(a).includes(first)) || (second != null && !generalSlots(b).includes(second))) return false;
 	if (!forced && !(await chooser.chooseBool(reason + "：是否交换武将？").set("ai", () => get.attitude(chooser, a) > 0).forResultBool())) return false;
-	const x = await chooseSlot(chooser, a, reason, first);
-	const y = await chooseSlot(chooser, b, reason, second);
-	if (x == null || y == null) return false;
+	const options = generalSlots(b).filter(y => second == null || y === second);
+	const available = generalSlots(a).filter(x => options.some(y => canSwap(a, x, b, y)));
+	const x = await chooseSlot(chooser, a, reason, first, available);
+	if (x == null) return false;
+	const y = await chooseSlot(chooser, b, reason, second, options.filter(y => canSwap(a, x, b, y)));
+	if (y == null) return false;
 	const result = await swapGenerals(a, x, b, y).forResult();
 	return !!result.bool;
 }
@@ -48,7 +59,8 @@ export function swapGenerals(a, x, b, y) {
 
 function valid(event) {
 	return event.generals[0] !== event.generals[1] && [event.player, event.target].every((p, i) =>
-		p.isIn() && generalSlots(p).includes(event.slots[i]) && p["name" + (event.slots[i] + 1)] === event.generals[i]);
+		p.isIn() && generalSlots(p).includes(event.slots[i]) && p["name" + (event.slots[i] + 1)] === event.generals[i]) &&
+		canSwap(event.player, event.slots[0], event.target, event.slots[1]);
 }
 
 // 联机端和主持端一起提交两个槽位，避免同一角色主副互换时按姓名查找错位。
@@ -61,6 +73,7 @@ function setSlots(players, slots, names) {
 	for (const p of new Set(players)) {
 		p.name = p.isUnseen(0) ? p.name2 : p.name1;
 		p.sex = lib.character[p.name].sex;
+		p.updateSoldierName();
 		for (let i = 0; i < 2; i++) {
 			if (players[i] === p) p.$reinit(names[i], names[1 - i], "nosmooth", true);
 		}

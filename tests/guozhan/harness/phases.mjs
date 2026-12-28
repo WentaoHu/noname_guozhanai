@@ -39,11 +39,15 @@ export async function execute({ type, player: seat, turn = seat, phases, roundSt
 		await actor.discard(actor.getCards("e"));
 	} else if (type === "recover") {
 		await actor.recover(amount);
-	} else if (type === "swapGenerals") {
+	} else if (type === "removeCharacter") {
+		await actor.removeCharacter(slots[0]);
+	} else if (type === "transCharacter") {
+		await actor.transCharacter(game.players[target - 1], slots[0] + 1, slots[1] + 1);
+	} else if (type === "swapGenerals" || type === "rejectSwap") {
 		const { swapGenerals } = await import("/mode/guozhan/src/generalSwap.js");
 		const [first, second] = slots;
 		const result = await swapGenerals(actor, first, game.players[target - 1], second).forResult();
-		if (!result.bool) throw Error("交换武将未成功");
+		if (result.bool !== (type === "swapGenerals")) throw Error("交换武将结果与预期不符");
 	} else if (type === "damage") {
 		await game.players[target - 1].damage(actor, amount);
 	} else {
