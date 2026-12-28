@@ -2593,7 +2593,7 @@ export default {
 			return false;
 		},
 		async content(event, trigger, player) {
-			await player.draw(player === _status.currentPhase ? 1 : 3);
+			await player.draw(player === _status.currentPhase ? 1 : 2);
 		},
 	},
 
