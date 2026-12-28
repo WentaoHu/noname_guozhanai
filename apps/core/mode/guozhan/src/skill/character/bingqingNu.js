@@ -389,9 +389,13 @@ const skills = {
 		},
 		marktext: "饵", intro: { content: "expansion", markcount: "expansion" },
 		onremove: "discard",
-		trigger: { global: "roundStart" }, silent: true, forced: true,
-		content(event, trigger, player) { player.unmarkAuto("gz_bq_xiewei", ["sha", "shan"]); },
+		group: "gz_bq_xiewei_clear",
 		ai: { respondSha: true, respondShan: true, order: 4, result: { player: 1 } },
+	},
+	xiewei_clear: {
+		charlotte: true, silent: true, forced: true,
+		trigger: { global: "roundStart" },
+		content(event, trigger, player) { player.unmarkAuto("gz_bq_xiewei", ["sha", "shan"]); },
 	},
 	youque: {
 		enable: "phaseUse",
