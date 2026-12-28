@@ -143,10 +143,11 @@ const skills = {
 		filter: (e, p) => p !== e.player && p.countCards("he") && replies().some(n => p.hasUseTarget(virtual(n))),
 		async cost(e, t, p) {
 			const list = replies().filter(n => p.hasUseTarget(virtual(n)));
-			e.result = await p.chooseButton(["踵乂：失去体力并转化一张牌", [list.map(n => [get.type(n), "", n]), "vcard"]]).forResult();
+			const { bool, links } = await p.chooseButton(["踵乂：失去体力并转化一张牌", [list.map(n => [get.type(n), "", n]), "vcard"]]).forResult();
+			e.result = bool && links?.length ? { bool: true, cost_data: links[0][2] } : { bool: false };
 		},
 		async content(e, t, p) {
-			const name = e.links[0][2];
+			const name = e.cost_data;
 			await p.loseHp();
 			if (!p.isIn() || !p.countCards("he")) return;
 			const cards = (await p.chooseCard("he", true, "踵乂：转化一张牌").forResult()).cards;
@@ -683,12 +684,14 @@ const skills = {
 		trigger: { global: "phaseDiscardEnd" },
 		filter: e => losses(e, e.player).some(c => e.player.hasUseTarget(c)),
 		async cost(e, t, p) {
-			e.result = await p
+			const { bool, links } = await p
 				.chooseButton(["续传：选择一张可使用的弃牌", losses(t, t.player).filter(c => t.player.hasUseTarget(c))])
 				.forResult();
+			e.result = bool && links?.length ? { bool: true, cost_data: links[0] } : { bool: false };
 		},
 		async content(e, t) {
-			await t.player.chooseUseTarget(e.links[0]);
+			const card = e.cost_data;
+			if (t.player.isIn() && get.position(card) === "d" && t.player.hasUseTarget(card)) await t.player.chooseUseTarget(card);
 		},
 	},
 	jixian: {
@@ -712,10 +715,12 @@ const skills = {
 		trigger: { global: ["loseAfter", "loseAsyncAfter"] },
 		filter: e => diamonds(e).length,
 		async cost(e, t, p) {
-			e.result = await p.chooseButton(["流转：选择作为币的方片牌", diamonds(t)], [1, Infinity]).forResult();
+			const { bool, links } = await p.chooseButton(["流转：选择作为币的方片牌", diamonds(t)], [1, Infinity]).forResult();
+			e.result = bool && links?.length ? { bool: true, cost_data: links } : { bool: false };
 		},
 		async content(e, t, p) {
-			await p.addToExpansion(e.links, "gain2").gaintag.add("gz_bc_liuzhuan");
+			const cards = e.cost_data.filterInD("d");
+			if (cards.length) await p.addToExpansion(cards, "gain2").gaintag.add("gz_bc_liuzhuan");
 		},
 		group: "gz_bc_liuzhuan_use",
 		subSkill: {

@@ -110,10 +110,12 @@ const skills = {
 		trigger: { player: "loseAfter", global: "loseAsyncAfter" },
 		filter: (e, p) => discarded(e, p).length && p.countMark("gz_bc_zongxuan_used") < 3,
 		async cost(event, trigger, player) {
-			event.result = await player.chooseButton(["纵玄：按从上至下的顺序选择牌", discarded(trigger, player)], [1, 3 - player.countMark("gz_bc_zongxuan_used")]).forResult();
+			const { bool, links } = await player.chooseButton(["纵玄：按从上至下的顺序选择牌", discarded(trigger, player)], [1, 3 - player.countMark("gz_bc_zongxuan_used")]).forResult();
+			event.result = bool && links?.length ? { bool: true, cost_data: links } : { bool: false };
 		},
 		async content(event, trigger, player) {
-			const cards = event.links.filterInD("d");
+			const cards = event.cost_data.filterInD("d");
+			if (!cards.length) return;
 			player.addTempSkill("gz_bc_zongxuan_used");
 			player.addMark("gz_bc_zongxuan_used", cards.length, false);
 			await game.cardsGotoPile(cards.reverse(), () => ui.cardPile.firstChild);

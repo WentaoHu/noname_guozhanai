@@ -66,7 +66,7 @@ export class Audio {
 		if (typeof player !== "string" && player.name1 && player.name2) {
 			const mainSoldier = player.name1.startsWith("gz_shibing");
 			const viceSoldier = player.name2.startsWith("gz_shibing");
-			if (mainSoldier || viceSoldier) {
+			if (mainSoldier || viceSoldier || /^unknown\d+$/.test(player.name)) {
 				const name = mainSoldier ? player.name2 : player.name1;
 				if (player.name !== name) player = name;
 			}
