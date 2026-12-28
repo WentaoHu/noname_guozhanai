@@ -916,7 +916,7 @@ async function loadCss() {
 		default: lib.init.promises.css(lib.assetURL + "layout/default", "layout"),
 		layout: lib.init.promises.css(lib.assetURL + "layout/" + game.layout, "layout", void 0, true),
 		theme: lib.init.promises.css(lib.assetURL + "theme/" + config.get("theme"), "style", void 0, true),
-		card_style: lib.init.promises.css(lib.assetURL + "theme/style/card", config.get("card_style"), void 0, true),
+		card_style: lib.init.promises.css(lib.assetURL + "theme/style/card", config.get("card_style") || "default", void 0, true),
 		cardback_style: lib.init.promises.css(lib.assetURL + "theme/style/cardback", config.get("cardback_style"), void 0, true),
 		hp_style: lib.init.promises.css(lib.assetURL + "theme/style/hp", config.get("hp_style"), void 0, true),
 		phone: get.is.phoneLayout() ? lib.init.promises.css(lib.assetURL + "layout/default", "phone", void 0, true) : lib.init.css(),

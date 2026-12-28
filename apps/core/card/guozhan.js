@@ -1714,6 +1714,7 @@ game.import("card", function () {
 				},
 			},
 			dinglanyemingzhu_skill: {
+				audio: "zhiheng",
 				equipSkill: true,
 				inherit: "zhiheng",
 				filter(event, player) {
