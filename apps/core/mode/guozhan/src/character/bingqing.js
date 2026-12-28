@@ -1,4 +1,5 @@
 import { lib } from "noname";
+import { bingqingDieAudios } from "./bingqingDieAudios.js";
 
 // 国战以半点体力为单位。兵情篇的“矢”与阵势变权的“势”使用独立编号。
 const roster = {
@@ -20,6 +21,7 @@ export default Object.fromEntries(Object.entries(roster).map(([id, [sex, group, 
 	id,
 	new lib.element.Character({
 		sex, group, hp, maxHp: hp,
+		dieAudios: bingqingDieAudios(id),
 		img: "image/guozhan/character/" + id + ".jpg",
 		skills: skills.map(skill => "gz_bq_" + skill),
 	}),

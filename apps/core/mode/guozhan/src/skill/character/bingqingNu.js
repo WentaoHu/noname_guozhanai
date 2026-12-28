@@ -230,7 +230,11 @@ const skills = {
 		position: "h", filterCard: true,
 		viewAs: { name: "sha" },
 		viewAsFilter: p => !p.hasSkill("gz_bq_dianjun_used") && p.countCards("h") > 0,
-		check: c => _status.event.player.hp > 1 ? 5 - get.value(c) : 0,
+		// 回合结束询问传入的是阶段事件，只有转化杀选牌时才需要计算牌值。
+		check(item) {
+			if (get.itemtype(item) !== "card") return true;
+			return _status.event.player.hp > 1 ? 5 - get.value(item) : 0;
+		},
 		subSkill: { used: { charlotte: true } },
 		async precontent(event, trigger, player) {
 			player.addTempSkill("gz_bq_dianjun_used");
