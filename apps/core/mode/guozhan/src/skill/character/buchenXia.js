@@ -56,6 +56,14 @@ function qualify(p, t) {
 	return Number(!!inFormation(t)) + Number(t.getSkills().length > p.getSkills().length) + Number(!t.isDamaged());
 }
 const tricks = () => lib.inpile.filter(n => get.type(n) === "trick" && damage(virtual(n)));
+// 观微和数荐均由技能拥有者弃牌，收益落在当前回合角色身上。
+function supportCost(card, owner, recipient, benefit) {
+	if (get.attitude(owner, recipient) <= 0 || recipient.hasSkillTag("nogain")) return -1;
+	const name = get.name(card, owner);
+	if (name === "tao" || (owner.hp <= 2 && name === "shan" && owner.countCards("h", "shan") === 1)) return -1;
+	return benefit - get.value(card, owner);
+}
+
 function suits(e) {
 	return e.player.getHistory("useCard", u => u.getParent("phaseUse") === e).map(u => get.suit(u.card));
 }
@@ -388,13 +396,21 @@ const skills = {
 		usable: 1,
 		filter: (e, p) => suits(e).length > 1 && new Set(suits(e)).size === 1 && p.countDiscardableCards(p, "he"),
 		async cost(e, t, p) {
-			e.result = await p.chooseToDiscard("观微：弃置一张牌", "he").forResult();
+			const suit = suits(t)[0];
+			e.result = await p.chooseToDiscard("观微：弃置一张牌", "he")
+				.set("ai", card => supportCost(card, p, t.player, get.suit(card, p) === suit ? 9 : 6))
+				.forResult();
 		},
 		async content(e, t, p) {
 			const same = get.suit(e.cards[0]) === suits(t)[0];
-			const phases = same
-				? ["phaseDraw", "phaseUse"]
-				: [(await select(p, "观微", ["摸牌阶段", "出牌阶段"])) === "摸牌阶段" ? "phaseDraw" : "phaseUse"];
+			let phases = ["phaseDraw", "phaseUse"];
+			if (!same) {
+				const x = t.player;
+				const use = x.countCards("h") >= 3 && x.hasCard(c => x.hasValueTarget(c), "h");
+				const index = await p.chooseControl("摸牌阶段", "出牌阶段").set("prompt", "观微")
+					.set("ai", () => use ? 1 : 0).forResult("index");
+				phases = [phases[index]];
+			}
 			const parent = t.getParent("phase");
 			if (parent?.phaseList) parent.phaseList.splice(parent.num + 1, 0, ...phases.map(n => n + "|gz_bc_guanwei"));
 			else for (const phase of phases) await t.player[phase]();
@@ -530,7 +546,10 @@ const skills = {
 			return uses[uses.indexOf(e.getParent()) - 1]?.targets?.some(x => e.targets.includes(x));
 		},
 		async cost(e, t, p) {
-			e.result = await p.chooseToDiscard("数荐：弃置一张牌令其摸牌", "he").forResult();
+			const x = t.player;
+			const benefit = x === p ? 5 : x.countCards("h") < 2 ? 6 : 4;
+			e.result = await p.chooseToDiscard("数荐：弃置一张牌令其摸牌", "he")
+				.set("ai", card => supportCost(card, p, x, benefit)).forResult();
 		},
 		async content(e, t, p) {
 			const x = t.player;
@@ -539,7 +558,11 @@ const skills = {
 				p.getHistory("useSkill", u => u.skill === "gz_bc_shujian").length === 3 &&
 				p !== x &&
 				x.countCards("he") >= 3 &&
-				(await x.chooseToGive(p, 3, "he", "数荐：交给苏飞三张牌并令其回复体力？").forResultBool())
+				(await x.chooseToGive(p, 3, "he", "数荐：交给苏飞三张牌并令其回复体力？")
+					.set("ai", card => {
+						if (!p.isDamaged()) return -1;
+						return supportCost(card, x, p, p.hp === 1 ? 7 : 5);
+					}).forResultBool())
 			)
 				await p.recover();
 		},
@@ -761,7 +784,15 @@ const skills = {
 		async content(e, t, p) {
 			const x = t.player;
 			while (x.isIn() && p.isIn() && p.countDiscardableCards(p, "e") && p.canUse(sha(), x, false)) {
-				if (!(await p.chooseToDiscard("袭射：弃置装备区的一张牌并使用杀", "e").forResultBool())) break;
+				const fire = await p.chooseToDiscard("袭射：弃置装备区的一张牌并使用杀", "e")
+					.set("ai", card => {
+						if (get.attitude(p, x) >= 0 || get.damageEffect(x, p, p) <= 0) return -1;
+						const direct = x.hp < p.hp;
+						if (!direct && get.effect(x, sha(), p, p) <= 0) return -1;
+						const benefit = direct && x.hp === 1 ? 10 : direct ? 6 : 4;
+						return benefit - get.value(card, p);
+					}).forResultBool();
+				if (!fire) break;
 				p.logSkill(e.name, x);
 				const u = p.useCard(sha(), x, false);
 				if (x.hp < p.hp) u.directHit = game.players.slice();

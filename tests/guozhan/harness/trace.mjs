@@ -1,7 +1,7 @@
 import { lib, game } from "noname";
 import { scriptDecision } from "./decisions.mjs";
 
-export function observe(decisions, trace) {
+export function observe(decisions, trace, bots = false) {
 	const started = new WeakSet();
 	lib.announce.subscribe("Noname.Game.Event.Changed", ([event]) => {
 		// 子事件出栈时会再次公告父事件。
@@ -12,6 +12,9 @@ export function observe(decisions, trace) {
 		if (trace.length > 1000) {
 			window.report = { error: "超过 1000 个事件，可能循环触发" };
 			event.setContent(async () => { throw Error("事件循环超限"); });
+		} else if (bots && event.player !== game.me) {
+			// 机器人座位由引擎处理选择，保留事件记录与循环检查。
+			return;
 		} else if (event.name === "discardPlayerCard" && decisions[0]?.type === event.name) {
 			// 只指定弃置选择。确认时留给引擎执行装备离区和失牌触发。
 			const answer = decisions.shift();
