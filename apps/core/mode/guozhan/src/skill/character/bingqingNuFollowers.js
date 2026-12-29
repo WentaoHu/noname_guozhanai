@@ -1,4 +1,5 @@
 import { game, get, lib } from "noname";
+import { aidNeed } from "./nuAI.js";
 
 function restorable(target, self) {
 	return target.getSkills(null, false, false).filter(skill => {
@@ -37,7 +38,11 @@ export const followerSkills = {
 	jiefan: {
 		enable: "phaseUse", limited: true, skillAnimation: true,
 		selectCard: 2, filterCard: () => true, position: "he", filterTarget: () => true,
-		check: c => 7 - get.value(c),
+		check(c) {
+			const player = get.player();
+			if (player.hp <= 2 && ["tao", "jiu"].includes(get.name(c, player))) return 0;
+			return 7 - get.value(c, player);
+		},
 		async content(event, trigger, player) {
 			player.awakenSkill("gz_bq_jiefan");
 			const target = event.target;
@@ -49,14 +54,34 @@ export const followerSkills = {
 			if (target === player) delete player.getStat("skill")[key];
 			else target.restoreSkill(key);
 		},
-		ai: { order: 5, result: { target: t => 1 } },
+		ai: {
+			order: 5,
+			result: {
+				target(player, target) {
+					const need = aidNeed(player, target);
+					if (!need) return 0;
+					const restores = restorable(target, target === player);
+					const recover = target.isDamaged() && get.recoverEffect(target, player, player) > 0;
+					return (recover ? need : 0) + (restores.length ? 5 : 0);
+				},
+			},
+		},
 	},
 	xianzhen: {
 		trigger: { source: "damageBegin1" }, direct: true,
 		filter: (e, p) => e.card?.name === "sha" && e.notLink() && p.countCards("he", campCost),
 		async content(event, trigger, player) {
 			const { bool } = await player.chooseToDiscard("he", get.prompt2("gz_bq_xianzhen"), campCost)
-				.set("ai", c => get.attitude(player, trigger.player) < 0 ? 7 - get.value(c) : 0).forResult();
+				.set("ai", c => {
+					const target = trigger.player;
+					if (get.attitude(player, target) >= 0 || trigger.num >= target.hp) return 0;
+					const lethal = trigger.num + 1 >= target.hp;
+					if (get.name(c, player) === "tao" && (!lethal || player.hp <= 2)) return 0;
+					if (get.name(c, player) === "jiu" && player.hp <= 1) return 0;
+					const lion = target.getEquip(2)?.name === "baiyin" && !player.hasSkillTag("unequip", false, { name: "sha", card: trigger.card, target });
+					if (lion && trigger.num >= 1) return 0;
+					return (lethal ? 9 : 4.5) - get.value(c, player);
+				}).forResult();
 			if (!bool) return;
 			player.logSkill("gz_bq_xianzhen", trigger.player);
 			trigger.num++;
