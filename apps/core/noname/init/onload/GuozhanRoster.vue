@@ -76,11 +76,11 @@
                 </div>
               </header>
               <p v-for="skill in commander.skills" :key="skill">
-                <b>{{ skillTranslation(skill) || translate(skill) }}</b>　{{ skillDescription(skill) }}
+                <b>{{ skillTranslation(skill) || translate(skill) }}</b>{{ skillDescription(skill) }}
               </p>
             </section>
             <section v-if="rating" class="rating">
-              <h4>单将基础分 <strong>{{ rating.baseScore }}</strong> / 100　<small>各项满分 10 分</small></h4>
+              <h4>单将基础分 <strong>{{ rating.baseScore }}</strong> / 100<small>各项满分 10 分</small></h4>
               <div class="dimensions">
                 <span v-for="(label, i) in dimensionNames" :key="label">
                   {{ label }}
@@ -512,8 +512,9 @@ function usePlaceholder(event: Event) {
 .retinue, .rating { margin-top: 14px; border-top: 1px solid #745738; padding-top: 8px; }
 .retinue img { width: 48px; height: 58px; object-fit: cover; object-position: top; border-radius: 4px; }
 .retinue h4, .retinue b, .rating strong { color: #f3d297; }
+.retinue b { margin-inline-end: 1em; }
 .rating strong { font-size: 20px; }
-.rating small { color: #dfc597; font-weight: normal; white-space: nowrap; }
+.rating small { margin-inline-start: 1em; color: #dfc597; font-weight: normal; white-space: nowrap; }
 .dimensions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(146px, 100%), 1fr)); gap: 5px 14px; }
 .dimensions span { display: grid; grid-template-columns: 5em 1fr 2ch; gap: 6px; align-items: center; font-size: 13px; }
 .dimensions meter { width: 100%; min-width: 0; }
