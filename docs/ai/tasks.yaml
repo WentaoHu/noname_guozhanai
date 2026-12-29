@@ -22,7 +22,7 @@ tasks:
     migration: tooling
     optional: false
     status: in_progress
-    pr: null
+    pr: 162
   - id: AI-03
     title: "决策上下文与公共判断"
     type: ai
