@@ -40,12 +40,21 @@ export async function runScenario(event) {
 		if (!player) throw Error("断言座位无效");
 		if (scenario.bots === "all") _status.auto = true;
 		observe(decisions, trace, scenario.bots);
+		// 保留初始座次，便于同时核对伤害、资源与离场角色。
+		const seats = game.players.slice();
 		await execute(scenario.action);
 		if (window.report?.error) return;
 		const actual = snapshot(player);
 		actual.phases = trace.filter(entry => lib.phaseName.includes(entry.event)).map(entry => entry.event);
 		actual.orders = trace.filter(entry => entry.event === "chooseJunlingControl").map(entry => [entry.player, entry.junling]);
 		assertState(actual, scenario.expect, trace);
+		for (const [seat, expected] of Object.entries(scenario.expectSeats || {})) {
+			try {
+				assertState(snapshot(seats[Number(seat) - 1]), expected, trace);
+			} catch (error) {
+				throw Error(seat + "号位 " + error.message);
+			}
+		}
 		if (decisions.length) throw Error("未消费决策 " + JSON.stringify(decisions));
 		window.report = { state: actual };
 	} catch (error) {
