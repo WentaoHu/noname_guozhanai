@@ -55,13 +55,12 @@ function gainFollower(player, name) {
 async function placeGuanxing(player, cards, bottomCount) {
 	const next = player.chooseToMove(bottomCount ? "恂恂：将两张牌置于牌堆底" : "恂恂：卜算两张", true);
 	next.set("list", [["牌堆顶", cards], ["牌堆底"]]);
-	if (bottomCount) {
-		next.set("filterOk", moved => moved[1].length === bottomCount);
-		next.set("processAI", list => {
-			const ordered = list[0][1].slice().sort((a, b) => get.value(b) - get.value(a));
-			return [ordered.slice(0, ordered.length - bottomCount), ordered.slice(ordered.length - bottomCount)];
-		});
-	}
+	if (bottomCount) next.set("filterOk", moved => moved[1].length === bottomCount);
+	next.set("processAI", list => {
+		const ordered = list[0][1].slice().sort((a, b) => get.value(b, player) - get.value(a, player));
+		const topCount = ordered.length - bottomCount;
+		return [ordered.slice(0, topCount), ordered.slice(topCount)];
+	});
 	const result = await next.forResult();
 	const top = (result.moved?.[0] || []).slice();
 	const bottom = (result.moved?.[1] || []).slice();
@@ -79,16 +78,55 @@ function qinbianTargets(player) {
 	return legal.filter(current => get.distance(player, current) === farthest);
 }
 
+// 先估算所有已横置角色的弃牌得失，再决定是否值得把自己也横置。
+function fenmingCardCost(target) {
+	if (target.countCards("e")) return 1.5;
+	const hand = target.countCards("h");
+	return hand === 1 ? 1.5 : hand ? 1 : 0;
+}
+
+function fenmingDiscardScore(player) {
+	return game.filterPlayer(target => target.isLinked() && target.countCards("he")).reduce((sum, target) => {
+		const value = fenmingCardCost(target);
+		if (target === player || player.isFriendOf(target)) return sum - value;
+		return get.attitude(player, target) < 0 ? sum + value : sum;
+	}, 0);
+}
+
+function fenmingLinkScore(player, target) {
+	if (target.isLinked() || target === player || player.isFriendOf(target) || get.attitude(player, target) >= 0) return 0;
+	return fenmingCardCost(target);
+}
+
+function fenmingChoice(player, link) {
+	const discard = fenmingDiscardScore(player);
+	if (!link) return player.isLinked() && !player.storage.gz_hj_fenming_discard ? discard : 0;
+	if (player.storage.gz_hj_fenming_link || player.storage.gz_hj_fenming_discard) return 0;
+	const gains = game.filterPlayer().map(target => fenmingLinkScore(player, target)).sort((a, b) => b - a);
+	const limit = Math.max(1, player.getDamagedHp());
+	const added = gains.slice(0, limit).reduce((sum, value) => sum + value, 0);
+	if (!added) return 0;
+	const cost = player.isLinked() ? 0 : fenmingCardCost(player);
+	return discard + added - cost;
+}
+
 async function yinghunEffect(player) {
-	const chosen = await player.chooseTarget("英魂：选择一名其他角色", (_card, source, target) => source !== target).set("ai", target => get.attitude(get.player(), target)).forResult();
+	const num = player.getDamagedHp();
+	const chosen = await player.chooseTarget("英魂：选择一名其他角色", (_card, source, target) => source !== target)
+		.set("ai", target => {
+			const attitude = get.attitude(player, target);
+			if (player.isFriendOf(target)) return 5 * num;
+			if (attitude > 0) return attitude * num;
+			// 敌人先摸一张，只有还能多弃牌时才有收益。
+			return -attitude * Math.min(num - 1, target.countCards("he"));
+		}).forResult();
 	if (!chosen.bool) return;
 	const target = chosen.targets[0];
-	const num = player.getDamagedHp();
 	let drawMany = num <= 1;
 	if (!drawMany) {
 		const drawThenDiscard = `摸${get.cnNumber(num)}张并弃置一张`;
 		const discardMany = `摸一张并弃置${get.cnNumber(num)}张`;
-		const control = await player.chooseControl(drawThenDiscard, discardMany).set("prompt", "英魂：选择一项").set("ai", () => (get.attitude(player, target) > 0 ? drawThenDiscard : discardMany)).forResult("control");
+		const control = await player.chooseControl(drawThenDiscard, discardMany).set("prompt", "英魂：选择一项").set("ai", () => (player.isFriendOf(target) || get.attitude(player, target) > 0 ? drawThenDiscard : discardMany)).forResult("control");
 		drawMany = control === drawThenDiscard;
 	}
 	if (drawMany) {
@@ -118,10 +156,23 @@ export default {
 		trigger: { player: "phaseZhunbeiBegin" },
 		async content(_event, _trigger, player) {
 			await player.draw();
-			const discarded = await player.chooseToDiscard("he", true, "潜袭：弃置一张牌").forResult();
+			const discarded = await player.chooseToDiscard("he", true, "潜袭：弃置一张牌")
+				.set("ai", card => {
+					const color = get.color(card, player);
+					const canAttack = player.hasCard(other => other !== card && get.name(other, player) === "sha", "hs");
+					// 进攻时倾向封红色的闪，但不要为此弃掉唯一的杀。
+					return 6 - get.value(card, player) + (canAttack && color === "red" ? 2 : 0);
+				}).forResult();
 			const card = discarded.cards?.[0];
 			if (!card) return;
-			const result = await player.chooseTarget("潜袭：令距离1的角色不能使用或打出该颜色的手牌", (_card, source, target) => get.distance(source, target) === 1).forResult();
+			const result = await player.chooseTarget("潜袭：令距离1的角色不能使用或打出该颜色的手牌", (_card, source, target) => get.distance(source, target) === 1)
+				.set("ai", target => {
+					if (player.isFriendOf(target) || !target.countCards("h")) return 0;
+					const attitude = get.attitude(player, target);
+					if (attitude >= 0) return 0;
+					const pressure = player.hasSha() && player.canUse("sha", target) ? 2 : 1;
+					return -attitude * pressure * Math.min(3, target.countCards("h"));
+				}).forResult();
 			const target = result.targets?.[0];
 			if (!target) return;
 			target.storage.gz_hj_qianxi_color = get.color(card, player);
@@ -169,7 +220,20 @@ export default {
 			event.target.addMark("gz_hj_perfect", 1);
 			event.target.addSkill("gz_hj_cunsi");
 		},
-		ai: { order: 1, result: { target: 1 } },
+		ai: {
+			order: 8,
+			result: {
+				target(player, target) {
+					if (target !== player && !player.isFriendOf(target)) return 0;
+					if (target.hasSkill("gz_hj_cunsi")) return 0;
+					// 满体力优先保留结束阶段的摸牌，除非能救急或立即获得用杀收益。
+					const urgent = target.hp <= 1;
+					const attack = target === player && player.hasCard(card => get.name(card, player) === "sha" && player.getUseValue(card) > 0, "hs");
+					if (!player.isDamaged() && !urgent && !attack) return 0;
+					return (urgent ? 3 : 1) + (attack ? 1 : 0);
+				},
+			},
+		},
 	},
 	gz_hj_cunsi: {
 		trigger: { player: "useCardAfter" },
@@ -180,7 +244,8 @@ export default {
 		},
 		async content(_event, trigger, player) {
 			player.logSkill(trigger.card.name === "sha" ? "gz_hj_cunsi_sha" : "gz_hj_cunsi_tao");
-			const cards = (trigger.cards || []).filter(card => get.position(card, true) === "d");
+			// useCardAfter 早于处理区清理，只取仍在处理区或弃牌堆的实体牌。
+			const cards = (trigger.cards || []).filterInD("od");
 			if (cards.length) await player.gain(cards, "gain2");
 		},
 		subSkill: {
@@ -237,10 +302,10 @@ export default {
 				if (button.link === "横置角色") return !player.storage.gz_hj_fenming_link;
 				return !player.storage.gz_hj_fenming_discard && player.isLinked();
 			},
-			check: () => 1,
+			check: button => fenmingChoice(get.player(), button.link === "横置角色"),
 			backup(links, player) {
 				player.storage.gz_hj_fenming_choice = links[0];
-				return { audio: "gz_hj_fenming", async content(_event, _trigger, actor) { await lib.skill.gz_hj_fenming.settle(actor); } };
+				return { audio: "gz_hj_fenming", filterCard: () => false, selectCard: -1, async content(_event, _trigger, actor) { await lib.skill.gz_hj_fenming.settle(actor); } };
 			},
 			prompt: () => "奋命",
 		},
@@ -248,7 +313,8 @@ export default {
 			if (player.storage.gz_hj_fenming_choice === "横置角色") {
 				player.storage.gz_hj_fenming_link = true;
 				const limit = Math.max(1, player.getDamagedHp());
-				const result = await player.chooseTarget([1, limit], "奋命：横置至多" + limit + "名角色").forResult();
+				const result = await player.chooseTarget([1, limit], "奋命：横置至多" + limit + "名角色")
+					.set("ai", target => fenmingLinkScore(player, target)).forResult();
 				for (const target of result.targets || []) if (!target.isLinked()) await target.link(true);
 				if (!player.isLinked()) await player.link(true);
 			} else {
@@ -260,7 +326,10 @@ export default {
 			player.addTempSkill("gz_hj_fenming_clear", "phaseUseAfter");
 		},
 		subSkill: { clear: { charlotte: true, onremove(player) { delete player.storage.gz_hj_fenming_link; delete player.storage.gz_hj_fenming_discard; } } },
-		ai: { order: 7 },
+		ai: {
+			order: 7,
+			result: { player: player => Math.max(0, fenmingChoice(player, true), fenmingChoice(player, false)) },
+		},
 	},
 	gz_hj_duanxie: {
 		audio: "duanxie",
