@@ -1,6 +1,7 @@
 // @ts-nocheck
 
 import { lib, game, ui, get, Get, ai, _status } from "noname";
+import { guozhanBaseScore } from "../info/baseRank.js";
 import { getCommanderInfo } from "../commanders.js";
 import { draftHealth, isDraftChoice, scoreDraftPairs, selectDraftPair } from "../ai/draft/selection.js";
 import { showYexingsContent, chooseCharacterContent, chooseCharacterOLContent } from "./content.js";
@@ -160,6 +161,11 @@ export class GetGuozhan extends Get {
 		return false;
 	}
 
+	/** 普通公开武将的静态基础分，未覆盖时返回 null。 */
+	guozhanBaseScore(id) {
+		return guozhanBaseScore(id);
+	}
+
 	/**
 	 * 获取武将的等级
 	 *
@@ -174,7 +180,7 @@ export class GetGuozhan extends Get {
 		if (name.indexOf("gz_jun_") == 0) {
 			return 7;
 		}
-		if (player) {
+		if (player && lib.character[name]?.[3]) {
 			var skills = lib.character[name][3].slice(0);
 			for (var i = 0; i < skills.length; i++) {
 				if (lib.skill[skills[i]].limited && player.awakenedSkills.includes(skills[i])) {
