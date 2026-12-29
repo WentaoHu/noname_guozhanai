@@ -1,5 +1,7 @@
 import { saveCoverage } from "./summary.mjs";
 import { installCoverage } from "./coverage.mjs";
+import { parseExperiment, gameExperiment, experimentBuild, summarizeExperiment } from "./ai-report.mjs";
+import { createRandomStreams } from "./harness/ai-experiment.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -8,7 +10,7 @@ import { launchBrowser, origin, serveGuozhan } from "./harness/browser.mjs";
 
 const { values, positionals } = parseArgs({
 	allowPositionals: true,
-	options: { packs: { type: "string" }, parallel: { type: "string", default: "1" }, verbose: { type: "boolean", default: false }, deck: { type: "string", default: "normal" }, "no-adaptation": { type: "boolean", default: false } },
+	options: { packs: { type: "string" }, parallel: { type: "string", default: "1" }, verbose: { type: "boolean", default: false }, deck: { type: "string", default: "normal" }, "no-adaptation": { type: "boolean", default: false }, seed: { type: "string" }, strategy: { type: "string" }, compare: { type: "string" }, "trace-ai": { type: "boolean", default: false } },
 });
 const count = Number(positionals[0] ?? 10);
 if (positionals.length > 1 || !Number.isSafeInteger(count) || count < 1) throw Error("请指定正整数局数");
@@ -22,9 +24,12 @@ await mkdir(output, { recursive: true });
 const parallel = Number(values.parallel);
 if (!Number.isSafeInteger(parallel) || parallel < 1) throw Error("Invalid parallel count");
 const selected = values.packs?.split(",");
+const experiment = parseExperiment(values, count);
+const build = experiment ? await experimentBuild() : null;
+if (experiment) console.log("[AI experiment] seed=" + experiment.seed + " / " + experiment.strategy + (experiment.compare ? " vs " + experiment.compare : ""));
 
-async function setupMatch({ selected, deck, adaptation }) {
-	const { lib, game, ui, get, _status } = await import("/noname.js");
+async function setupMatch({ selected, deck, adaptation, experiment }) {
+	const { lib, game, ui, get, ai, _status } = await import("/noname.js");
 	const mode = (await import("/mode/guozhan/index.js")).default;
 	const packs = mode.characterSort.mode_guozhan;
 	const enabled = [...new Set(selected ?? ["guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa", "guozhan_buchen_shang"])];
@@ -123,6 +128,14 @@ async function setupMatch({ selected, deck, adaptation }) {
 		if (!_status.auto) throw Error("托管未开启");
 		return seats;
 	};
+	if (experiment) {
+		const { installAIExperiment } = await import("/tests/harness/ai-experiment.mjs");
+		const observer = installAIExperiment({ ai, game, ui, get, lib, _status, eventIndex: () => events },
+			{ ...experiment, packs: enabled.slice(), pool: [...pool].sort() });
+		window.readAIExperiment = observer.snapshot;
+		const freezeError = () => { void window.saveAIError({ ...observer.failureContext(), recent: recent.slice() }); };
+		for (const name of ["noname-error-report", "error", "unhandledrejection"]) window.addEventListener(name, freezeError);
+	}
 	return enabled;
 }
 
@@ -134,6 +147,12 @@ async function play(browser, index) {
 	session.on("Debugger.scriptParsed", script => scripts.set(script.scriptId, script.url));
 
 	const report = { index, reportId: randomUUID(), coverageVersion: 2, status: "failed", errors: [], resourceErrors: 0, gameLog: [], cardHistory: [] };
+	const experimentOptions = gameExperiment(experiment, index);
+	const collectExperiment = snapshot => {
+		if (!snapshot) return;
+		const decisions = (report.experiment?.decisions ?? []).concat(snapshot.decisions);
+		report.experiment = { ...snapshot, decisions };
+	};
 	const record = (type, message) => {
 		const error = report.errors.find(item => item.type === type && item.message === message);
 		if (error) error.count++;
@@ -164,6 +183,7 @@ async function play(browser, index) {
 		await page.exposeFunction("savePlay", (key, entry) => {
 			if (key === "gameLog" || key === "cardHistory") report[key].push(entry);
 		});
+		if (experimentOptions) await page.exposeFunction("saveAIError", context => (report.experimentErrors ??= []).push(context));
 		await page.exposeFunction("saveGameError", message => {
 			report.exceptionStack = message;
 			record("gameReport", message);
@@ -184,9 +204,14 @@ async function play(browser, index) {
 				if (event.target.matches?.("dialog.noname-error-dialog")) queueMicrotask(capture);
 			}, true);
 		});
+		if (experimentOptions) {
+			// Seed bootstrap randomness as well; the observer restarts the game
+			// streams at setupMatch so page-loading timing cannot advance them.
+			await page.addInitScript({ content: "Math.random = (" + createRandomStreams.toString() + ")(" + experimentOptions.seed + ").random;" });
+		}
 		await page.addInitScript(() => localStorage.setItem("gplv3_noname_alerted", "true"));
 		await page.goto(origin + "/");
-		const enabled = await page.evaluate(setupMatch, { selected, deck: values.deck, adaptation: !values["no-adaptation"] });
+		const enabled = await page.evaluate(setupMatch, { selected, deck: values.deck, adaptation: !values["no-adaptation"], experiment: experimentOptions });
 		await page.evaluate(installCoverage, enabled);
 		await page.locator('#splash > div[link="guozhan"]').click();
 		const ok = page.getByText("确定", { exact: true }).last();
@@ -200,11 +225,13 @@ async function play(browser, index) {
 				}
 			}
 			report.seats = await page.evaluate(() => window.readSeats());
+			if (experimentOptions) collectExperiment(await page.evaluate(since => window.readAIExperiment(since), report.experiment?.decisions.length ?? 0));
 		}
 		if (!report.seats) throw Error("选将超时");
 		report.deck = await page.evaluate(() => window.readDeck());
 		if (values.deck==="hanjin" && !report.deck?.exact) throw Error("缺少实际牌堆验收");
 		gameLog(index, report.seats.length + " players initialized, deck " + values.deck + " / " + (report.deck?.actual ?? "legacy") + " cards");
+		if (experimentOptions) collectExperiment(await page.evaluate(since => window.readAIExperiment(since), report.experiment?.decisions.length ?? 0));
 		report.roster = await page.evaluate(() => window.coverageRoster());
 		report.skills = await page.evaluate(() => window.skillCoverage());
 		const autoStart = Date.now();
@@ -214,7 +241,7 @@ async function play(browser, index) {
 			await page.waitForTimeout(wait);
 			let timer;
 			const snapshot = await Promise.race([
-				page.evaluate(() => ({ state: window.matchAudit(), skills: window.skillCoverage() })),
+				page.evaluate(since => ({ state: window.matchAudit(), skills: window.skillCoverage(), experiment: window.readAIExperiment?.(since) }), report.experiment?.decisions.length ?? 0),
 				new Promise((_, reject) => {
 					timer = setTimeout(() => reject(Error("Browser audit timed out after 30 seconds")), 30000);
 				}),
@@ -232,6 +259,7 @@ async function play(browser, index) {
 				throw error;
 			}).finally(() => clearTimeout(timer));
 			const { state } = snapshot;
+			collectExperiment(snapshot.experiment);
 			report.skills = snapshot.skills;
 			report.state = state;
 			if (verbose && Date.now() >= nextProgress) {
@@ -242,6 +270,7 @@ async function play(browser, index) {
 			if (state.over && state.ending) {
 				await page.waitForTimeout(800);
 				report.skills = await page.evaluate(() => window.skillCoverage());
+				if (experimentOptions) collectExperiment(await page.evaluate(since => window.readAIExperiment(since), report.experiment?.decisions.length ?? 0));
 				report.status = "finished";
 				break;
 			}
@@ -274,13 +303,15 @@ const results = [];
 const started = Date.now();
 log("[Batch] Starting " + count + " games");
 const browser = await launchBrowser();
+const browserVersion = experiment ? browser.version() : null;
 try {
 	const run = async index => {
 		gameLog(index, "Starting...");
 		const report = await play(browser, index).catch(error => ({
 			index, reportId: randomUUID(), coverageVersion: 2, status: "failed", resourceErrors: 0, errors: [{ type: "runner", message: error.message, count: 1 }],
 		}));
-		await writeFile(join(output, "game-" + index + ".json"), JSON.stringify(report, null, 2));
+		const { experiment: _experiment, experimentErrors: _experimentErrors, ...legacyReport } = report;
+		await writeFile(join(output, "game-" + index + ".json"), JSON.stringify(legacyReport, null, 2));
 		if (report.exceptionStack) await writeFile(join(output, "game-" + index + "-stack.txt"), report.exceptionStack);
 		if (report.errors[0]?.type === "runner" && report.seconds == null) gameLog(index, report.errors[0].message.split("\n")[0]);
 		gameLog(index, "Report saved: game-" + index + ".json");
@@ -309,6 +340,15 @@ const summary = {
 	})),
 	output,
 };
+if (experiment) {
+	const aiReport = summarizeExperiment(experiment, build, { packs: selected ?? null, deck: values.deck, adaptation: !values["no-adaptation"], browser: { channel: process.env.HARNESS_BROWSER || (process.platform === "win32" ? "msedge" : "chrome"), version: browserVersion } }, results);
+	await writeFile(join(output, "ai-report.json"), JSON.stringify(aiReport, null, 2));
+	console.log("[AI experiment] " + join(output, "ai-report.json"));
+	if (experiment.compare && aiReport.games.some(game => game.clean && game.policyChecks.some(policy => !policy.effectiveCalls))) {
+		console.error("[AI experiment] At least one configured adapter was not exercised; inspect policyChecks.");
+		process.exitCode = 1;
+	}
+}
 await saveCoverage(output, summary, results);
 const { coverage, ...batch } = summary;
 console.log(JSON.stringify({ ...batch, played: coverage.played, recorded: coverage.recorded }));

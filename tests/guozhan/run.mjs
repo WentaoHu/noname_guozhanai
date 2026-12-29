@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { launchBrowser, origin, serveGuozhan } from "./harness/browser.mjs";
 import { readdir } from "node:fs/promises";
 import { resolve, sep } from "node:path";
@@ -5,6 +6,8 @@ import { fileURLToPath } from "node:url";
 
 const testRoot = resolve(fileURLToPath(new URL(".", import.meta.url)));
 const pattern = process.argv[2] || "";
+const verifyAIRepro = process.argv.slice(3).includes("--verify-ai-repro");
+if (verifyAIRepro && pattern !== "AI-02") throw Error("--verify-ai-repro requires the AI-02 scenario filter");
 const scenarios = [];
 for (const dir of ["skills", "rules"]) {
 	const files = await readdir(resolve(testRoot, dir), { recursive: true });
@@ -45,6 +48,7 @@ async function run(scenario) {
 		if (errors.length) throw Error("浏览器执行异常");
 		console.log("PASS", scenario.name);
 		if (process.env.HARNESS_TRACE) console.log(await page.evaluate(() => window.trace));
+		return report.experimentCheck ?? null;
 	} catch (error) {
 		process.exitCode = 1;
 		const debug = await page.evaluate(() => ({ trace: window.trace?.slice(-50), actual: window.report?.state })).catch(() => null);
@@ -54,8 +58,29 @@ async function run(scenario) {
 	}
 }
 
+function verifyGroup(results) {
+	const groups = new Map();
+	for (const [i, scenario] of scenarios.entries()) {
+		if (!scenario.aiReproGroup) continue;
+		const group = scenario.aiReproGroup, result = results[i];
+		assert.ok(result, "Missing AI-02 scenario result: " + scenario.name);
+		if (groups.has(group)) assert.deepEqual(result, groups.get(group), "AI-02 repeated scenario/trace changed: " + scenario.name);
+		else groups.set(group, result);
+	}
+	const baseline = groups.get("baseline"), otherSeed = groups.get("other-seed");
+	if (baseline && otherSeed) assert.notDeepEqual(baseline.opening.pile, otherSeed.opening.pile, "AI-02 different seed must change shuffled deck");
+}
 try {
-	for (const scenario of scenarios) await run(scenario);
+	const serial = [];
+	for (const scenario of scenarios) serial.push(await run(scenario));
+	if (pattern === "AI-02" && !process.exitCode) verifyGroup(serial);
+	if (verifyAIRepro && !process.exitCode) {
+		const parallel = [];
+		for (let first = 0; first < scenarios.length; first += 4) parallel.push(...await Promise.all(scenarios.slice(first, first + 4).map(run)));
+		assert.deepEqual(parallel, serial, "AI-02 concurrent execution changed indexed results");
+		verifyGroup(parallel);
+		console.log("PASS AI-02 reproducibility (serial vs parallel=4)");
+	}
 } finally {
 	await browser.close();
 }
