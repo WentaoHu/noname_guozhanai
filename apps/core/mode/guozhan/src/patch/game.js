@@ -6,6 +6,8 @@ export class GameGuozhan extends Game {
 		// 国战独立库暂无这些牌的男女声。桃的回复音效由体力回复事件播放。
 		const name = typeof card === "string" ? card : card.name;
 		if (["tao", "zhaoshu", "dinglanyemingzhu", "gz_dangguzhihuo"].includes(name)) return;
+		// Equipment with no corresponding voice still uses the normal equip/weapon effect.
+		if (lib.card[name]?.type === "equip" && lib.card[name].audio === false) return;
 		return super.playCardAudio(card, sex);
 	}
 

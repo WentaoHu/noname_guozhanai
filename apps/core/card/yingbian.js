@@ -290,7 +290,7 @@ game.import("card", function () {
 				},
 			},
 			wuxinghelingshan: {
-				audio: true,
+				audio: false,
 				fullskin: true,
 				type: "equip",
 				subtype: "equip1",
@@ -304,7 +304,7 @@ game.import("card", function () {
 				skills: ["wuxinghelingshan_skill"],
 			},
 			wutiesuolian: {
-				audio: true,
+				audio: false,
 				fullskin: true,
 				type: "equip",
 				subtype: "equip1",
@@ -318,7 +318,7 @@ game.import("card", function () {
 				skills: ["wutiesuolian_skill"],
 			},
 			heiguangkai: {
-				audio: true,
+				audio: false,
 				fullskin: true,
 				type: "equip",
 				subtype: "equip2",
@@ -331,7 +331,7 @@ game.import("card", function () {
 				skills: ["heiguangkai_skill"],
 			},
 			tongque: {
-				audio: true,
+				audio: false,
 				fullskin: true,
 				type: "equip",
 				subtype: "equip5",
@@ -343,7 +343,7 @@ game.import("card", function () {
 				skills: ["tongque_skill"],
 			},
 			tianjitu: {
-				audio: true,
+				audio: false,
 				fullskin: true,
 				type: "equip",
 				subtype: "equip5",
@@ -372,7 +372,7 @@ game.import("card", function () {
 				},
 			},
 			taigongyinfu: {
-				audio: true,
+				audio: false,
 				fullskin: true,
 				type: "equip",
 				subtype: "equip5",
@@ -458,7 +458,7 @@ game.import("card", function () {
 				filter(event, player) {
 					return event.card.name == "sha" && lib.linked.some(n => n != "kami" && game.hasNature(event.card, n));
 				},
-				audio: true,
+				audio: false,
 				direct: true,
 				content() {
 					"step 0";
@@ -483,7 +483,7 @@ game.import("card", function () {
 				trigger: { player: "useCardToPlayered" },
 				forced: true,
 				equipSkill: true,
-				audio: true,
+				audio: false,
 				filter(event, player) {
 					return event.card.name == "sha" && !event.target.isLinked(); //||event.target.countCards('h'));
 				},
@@ -500,7 +500,7 @@ game.import("card", function () {
 				equipSkill: true,
 				trigger: { target: "useCardToTargeted" },
 				forced: true,
-				audio: true,
+				audio: false,
 				filter(event, player) {
 					if (event.targets.length < 2) {
 						return false;
@@ -543,7 +543,7 @@ game.import("card", function () {
 				},
 			},
 			tianjitu_skill: {
-				audio: true,
+				audio: false,
 				trigger: { player: "equipAfter" },
 				forced: true,
 				equipSkill: true,
@@ -590,7 +590,7 @@ game.import("card", function () {
 			},
 			taigongyinfu_skill: {
 				equipSkill: true,
-				audio: true,
+				audio: false,
 				trigger: { player: "phaseUseEnd" },
 				direct: true,
 				filter(event, player) {

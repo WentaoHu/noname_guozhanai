@@ -7,6 +7,8 @@ on:
     paths:
       - '.github/workflows/web-pages.yml'
       - 'apps/core/**'
+      - 'assets/guozhan/audio/**'
+      - 'tests/guozhan/**'
       - 'packages/**'
       - 'scripts/build.ts'
       - 'package.json'
@@ -33,6 +35,7 @@ jobs:
           cache: pnpm
       - run: pnpm --filter . --filter noname... install --frozen-lockfile
       - run: pnpm build:web
+      - run: pnpm test:guozhan:audio
       - name: Check Pages site size
         run: test "$(du -sb dist/web | cut -f1)" -lt 1000000000
       - uses: actions/upload-pages-artifact@v4
