@@ -9146,12 +9146,12 @@ ${e instanceof Error ? e.stack : String(e)}`);
 	/**
 	 * @param { number } [num]
 	 */
-	prepareArena(num) {
+	prepareArena(num, deferCards = false) {
 		_status.prepareArena = true;
 		game.showHistory(false);
 		ui.create.players(num);
 		ui.create.me();
-		ui.create.cardsAsync();
+		if (!deferCards) ui.create.cardsAsync();
 		game.finishCards();
 	}
 	clearArena() {

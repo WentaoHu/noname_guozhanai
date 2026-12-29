@@ -6610,11 +6610,12 @@ export class Library {
 					item: {
 						normal: "势备",
 						yingbian: "应变",
+						hanjin: "汉晋应变",
 						old: "怀旧",
 					},
 					frequent: true,
 					restart: true,
-					intro: "<li>势备：默认模式，使用线下《君临天下·势备篇》的牌堆进行游戏。<br><li>应变：使用OL的应变国战牌堆进行游戏。<br><li>怀旧：使用传统国战的牌堆进行游戏。",
+					intro: "<li>汉晋应变：独立完整牌堆，君主装备按本局势力自动替换。<br><li>势备：默认模式，使用线下《君临天下·势备篇》的牌堆进行游戏。<br><li>应变：使用OL的应变国战牌堆进行游戏。<br><li>怀旧：使用传统国战的牌堆进行游戏。",
 				},
 				connect_player_number: {
 					name: "游戏人数",
@@ -6694,12 +6695,13 @@ export class Library {
 					item: {
 						normal: "势备",
 						yingbian: "应变",
+						hanjin: "汉晋应变",
 						old: "怀旧",
 						free: "自由",
 					},
 					frequent: true,
 					restart: true,
-					intro: "<li>势备：默认模式，使用线下《君临天下·势备篇》的牌堆进行游戏。<br><li>应变：使用OL的应变国战牌堆进行游戏。<br><li>怀旧：使用传统国战的牌堆进行游戏。<br><li>自由：使用玩家的自定义牌堆进行游戏。",
+					intro: "<li>汉晋应变：独立完整牌堆，君主装备按本局势力自动替换。<br><li>势备：默认模式，使用线下《君临天下·势备篇》的牌堆进行游戏。<br><li>应变：使用OL的应变国战牌堆进行游戏。<br><li>怀旧：使用传统国战的牌堆进行游戏。<br><li>自由：使用玩家的自定义牌堆进行游戏。",
 				},
 				player_number: {
 					name: "游戏人数",

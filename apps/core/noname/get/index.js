@@ -1839,6 +1839,8 @@ export class Get {
 			}
 			if (config.guozhan_mode != "normal") {
 				switch (config.guozhan_mode) {
+					case "hanjin":
+						return "汉晋应变";
 					case "yingbian":
 						return "应变国战";
 					case "old":
