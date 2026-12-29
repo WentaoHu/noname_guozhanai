@@ -2,7 +2,7 @@
 
 [路线图](roadmap.md) · [共享架构](architecture.md) · [验收协议](benchmark.md) · [迁移规范](architecture.md#migration) · [复制执行指令](#sol)
 
-**前置依赖**　必须等 AI-01、AI-02B 全部合入 main 后再开始。先用 AI-02B 补跑 AI-01 的固定候选基线。
+**前置依赖**　必须等 AI-01、AI-01B、AI-02B 全部合入 main 后再开始。先用 AI-02B 补跑 AI-01 的固定候选基线。
 
 **当前问题与位置**　info/rank.js 和 patch/get.js 的 guozhanRank、guozhanPairSynergy、guozhanVisibleRank 共用静态分。限定技使用后直接按技能数减一返回，组合表难以覆盖新包。
 
@@ -14,7 +14,9 @@
 
 ## 接口与算法（SHOULD）
 
-`baseRank(id,mode)` 查静态表，`draftRank(pair)` 比较开局组合，`runtimeRank(view,slot)` 只读可见的剩余能力，`removalCost(view,slot)` 比较移除前和空槽替代后的差额。后续翼从增益由 AI-05 单独计算。
+从 AI-01B 的百分制取值后，统一基础分、协同、体力、位置修正与抽样温度的量纲。下文 +7 等沿用旧尺度展示去重逻辑。可以先把细分值连续映射到原评分尺度，或同步校准全部分项。不要直接混加不同单位，也不要先取整回旧 Rank。用同档 61 和 69 分的候选验证细分差异，再用固定候选检查协同与抽样多样性。
+
+普通基础分复用 AI-01B 的 `get.guozhanBaseScore(id)`，不再维护第二份静态表，`draftRank(pair)` 比较开局组合，`runtimeRank(view,slot)` 只读可见的剩余能力，`removalCost(view,slot)` 比较移除前和空槽替代后的差额。后续翼从增益由 AI-05 单独计算。
 
 | 提供方 | 消耗方 | EXAMPLE 修正 |
 | --- | --- | --- |
@@ -47,9 +49,9 @@
 ## Sol Prompt
 
 ```text
-在 WentaoHu/noname_guozhanai 独立完成 AI-04「组合协同与动态估值」。必须等 AI-01、AI-02B 全部合入 main 后再开始。先用 AI-02B 补跑 AI-01 的固定候选基线。
+在 WentaoHu/noname_guozhanai 独立完成 AI-04「组合协同与动态估值」。必须等 AI-01、AI-01B、AI-02B 全部合入 main 后再开始。先用 AI-02B 补跑 AI-01 的固定候选基线。
 先读 AGENTS.md、docs/ai/tasks.yaml、docs/ai/architecture.md、docs/ai/benchmark.md、docs/ai/AI-04-strategy.md 和 docs/test/README.md。将本章的算法、接口和场景一起作为任务书。核对实际合并状态，若缺前置则列出阻塞，不复制未合并实现。获取最新 origin/main，基于它在主目录外创建独立 worktree 和功能分支。已有本任务 worktree 时先核对进度，保留已有工作。
-迁移责任（capability）　检查选将、换将、可见威胁、限定技和移除成本中的静态 Rank、组合表与硬编码替代。按上下文迁移至对应估值，保留真实规则阈值，验证同一协同不重复加分。
+迁移责任（capability）　复用 AI-01B 单一基础分。将 1～100 细分值接入选将与动态估值，统一协同和温度量纲，验证 61 与 69 分同档仍可区分。检查选将、换将、可见威胁、限定技和移除成本中的静态 Rank、组合表与硬编码替代。按上下文迁移至对应估值，保留真实规则阈值，验证同一协同不重复加分。
 以公开维护池为范围，查清本能力的直接和间接消费者。在本 PR 迁移所有语义等价调用，禁止把接入推给 ARCH-03。尚无全量清单时自行按分包建立本能力清单。
 PR 附迁移影响报告，列范围、调用位置、已复用、本次迁移、保留特例、无需迁移、能力缺口、未分类数与测试证据。特例说明理由，缺口指定跟进任务，不得遗漏未分类项。
 只检查相关国战代码和测试，默认相对 apps/core/mode/guozhan/src，apps/、tests/、docs/ 从仓库根目录算起。按 group、doubleGroup 排除所有带晋势力的武将和技能，跳过归档。保留单机、联机、玩家输入和规则语义。AI 仅使用可见信息。
