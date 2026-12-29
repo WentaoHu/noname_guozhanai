@@ -1,4 +1,4 @@
-import { hanjinCards, hanjinSkills, hanjinTranslations } from "./src/card/hanjinEquipment.js";
+import { hanjinCards, hanjinSkills, hanjinTranslations, withHanjinLianheng } from "./src/card/hanjinEquipment.js";
 import { lib, game, ui, get, ai, _status } from "noname";
 
 import { start, startBefore, onreinit } from "./src/main.js";
@@ -37,7 +37,7 @@ export default {
 	characterTitle: commanderTitles,
 	card: { ...card, ...hanjinCards },
 	guozhanPile: info.pile.normal,
-	skill: { ...skill, ...commanderSkills, ...hanjinSkills },
+	skill: { ...skill, ...commanderSkills, ...hanjinSkills, _lianheng: withHanjinLianheng(skill._lianheng) },
 	translate: {
 		...translate,
 		...voices,

@@ -1,4 +1,4 @@
-import { lib, game, get, _status } from "noname";
+import { lib, game, get, ui, _status } from "noname";
 
 const id = name => "gz_hj_" + name;
 const friend = (a,b) => a===b || (!a.isUnseen(2)&&!b.isUnseen(2)&&a.isFriendOf(b));
@@ -9,13 +9,13 @@ const suits = ["spade","heart","club","diamond"];
 const hasSuit = (p,s) => p.countCards("h",c=>get.suit(c,p)===s)>0;
 const mounts = p => p.getCards("e").filter(c=>get.subtypes(c).some(t=>["equip3","equip4"].includes(t))).length;
 export const isHanjinGujun = p => !p.isUnseen(2)&&present(p)&&!game.hasPlayer(other=>other!==p&&present(other)&&friend(p,other));
-const ignoreTimes = (card,p) => card.name==="sha"&&get.cardtag(card,"yingbian_ignore")&&isHanjinGujun(p);
+const ignoreTimes = (card,p) => card.name==="sha"&&get.cardtag(card,"yingbian_ignore")&&(isHanjinGujun(p)||p.hasSkillTag("forceYingbian"));
 const specs = {
  dragon_phoenix:["飞龙夺凤","equip1",2,"指定杀的目标后，可令其弃一张牌；以杀令目标濒死时，可获得其一张手牌。"],
  sihai_liuqian:["四海流钱","equip5",0,"出牌阶段，可选一名距离大于1且至少有两张手牌或装备的角色，将此装备交给其并取得所选两张牌。"],
  luminous_pearl:["定澜夜明珠","equip5",0,"每个出牌阶段一次，弃置不超过体力上限张牌，摸等量牌。"],
  liulongcanjia:["六龙骖驾","equip6",0,"同时占据两种坐骑栏；距离修正为±X，X为同势力在场角色装备区的坐骑牌数之和。"],
- linxiao_yuyu:["临筱玉舆","equip6",0,"双坐骑，距离±1。进出装备区时，当前回合角色摸一张牌；若有坐骑被替换则回复1点体力。"],
+ linxiao_yuyu:["临筱玉舆","equip6",0,"进入装备区，或从装备区移入非装备区后，当前回合角色摸一张牌；若有坐骑被替换则改为回复1点体力。"],
  feiyun_gaihai:["飞云盖海","equip6",0,"双坐骑，未横置时至其他角色距离-2；横置时改为其他角色至你的距离+2。"],
  jinxiu_zhengpao:["锦绣征袍","equip2",0,"被他人伤害牌指定且手中无该花色时，可展示手牌并获得来牌；若随后集齐四种花色，此牌对你无效。"],
  xuehai_mowangzun:["血海魔王樽","equip5",0,"需要使用酒时，可依次请求同势力角色打出黑桃牌协助。脱离濒死时，将此装备交给伤害来源。"],
@@ -29,7 +29,6 @@ export const hanjinCards=Object.fromEntries(Object.entries(specs).map(([name,[la
  const card={fullskin:true,type:"equip",subtype,mode:["guozhan"],skills:[id(name)+"_skill"],ai:{equipValue:6}};
  if(range)card.distance={attackFrom:1-range};
  if(subtype==="equip6")card.subtypes=["equip3","equip4"];
- if(name==="linxiao_yuyu")card.distance={globalFrom:-1,globalTo:1};
  if(name==="peace_spell"){card.loseDelay=false;card.onLose=function(){player.addTempSkill("gz_hj_peace_lost");};}
  return [id(name),card];
 }));
@@ -39,7 +38,7 @@ for(const [key,[name,,,info]] of Object.entries(specs)){
  hanjinTranslations[id(key)+"_skill"]=name;hanjinTranslations[id(key)+"_skill_info"]=info;
 }
 const lord=o=>({equipSkill:true,...o});
-const adjustments=(hand,slash)=>{
+export const adjustments=(hand,slash)=>{
  const a=[];for(let d=-2;d<=2;d++)for(let s=-2;s<=2;s++){const h=-d-s;if(h>=-2&&h<=2&&slash+s>=0&&hand+h>=0&&[d,s,h].filter(x=>x>0).length===1)a.push([d,s,h]);}return a;
 };
 export const hanjinSkills={
@@ -52,7 +51,7 @@ export const hanjinSkills={
  gz_hj_sihai_liuqian_skill:lord({
   enable:"phaseUse",filter(e,p){return !!equip(p,"sihai_liuqian")&&game.hasPlayer(t=>t!==p&&present(t)&&get.distance(p,t)>1&&t.countGainableCards(p,"he")>=2);},
   filterTarget(c,p,t){return t!==p&&present(t)&&get.distance(p,t)>1&&t.countGainableCards(p,"he")>=2;},
-  async content(e,t,p){const x=e.target,c=equip(p,"sihai_liuqian");if(!c||!x.isIn())return;const cards=await p.choosePlayerCard(x,"he",2,true).forResult("links");if(cards?.length!==2||!p.getCards("e").includes(c)||cards.some(k=>!x.getCards("he").includes(k)))return;await p.give(c,x);await p.gain(cards.filter(k=>x.getCards("he").includes(k)),x,"giveAuto");},
+  async content(e,t,p){const x=e.target,c=equip(p,"sihai_liuqian");if(!c||!x.isIn())return;const cards=await p.choosePlayerCard(x,"he",2,true).set("filterButton",b=>lib.filter.canBeGained(b.link,p,x)).forResult("links");if(cards?.length!==2||!p.getCards("e").includes(c)||cards.some(k=>!x.getCards("he").includes(k)))return;await p.swapHandcards(x,[c],cards);},
   ai:{order:8,result:{target:-1.5,player:1}}
  }),
  gz_hj_luminous_pearl_skill:lord({
@@ -69,11 +68,11 @@ export const hanjinSkills={
  _gz_hj_linxiao_moves:{
   ruleSkill:true,charlotte:true,forced:true,popup:false,trigger:{global:["equipAfter","loseAfter","gainAfter","loseAsyncAfter","addJudgeAfter","addToExpansionAfter"]},
   filter(e){return _status.mode==="hanjin"&&_status.currentPhase?.isIn()&&((e.name==="equip"&&e.vcards?.some(c=>c.name===id("linxiao_yuyu")))||game.hasPlayer(p=>e.getl?.(p)?.es?.some(c=>c.name===id("linxiao_yuyu"))));},
-  async content(e,t){const p=_status.currentPhase,swapped=t.name==="equip"&&game.hasPlayer(q=>t.getl?.(q)?.es?.some(c=>get.subtypes(c).some(z=>["equip3","equip4"].includes(z))));if(swapped)await p.recover();else await p.draw();}
+  async content(e,t){const p=_status.currentPhase,swapped=t.swapEquip===true||t.swapped===true;if(swapped)await p.recover();else await p.draw();}
  },
  gz_hj_jinxiu_zhengpao_skill:lord({
-  trigger:{target:"useCardToTargeted"},filter(e,p){const s=get.suit(e.card,e.player);return e.player!==p&&get.tag(e.card,"damage")&&suits.includes(s)&&p.countCards("h")&&!hasSuit(p,s)&&e.cards?.some(c=>["o","d"].includes(get.position(c,true)));},
-  check(e,p){return get.effect(p,e.card,e.player,p)<0;},async content(e,t,p){await p.showCards(p.getCards("h"));const cs=t.cards.filter(c=>["o","d"].includes(get.position(c,true)));if(!cs.length)return;await p.gain(cs,"gain2");if(suits.every(s=>hasSuit(p,s)))t.getParent().excluded.add(p);}
+  trigger:{target:"useCardToTargeted"},filter(e,p){const s=get.suit(e.card,e.player);return e.player!==p&&get.tag(e.card,"damage")&&suits.includes(s)&&!hasSuit(p,s)&&e.cards?.some(c=>["o","d"].includes(get.position(c,true)));},
+  check(e,p){return get.effect(p,e.card,e.player,p)<0;},async content(e,t,p){if(p.countCards("h"))await p.showCards(p.getCards("h"));const cs=t.cards.filter(c=>["o","d"].includes(get.position(c,true)));if(!cs.length)return;await p.gain(cs,"gain2");if(suits.every(s=>hasSuit(p,s)))t.getParent().excluded.add(p);}
  }),
  gz_hj_peace_spell_skill:lord({
   mod:{maxHandcard(p,n){return n+game.countPlayer(q=>present(q)&&friend(p,q));}},
@@ -84,35 +83,64 @@ export const hanjinSkills={
  gz_hj_shenshou_sizhao_skill:lord({
   trigger:{player:"equipAfter"},forced:true,filter(e){return e.vcards?.some(c=>c.name===id("shenshou_sizhao"));},
   content(){player.addTempSkill("gz_hj_shenshou_active",{global:"phaseAfter"});},
-  group:"gz_hj_shenshou_sizhao_transfer",subSkill:{transfer:{enable:"phaseUse",equipSkill:true,filter(e,p){return !p.hasSkill("gz_hj_shenshou_active")&&!!equip(p,"shenshou_sizhao");},filterTarget(c,p,t){return t!==p&&!t.isFriendOf(p);},async content(e,t,p){const c=equip(p,"shenshou_sizhao");if(c){await p.give(c,e.target);if(!e.target.isUnseen())await p.draw();}},ai:{order:3,result:{target:1}}}}
+
  }),
  gz_hj_shenshou_active:{charlotte:true,mod:{targetInRange(c,p,t){if(equip(p,"shenshou_sizhao"))return true;}},trigger:{player:"phaseDiscardBefore"},forced:true,popup:false,filter(e,p){return !!equip(p,"shenshou_sizhao");},content(){trigger.cancel();}},
  gz_hj_zhoujun_lingbingyin_skill:lord({
-  trigger:{player:["equipAfter","phaseZhunbeiBegin"]},forced:true,filter(e,p,n){return n==="equipAfter"?e.vcards?.some(c=>c.name===id("zhoujun_lingbingyin")):adjustments(p.getHandcardLimit(),1).length>0;},
+  trigger:{player:["equipAfter","phaseZhunbeiBegin"]},forced:true,filter(e,p,n){return n==="equipAfter"?e.vcards?.some(c=>c.name===id("zhoujun_lingbingyin")):adjustments(p.getHandcardLimit(),p.getCardUsable("sha",true)).length>0;},
   async content(e,t,p){
-   if(e.triggername==="equipAfter"){for(const q of game.filterPlayer(q=>q!==p&&present(q)&&size(p)!==0&&size(q)===size(p)&&q.countCards("he")).sortBySeat(p))if(p.isIn()&&q.isIn())await q.chooseToGive(p,"he",1,"州郡领兵印：可以交给对方一张牌");}
-   else{const opts=adjustments(p.getHandcardLimit(),1),labels=opts.map(([d,s,h])=>"摸牌 "+d+"，杀 "+s+"，手牌上限 "+h);const r=await p.chooseControl(...labels,"cancel2").set("prompt","州郡领兵印：调整本回合三项数值").set("ai",()=>0).forResult("index");if(opts[r]){p.storage.gz_hj_seal_adjust=opts[r];p.addTempSkill("gz_hj_seal_adjust",{global:"phaseAfter"});}}
+   if(e.triggername==="equipAfter"){for(const q of game.filterPlayer(q=>q!==p&&present(q)&&size(p)!==0&&size(q)===size(p)&&q.countCards("he")).sortBySeat(p))if(p.isIn()&&q.isIn())await q.chooseToGive(p,"he",1,"州郡领兵印：可以交给对方一张牌").set("ai",card=>get.attitude(q,p)>0?5-get.value(card):0);}
+   else{const opts=adjustments(p.getHandcardLimit(),p.getCardUsable("sha",true)),labels=opts.map(([d,s,h])=>"摸牌 "+d+"，杀 "+s+"，手牌上限 "+h);const r=await p.chooseControl(...labels,"cancel2").set("prompt","州郡领兵印：调整本回合三项数值").set("ai",()=>{const scores=opts.map(([d,sl,h])=>2*d+sl*Math.min(2,p.countCards("h","sha"))+h);const best=Math.max(...scores);return best>0?scores.indexOf(best):opts.length;}).forResult("index");if(opts[r]){p.storage.gz_hj_seal_adjust=opts[r];p.addTempSkill("gz_hj_seal_adjust",{global:"phaseAfter"});}}
   }
  }),
  gz_hj_seal_adjust:{charlotte:true,onremove:true,mark:true,intro:{content:"本回合摸牌、出杀、手牌上限修正：$"},mod:{cardUsable(c,p,n){if(c.name==="sha")return Math.max(0,n+(p.storage.gz_hj_seal_adjust?.[1]||0));},maxHandcard(p,n){return Math.max(0,n+(p.storage.gz_hj_seal_adjust?.[2]||0));}},trigger:{player:"phaseDrawBegin2"},forced:true,popup:false,filter(e){return !e.numFixed;},content(){trigger.num=Math.max(0,trigger.num+(player.storage.gz_hj_seal_adjust?.[0]||0));}},
  gz_hj_xuwang_zhimian_skill:lord({mod:{maxHandcard(p,n){return Math.max(0,n-1);}},trigger:{player:"phaseDrawBegin2"},forced:true,filter(e){return !e.numFixed;},content(){trigger.num+=2;}}),
  gz_hj_xuehai_mowangzun_skill:lord({
-  trigger:{player:["chooseToUseBegin","dyingAfter"]},
-  filter(e,p,n){if(n==="dyingAfter"){const s=e.source||e.getParent("damage")?.source;return s?.isIn()&&s!==p;}return !e.responded&&e.filterCard?.({name:"jiu",isCard:true},p,e)&&game.hasPlayer(q=>present(q)&&friend(p,q)&&q.countCards("he"));},
-  check(e,p){return !p.countCards("h","jiu");},
-  async content(e,t,p){if(e.triggername==="dyingAfter"){const s=t.source||t.getParent("damage")?.source,c=equip(p,"xuehai_mowangzun");if(c&&s?.isIn()&&s!==p)await p.give(c,s);return;}for(const q of game.filterPlayer(q=>present(q)&&friend(p,q)).sortBySeat(p)){const r=await q.chooseToRespond("血海魔王樽：是否打出一张黑桃牌协助使用酒？",c=>get.suit(c)==="spade").set("position","he").forResult();if(r.bool){t.untrigger();t.responded=true;t.result={bool:true,card:{name:"jiu",isCard:true},cards:[],targets:[p]};break;}}}
+  enable:"chooseToUse",viewAs:{name:"jiu",isCard:true},selectCard:-1,filterCard:()=>false,
+  filter(e,p){return !e.hanjinWineDeclined&&game.hasPlayer(q=>present(q)&&friend(p,q)&&q.countCards("h"));},
+  hiddenCard(p,name){return name==="jiu"&&game.hasPlayer(q=>present(q)&&friend(p,q)&&q.countCards("h"));},
+  group:["gz_hj_xuehai_mowangzun_skill_pay","gz_hj_xuehai_mowangzun_skill_give"],
+  ai:{save:true,order:()=>get.order({name:"jiu"}),result:{player:p=>lib.card.jiu.ai.result.target(p,p)}},
+  subSkill:{give:{trigger:{player:"dyingAfter"},forced:true,
+   filter(e,p){const s=e.source||e.getParent("damage")?.source;return !!equip(p,"xuehai_mowangzun")&&p.hp>0&&s?.isIn()&&s!==p;},
+   async content(e,t,p){const s=t.source||t.getParent("damage")?.source,c=equip(p,"xuehai_mowangzun");if(c&&s?.isIn()&&s!==p)await p.give(c,s);}
+  },pay:{trigger:{player:"useCardBegin"},forced:true,popup:false,filter(e){return e.skill==="gz_hj_xuehai_mowangzun_skill";},
+   async content(e,t,p){
+    for(const q of game.filterPlayer(q=>present(q)&&friend(p,q)).sortBySeat(p)){
+     const r=await q.chooseToRespond("血海魔王樽：是否打出一张黑桃牌协助使用酒？",{suit:"spade"})
+      .set("source",p).set("ai",card=>get.attitude(q,p)>0?6-get.value(card):0).forResult();
+     if(r?.bool)return;
+    }
+    t.getParent().set("hanjinWineDeclined",true);t.cancel();t.getParent().goto(0);
+   }
+  }}
  }),
  gz_hj_zouyu_fan_skill:lord({
-  trigger:{player:["chooseToUseBegin","chooseToRespondBegin"]},filter(e,p){return _status.currentPhase!==p&&!e.responded&&!p.hasSkill("gz_hj_zouyu_pending")&&["sha","shan"].some(n=>e.filterCard?.({name:n,isCard:true},p,e));},
-  async cost(e,t,p){const ns=["sha","shan"].filter(n=>t.filterCard({name:n,isCard:true},p,t));const i=await p.chooseControl(...ns.map(n=>get.translation(n)),"cancel2").set("prompt","驺虞幡：视为使用或打出一张牌").forResult("index");e.result={bool:!!ns[i],cost_data:ns[i]};},
-  async content(e,t,p){p.storage.gz_hj_zouyu_pending=equip(p,"zouyu_fan");p.addTempSkill("gz_hj_zouyu_pending",{global:"phaseAfter"});t.untrigger();t.responded=true;t.result={bool:true,card:{name:e.cost_data,isCard:true},cards:[]};}
+  enable:["chooseToUse","chooseToRespond"],
+  filter(e,p){return _status.currentPhase!==p&&!p.hasSkill("gz_hj_zouyu_pending")&&["sha","shan"].some(name=>e.filterCard({name,isCard:true},p,e));},
+  chooseButton:{
+   dialog(e,p){return ui.create.dialog("驺虞幡",[["sha","shan"].filter(name=>e.filterCard({name,isCard:true},p,e)).map(name=>["基本","",name]),"vcard"],"hidden");},
+   filter(button,p){const e=_status.event.getParent();return e.filterCard({name:button.link[2],isCard:true},p,e);},
+   backup(links){return {viewAs:{name:links[0][2],isCard:true},filterCard:()=>false,selectCard:-1,
+    async precontent(e,t,p){p.storage.gz_hj_zouyu_pending=p.getEquips("gz_hj_zouyu_fan")[0];p.addTempSkill("gz_hj_zouyu_pending",{global:"phaseAfter"});}
+   };}
+  },
+  hiddenCard(p,name){return _status.currentPhase!==p&&!p.hasSkill("gz_hj_zouyu_pending")&&["sha","shan"].includes(name);},
+  ai:{respondSha:true,respondShan:true,skillTagFilter(p){return _status.currentPhase!==p&&!p.hasSkill("gz_hj_zouyu_pending");}}
  }),
  gz_hj_zouyu_pending:{charlotte:true,onremove:true,trigger:{player:"damageEnd"},forced:true,filter(e,p){return !!p.storage.gz_hj_zouyu_pending;},async content(e,t,p){const c=p.storage.gz_hj_zouyu_pending;p.storage.gz_hj_zouyu_pending=null;await p.loseHp();if(p.getCards("e").includes(c))await p.discard(c);}},
- _gz_hj_yingbian_ignore:{ruleSkill:true,charlotte:true,mod:{cardUsable(c,p,n){if(_status.mode==="hanjin"&&ignoreTimes(c,p))return Infinity;}}},
+ _gz_hj_yingbian_ignore:{ruleSkill:true,charlotte:true,mod:{cardUsable(c,p,n){if(_status.mode==="hanjin"&&get.guozhanPoolSettings().hanjinAdaptation!==false&&ignoreTimes(c,p))return Infinity;}}},
 };
 export function installHanjinAdaptation(){
  lib.yingbian.condition.color.set("gujun","wood");
  lib.yingbian.condition.simple.set("gujun",e=>isHanjinGujun(e.player));
- lib.yingbian.effect.set("ignore",(e,t,p)=>{if(t.addCount!==false){t.addCount=false;const stat=p.getStat().card;if(stat.sha>0)stat.sha--;}});
+ lib.yingbian.effect.set("ignore",async (event,trigger,player)=>{if(trigger.addCount!==false){trigger.addCount=false;const stat=player.getStat().card;if(stat?.[trigger.card.name]>0)stat[trigger.card.name]--;}});
  lib.yingbian.prompt.set("ignore","此牌无视使用次数");
+}
+
+// Extend the existing action, not a second independently usable skill.
+export function withHanjinLianheng(base){
+ const transferable=(card,player)=>_status.mode==="hanjin"&&get.position(card,true)==="e"&&card.name===id("shenshou_sizhao")&&!player.hasSkill("gz_hj_shenshou_active");
+ return {...base,position:"he",filter(event,player){return base.filter(event,player)||player.getCards("e").some(card=>transferable(card,player));},
+ filterCard(card,player){return get.position(card,true)==="h"?base.filterCard(card,player):transferable(card,player);}};
 }
