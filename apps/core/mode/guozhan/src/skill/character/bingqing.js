@@ -141,16 +141,25 @@ const skills = {
 		usable: 1,
 		filter: (event, player) => !event.gzBqTuoxian && ally(player, event.player)
 			&& game.hasPlayer(p => teammate(event.player, p) && ally(player, p)),
+		logTarget: "player",
 		async cost(event, trigger, player) {
-			event.result = await player.chooseTarget("脱先：选择可与濒死角色交换武将的同势力角色",
+			const dying = trigger.player;
+			if (player !== dying && !game.hasPlayer(p => p !== player && teammate(dying, p) && ally(player, p))) {
+				event.result = await player.chooseBool("是否发动【脱先】，与濒死的" + get.translation(dying) + "交换武将？")
+					.set("ai", () => !!shiAI.rescueSwap(player, dying, player)).forResult();
+				if (event.result.bool) event.result.cost_data = player;
+				return;
+			}
+			const result = await player.chooseTarget("脱先：选择一名同势力角色，由其决定是否与" + get.translation(dying) + "交换武将",
 				(_card, me, target) => ally(me, target) && teammate(get.event().dying, target))
-				.set("dying", trigger.player).set("ai", target => shiAI.rescueSwap(get.player(), get.event().dying, target)?.score ?? 0).forResult();
+				.set("dying", dying).set("ai", target => shiAI.rescueSwap(get.player(), get.event().dying, target)?.score ?? 0).forResult();
+			if (result.bool) event.result = { bool: true, cost_data: result.targets[0] };
 		},
-		async content(event, trigger) {
+		async content(event, trigger, player) {
 			// 新持有者会被引擎加入当前濒死时机的候选队列，不能对同一次濒死再次发动。
 			trigger.gzBqTuoxian = true;
-			const other = event.targets[0];
-			await offerSwap(other, trigger.player, other, "脱先", { plan: shiAI.rescueSwap(other, trigger.player, other) ?? null });
+			const other = event.cost_data;
+			await offerSwap(other, trigger.player, other, "脱先", { forced: other === player, plan: shiAI.rescueSwap(other, trigger.player, other) ?? null });
 		},
 	},
 	pindi: {

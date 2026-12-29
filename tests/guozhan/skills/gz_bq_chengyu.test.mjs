@@ -31,8 +31,7 @@ scenarios.push({
 	deck: ["shan:club", "tao:diamond"],
 	action: { type: "damage", player: 3, target: 2 },
 	decisions: [
-		{ player: 1, skill: "gz_bq_tuoxian", type: "chooseTarget", result: [1] },
-		{ player: 1, skill: "gz_bq_tuoxian", type: "chooseBool", result: true },
+		{ player: 1, skill: "gz_bq_tuoxian", type: "chooseBool", promptIncludes: "夏侯渊", result: true },
 		{ player: 1, skill: "gz_bq_tuoxian", type: "chooseControl", result: 1 },
 		{ player: 1, skill: "gz_bq_tuoxian", type: "chooseControl", result: 0 },
 		{ player: 2, skill: "_save", type: "chooseToUse", result: { card: "tao" } },
@@ -40,4 +39,47 @@ scenarios.push({
 	],
 	expectPlayer: 2,
 	expect: { hp: 1, main: "gz_xiahouyuan", vice: "gz_bq_chengyu", hand: [], skills: { gz_bq_tuoxian: 1 } },
+});
+
+scenarios.push({
+	name: "矢·脱先：周泰酒杀一血曹操，典韦直接换将后原座位仍需两桃",
+	seed: 83,
+	players: [
+		{ main: "gz_dianwei", vice: "gz_bq_chengyu" },
+		{ main: "gz_caocao", vice: "gz_zhangliao", hp: 1, maxHp: 4, hand: ["tao:heart", "tao:diamond"] },
+		{ main: "gz_zhoutai", vice: "gz_ganning", hand: ["jiu:spade", "sha:diamond"] },
+	],
+	deck: ["shan:club", "sha:heart"],
+	action: { type: "useCards", player: 3, plays: [{ card: "jiu", target: 3 }, { card: "sha", target: 2 }] },
+	decisions: [
+		{ player: 2, skill: "sha", type: "chooseToUse", result: false },
+		{ player: 1, skill: "gz_bq_tuoxian", type: "chooseBool", promptIncludes: "曹操", result: true },
+		{ player: 1, skill: "gz_bq_tuoxian", type: "chooseControl", result: 0 },
+		{ player: 1, skill: "gz_bq_tuoxian", type: "chooseControl", result: 0 },
+		{ player: 2, skill: "_save", type: "chooseToUse", result: { card: "tao" } },
+		{ player: 2, skill: "_save", type: "chooseToUse", result: { card: "tao" } },
+	],
+	expectPlayer: 2,
+	expect: { hp: 1, main: "gz_dianwei", vice: "gz_zhangliao", hand: [], skills: { gz_bq_tuoxian: 1 } },
+});
+
+scenarios.push({
+	name: "矢·脱先：有第三名同势力角色时，程昱可交由队友决定是否交换",
+	seed: 84,
+	players: [
+		{ main: "gz_dianwei", vice: "gz_bq_chengyu" },
+		{ main: "gz_caocao", vice: "gz_zhangliao", hp: 1, hand: ["tao:heart"] },
+		{ main: "gz_xiahouyuan", vice: "gz_bq_chenqun" },
+		{ main: "gz_sunquan", vice: "gz_ganning" },
+	],
+	deck: ["shan:club", "sha:heart"],
+	action: { type: "damage", player: 4, target: 2 },
+	decisions: [
+		{ player: 1, skill: "gz_bq_tuoxian", type: "chooseTarget", promptIncludes: "曹操", result: [3] },
+		{ player: 3, skill: "gz_bq_tuoxian", type: "chooseBool", result: false },
+		{ player: 2, skill: "_save", type: "chooseToUse", result: { card: "tao" } },
+		{ player: 2, skill: "gz_jianxiong", type: "chooseBool", result: false },
+	],
+	expectPlayer: 2,
+	expect: { hp: 1, main: "gz_caocao", vice: "gz_zhangliao", hand: [], skills: { gz_bq_tuoxian: 1 } },
 });
