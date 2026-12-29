@@ -110,7 +110,10 @@ export const scenarios = [
 		1, { hp: 3, awakened: ["gz_bq_xianzhou"] }),
 	scene("胆戾 保留重要副将", [wu, cheng, shu, qun], 2, { hp: 2, vice: "gz_zhangliao" }, hit),
 	scene("胆戾 残血可移除副将回血", [wu, low(cheng, 2), shu, qun], 2, { hp: 2, vice: "gz_shibing1wei" }, hit),
-	scene("脱先 不盲换曹操", [wu, low(wei), { ...cheng, vice: "gz_caocao" }, shu],
+	// AI-01B 曹操降到三档。明张郃值七档，暗置时不能用他的分数，夏侯渊仅五档。
+	scene("脱先 曹操换回明置张郃", [wu, low(wei), { ...cheng, vice: "gz_caocao" }, shu],
+		3, { vice: "gz_zhanghe", skills: { swapGenerals: 1 } }, hit),
+	scene("脱先 张郃暗置时不盲换曹操", [wu, { ...low(wei), hidden: ["main"] }, { ...cheng, vice: "gz_caocao" }, shu],
 		3, { vice: "gz_caocao", skills: { swapGenerals: 0 } }, hit),
 	scene("脱先 保留濒死者的明将", [wu, low(wei), { ...cheng, vice: "gz_shibing1wei" }, shu],
 		3, { vice: "gz_zhanghe", skills: { swapGenerals: 1 } }, hit),

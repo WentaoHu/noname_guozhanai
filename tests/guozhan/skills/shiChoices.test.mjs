@@ -90,12 +90,16 @@ export const scenarios = [
 	attack("郭嘉拒绝时张任取青州", defender, { hasSkills: { gz_qingzhou: true } }, 2),
 	{ ...attack("同队列共享青州", defender, { hasSkills: { gz_qingzhou: true } }, 1), players: [{ ...qun, vice: "gz_zhangjiao" }, zhangren, defender, weiAlly, wu] },
 	attack("暗置副将甲", { ...defender, hidden: ["vice"] }, { hasSkills: { gz_qingzhou: true } }, 2),
-	attack("暗置副将乙", { ...defender, vice: "gz_dianwei", hidden: ["vice"] }, { hasSkills: { gz_qingzhou: true } }, 2),
+	// 两名暗副得到同一青州选项。郭嘉拒换，典韦由五档降至三档，本人接受。
+	{ ...attack("暗置副将乙", { ...defender, vice: "gz_dianwei", hidden: ["vice"] }, { hp: 3, vice: "gz_shibing_qingzhou" }),
+		expectSeats: { 2: { hasSkills: { gz_qingzhou: false } } } },
 	attack("有自救桃时保留郭嘉", { ...defender, hp: 2, hand: ["tao:diamond"] }, { hp: 1, vice: "gz_guojia" }),
 	attack("暗牌队友杀时仍以自救为先", markedGuojia, { hp: 1, vice: "gz_shibing_jinfan" }, 3, { ...weiAlly, hand: ["sha:heart"] }),
 	attack("暗牌队友桃时仍以自救为先", markedGuojia, { hp: 1, vice: "gz_shibing_jinfan" }, 3, { ...weiAlly, hand: ["tao:heart"] }),
 	{ ...attack("明桃队友可救时保郭嘉", markedGuojia, { hp: 1, vice: "gz_guojia" }, 3, { ...weiAlly, hand: ["tao:heart"] }), action: sequence(reveal(4, "tao"), strike) },
-	attack("低收益副将换取有用翼从", { ...defender, main: "gz_zhanghe", vice: "gz_xuzhu" }, { hp: 3, vice: "gz_shibing_huwei" }),
+	// 许褚升至二档，虎卫同值时保留副将。暗副时张任按未知成本出青州。
+	attack("同值虎卫不换许褚", { ...defender, main: "gz_zhanghe", vice: "gz_xuzhu" }, { hp: 2, vice: "gz_xuzhu" }),
+	attack("低收益副将换取有用翼从", { ...defender, main: "gz_zhanghe", vice: "gz_xuzhu", hidden: ["vice"] }, { hp: 3, vice: "gz_shibing_qingzhou" }),
 	attack("同势力不发动", { ...qun, main: "gz_huatuo", vice: "gz_jiaxu" }, { hp: 3, vice: "gz_jiaxu", skills: { gz_hj_chuanxin: 0 } }),
 	attack("连携有收益时保留副将", { ...defender, main: "gz_zhenji", vice: "gz_simayi" }, { hp: 2, vice: "gz_simayi" }, 3, { ...weiAlly, vice: "gz_caoren" }),
 	attack("保命涅槃", { ...pangtong, hp: 2 }, { hp: 3, vice: "gz_pangtong" }),
