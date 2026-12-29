@@ -135,6 +135,12 @@ async function collectAudio() {
 			throw Error("Invalid standalone death audio: " + id + " " + actualFiles);
 		}
 		for (const file of actualFiles) generalVoiceFiles.add(file);
+		for (const skill of character.skills) {
+			const skillFiles = get.Audio.skill({ skill, player: id }).fileList;
+			// 代行是纯静默同步，未监听实际技能发动。
+			if (!skillFiles.length && skill !== "gz_hj_daixing") throw Error("Missing public general skill voice: " + id + " " + skill);
+			for (const file of skillFiles) generalVoiceFiles.add(file);
+		}
 	}
 	for (const [skill, expectedFiles] of Object.entries(generalSkillAudio)) {
 		const actualFiles = get.Audio.skill({ skill }).fileList;
