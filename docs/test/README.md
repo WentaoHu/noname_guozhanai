@@ -239,7 +239,7 @@ node tests/guozhan/summary.mjs test-results/guozhan/synthetic-coverage tests/guo
 默认 `auto.mjs` 行为和旧 `summary.json` 消费方式不变。实验必须显式开启，例如：
 
 ```powershell
-node tests/guozhan/auto.mjs 4 --packs guozhan_default,guozhan_han --deck normal --seed 521 --compare low-positive --parallel 2 --verbose
+node tests/guozhan/auto.mjs 4 --packs guozhan_default,guozhan_han --deck normal --seed 521 --compare low-positive --parallel 3 --verbose
 node tests/guozhan/auto.mjs 1 --packs guozhan_default,guozhan_han --deck hanjin --seed 521 --strategy baseline --trace-ai --verbose
 node tests/guozhan/run.mjs "AI-02" --verify-ai-repro
 node --test tests/guozhan/ai-report.test.mjs

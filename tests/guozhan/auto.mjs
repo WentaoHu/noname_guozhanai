@@ -306,7 +306,20 @@ try {
 		if (report.exceptionStack) await writeFile(join(output, "game-" + index + "-stack.txt"), report.exceptionStack);
 		if (report.rawExceptionStack) await writeFile(join(output, "game-" + index + "-raw-stack.txt"), report.rawExceptionStack);
 		if (report.errors[0]?.type === "runner" && report.seconds == null) gameLog(index, report.errors[0].message.split("\n")[0]);
-		gameLog(index, "Report saved: game-" + index + ".json");
+		if (verbose) {
+			const { state, status, seconds } = report;
+			const label = status === "finished" ? "Final" : "Last observed";
+			const details = [
+				"Report saved: game-" + index + ".json",
+				"Status " + status,
+				(seconds ?? "?") + "s",
+				label + " Round " + (state?.round ?? "?"),
+				"Alive " + (state?.alive ?? "?"),
+				"Events " + (state?.events ?? "?"),
+			];
+			if (state?.ending) details.push("Result " + state.ending.result);
+			gameLog(index, details.join(" | "));
+		}
 		results[index - 1] = report;
 	};
 	for (let first = 1; first <= count; first += parallel) {
@@ -343,6 +356,10 @@ if (experiment) {
 	}
 }
 await saveCoverage(output, summary, results);
-const { coverage, ...batch } = summary;
-console.log(JSON.stringify({ ...batch, played: coverage.played, recorded: coverage.recorded }));
+if (verbose) {
+	console.log(`[Batch] Finished ${summary.finished}/${count} | Clean ${summary.clean}/${count} | ${summary.seconds}s | Resource errors ${summary.resourceErrors}`);
+} else {
+	const { coverage, ...batch } = summary;
+	console.log(JSON.stringify({ ...batch, played: coverage.played, recorded: coverage.recorded }));
+}
 if (failures.length) process.exitCode = 1;

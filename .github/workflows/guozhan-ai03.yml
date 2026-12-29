@@ -1,0 +1,45 @@
+name: Guozhan AI-03 regression
+on:
+  pull_request:
+    paths:
+      - 'apps/core/mode/guozhan/src/ai/context.js'
+      - 'apps/core/mode/guozhan/src/ai/tactical.js'
+      - 'apps/core/mode/guozhan/src/skill/character/buchenXia*.js'
+      - 'apps/core/mode/guozhan/src/skill/character/fenbiAI.js'
+      - 'tests/guozhan/ai03-*.test.mjs'
+      - 'tests/guozhan/skills/ai03Context.test.mjs'
+      - '.github/workflows/guozhan-ai03.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 10.32.1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm --filter . --filter noname... install --frozen-lockfile
+      - run: node --test tests/guozhan/ai03-context.test.mjs tests/guozhan/ai03-pilot.test.mjs
+      - run: pnpm build:web
+        id: build
+      - run: google-chrome --version
+      - run: node tests/guozhan/run.mjs AI-03
+      - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: node tests/guozhan/run.mjs BCXAI
+      - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: node tests/guozhan/run.mjs '分壁AI'
+      - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: node tests/guozhan/auto.mjs 10 --packs guozhan_default,guozhan_han,guozhan_fenbi,guozhan_buchen_xia --deck normal --verbose --parallel 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai03-pilot-results
+          path: test-results/guozhan
+          if-no-files-found: ignore

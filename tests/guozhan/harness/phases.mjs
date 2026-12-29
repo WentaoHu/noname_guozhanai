@@ -40,6 +40,9 @@ export async function execute({ type, player: seat, turn = seat, phases, roundSt
 		const material = actor.getCards("h").find(item => item.name === card);
 		if (!material || !lib.skill[slots[0]]) throw Error("武将牌上的牌无效");
 		await actor.addToExpansion(material, actor, "giveAuto").gaintag.add(slots[0]);
+	} else if (type === "ai03Context") {
+		const { checkAI03 } = await import("/tests/skills/ai03Context.test.mjs");
+		await checkAI03();
 	} else if (type === "getUseValue") {
 		const handCard = actor.getCards("h").find(item => item.name === card);
 		if (!handCard || !actor.hasUseTarget(handCard)) throw Error("缺少可用手牌 " + card);
