@@ -1868,11 +1868,11 @@ export default {
 
 			const result = await player.judge(() => 0).forResult();
 			const suit = get.suit(result.card);
-			const suited = target.getCards("h", card => get.suit(card) === suit);
-			const show = !target.countCards("h") || await target.chooseBool(`铁骑：是否展示手牌并弃置所有${get.translation(suit)}牌？否则不能响应此【杀】`).set("ai", () => suited.every(card => get.name(card) !== "shan")).forResultBool();
+			const suited = target.getCards("he", card => get.suit(card, target) === suit);
+			const show = (!target.countCards("h") && !suited.length) || await target.chooseBool(`铁骑：是否展示手牌并弃置所有${get.translation(suit)}牌？否则不能响应此【杀】`).set("ai", () => suited.every(card => get.name(card) !== "shan")).forResultBool();
 			if (show) {
 				if (target.countCards("h")) await target.showHandcards();
-				const cards = target.getCards("h", card => get.suit(card) === suit);
+				const cards = target.getCards("he", card => get.suit(card, target) === suit);
 				if (cards.length) await target.discard(cards);
 			} else {
 				trigger.getParent().directHit.add(trigger.target);
@@ -2346,6 +2346,25 @@ export default {
 		round: 1,
 		audio: "fangquan",
 	},
+	gz_huoshou: {
+		inherit: "huoshou",
+		group: ["huoshou1", "gz_huoshou_source"],
+		preHidden: ["huoshou1", "gz_huoshou_source"],
+		subSkill: {
+			source: {
+				audio: "huoshou1",
+				trigger: { global: "useCardToPlayered" },
+				forced: true,
+				filter(event, player) {
+					return event.isFirstTarget && event.card.name === "nanman" && event.player !== player;
+				},
+				async content(_event, trigger, player) {
+					trigger.getParent().customArgs.default.customSource = player;
+				},
+			},
+		},
+	},
+
 	gz_zaiqi: {
 		audio: "zaiqi",
 		trigger: { player: "phaseDiscardEnd" },
@@ -2533,7 +2552,27 @@ export default {
 		filterCard(card, player) {
 			const suit = get.suit(card, player);
 			if (!["spade", "heart", "club", "diamond"].includes(suit)) return false;
-			return !get.discarded().some(item => get.suit(item) === suit);
+			return !lib.skill.gz_duoshi.discardedSuits().has(suit);
+		},
+		discardedSuits() {
+			return new Set(get.discarded().map(card => get.suit(card, false)));
+		},
+		fireTargets(actor) {
+			const next = actor.getNext();
+			return next ? game.filterPlayer(current => current === next || current.inline(next)) : [];
+		},
+		redCard(card, player) {
+			return get.color(card, player) === "red" && game.checkMod(card, player, "unchanged", "cardEnabled2", player) !== false;
+		},
+		fireScore(actor, player) {
+			const targets = lib.skill.gz_duoshi.fireTargets(actor);
+			const count = targets.length;
+			if (!count || actor.countCards("hes", lib.skill.gz_duoshi.redCard) < count) return 0;
+			const fire = { name: "huoshaolianying", isCard: true };
+			if (!actor.hasUseTarget(fire)) return 0;
+			const value = targets.reduce((sum, target) => sum + get.effect(target, fire, actor, player), 0);
+			if (value <= 0) return 0;
+			return value + count + (actor.getNext().isMajor() ? count * 2 : 0);
 		},
 		viewAs: { name: "yiyi" },
 		position: "hes",
@@ -2545,36 +2584,25 @@ export default {
 				forced: true,
 				popup: false,
 				filter(event) {
-					return event.skill === "gz_duoshi" && event.card?.name === "yiyi";
+					if (event.skill !== "gz_duoshi" || event.card?.name !== "yiyi") return false;
+					const suits = lib.skill.gz_duoshi.discardedSuits();
+					return ["spade", "heart", "club", "diamond"].every(suit => suits.has(suit)) && game.hasPlayer(target => target.isMinor());
 				},
-				async content(_event, trigger, player) {
-					const used = trigger.cards || [];
-					const suits = new Set();
-					for (const move of game.getGlobalHistory("cardMove", evt => evt.name === "lose" && trigger.targets?.includes(evt.player) && evt.getParent("useCard") === trigger)) {
-						const cards = [].concat(move.hs || [], move.es || [], move.js || []);
-						for (const card of cards) {
-							if (used.includes(card)) continue;
-							const suit = get.suit(card, move.player);
-							if (["spade", "heart", "club", "diamond"].includes(suit)) suits.add(suit);
-						}
-					}
-					if (suits.size < 4) return;
-					const picked = await player.chooseTarget("度势：参与【以逸待劳】的角色弃牌已含四种花色。是否指定一名小势力角色发动【火烧连营】？", (_card, _player, target) => target.isMinor()).set("ai", target => (target.isMinor() ? 1 : 0)).forResult();
+				async content(_event, _trigger, player) {
+					const picked = await player.chooseTarget("度势：本回合已有四种花色的牌进入弃牌堆。是否指定一名小势力角色发动【火烧连营】？", (_card, _player, target) => target.isMinor())
+						.set("ai", target => lib.skill.gz_duoshi.fireScore(target, player)).forResult();
 					if (!picked.bool) return;
 					const actor = picked.targets[0];
-					const next = actor.getNext();
-					if (!next) return;
-					const count = game.countPlayer(current => current === next || current.inline(next));
-					if (!count) return;
-					await actor.chooseToUse({
-						prompt: `是否弃置${count}张红色牌，当做【火烧连营】使用？`,
-						filterCard(card, current) {
-							return get.color(card, current) === "red";
-						},
-						selectCard: count,
-						position: "hes",
-						viewAs: { name: "huoshaolianying" },
-					});
+					const count = lib.skill.gz_duoshi.fireTargets(actor).length;
+					if (!count || !actor.hasUseTarget({ name: "huoshaolianying", isCard: true })) return;
+					const red = lib.skill.gz_duoshi.redCard;
+					if (actor.countCards("hes", red) < count) return;
+					const result = await actor.chooseCard("hes", count, `是否将${count}张红色牌当【火烧连营】使用？`, red)
+						.set("ai", card => {
+							const current = get.player();
+							return lib.skill.gz_duoshi.fireScore(current, current) > 0 ? 9 - get.value(card) : 0;
+						}).forResult();
+					if (result.bool) await actor.chooseUseTarget({ name: "huoshaolianying" }, result.cards, true);
 				},
 			},
 		},
@@ -2837,7 +2865,7 @@ export default {
 			await player.showCards(event.cards, `${get.translation(player)}发动了【反间】`);
 			await player.give(event.cards, target);
 			await target.showHandcards();
-			const same = target.getCards("h", card => get.suit(card, target) === suit);
+			const same = target.getCards("he", card => get.suit(card, target) === suit);
 			if (same.length >= 2) await target.discard(same);
 			else await target.loseHp();
 		},
@@ -2883,20 +2911,26 @@ export default {
 		audio: "jieyin",
 		enable: "phaseUse",
 		usable: 1,
-		filter: (_event, player) => player.countCards("he") > 0 && game.hasPlayer(current => current !== player && current.hasSex("male") && current.hp !== player.hp),
-		filterTarget: (_card, player, target) => target !== player && target.hasSex("male") && target.hp !== player.hp,
+		filter: (_event, player) => game.hasPlayer(target => lib.skill.gz_jieyin.filterTarget(null, player, target)),
+		filterTarget(_card, player, target) {
+			return target !== player && target.hasSex("male") && player.hasCard(card => lib.skill.gz_jieyin.canPay(card, player, target), "he");
+		},
+		canPay(card, player, target) {
+			if (get.type(card) === "equip" && target.canEquip(card)) return true;
+			return player.hp !== target.hp && get.position(card) === "h" && lib.filter.cardDiscardable(card, player, "gz_jieyin");
+		},
 		async content(event, _trigger, player) {
 			const target = event.target;
-			if (player.hp === target.hp) return;
-			const result = await player.chooseCard("he", "结姻：弃置一张手牌，或将一张装备牌置于其装备区", true, card => {
-				if (get.position(card) === "h" && get.type(card) !== "equip") return true;
-				if (get.type(card) !== "equip") return false;
-				return !target.getEquip(get.subtype(card));
-			}).forResult();
+			const prompt = player.hp === target.hp ? "结姻：将一张装备牌置于其装备区" : "结姻：弃置一张手牌，或将一张装备牌置于其装备区";
+			const result = await player.chooseCard("he", prompt, true,
+				card => lib.skill.gz_jieyin.canPay(card, player, get.event("jieyinTarget")))
+				.set("jieyinTarget", target).forResult();
 			if (!result.bool) return;
 			const card = result.cards[0];
-			if (get.type(card) === "equip" && !target.getEquip(get.subtype(card))) await target.equip(card);
+			const equal = player.hp === target.hp;
+			if (get.type(card) === "equip" && target.canEquip(card)) await target.equip(card);
 			else await player.discard(card);
+			if (equal || player.hp === target.hp) return;
 			const bigger = player.hp > target.hp ? player : target;
 			const smaller = bigger === player ? target : player;
 			await bigger.draw();
@@ -2981,22 +3015,22 @@ export default {
 	gz_dimeng: {
 		audio: "dimeng",
 		inherit: "dimeng",
-		group: "gz_dimeng_zongheng",
+		async content(event, _trigger, player) {
+			const [first, second] = event.targets;
+			const before = event.targets.map(target => target.countCards("h"));
+			await first.swapHandcards(second);
+			const eligible = event.targets.filter((target, index) => target.isIn() && target.countCards("h") <= before[index]);
+			if (!eligible.length) return;
+			const go = await player.chooseBool("缔盟：是否发动纵横？", `令${get.translation(eligible)}获得纵横“好施”，直到各自下个回合结束`)
+				.set("ai", () => eligible.reduce((sum, target) => sum + get.attitude(player, target), 0) > 0).forResultBool();
+			if (!go) return;
+			player.logSkill("gz_dimeng", eligible);
+			for (const target of eligible) {
+				target.addAdditionalSkill("gz_dimeng", "gz_haoshi");
+				target.addTempSkill("gz_dimeng_clear", { player: "phaseAfter" });
+			}
+		},
 		subSkill: {
-			zongheng: {
-				trigger: { player: "dimengAfter" },
-				direct: true,
-				async content(_event, trigger, player) {
-					const targets = trigger.targets || [];
-					if (targets.length < 2) return;
-					const poorer = targets.slice().sort((a, b) => a.countCards("h") - b.countCards("h"))[0];
-					const go = await player.chooseBool(get.prompt("gz_dimeng", poorer), "令其直到其下个回合结束获得纵横“好施”").set("ai", () => true).forResult();
-					if (!go.bool) return;
-					player.logSkill("gz_dimeng", poorer);
-					poorer.addAdditionalSkill("gz_dimeng", "gz_haoshi");
-					poorer.addTempSkill("gz_dimeng_clear", { player: "phaseAfter" });
-				},
-			},
 			clear: {
 				charlotte: true,
 				onremove(player) {
@@ -3037,21 +3071,25 @@ export default {
 			const given = await player.chooseButton(["固政：将其中一张交给对方", cards], true).forResult();
 			if (!given.bool) return;
 			await trigger.player.gain(given.links, "gain2");
-			const rest = cards.filter(card => !given.links.includes(card) && get.position(card, true) === "d").slice(0, 3);
-			if (rest.length) await player.gain(rest, "gain2");
+			const rest = cards.filter(card => !given.links.includes(card) && get.position(card, true) === "d");
+			if (!rest.length) return;
+			const picked = await player.chooseButton(["固政：获得其余至多三张牌", rest], [1, Math.min(3, rest.length)])
+				.set("ai", button => get.value(button.link, get.player())).forResult();
+			if (picked.bool) await player.gain(picked.links, "gain2");
 		},
 	},
 	gz_shuishan: {
 		audio: "shuishan",
 		enable: "phaseUse",
 		usable: 1,
-		filter: (_event, player) => player.countCards("h") > 0,
-		filterTarget: lib.filter.notMe,
+		filter: (_event, player) => game.hasPlayer(target => player.canCompare(target)),
+		filterTarget: (_card, player, target) => player.canCompare(target),
 		async content(event, _trigger, player) {
 			const target = event.target;
 			const won = await player.chooseToCompare(target).forResult();
-			if (won.cancelled || won.tie || !won.winner) return;
-			const winner = won.winner;
+			if (!won || won.cancelled || (!won.tie && !won.winner)) return;
+			// 平点时按发起者没赢结算。
+			const winner = won.tie ? target : won.winner;
 			const loser = winner === player ? target : player;
 			const need = Math.min(5, winner.countCards("h")) - loser.countCards("h");
 			if (need > 0) await loser.draw(need);

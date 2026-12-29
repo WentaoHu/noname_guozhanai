@@ -252,7 +252,7 @@ export default {
 		group: "shu",
 		hp: 4,
 		maxHp: 4,
-		skills: ["huoshou", "gz_zaiqi"],
+		skills: ["gz_huoshou", "gz_zaiqi"],
 	}),
 	gz_zhurong: new Character({
 		img: "image/guozhan/character/gz_zhurong.jpg",

@@ -1,6 +1,7 @@
 export default {
 	gz_qun_jishi: "济世",
-	gz_qun_jishi_info: "你可以将红色牌当【桃】对濒死角色使用。",
+	gz_qun_jishi_info: "你可以将红色牌当【桃】对濒死角色使用 [，此濒死结算后，若此武将为客将，与你势力不同的角色依次选择是否用一个武将交换此武将]。",
+	gz_qun_jishi_rule_notes: "当前标准包只结算对濒死角色使用【桃】的效果。客将交换条款暂缓开放。",
 	gz_qun_xiaomeng: "虓猛",
 	gz_qun_xiaomeng_info: "每回合限一次，当你使用【决斗】时，当前回合角色可以为此牌多指定至多两个与你势力不同的目标。",
 	gz_qun_shuangxiong: "双雄",
