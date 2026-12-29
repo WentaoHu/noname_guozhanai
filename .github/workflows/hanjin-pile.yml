@@ -1,0 +1,34 @@
+name: HanJin deck regression
+on:
+  pull_request:
+    paths:
+      - 'apps/core/**'
+      - 'tests/guozhan/**'
+      - '.github/workflows/hanjin-pile.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 10.32.1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm --filter . --filter noname... install --frozen-lockfile
+      - run: node --test tests/guozhan/hanjin-pile.test.mjs
+      - run: pnpm build:web
+      - run: google-chrome --version
+      - run: node tests/guozhan/auto.mjs 3 --deck hanjin --verbose --packs guozhan_default,guozhan_han
+      - run: node tests/guozhan/auto.mjs 2 --deck hanjin --no-adaptation --verbose --packs guozhan_default,guozhan_han
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hanjin-deck-results
+          path: test-results/guozhan

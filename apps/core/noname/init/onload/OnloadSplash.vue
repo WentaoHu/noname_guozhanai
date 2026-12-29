@@ -3,20 +3,21 @@
     class="hidden"
     v-for="(mode, index) in entries"
     :key="mode"
-    :link="mode === rosterKey ? null : mode"
+    :link="mode === rosterKey || mode === deckKey ? null : mode"
     :class="{ 'roster-entry': mode === rosterKey }"
     :index="index"
     role="button"
     tabindex="0"
-    :aria-label="mode === rosterKey ? '将池' : get.translation(mode)"
+    :aria-label="mode === rosterKey ? '将池' : mode === deckKey ? '牌堆' : get.translation(mode)"
     ref="nodeList"
   >
     <div class="splashtext">
-      {{ get.verticalStr(mode === rosterKey ? "将池" : get.translation(mode)) }}
+      {{ get.verticalStr(mode === rosterKey ? "将池" : mode === deckKey ? "牌堆" : get.translation(mode)) }}
     </div>
     <div class="avatar"></div>
   </div>
   <GuozhanRoster v-if="entries.includes(rosterKey)" ref="roster" />
+  <GuozhanDeck v-if="entries.includes(deckKey)" ref="deck" />
   <aside class="build-version" aria-label="游戏版本">
     <header>
       <span>当前版本</span>
@@ -36,6 +37,7 @@ import { ref, onMounted } from "vue";
 import { lib, get } from "noname";
 import { delay } from "@/util/index.js";
 import GuozhanRoster from "./GuozhanRoster.vue";
+import GuozhanDeck from "./GuozhanDeck.vue";
 
 declare const __NONAME_BUILD_VERSION__: { commit: string; summary: string } | null;
 
@@ -47,9 +49,11 @@ interface Props {
 const props = defineProps<Props>();
 
 const rosterKey = "guozhan-roster";
+const deckKey = "guozhan-deck";
 const entries = [...lib.config.all.mode];
-if (entries.includes("guozhan")) entries.push(rosterKey);
+if (entries.includes("guozhan")) entries.push(rosterKey, deckKey);
 const roster = ref<InstanceType<typeof GuozhanRoster>>();
+const deck = ref<InstanceType<typeof GuozhanDeck>>();
 const nodeList = ref<HTMLElement[]>([]);
 let clicked = false;
 
@@ -88,6 +92,7 @@ onMounted(() => {
         void roster.value?.open();
         return;
       }
+      if (mode === deckKey) { deck.value?.open(); return; }
       clicked = true;
       props.click(mode, node);
     }
@@ -101,8 +106,8 @@ onMounted(() => {
 
     const avatar = node.querySelector(".avatar") as any;
 
-    const image = mode === rosterKey ? "identity" : mode;
-    const background = lib.config.all.stockmode.includes(image) || mode === rosterKey
+    const image = mode === rosterKey || mode === deckKey ? "identity" : mode;
+    const background = lib.config.all.stockmode.includes(image) || mode === rosterKey || mode === deckKey
       ? props.handle(image)
       : lib.mode[image].splash;
 

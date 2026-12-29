@@ -1,3 +1,5 @@
+import { installHanjinAdaptation } from "./card/hanjinEquipment.js";
+import { buildHanjinPile } from "./info/hanjinPile.js";
 import { lib, game, ui, get, ai, _status } from "noname";
 import { broadcastAll } from "./patch/game.js";
 import { replayGeneralSwap } from "./generalSwap.js";
@@ -55,7 +57,7 @@ export const start = async (event, trigger, player) => {
 		_status.mode = mode;
 
 		// 如果当前模式不在可选列表中，则默认为normal
-		if (!["normal", "yingbian", "old"].includes(mode)) {
+		if (!["normal", "yingbian", "old", "hanjin"].includes(mode)) {
 			_status.mode = mode = "normal";
 		}
 
@@ -67,6 +69,11 @@ export const start = async (event, trigger, player) => {
 
 		// 决定当前模式下的牌堆
 		switch (_status.mode) {
+			case "hanjin":
+				// Actual pile is built after the final round factions are known.
+				lib.card.list = [];
+				delete lib.translate.shuiyanqijunx_info_guozhan;
+				break;
 			case "old":
 				// @ts-expect-error 祖宗之法就是这么写的
 				lib.card.list = lib.guozhanPile_old.slice(0);
@@ -96,6 +103,7 @@ export const start = async (event, trigger, player) => {
 				}
 				// @ts-expect-error 祖宗之法就是这么写的
 				const pack = lib.characterPack.mode_guozhan;
+				if (mode == "hanjin") delete lib.translate.shuiyanqijunx_info_guozhan;
 				if (mode == "yingbian") {
 					delete lib.translate.shuiyanqijunx_info_guozhan;
 					// @ts-expect-error 祖宗之法就是这么写的
@@ -136,12 +144,17 @@ export const start = async (event, trigger, player) => {
 		_status.mode = mode;
 
 		// 如果当前模式不在可选列表中，则默认为normal
-		if (!["normal", "yingbian", "old", "free"].includes(mode)) {
+		if (!["normal", "yingbian", "old", "free", "hanjin"].includes(mode)) {
 			_status.mode = mode = "normal";
 		}
 
 		// 决定当前模式下的牌堆
 		switch (_status.mode) {
+			case "hanjin":
+				// Actual pile is built after the final round factions are known.
+				lib.card.list = [];
+				delete lib.translate.shuiyanqijunx_info_guozhan;
+				break;
 			case "old":
 				// @ts-expect-error 祖宗之法就是这么写的
 				lib.card.list = lib.guozhanPile_old.slice(0);
@@ -173,7 +186,7 @@ export const start = async (event, trigger, player) => {
 			delete lib.translate.shuiyanqijunx_info_guozhan;
 		}
 
-		game.prepareArena();
+		game.prepareArena(undefined, mode === "hanjin");
 		// game.delay();
 		game.showChangeLog();
 
@@ -192,6 +205,7 @@ export const start = async (event, trigger, player) => {
 		}
 
 		if (!await prepareGuozhanPool(game.players.length)) return;
+		if (mode === "hanjin") ui.create.cardsAsync();
 
 		if (_status.brawl && _status.brawl.chooseCharacterBefore) {
 			await _status.brawl.chooseCharacterBefore();
@@ -314,6 +328,9 @@ async function prepareGuozhanPool(count) {
 		if (!groups.includes(info.group)) changes[name] = { group: groups[0] };
 	}
 	const round = { active, banned, changes, wild: get.guozhanYexinjiaPool() };
+	if (_status.mode === "hanjin") {
+		lib.card.list = buildHanjinPile(active, get.guozhanPoolSettings().wild === true, get.guozhanPoolSettings());
+	}
 	if (_status.connectMode) lib.configOL.guozhanRound = round;
 	game.broadcastAll(applyGuozhanRound, round);
 
@@ -341,6 +358,7 @@ function applyGuozhanRound({ active, banned, changes, wild }) {
 }
 
 export const startBefore = () => {
+	installHanjinAdaptation();
 	game.videoContent.gzGeneralSwap = replayGeneralSwap;
 	const playback = localStorage.getItem(lib.configprefix + "playback");
 
