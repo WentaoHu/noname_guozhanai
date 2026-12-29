@@ -10,7 +10,7 @@ export async function installCoverage(enabled) {
 	for (const [pack, ids] of Object.entries(mode.characterSort.mode_guozhan)) {
 		for (const id of ids) {
 			const info = mode.characterPack.mode_guozhan[id];
-			if (!info || !guozhanRosterCharacterVisible(info) || roster.has(id)) continue;
+			if (!info || !guozhanRosterCharacterVisible(info, id) || roster.has(id)) continue;
 			roster.set(id, { id, pack, group: info.group, doubleGroup: [...(info.doubleGroup ?? [])],
 				skills: [...new Set(info.skills)] });
 		}

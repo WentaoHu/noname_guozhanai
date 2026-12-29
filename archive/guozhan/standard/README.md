@@ -151,3 +151,7 @@
 | 分壁 | 胡烈 | jin022a | gz_hulie.jpg | default_silhouette_male.jpg |
 | 分壁 | 郭汜 | qun022b | gz_guosi.jpg | gz_guosi.jpg |
 | 分壁 | 崔琰 | wei021a | gz_cuiyan.jpg | gz_cuiyan.jpg |
+
+## 汉晋晋标准包
+
+[JIN001 至 JIN016 的编号、武将 ID 和立绘来源](../../../docs/hanjin/晋势力标准包.md)含两张统领附属立绘。JIN006 杜预沿用阵包归档。

@@ -178,7 +178,7 @@ const sections = computed(() => {
   const current = category.value;
   const ids = Object.keys(characters).filter(id => {
     const info = characters[id];
-    if (!guozhanRosterCharacterVisible(info)) return false;
+    if (!guozhanRosterCharacterVisible(info, id)) return false;
     if (current.followers) return id.startsWith("gz_shibing_");
     return !info.isUnseen && !id.startsWith("gz_shibing");
   });
@@ -198,7 +198,7 @@ const sections = computed(() => {
 const controls = computed(() => {
   const config = settings.value;
   return [
-    { label: "势力", field: "factions", items: guozhanFactions.filter(key => key !== "jin").map(key => ({
+    { label: "势力", field: "factions", items: guozhanFactions.map(key => ({
       key, label: translate(key), enabled: guozhanFactionEnabled(config, key),
     })) },
     { label: "分包", field: "packs", items: guozhanExpansionSwitches.map(([label, key]) => ({

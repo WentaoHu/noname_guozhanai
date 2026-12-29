@@ -3,7 +3,7 @@
 import { registerHooks } from "node:module";
 
 export const publicPacks = [
-	"guozhan_default", "guozhan_han",
+	"guozhan_default", "guozhan_han", "guozhan_hanjin_jin",
 	"guozhan_zhen", "guozhan_shi", "guozhan_bian", "guozhan_quan", "guozhan_fenbi",
 	"guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa",
 	"guozhan_buchen_shang", "guozhan_buchen_zhong", "guozhan_buchen_xia",
@@ -57,7 +57,7 @@ export async function loadPublicRoster() {
 				for (const id of sort[packId]) {
 					const info = pack[id];
 					if (!info) throw Error("公开分包武将定义缺失: " + id);
-					if (!guozhanRosterCharacterVisible(info) || rows.has(id)) continue;
+					if (!guozhanRosterCharacterVisible(info, id) || rows.has(id)) continue;
 					rows.set(id, { id, pack: packId, name: translate(id), group: info.group,
 						doubleGroup: [...info.doubleGroup], skills: [...new Set(info.skills)].map(id => ({ id, name: translate(id) })) });
 				}

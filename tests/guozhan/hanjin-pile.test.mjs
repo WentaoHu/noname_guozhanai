@@ -12,8 +12,8 @@ test("印刷槽位、应变牌与君主装备数量",()=>{
  assert.equal(counts.size,52);
  assert.equal([...counts.values()].reduce((a,b)=>a+b,0),162);
 });
-test("晋永远替换、野心家与汉EX可移除",()=>{
- const full=buildHanjinPile(all,true);
+test("禁晋时替换、野心家与汉EX可移除",()=>{
+ const full=buildHanjinPile(all.filter(group=>group!=="jin"),true);
  assert.equal(full.length,162);
  assert.ok(full.some(c=>c[2]==="huxinjing"&&c[0]==="club"&&c[1]===1));
  assert.ok(full.some(c=>c[2]==="jueying"&&c[0]==="spade"&&c[1]===5));
@@ -33,8 +33,8 @@ test("所有装备单独关闭均执行正确替换",()=>{
  }
 });
 test("所有最终势力组合及独立开关",()=>{
- for(let mask=0;mask<32;mask++){
-  const active=all.slice(0,5).filter((_,i)=>mask&(1<<i));
+ for(let mask=0;mask<64;mask++){
+  const active=all.filter((_,i)=>mask&(1<<i));
   const deck=buildHanjinPile(active,false);
   assert.equal(deck.length,160+Number(active.includes("han")));
   for(const [name,r] of Object.entries(hanjinLordEquipment)){

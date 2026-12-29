@@ -33,17 +33,17 @@ async function setupMatch({ selected, deck, adaptation }) {
 	const mode = (await import("/mode/guozhan/index.js")).default;
 	const packs = mode.characterSort.mode_guozhan;
 	const enabled = [...new Set(selected ?? ["guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa", "guozhan_buchen_shang"])];
-	// The pool config uses one switch for both standard sections.
-	if (enabled.includes("guozhan_default") || enabled.includes("guozhan_han")) {
+	// 魏蜀吴群与汉共用标准开关，晋标准独立。
+	if (enabled.some(pack => ["guozhan_default", "guozhan_han"].includes(pack))) {
 		for (const pack of ["guozhan_default", "guozhan_han"]) if (!enabled.includes(pack)) enabled.push(pack);
 	}
 	if (enabled.some(key => !packs[key]?.length)) throw Error("Invalid character pack");
 	const { guozhanRosterCharacterVisible } = await import("/mode/guozhan/src/pool.js");
-	const pool = new Set(enabled.flatMap(key => packs[key]).filter(id => guozhanRosterCharacterVisible(mode.characterPack.mode_guozhan[id])));
+	const pool = new Set(enabled.flatMap(key => packs[key]).filter(id => guozhanRosterCharacterVisible(mode.characterPack.mode_guozhan[id], id)));
 	if (!selected && pool.size !== 40) throw Error("请核对矢弩发与不臣上将池");
 	lib.config.guozhan_pool = {
 		packs: Object.fromEntries(Object.keys(packs).map(key => [key, enabled.includes(key)])),
-		factions: { jin: false },
+		factions: { jin: enabled.includes("guozhan_hanjin_jin") },
 		showUnmaintained: false,
 	};
 	lib.config.mode_config.guozhan.player_number = 8;

@@ -59,7 +59,7 @@ async function list(root) {
 
 const pack = resolve("assets/guozhan/audio");
 const { files, generals, soldiers, followers, skills, generalVoiceFiles, equipmentFiles, equipmentCards } = await dependencies();
-if (followers !== 24 || !skills || !files.length) throw Error("请核对国战翼从和技能清单");
+if (followers !== 26 || !skills || !files.length) throw Error("请核对国战翼从和技能清单");
 const required = new Set(files);
 
 // 只保留当前能解析到的技能和阵亡文件。旧库缺少的默认语音不据此虚构文件。

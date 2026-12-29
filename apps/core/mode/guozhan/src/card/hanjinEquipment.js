@@ -132,6 +132,14 @@ export const hanjinSkills={
  _gz_hj_yingbian_ignore:{ruleSkill:true,charlotte:true,mod:{cardUsable(c,p,n){if(_status.mode==="hanjin"&&get.guozhanPoolSettings().hanjinAdaptation!==false&&ignoreTimes(c,p))return Infinity;}}},
 };
 export function installHanjinAdaptation(){
+ lib.yingbian.effect.set("hanjin_thunder", (event, use) => {
+  use.hanjinThunder = true;
+ });
+ lib.yingbian.effect.set("hanjin_strip", async (event, use, player) => {
+  for (const target of use.targets) {
+   if (target.countDiscardableCards(player, "e")) await player.discardPlayerCard(target, "e", true);
+  }
+ });
  lib.yingbian.condition.color.set("gujun","wood");
  lib.yingbian.condition.simple.set("gujun",e=>isHanjinGujun(e.player));
  lib.yingbian.effect.set("ignore",async (event,trigger,player)=>{if(trigger.addCount!==false){trigger.addCount=false;const stat=player.getStat().card;if(stat?.[trigger.card.name]>0)stat[trigger.card.name]--;}});

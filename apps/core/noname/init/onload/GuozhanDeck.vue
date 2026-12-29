@@ -12,7 +12,7 @@
       <h3>君主装备</h3>
       <div class="deck-grid">
         <label v-for="([key, card]) in equips" :key="key" class="equip">
-          <input type="checkbox" :disabled="card.faction === 'jin'" :checked="card.faction !== 'jin' && settings.hanjinLordDisabled?.[key] !== true" @change="changeEquip(key, $event)" />
+          <input type="checkbox" :checked="settings.hanjinLordDisabled?.[key] !== true" @change="changeEquip(key, $event)" />
           <span><strong>{{ card.label }}</strong> <small>{{ factionNames[card.faction] }}</small><br><small>{{ suitNames[card.suit] }}{{ ranks[card.number] || card.number }} · 关闭：{{ card.replacementLabel }}</small></span>
         </label>
       </div>
@@ -27,7 +27,7 @@ import { guozhanPoolConfigKey, readGuozhanPoolSettings } from "../../../mode/guo
 const dialog = ref<HTMLDialogElement>();
 const mode = ref("normal");
 const settings = ref<any>({});
-const factionNames: Record<string,string> = { han:"汉",wei:"魏",shu:"蜀",wu:"吴",qun:"群",jin:"晋（未开放）",wild:"野心家" };
+const factionNames: Record<string,string> = { han:"汉",wei:"魏",shu:"蜀",wu:"吴",qun:"群",jin:"晋",wild:"野心家" };
 const suitNames: Record<string,string> = { spade:"♠",heart:"♥",club:"♣",diamond:"♦" };
 const ranks: Record<number,string> = {1:"A",11:"J",12:"Q",13:"K"};
 const equips = Object.entries(hanjinLordEquipment);

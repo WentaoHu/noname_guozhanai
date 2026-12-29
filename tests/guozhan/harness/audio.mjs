@@ -4,8 +4,10 @@ import { getCommanderInfo } from "/mode/guozhan/src/commanders.js";
 import { rosterVoices } from "/noname/init/onload/rosterVoices.js";
 import { hanjinBasePile, hanjinLordEquipment } from "/mode/guozhan/src/info/hanjinPile.js";
 
+import { guozhanRosterCharacterVisible } from "/mode/guozhan/src/pool.js";
+
 const packs = [
-	"guozhan_default", "guozhan_han", "guozhan_fenbi",
+	"guozhan_default", "guozhan_han", "guozhan_hanjin_jin", "guozhan_fenbi",
 	"guozhan_zhen", "guozhan_shi", "guozhan_bian", "guozhan_quan",
 	"guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa", "guozhan_buchen_shang",
 ];
@@ -75,7 +77,7 @@ async function collectAudio() {
 	const rosterSkills = Object.assign({}, ...Object.values(lib.imported.character || {}).map(pack => pack.skill), lib.skill, mode.skill);
 	const sort = mode.characterSort.mode_guozhan;
 	const players = new Set(packs.flatMap(pack => sort[pack]));
-	let expected = 178;
+	let expected = 193;
 	for (const [pack, count, archived] of [["guozhan_buchen_zhong", 21, 2], ["guozhan_buchen_xia", 22, 10]]) {
 		if (sort[pack].length === archived) continue;
 		if (sort[pack].length !== count) throw Error(pack + " 人数异常");
@@ -84,8 +86,8 @@ async function collectAudio() {
 	}
 	if (players.size !== expected) throw Error("请核对国战维护名单和分包数量");
 	const portraits = new Set();
-	for (const pack of ["guozhan_buchen_zhong", "guozhan_buchen_xia"]) {
-		if (sort[pack].length < 21) continue;
+	for (const pack of ["guozhan_hanjin_jin", "guozhan_buchen_zhong", "guozhan_buchen_xia"]) {
+		if (pack !== "guozhan_hanjin_jin" && sort[pack].length < 21) continue;
 		for (const id of sort[pack]) {
 			if (Object.values(sort).filter(list => list.includes(id)).length !== 1) throw Error("重复入池 " + id);
 			const follower = getCommanderInfo(id)?.follower;
@@ -130,7 +132,16 @@ async function collectAudio() {
 	const missingGeneralSkillVoices = [];
 	for (const id of players) {
 		const character = lib.characterPack.mode_guozhan[id];
-		if (character.group === "jin" || character.doubleGroup?.includes("jin")) continue;
+		if (!guozhanRosterCharacterVisible(character, id)) continue;
+		if (id === "gz_shibing_fuxin_sishi" || id === "gz_shibing_wenhu") {
+			if (get.Audio.die({ player: id }).fileList.length) throw Error("晋翼从不应播放阵亡语音");
+			for (const skill of character.skills) {
+				const files = get.Audio.skill({ skill, player: id }).fileList;
+				if (!files.length) missingGeneralSkillVoices.push(id + " " + skill);
+				for (const file of files) generalVoiceFiles.add(file);
+			}
+			continue;
+		}
 		const expectedFiles = generalDeathAudio[id]?.map(file => "die/" + file);
 		const actualFiles = get.Audio.die({ player: id }).fileList;
 		if (!expectedFiles?.length || JSON.stringify(actualFiles) !== JSON.stringify(expectedFiles) || actualFiles.some(file => !file.startsWith("die/" + id))) {

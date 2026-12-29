@@ -376,7 +376,7 @@ export class GetGuozhan extends Get {
 		const wild = get.guozhanYexinjiaPool();
 		return list.filter(name => {
 			const info = lib.character[name];
-			if (!guozhanRosterCharacterVisible(info)) return false;
+			if (!guozhanRosterCharacterVisible(info, name)) return false;
 			if (info.group === "ye") return wild.includes(name);
 			return guozhanCharacterFactions(info).some(group => !guozhanFactions.includes(group) || active.includes(group));
 		});
@@ -583,7 +583,7 @@ export class GetGuozhan extends Get {
 		return {
 			eligible: name => {
 				const info = lib.character[name];
-				return !!info && guozhanRosterCharacterVisible(info)
+				return !!info && guozhanRosterCharacterVisible(info, name)
 					&& guozhanCharacterFactions(info).some(group => !guozhanFactions.includes(group) || active.includes(group));
 			},
 			canChoose: (main, deputy) => get.guozhanCanChoosePair(main, deputy),

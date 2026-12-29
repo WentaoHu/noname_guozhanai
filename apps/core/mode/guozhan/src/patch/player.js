@@ -3,8 +3,9 @@ import { lib, game, ui, get, ai, _status } from "noname";
 export class PlayerGuozhan extends lib.element.Player {
 	// 应期只参与两张武将牌的初始体力上限计算。
 	getInitialMaxHpBonus(main, deputy) {
-		if (!main || !deputy || (main !== "gz_simayi" && deputy !== "gz_simayi")) return 0;
-		const character = get.character(main === "gz_simayi" ? deputy : main);
+		const simayi = ["gz_simayi", "gz_hanjin_jin_simayi"];
+		if (!main || !deputy || (!simayi.includes(main) && !simayi.includes(deputy))) return 0;
+		const character = get.character(simayi.includes(main) ? deputy : main);
 		return character?.group === "ye" || character?.doubleGroup?.length > 1 ? 2 : 0;
 	}
 
@@ -851,7 +852,15 @@ export class PlayerGuozhan extends lib.element.Player {
 		if (name2.indexOf("gz_shibing") == 0) {
 			return false;
 		}
-		const buchenPairs = {
+		const modePairs = {
+			gz_hanjin_jin_simayan: ["gz_hanjin_jin_zhanghua"],
+			gz_hanjin_jin_simazhao: ["gz_hanjin_jin_simashi"],
+			gz_hanjin_jin_jiachong: ["gz_hanjin_jin_simazhao"],
+			gz_hanjin_jin_wangyuanji: ["gz_hanjin_jin_simazhao"],
+			gz_hanjin_jin_xiahouhui: ["gz_hanjin_jin_simashi"],
+			gz_hanjin_jin_zhangchunhua: ["gz_hanjin_jin_simayi"],
+			gz_hanjin_jin_yanghuiyu: ["gz_hanjin_jin_simashi"],
+			gz_hanjin_jin_wangjun: ["gz_hanjin_jin_yanghu"],
 			gz_yanrou: ["gz_han_liuyu"],
 			gz_bc_liuji: ["gz_sunquan"],
 			gz_bc_duangui: ["gz_han_zhangrang"],
@@ -875,7 +884,7 @@ export class PlayerGuozhan extends lib.element.Player {
 			gz_zhugeke: ["gz_dingfeng"],
 			gz_jin_guohuai: ["gz_jin_jiachong"],
 		};
-		if (buchenPairs[name1]?.includes(name2) || buchenPairs[name2]?.includes(name1)) return true;
+		if (modePairs[name1]?.includes(name2) || modePairs[name2]?.includes(name1)) return true;
 		if (choosing && lib.character[name1][1] != "ye" && lib.character[name2][1] != "ye" && lib.character[name1][1] != lib.character[name2][1]) {
 			return false;
 		}

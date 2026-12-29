@@ -87,9 +87,10 @@ try {
 	assert.match(await dialog.locator("h3").innerText(), /孟达 · 魏 \/ 蜀/);
 	await button("返回列表").click();
 	await button("将池设置").click();
-	assert.equal(await toggle("晋").count(), 0);
+	assert.equal(await toggle("晋").count(), 1);
 	assert.equal(await toggle("双势力旧将").count(), 0);
 	await toggle("魏").click();
+	await toggle("群").click();
 	await toggle("不臣·上").click();
 	await button("返回武将").click();
 	await toggle("唐咨").click();
@@ -106,6 +107,8 @@ try {
 	const result = await page.evaluate(async () => {
 		const { get, lib, _status } = await import("/noname.js");
 		const ids = get.guozhanPrepareChoicePool(get.guozhanEnabledCharacters());
+		if (ids.filter(id => id.startsWith("gz_hanjin_jin_")).length !== 15) throw Error("晋标准选将人数异常");
+		if (ids.some(id => lib.character[id].group === "jin" && !id.startsWith("gz_hanjin_jin_"))) throw Error("旧晋将混入选将池");
 		if (ids.includes("gz_db_wenyang")) throw Error("旧配置使已归档文鸯回到选将池");
 		const vice = lib.element.Player.prototype.getGuozhanGroup.call({ name1: "gz_zhonghui", name2: "gz_mengda" }, 1);
 		return {
@@ -116,8 +119,8 @@ try {
 			jin: _status.guozhanActiveFactions.includes("jin"),
 		};
 	});
-	assert.deepEqual(result, { vice: "shu", mengda: true, tangzi: false, groups: ["wei", "shu"], wei: false, shu: true, jin: false });
-	console.log("PASS 双势力旧将归档、不臣三篇势力、含晋隐藏、主页将池保存、立绘及禁魏后的孟达配将");
+	assert.deepEqual(result, { vice: "shu", mengda: true, tangzi: false, groups: ["wei", "shu"], wei: false, shu: true, jin: true });
+	console.log("PASS 双势力旧将归档、不臣三篇势力、晋标准开放、其余晋将隐藏、主页将池保存、立绘及禁魏后的孟达配将");
 } finally {
 	await browser.close();
 }

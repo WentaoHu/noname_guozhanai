@@ -226,6 +226,14 @@ commanders.gz_bc_gongsunzan = { ...commanders.gz_zhaoyun, factions: ["qun", "han
 commanders.gz_bc_zhangbaozhangliang = { ...commanders.gz_zhangjiao, card: "shuiyanqijunx", cardName: "水淹七军" };
 commanders.gz_bc_zhouchu = { follower: "gz_shibing_wunan_jun", name: "无难军", factions: ["wu", "jin"], skills: ["gz_bc_wunan"], card: "sha", cardName: "杀" };
 
+const sishi = { follower: "gz_shibing_fuxin_sishi", name: "腹心死士", factions: ["jin"], skills: ["gz_hanjin_jin_fuxin"] };
+commanders.gz_hanjin_jin_simashi = { ...sishi, card: "chuqibuyi", cardName: "♥出其不意〈助战→目标+1〉", suit: "heart" };
+commanders.gz_hanjin_jin_simayi = { ...sishi, card: "diaohulishan", cardName: "调虎离山" };
+commanders.gz_hanjin_jin_wenyang = {
+	follower: "gz_shibing_wenhu", name: "文虎", factions: ["jin"], unique: true,
+	skills: ["gz_hanjin_jin_weizhan"], card: "sha", nature: "ice", cardName: "冰杀",
+};
+
 const definitions = [...new Map(Object.values(commanders).map(entry => [entry.follower, entry])).values()];
 const names = player => [player.name1, player.name2];
 const isSoldier = name => name?.startsWith("gz_shibing");
@@ -368,6 +376,11 @@ function printOptions(player, name, used) {
 
 function printedCard(entry) {
 	const card = { name: entry.card, isCard: true, nature: entry.nature };
+	if (entry.suit) {
+		card.suit = entry.suit;
+		card.yingbian = false;
+		card.cardtags = ["yingbian_zhuzhan", "yingbian_add"];
+	}
 	if (entry.ignoreDistance) card.guozhanPrintedRange = true;
 	return card;
 }
@@ -579,6 +592,7 @@ export const commanderSkills = {
 			backup(links) {
 				const viewAs = { name: links[0][2], isCard: true };
 				if (links[0][3]) viewAs.nature = links[0][3];
+				if (viewAs.name === "chuqibuyi") Object.assign(viewAs, printedCard(commanders.gz_hanjin_jin_simashi));
 				if (links[0][4]) viewAs.guozhanPrintedRange = true;
 				return {
 					viewAs,

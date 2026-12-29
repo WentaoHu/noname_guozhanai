@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { loadPublicRoster } from "./public-roster.mjs";
 
 const unique = values => [...new Set(values)];
-const visible = row => !row.excluded && row.group !== "jin" && !row.doubleGroup?.includes("jin");
+const visible = row => !row.excluded && (row.group !== "jin" || row.id.startsWith("gz_hanjin_jin_")) && !row.doubleGroup?.includes("jin");
 const number = value => Number.isFinite(value) && value >= 0;
 const sum = (values, key) => values.reduce((total, value) => total + (value[key] ?? 0), 0);
 
@@ -100,7 +100,7 @@ export function summarizeCoverage(games, publicRoster) {
 
 const escape = value => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 const packs = {
-	guozhan_default: "标准", guozhan_han: "标准·汉", guozhan_zhen: "阵", guozhan_shi: "势",
+	guozhan_default: "标准", guozhan_han: "标准·汉", guozhan_hanjin_jin: "标准·晋", guozhan_zhen: "阵", guozhan_shi: "势",
 	guozhan_bian: "变", guozhan_quan: "权", guozhan_fenbi: "分壁",
 	guozhan_bingqing_shi: "矢", guozhan_bingqing_nu: "弩", guozhan_bingqing_fa: "发",
 	guozhan_buchen_shang: "不臣·上", guozhan_buchen_zhong: "不臣·中", guozhan_buchen_xia: "不臣·下",

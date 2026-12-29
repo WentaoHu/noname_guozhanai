@@ -1,3 +1,4 @@
+import jinStandard from "./jinStandard.js";
 import buchenZhong from "./buchenZhong.js";
 import bingqing from "./bingqing.js";
 import bingqingNu from "./bingqingNu.js";
@@ -16,6 +17,7 @@ import sp, { sort as spSort } from "./sp.js";
 export default {
 	[normalSort]: Object.keys(normal).filter(name => name !== "gz_zhanghong"),
 	guozhan_han: Object.keys(han).filter(name => name !== "gz_han_luojun"),
+	guozhan_hanjin_jin: Object.keys(jinStandard),
 	guozhan_bingqing_shi: Object.keys(bingqing),
 	guozhan_bingqing_nu: Object.keys(bingqingNu),
 	guozhan_bingqing_fa: Object.keys(bingqingFa),
