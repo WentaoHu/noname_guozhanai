@@ -83,13 +83,12 @@ const skills = {
 			await player.draw(event.cards.length);
 			const source = trigger.source;
 			if (!n || !source?.isIn()) return;
-			if (source.countDiscardableCards(source, "he") >= n &&
-				await source.chooseBool("烈节：是否弃置" + n + "张牌？否则" + get.translation(player) + "摸等量牌")
-					.set("ai", () => get.attitude(source, player) < 0 &&
-						source.countCards("he", card => lib.filter.cardDiscardable(card, source) && get.value(card, source) < 5) >= n)
-					.forResultBool()) {
-				await source.chooseToDiscard("he", n, true);
-			} else await player.draw(n);
+			const discarded = source.countDiscardableCards(source, "he") >= n &&
+				await source.chooseToDiscard("he", n, "烈节：弃置" + n + "张牌，或取消令" + get.translation(player) + "摸" + n + "张牌")
+					.set("manualConfirm", true)
+					.set("ai", card => get.attitude(source, player) < 0 ? 5 - get.value(card, source) : -1)
+					.forResultBool();
+			if (!discarded) await player.draw(n);
 		},
 	},
 	zilei: {

@@ -78,7 +78,7 @@ export function scriptDecision(event, player, queue, trace) {
 		if (result === "ai" && ["chooseCard", "chooseToDiscard", "chooseTarget"].includes(current.name)) {
 			// 显式要求测试技能 AI 时，让引擎的下一步执行选牌与确认。
 			current.result = "ai";
-		} else if (current.name === "chooseTarget" && result === false && !current.forced) {
+		} else if (["chooseTarget", "chooseCardTarget", "chooseButtonTarget", "choosePlayerCard", "chooseToDiscard"].includes(current.name) && result === false && !current.forced) {
 			current.result = { bool: false };
 		} else if (current.name === "chooseTarget" && Array.isArray(result)) {
 			const targets = result.map(seat => game.players[seat - 1]);
@@ -89,13 +89,28 @@ export function scriptDecision(event, player, queue, trace) {
 			}
 			current.result = { bool: true, targets };
 		} else if (current.name === "chooseControl" && Number.isInteger(result)) {
-			if (!current.controls[result]) throw Error("无效选项 " + result);
-			current.result = { bool: true, index: result, control: current.controls[result] };
+			const label = current.controls.length ? current.controls[result] : current.choiceList?.[result];
+			if (!label) throw Error("无效选项 " + result);
+			current.result = { bool: true, index: result, control: label };
 		} else if (current.name === "chooseBool" && result === "ai") {
 			// 仅显式指定时才调用当前技能绑定的 AI 决策。
 			current.result = { bool: current.ai(current.getParent(), current.player) };
 		} else if (current.name === "chooseBool" && typeof result === "boolean") {
 			current.result = { bool: result };
+		} else if (current.name === "chooseCardTarget") {
+			const target = game.players[result.target - 1];
+			const zone = current.player.getCards(current.position);
+			const cards = result.cards.map(index => zone[index]);
+			const [min, max] = get.select(current.selectCard);
+			if (!target || !current.filterTarget(null, current.player, target) || get.select(current.selectTarget).join() !== "1,1" ||
+				cards.length < min || (max >= 0 && cards.length > max) || new Set(cards).size !== cards.length ||
+				cards.some(card => !card || !current.filterCard(card, current.player, current))) throw Error("非法选牌或目标");
+			current.result = { bool: true, cards, targets: [target] };
+		} else if (current.name === "chooseButtonTarget") {
+			const picked = selectButtons(current, [result.button]);
+			const target = game.players[result.target - 1];
+			if (!target || !current.filterTarget(null, current.player, target)) throw Error("非法选牌目标");
+			current.result = { ...picked, targets: [target] };
 		} else if (current.name === "choosePlayerCard") {
 			const zone = current.target.getCards(current.position);
 			const card = zone[result];

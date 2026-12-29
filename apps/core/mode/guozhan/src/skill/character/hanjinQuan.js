@@ -128,10 +128,11 @@ export default {
 		audio: "xinxuanhuo",
 		trigger: { player: "phaseDrawEnd" },
 		filter: (_event, player) => player.countCards("h") >= 2 && game.countPlayer(current => current !== player) >= 2,
-		async content(_event, _trigger, player) {
+		async cost(event, _trigger, player) {
 			const given = await player.chooseCardTarget({
 				filterCard: true,
 				selectCard: 2,
+				manualConfirm: true,
 				ai1: card => 9 - keepCost(card, get.player()),
 				ai2: target => dingjunRecipient(get.player(), target),
 				position: "h",
@@ -141,11 +142,13 @@ export default {
 			if (!given.bool) return;
 			const recipient = given.targets[0];
 			const victim = await player.chooseTarget("定军：选择【杀】的目标", (_card, source, target) => target !== source && target !== get.event().dingjunRecipient)
-				.set("dingjunRecipient", recipient)
+				.set("manualConfirm", true).set("dingjunRecipient", recipient)
 				.set("ai", target => dingjunVictim(player, recipient, target)).forResult();
-			const target = victim.targets?.[0];
-			if (!target) return;
-			await player.give(given.cards, recipient);
+			if (victim.bool) event.result = { bool: true, cards: given.cards, targets: [recipient, victim.targets[0]] };
+		},
+		async content(event, _trigger, player) {
+			const [recipient, target] = event.targets;
+			await player.give(event.cards, recipient);
 			const options = get.inpileVCardList(link => link[2] === "sha");
 			const used = await recipient.chooseButton(
 				[`定军：选择一种【杀】对${get.translation(target)}使用，或取消并交还至少两张牌`, [options, "vcard"]]
@@ -242,15 +245,24 @@ export default {
 		},
 		trigger: { player: "phaseZhunbeiBegin" },
 		filter: (_event, player) => player.countCards("hej"),
-		async content(_event, _trigger, player) {
-			const picked = await player.choosePlayerCard(player, "hej", "visible", "决堰：选择一张牌，令其他角色当冰杀对你使用")
-				.set("ai", button => jueyanCard(button.link)).forResult();
-			const card = picked.cards?.[0];
-			if (!card) return;
-			const result = await player.chooseTarget("决堰：选择使用者", (_card, source, target) => target !== source)
-				.set("jueyanCard", card).set("ai", jueyanSource).forResult();
-			const target = result.targets?.[0];
-			if (!target) return;
+		async cost(event, _trigger, player) {
+			const dialog = ["决堰：选择一张牌和一名其他角色，令其将此牌当冰杀对你使用"];
+			for (const [position, label] of [["h", "手牌"], ["e", "装备区"], ["j", "判定区"]]) {
+				const cards = player.getCards(position);
+				if (cards.length) dialog.push(label, cards);
+			}
+			const result = await player.chooseButtonTarget({
+				createDialog: dialog,
+				filterTarget: (_card, source, target) => target !== source,
+				manualConfirm: true,
+				ai1: button => jueyanCard(button.link),
+				ai2: jueyanSource,
+			}).forResult();
+			if (result.bool) event.result = { bool: true, cards: result.links, targets: result.targets };
+		},
+		async content(event, _trigger, player) {
+			const card = event.cards[0];
+			const target = event.targets[0];
 			await target.useCard({ name: "sha", nature: "ice", isCard: true, cards: [card] }, [card], player, false);
 			player.storage.gz_hj_jueyan_bonus = 3;
 			player.storage.gz_hj_jueyan_range = 0;

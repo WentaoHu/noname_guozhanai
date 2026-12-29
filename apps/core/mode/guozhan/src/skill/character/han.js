@@ -1074,8 +1074,10 @@ const skills = {
 			if (!used.length) return false;
 			return used.every(use => use.card.name === "sha") || (used.length >= 2 && used.slice(-2).every(use => use.card.name !== "sha"));
 		},
-		async content(_event, _trigger, player) {
-			await player.chooseUseTarget({ name: "sha", isCard: true }, "劲弩：使用一张无距离限制的【杀】", false, "nodistance");
+		direct: true,
+		async content(event, _trigger, player) {
+			await player.chooseUseTarget({ name: "sha", isCard: true }, "劲弩：使用一张无距离限制的【杀】", false, "nodistance")
+				.set("manualConfirm", true).set("logSkill", [event.name]);
 		},
 	},
 	weitun: {

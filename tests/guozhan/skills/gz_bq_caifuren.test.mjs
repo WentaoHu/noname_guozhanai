@@ -8,6 +8,18 @@ export const scenarios = [
 		decisions: [{ player: 1, skill: "gz_bq_qieting", type: "chooseBool", result: true }],
 		expectPlayer: 1, expect: { hand: ["tao:heart"] },
 	},
+	...[
+		["装备", [0], { equip: ["bagua:club"], hand: [] }],
+		["摸牌", [1], { equip: [], hand: ["tao:heart"] }],
+		["取消", false, { equip: [], hand: [], skills: { gz_bq_qieting: 0 } }],
+	].map(([name, result, expect]) => ({
+		name: "矢·窃听：直接选择" + name,
+		seed: 12345, players: [listener, { ...other, equip: ["bagua:club"] }], deck: ["tao:heart", "shan:diamond"],
+		action: { type: "phaseJieshu", player: 2 },
+		decisions: [{ player: 1, skill: "gz_bq_qieting", type: "chooseButton", forced: false, result }],
+		expectPlayer: 1, expect,
+		expectSeats: { 2: { equip: name === "装备" ? [] : ["bagua:club"] } },
+	})),
 	{
 		name: "矢·献州：送出全部装备，回复一点，获得者对指定目标造成一点伤害",
 		seed: 12345, players: [{ ...listener, equip: ["qinglong:spade"] }, other, { main: "gz_sunquan", vice: "gz_ganning", hp: 4 }],

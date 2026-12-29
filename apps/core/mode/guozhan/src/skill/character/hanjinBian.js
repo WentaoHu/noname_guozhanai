@@ -201,16 +201,17 @@ export default {
 				},
 			},
 		},
-		async content(_event, _trigger, player) {
+		async cost(event, _trigger, player) {
 			const owners = game.filterPlayer(target => sameFaction(target, player) && target.countCards("e"));
 			if (!owners.length) return;
-			const result = await player
-				.chooseTarget("调度：获得或移动一张同势力装备", (_card, _player, target) => get.event().diaoduOwners.includes(target))
-				.set("diaoduOwners", owners)
+			event.result = await player
+				.chooseTarget("调度：选择一名同势力角色，获得或移动其一张装备", (_card, _player, target) => get.event().diaoduOwners.includes(target))
+				.set("manualConfirm", true).set("diaoduOwners", owners)
 				.set("ai", owner => Math.max(...owner.getCards("e").map(card => equipmentPlan(player, owner, card).score)))
 				.forResult();
-			const owner = result.targets?.[0];
-			if (!owner) return;
+		},
+		async content(event, _trigger, player) {
+			const owner = event.targets[0];
 			const picked = await player.choosePlayerCard(owner, "e", true)
 				.set("ai", button => equipmentPlan(player, owner, button.link).score).forResult();
 			const card = picked.cards?.[0];

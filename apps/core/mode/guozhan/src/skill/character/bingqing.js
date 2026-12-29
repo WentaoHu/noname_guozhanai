@@ -423,18 +423,23 @@ const skills = {
 				event.player.hasHistory("lose", loss => loss.getParent() === use && loss.hs.some(card => use.cards?.includes(card)))
 				&& use.targets?.some(target => different(event.player, target)));
 		},
-		async content(event, trigger, player) {
+		async cost(event, trigger, player) {
 			const target = trigger.player;
 			const candidates = target.getCards("e", card => player.canEquip(card));
-			if (candidates.length) {
-				const result = await player.chooseButton(["窃听：选择移入装备区的牌，或取消摸一张牌", candidates])
-					.set("ai", button => shiAI.listenScore(get.player(), target, button.link)).forResult();
-				if (result.bool) {
-					await player.equip(result.links[0]);
-					return;
-				}
+			if (!candidates.length) {
+				event.result = await player.chooseBool("窃听：是否摸一张牌？").forResult();
+				return;
 			}
-			await player.draw();
+			const result = await player.chooseButton([
+				"窃听：选择一张装备移入你的装备区，或摸一张牌",
+				candidates, [["摸一张牌"], "textbutton"],
+			]).set("manualConfirm", true).set("ai", button =>
+				button.link === "摸一张牌" ? 0.1 : shiAI.listenScore(get.player(), target, button.link)).forResult();
+			if (result.bool) event.result = { bool: true, cost_data: result.links[0] };
+		},
+		async content(event, _trigger, player) {
+			if (event.cost_data && event.cost_data !== "摸一张牌") await player.equip(event.cost_data);
+			else await player.draw();
 		},
 	},
 	xianzhou: {
