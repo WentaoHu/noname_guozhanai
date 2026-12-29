@@ -1,3 +1,4 @@
+import { reservePeach } from "./bianAI.js";
 import { lib, game, ui, get, ai, _status } from "noname";
 
 /** @type {Record<string, Skill>} */
@@ -699,7 +700,7 @@ export default {
 				player(player) {
 					var num = 0;
 					var cards = player.getCards("h");
-					if (cards.length >= 3 && player.hp >= 3) {
+					if (reservePeach(player) || (cards.length >= 3 && player.hp >= 3)) {
 						return 0;
 					}
 					for (var i = 0; i < cards.length; i++) {

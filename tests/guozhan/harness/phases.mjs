@@ -67,6 +67,12 @@ export async function execute({ type, player: seat, turn = seat, phases, roundSt
 	} else if (type === "showCharacter") {
 		// 强制即时结算，否则明置会延迟到测试快照之后。
 		await actor.showCharacter(2, true, true);
+	} else if (type === "gainFrom" || type === "discardFrom") {
+		const owner = game.players[target - 1];
+		const chosen = owner.getCards("he").find(item => item.name === card);
+		if (!chosen) throw Error("缺少预设移动的牌 " + card);
+		if (type === "gainFrom") await actor.gain(chosen, owner, "giveAuto");
+		else await owner.discard(chosen).set("discarder", actor);
 	} else if (type === "discardEquip") {
 		await actor.discard(actor.getCards("e"));
 	} else if (type === "recover") {

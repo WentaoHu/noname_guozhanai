@@ -2,6 +2,10 @@
 
 按新增技能逐步补充。表内武将均指国战版本。用技能 ID 在对应文件内定位，增补时写明事件角色、时机、计数范围与容易混淆的边界。
 
+## 确定移动的牌
+
+[挽危](../apps/core/mode/guozhan/src/skill/character/hanjinBian.js) 在 rewriteGainResult、rewriteDiscardResult 确定选牌后、实际移动前替换一次结果。直接获得或弃置走 gainBefore、discardBefore，排除交给和重复询问。获得者或弃置者不变，改从卞夫人的手牌区或装备区移动一张合法牌。每回合成功发动一次，取消不计次。
+
 ## 回合和阶段
 
 | 文案 | 引擎时机 | 参考与边界 |

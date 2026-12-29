@@ -13,6 +13,8 @@ async function setup(event, scenario) {
 	lib.config.background_speak = false;
 	lib.config.game_speed = "vvfast";
 	lib.card.list = lib.guozhanPile.slice();
+	if (scenario.inpile) lib.inpile = [...new Set(lib.card.list.map(card => card[2]).filter(name => lib.card[name]))].sort(lib.sort.card);
+	if (scenario.commanders != null) _status.guozhanPoolSettings = { commanders: scenario.commanders };
 	game.fixedPile = true;
 	game.prepareArena(scenario.players.length);
 	game.players.forEach((player, index) => initPlayer(player, scenario.players[index], index));
@@ -36,6 +38,7 @@ export async function runScenario(event) {
 		await setup(event, scenario);
 		player = game.players[(scenario.expectPlayer ?? scenario.action.player) - 1];
 		if (!player) throw Error("断言座位无效");
+		if (scenario.bots === "all") _status.auto = true;
 		observe(decisions, trace, scenario.bots);
 		await execute(scenario.action);
 		if (window.report?.error) return;

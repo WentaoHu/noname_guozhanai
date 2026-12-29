@@ -25,7 +25,7 @@ export default {
 		group: "wei",
 		hp: 3,
 		maxHp: 3,
-		skills: ["wanwei", "gz_hj_yuejian"],
+		skills: ["gz_hj_wanwei", "gz_hj_yuejian"],
 		dieAudios: ["ol_bianfuren"],
 	}),
 	gz_xunyou: new Character({
