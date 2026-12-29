@@ -8,6 +8,8 @@ on:
       - 'tests/guozhan/auto.mjs'
       - 'tests/guozhan/run.mjs'
       - 'tests/guozhan/harness/ai-experiment.mjs'
+      - 'tests/guozhan/harness/browser.mjs'
+      - 'tests/guozhan/harness/opening-hooks.mjs'
       - 'tests/guozhan/harness/game.mjs'
       - 'tests/guozhan/harness/phases.mjs'
       - 'tests/guozhan/rules/ai-experiment.test.mjs'

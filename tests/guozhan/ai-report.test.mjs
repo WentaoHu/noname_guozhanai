@@ -233,3 +233,28 @@ test("AI-02 real Basic chooser uses adapter exactly once per score and retains l
 	}
 });
 
+
+test("AI-02 isolates opening draws from unrelated world/UI random consumption", async () => {
+	const { readFile } = await import("node:fs/promises");
+	const { scopeOpeningSource } = await import("./harness/opening-hooks.mjs");
+	for (const [path, expected] of [
+		["/mode/guozhan/src/main.js", ['ai02OpeningScope("factions"', 'ai02OpeningScope("first-seat"']],
+		["/mode/guozhan/src/patch/content.js", ['ai02OpeningScope("draft"']],
+	]) {
+		const source = await readFile(new URL("../../apps/core" + path, import.meta.url), "utf8");
+		const transformed = scopeOpeningSource(path, source);
+		for (const hook of expected) assert.ok(transformed.includes(hook));
+		assert.throws(() => scopeOpeningSource(path, "unrecognized upstream content"), /opening hook mismatch/);
+	}
+	function sample(worldNoise) {
+		const streams = createRandomStreams(521);
+		const opening = purpose => streams.scope("opening:" + purpose, () => Array.from({ length: 5 }, streams.random));
+		for (let i = 0; i < worldNoise; i++) streams.random();
+		const factions = opening("factions");
+		for (let i = 0; i < worldNoise; i++) streams.random();
+		const draft = opening("draft");
+		for (let i = 0; i < worldNoise; i++) streams.random();
+		return { factions, draft, first: opening("first-seat"), deck: streams.scope("deck", () => streams.random()) };
+	}
+	assert.deepEqual(sample(0), sample(17));
+});

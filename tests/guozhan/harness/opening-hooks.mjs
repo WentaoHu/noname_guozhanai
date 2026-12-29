@@ -1,0 +1,28 @@
+// Test-server-only instrumentation of the actual synchronous opening RNG calls.
+// UI/timer randomness must not advance a paired opening's random stream.
+// Fail on an upstream source change rather than quietly running unseeded.
+const exact = (source, old, replacement, label) => {
+	if (source.split(old).length !== 2) throw Error("AI-02 opening hook mismatch: " + label);
+	return source.replace(old, replacement);
+};
+
+export function scopeOpeningSource(path, source) {
+	if (path === "/mode/guozhan/src/main.js") {
+		source = exact(source,
+			"active = candidates.filter(canReuse).randomGet() || candidates.randomGet();",
+			'active = window.ai02OpeningScope("factions", () => candidates.filter(canReuse).randomGet() || candidates.randomGet());',
+			"active factions");
+		return exact(source,
+			"Math.floor(Math.random() * game.players.length)",
+			'window.ai02OpeningScope("first-seat", () => Math.floor(Math.random() * game.players.length))',
+			"first seat");
+	}
+	if (path === "/mode/guozhan/src/patch/content.js") {
+		// With forced auto the existing draft implementation has no await in its
+		// executed branch, and therefore remains in this synchronous scope.
+		return exact(source, "export const chooseCharacterContent = async",
+			'export const chooseCharacterContent = async (event, _trigger, _player) => { if (!_status.auto) throw Error("AI-02 requires auto draft"); return window.ai02OpeningScope("draft", () => chooseCharacterContentImpl(event, _trigger, _player)); };\nconst chooseCharacterContentImpl = async',
+			"auto draft");
+	}
+	return null;
+}

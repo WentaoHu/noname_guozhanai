@@ -133,6 +133,7 @@ async function setupMatch({ selected, deck, adaptation, experiment }) {
 		const observer = installAIExperiment({ ai, game, ui, get, lib, _status, eventIndex: () => events },
 			{ ...experiment, packs: enabled.slice(), pool: [...pool].sort() });
 		window.readAIExperiment = observer.snapshot;
+		window.ai02OpeningScope = observer.scopeOpening;
 		const freezeError = () => { void window.saveAIError({ ...observer.failureContext(), recent: recent.slice() }); };
 		for (const name of ["noname-error-report", "error", "unhandledrejection"]) window.addEventListener(name, freezeError);
 	}
@@ -179,7 +180,7 @@ async function play(browser, index) {
 	});
 	try {
 		await session.send("Debugger.enable");
-		await serveGuozhan(page);
+		await serveGuozhan(page, undefined, Boolean(experimentOptions));
 		await page.exposeFunction("savePlay", (key, entry) => {
 			if (key === "gameLog" || key === "cardHistory") report[key].push(entry);
 		});

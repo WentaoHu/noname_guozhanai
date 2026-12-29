@@ -326,6 +326,7 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 
 	return {
 		captureOpening, captureHands, // Also used by fixed scenarios.
+		scopeOpening: (purpose, fn) => streams.scope("opening:" + purpose, fn),
 		failureContext() { return { eventIndex: eventIndex(), lastDecision, recentDecisions: decisions.slice(-5) }; },
 		snapshot(since = 0) {
 			return { engineVersion, packs: options.packs ?? null, pool: options.pool ?? null,

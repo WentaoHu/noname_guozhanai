@@ -14,6 +14,14 @@ assert.equal(report.schemaVersion, 1);
 assert.equal(report.replay, "same-build-rerun-only");
 assert.equal(report.games.length, 4);
 assert.equal(report.pairs.length, 2);
+// Keep mismatches diagnosable even when the artifact is unavailable.
+console.log(JSON.stringify(report.metrics));
+for (const pair of report.pairs) {
+	if (["opening-mismatch", "unknown-opening"].includes(pair.firstDivergence.status)) {
+		const sides = pair.games.map(index => report.games.find(game => game.index === index)?.opening);
+		console.error("AI-02 opening mismatch", JSON.stringify({ pair: pair.pair, sides }));
+	}
+}
 assert.equal(report.metrics.openings.matched, 2, "Paired openings must be identical");
 assert.ok(report.settings.browser.version);
 assert.ok(report.build.fingerprint);
