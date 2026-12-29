@@ -44,6 +44,7 @@ export async function runScenario(event) {
 		if (window.report?.error) return;
 		const actual = snapshot(player);
 		actual.phases = trace.filter(entry => lib.phaseName.includes(entry.event)).map(entry => entry.event);
+		actual.orders = trace.filter(entry => entry.event === "chooseJunlingControl").map(entry => [entry.player, entry.junling]);
 		assertState(actual, scenario.expect, trace);
 		if (decisions.length) throw Error("未消费决策 " + JSON.stringify(decisions));
 		window.report = { state: actual };

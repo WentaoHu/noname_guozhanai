@@ -14,7 +14,7 @@ export function assertState(actual, expect, trace) {
 			}
 			continue;
 		}
-		const expected = Array.isArray(value) && !["deck", "phases"].includes(key) ? value.slice().sort() : value;
+		const expected = Array.isArray(value) && !["deck", "phases", "orders"].includes(key) ? value.slice().sort() : value;
 		if (!(key in actual) || JSON.stringify(expected) !== JSON.stringify(actual[key])) {
 			throw Error(key + " 期望 " + JSON.stringify(expected) + " 实际 " + JSON.stringify(actual[key]));
 		}

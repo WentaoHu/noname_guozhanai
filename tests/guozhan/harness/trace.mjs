@@ -8,7 +8,7 @@ export function observe(decisions, trace, bots = false) {
 		if (!event || started.has(event) || window.report) return;
 		started.add(event);
 		const player = game.players.indexOf(event.player) + 1;
-		trace.push({ event: event.name, player, skill: event.skill, trigger: event.triggername });
+		trace.push({ event: event.name, player, skill: event.skill, trigger: event.triggername, junling: event.junling });
 		if (trace.length > 1000) {
 			window.report = { error: "超过 1000 个事件，可能循环触发" };
 			event.setContent(async () => { throw Error("事件循环超限"); });
