@@ -1,0 +1,14 @@
+{
+  "synthetic": true,
+  "status": "finished",
+  "errors": [],
+  "resourceErrors": 0,
+  "roster": [
+    {"id":"gz_han_liuxie","name":"刘协","pack":"guozhan_han","skills":[{"id":"gz_han_tianming","name":"天命"},{"id":"gz_han_mizhao","name":"密诏"}]},
+    {"id":"gz_bq_tianchou","name":"田畴","pack":"guozhan_bingqing_shi","skills":[{"id":"gz_bq_fengyin","name":"锋引"},{"id":"gz_bq_jingchu","name":"径出"}]},
+    {"id":"gz_bc_huyanshi","name":"呼延氏","pack":"guozhan_buchen_xia","excluded":true,"skills":[{"id":"gz_bc_hefu","name":"和附"}]}
+  ],
+  "seats": [["gz_han_liuxie"]],
+  "skills": {"gz_han_liuxie":{"gz_han_tianming":{"uses":1,"offers":2,"declines":1,"events":{"gz_han_tianming":1}},"gz_han_mizhao":{"uses":0,"offers":2,"declines":2,"events":{}}}},
+  "cardHistory": [{"player":{"main":"gz_bq_tianchou","deputy":"gz_han_liuxie"}}]
+}
