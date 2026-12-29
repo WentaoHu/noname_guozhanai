@@ -106,7 +106,7 @@ onMounted(() => {
 
     const avatar = node.querySelector(".avatar") as any;
 
-    const image = mode === rosterKey || mode === deckKey ? "identity" : mode;
+    const image = mode === deckKey ? "single" : mode === rosterKey ? "identity" : mode;
     const background = lib.config.all.stockmode.includes(image) || mode === rosterKey || mode === deckKey
       ? props.handle(image)
       : lib.mode[image].splash;
