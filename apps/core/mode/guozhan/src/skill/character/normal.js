@@ -707,7 +707,7 @@ export default {
 					return event.player !== player && event.player.isIn();
 				},
 				async cost(event, _trigger, player) {
-					event.result = await player.chooseTarget("断粮：令一名角色摸一张牌").set("ai", target => get.attitude(get.player(), target)).forResult();
+					event.result = await player.chooseTarget("断粮：是否选择一名角色摸一张牌？").set("manualConfirm", true).set("ai", target => get.attitude(get.player(), target)).forResult();
 				},
 				async content(event) {
 					await event.targets[0].draw();

@@ -10,7 +10,7 @@ function duanliang(name, result, hand) {
 		action: { type: "turn", player: 2, phases: ["phaseJudge", "phaseDraw"] },
 		decisions: [
 			{ player: 3, skill: "_wuxie", type: "chooseToUse", result: false },
-			{ player: 1, skill: "gz_duanliang_draw", type: "chooseTarget", forced: false, result },
+			{ player: 1, skill: "gz_duanliang_draw", type: "chooseTarget", promptIncludes: "是否选择一名角色摸一张牌", forced: false, result },
 		],
 		expectPlayer: 3,
 		expect: { hand, skills: { gz_duanliang_draw: result ? 1 : 0 } },
