@@ -1,4 +1,5 @@
 import { game, get, lib, ui, _status } from "noname";
+import * as shiAI from "./bingqingShiAI.js";
 import { offerSwap } from "../../generalSwap.js";
 import { attackSkills } from "./bingqingWeapons.js";
 import { voices } from "./bingqingVoices.js";
@@ -49,7 +50,7 @@ const skills = {
 		filter: (_event, player) => _status.currentPhase === player && game.hasPlayer(canLeave),
 		async cost(event, trigger, player) {
 			event.result = await player.chooseTarget(get.prompt2(event.skill), (_card, _player, target) => canLeave(target))
-				.set("ai", target => -get.attitude(get.player(), target)).forResult();
+				.set("ai", shiAI.leaveScore).forResult();
 		},
 		async content(event, trigger, player) {
 			const target = event.targets[0];
@@ -82,7 +83,7 @@ const skills = {
 				const result = await a.chooseCard("h", 2, { color: "black" },
 					"唆令：选择两张黑色手牌当【杀】对" + get.translation(b) + "使用，否则其可以对你使用任意张【杀】")
 					.set("ai", card => get.event().attack ? 6 - get.value(card) : 0)
-					.set("attack", get.effect(b, { name: "sha" }, a, a) > 0 || b.hasSha()).forResult();
+					.set("attack", shiAI.acceptOrder(a, b)).forResult();
 				if (result.bool) {
 					await a.useCard({ name: "sha", cards: result.cards }, result.cards, b, false);
 					return;
@@ -96,7 +97,7 @@ const skills = {
 				if (!used) break;
 			}
 		},
-		ai: { order: 6, result: { target: (_player, _target) => ui.selected.targets.length ? -1 : 1 } },
+		ai: { order: 6, result: { target: shiAI.orderTarget } },
 	},
 	qufeng: {
 		trigger: { global: ["gainAfter", "loseAsyncAfter"] },
@@ -122,7 +123,7 @@ const skills = {
 			if (player.canRemoveCharacter()) choices.push("移除副将并回复体力");
 			if (!choices.length) return;
 			const choice = await player.chooseControl(...choices, "cancel2").set("prompt", get.prompt(event.name))
-				.set("ai", () => 0).forResult("control");
+				.set("ai", () => shiAI.courageChoice(player, source, diff)).forResult("control");
 			if (choice === "cancel2") return;
 			player.logSkill(event.name);
 			if (diff > 0 && choice === choices[0]) {
@@ -143,13 +144,13 @@ const skills = {
 		async cost(event, trigger, player) {
 			event.result = await player.chooseTarget("脱先：选择可与濒死角色交换武将的同势力角色",
 				(_card, me, target) => ally(me, target) && teammate(get.event().dying, target))
-				.set("dying", trigger.player).set("ai", target => get.attitude(get.player(), target)).forResult();
+				.set("dying", trigger.player).set("ai", target => shiAI.rescueSwap(get.player(), get.event().dying, target)?.score ?? 0).forResult();
 		},
 		async content(event, trigger) {
 			// 新持有者会被引擎加入当前濒死时机的候选队列，不能对同一次濒死再次发动。
 			trigger.gzBqTuoxian = true;
 			const other = event.targets[0];
-			await offerSwap(other, trigger.player, other, "脱先");
+			await offerSwap(other, trigger.player, other, "脱先", { plan: shiAI.rescueSwap(other, trigger.player, other) ?? null });
 		},
 	},
 	pindi: {
@@ -175,7 +176,7 @@ const skills = {
 						filterCard: (card, owner) => lib.skill.gz_bq_pindi.filterCard(card, owner),
 						filterTarget: lib.skill.gz_bq_pindi.filterTarget,
 						ai1: card => 7 - get.value(card),
-						ai2: target => Math.abs(get.attitude(get.player(), target)),
+						ai2: target => get.attitude(get.player(), target) < 0 && !target.countCards("he") ? 0 : Math.abs(get.attitude(get.player(), target)),
 					}).forResult();
 				},
 				async content(event, trigger, player) {
@@ -190,11 +191,11 @@ const skills = {
 				},
 			},
 		},
-		ai: { order: 7, result: { target: 1 } },
+		ai: { order: 7, result: { target: shiAI.rankScore } },
 	},
 	faen: {
 		trigger: { global: ["linkAfter", "turnOverAfter"] },
-		filter: event => event.name === "link" ? event.player.isLinked() : !event.player.isTurnedOver(),
+		filter: event => event.name === "link" ? event.player.isLinked() : event.player.isTurnedOver(),
 		logTarget: "player",
 		check: (event, player) => get.attitude(player, event.player) > 0,
 		async content(event, trigger) {
@@ -208,7 +209,7 @@ const skills = {
 		},
 		async cost(event, trigger, player) {
 			const choices = demand(trigger, player);
-			const prefer = choices.findIndex(name => !player.countCards("h", name));
+			const prefer = choices.findIndex(name => name === "sha" ? !player.hasSha() : !player.hasShan());
 			const index = await player.chooseControl(...choices.map(name => get.translation(name)), "cancel2")
 				.set("prompt", "度断：本回合禁止使用和打出所选牌名，然后摸两张牌")
 				.set("ai", () => get.event().prefer).set("prefer", prefer < 0 ? choices.length : prefer).forResult("index");
@@ -341,7 +342,10 @@ const skills = {
 					},
 				},
 				hiddenCard: (player, name) => name === "jiu" && tokens(player).length && game.hasPlayer(p => p.hasSkill("gz_bq_chunyi") && ally(p, player)),
-				ai: { order: 3, result: { player: 1 } },
+				ai: {
+					order: (item, player) => lib.card.jiu.ai.order(item, player),
+					result: { player: player => lib.card.jiu.ai.result.target(player, player) },
+				},
 			},
 		},
 	},
@@ -355,6 +359,7 @@ const skills = {
 		ai: { filterDamage: true },
 	},
 	bingyi: {
+		check: (_event, player) => new Set(player.getCards("h").map(card => get.color(card, player))).size === 1,
 		trigger: { player: "loseAfter", global: "loseAsyncAfter" },
 		filter(event, player) {
 			const loss = event.getl(player);
@@ -376,13 +381,13 @@ const skills = {
 		trigger: { player: "phaseUseBegin" },
 		filter: (_event, player) => player.countDiscardableCards(player, "he") && game.hasPlayer(p => different(player, p)),
 		async cost(event, trigger, player) {
-			event.result = await player.chooseToDiscard("he", get.prompt2(event.skill)).set("ai", card => 6 - get.value(card)).forResult();
+			event.result = await player.chooseToDiscard("he", get.prompt2(event.skill)).set("ai", shiAI.assaultCost).forResult();
 		},
 		async content(event, trigger, player) {
 			for (const target of game.filterPlayer(p => different(player, p)).sortBySeat()) {
 				if (!target.isIn() || !player.isIn()) continue;
 				const lose = target.countDiscardableCards(player, "he") && await target.chooseBool("袭阵：是否让" + get.translation(player) +
-					"弃置你一张牌？取消则本回合不能用牌或打出牌", target.countCards("h", "shan") > 0 || target.hp < 2).forResultBool();
+					"弃置你一张牌？取消则本回合不能用牌或打出牌", shiAI.allowDiscard(target, player)).forResultBool();
 				if (lose) await player.discardPlayerCard(target, "he", true);
 				else target.addTempSkill("gz_bq_xizhen_ban", { global: "phaseAfter" });
 			}
@@ -414,7 +419,7 @@ const skills = {
 			const candidates = target.getCards("e", card => player.canEquip(card));
 			if (candidates.length) {
 				const result = await player.chooseButton(["窃听：选择移入装备区的牌，或取消摸一张牌", candidates])
-					.set("ai", button => get.equipValue(button.link, get.player()) - 4).forResult();
+					.set("ai", button => shiAI.listenScore(get.player(), target, button.link)).forResult();
 				if (result.bool) {
 					await player.equip(result.links[0]);
 					return;
@@ -440,7 +445,7 @@ const skills = {
 				(_card, me, victim) => me.inRange(victim)).set("ai", victim => get.damageEffect(victim, get.player(), get.player())).forResult("targets");
 			if (targets?.length) for (const victim of targets.sortBySeat()) if (victim.isIn()) await victim.damage(target);
 		},
-		ai: { order: 7, result: { player: player => player.isDamaged() ? 1 : 0, target: 1 } },
+		ai: { order: 7, result: { target: shiAI.provinceScore } },
 	},
 	weihui: {
 		mainSkill: true,

@@ -20,7 +20,7 @@ export function canSwap(a, x, b, y) {
 	return (isGeneral(left[1 - x]) || isGeneral(right[y])) && (isGeneral(right[1 - y]) || isGeneral(left[x]));
 }
 
-export async function chooseSlot(chooser, owner, prompt, fixed, slots = generalSlots(owner)) {
+export async function chooseSlot(chooser, owner, prompt, fixed, slots = generalSlots(owner), preferred) {
 	if (fixed != null) return slots.includes(fixed) ? fixed : null;
 	if (slots.length < 2) return slots[0] ?? null;
 	const labels = slots.map(slot => {
@@ -28,20 +28,20 @@ export async function chooseSlot(chooser, owner, prompt, fixed, slots = generalS
 		return (slot ? "副将" : "主将") + (owner !== chooser && owner.isUnseen(slot) ? "（暗置）" : "·" + get.translation(name));
 	});
 	const result = await chooser.chooseControl(labels).set("prompt", prompt + "：" + get.translation(owner))
-		.set("ai", () => 1).forResult();
+		.set("ai", () => slots.includes(preferred) ? slots.indexOf(preferred) : 1).forResult();
 	return slots[result.index] ?? null;
 }
 
 // 先完成双方所有选择，再创建一次交换事件。固定槽位同样在结算时复核。
-export async function offerSwap(chooser, a, b, reason, { first, second, forced = false } = {}) {
+export async function offerSwap(chooser, a, b, reason, { first, second, forced = false, plan } = {}) {
 	if (!a.isIn() || !b.isIn() || !generalSlots(a).length || !generalSlots(b).length) return false;
 	if ((first != null && !generalSlots(a).includes(first)) || (second != null && !generalSlots(b).includes(second))) return false;
-	if (!forced && !(await chooser.chooseBool(reason + "：是否交换武将？").set("ai", () => get.attitude(chooser, a) > 0).forResultBool())) return false;
+	if (!forced && !(await chooser.chooseBool(reason + "：是否交换武将？").set("ai", () => plan === undefined ? get.attitude(chooser, a) > 0 : !!plan).forResultBool())) return false;
 	const options = generalSlots(b).filter(y => second == null || y === second);
 	const available = generalSlots(a).filter(x => options.some(y => canSwap(a, x, b, y)));
-	const x = await chooseSlot(chooser, a, reason, first, available);
+	const x = await chooseSlot(chooser, a, reason, first, available, plan?.first);
 	if (x == null) return false;
-	const y = await chooseSlot(chooser, b, reason, second, options.filter(y => canSwap(a, x, b, y)));
+	const y = await chooseSlot(chooser, b, reason, second, options.filter(y => canSwap(a, x, b, y)), plan?.second);
 	if (y == null) return false;
 	const result = await swapGenerals(a, x, b, y).forResult();
 	return !!result.bool;

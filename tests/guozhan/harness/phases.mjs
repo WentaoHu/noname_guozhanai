@@ -99,6 +99,10 @@ export async function execute({ type, player: seat, turn = seat, phases, roundSt
 		await actor.draw(amount);
 	} else if (type === "link") {
 		await actor.link(true);
+	} else if (type === "unlink") {
+		await actor.link(false);
+	} else if (type === "turnOver") {
+		await actor.turnOver();
 	} else {
 		throw Error("未知操作 " + type);
 	}
