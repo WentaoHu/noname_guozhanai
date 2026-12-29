@@ -3,6 +3,24 @@ import { game, get, lib, ui, _status } from "noname";
 
 const phaseEnd = "phaseAfter";
 
+function canRiskCompare(player) {
+	return player.hasCard(card => get.number(card, player) >= 7 && get.name(card, player) !== "tao", "h");
+}
+
+// 博通先规划一整组，避免选择过程中同时堵死花色和类别两条路径。
+function botongSet(player, cards = player.getCards("he")) {
+	const sorted = cards.slice().sort((a, b) => get.value(a, player) - get.value(b, player));
+	for (const [size, key] of [[3, get.type2], [4, get.suit]]) {
+		const group = new Map();
+		for (const card of sorted) {
+			const kind = key.call(get, card, player);
+			if (!group.has(kind)) group.set(kind, card);
+			if (group.size === size) return [...group.values()];
+		}
+	}
+	return [];
+}
+
 function factionCount(except, revealing) {
 	const factions = new Set();
 	if (revealing?.identity === "unknown") factions.add(revealing.getGuozhanGroup());
@@ -294,6 +312,10 @@ const skills = {
 		audio: "tianming",
 		trigger: { target: "useCardToTargeted" },
 		filter: event => event.card.name === "sha",
+		check(_event, player) {
+			const hand = player.getCards("h");
+			return hand.length - hand.filter(card => ["tao", "shan"].includes(get.name(card, player))).length >= Math.min(hand.length, 2);
+		},
 		async content(_event, _trigger, player) {
 			const count = Math.min(player.countCards("h"), 2);
 			if (count) await player.chooseToDiscard("h", count, true);
@@ -664,7 +686,7 @@ const skills = {
 		audio: "zhuikong",
 		trigger: { global: "phaseZhunbeiBegin" },
 		filter: (event, player) => event.player !== player && player.isDamaged() && player.canCompare(event.player),
-		check: (event, player) => !player.isFriendOf(event.player) && get.attitude(player, event.player) <= 0,
+		check: (event, player) => !player.isFriendOf(event.player) && get.attitude(player, event.player) <= 0 && canRiskCompare(player),
 		async content(_event, trigger, player) {
 			const target = trigger.player;
 			const { bool } = await player.chooseToCompare(target).forResult();
@@ -772,7 +794,7 @@ const skills = {
 		async cost(event, _trigger, player) {
 			event.result = await player
 				.chooseTarget("承诏：选择一名角色拼点", (_card, player, target) => player.canCompare(target))
-				.set("ai", target => -get.attitude(get.player(), target))
+				.set("ai", target => canRiskCompare(player) ? -get.attitude(player, target) : 0)
 				.forResult();
 		},
 		async content(event, _trigger, player) {
@@ -866,8 +888,14 @@ const skills = {
 		audio: "bizhuan",
 		trigger: { target: "useCardToTargeted" },
 		filter: (event, player) => event.player !== player && get.color(event.card, event.player) === "black" && player.hasCard(card => player.canRecast(card), "he"),
-		async cost(event, _trigger, player) {
-			event.result = await player.chooseCard("he", "铸典：重铸一张牌", card => get.player().canRecast(card)).forResult();
+		async cost(event, trigger, player) {
+			event.result = await player.chooseCard("he", "铸典：重铸一张牌", card => get.player().canRecast(card)).set("ai", card => {
+				const name = get.name(card, player);
+				const response = { sha: "shan", wanjian: "shan", nanman: "sha", juedou: "sha" }[trigger.card.name];
+				if ((name === response || name === "tao" || name === "jiu" && player.hp <= 1) && player.countCards("hs", name) === 1) return 0;
+				const keepsSet = botongSet(player, player.getCards("he").filter(c => c !== card)).length;
+				return 10 + (keepsSet ? 3 : 0) - get.value(card, player);
+			}).forResult();
 		},
 		async content(event, _trigger, player) {
 			const recast = player.recast(event.cards);
@@ -884,11 +912,22 @@ const skills = {
 	botong: {
 		audio: "tongbo",
 		enable: "chooseToUse",
+		hiddenCard(player, name) {
+			return get.type(name) === "basic" && botongSet(player).length > 0;
+		},
 		filter(event, player) {
-			const cards = player.getCards("he");
-			return (new Set(cards.map(card => get.suit(card, player))).size >= 4 || new Set(cards.map(card => get.type2(card, player))).size >= 3) && cardChoices(event, player, ["basic"]).length > 0;
+			return botongSet(player).length > 0 && cardChoices(event, player, ["basic"]).length > 0;
 		},
 		chooseButton: {
+			check(button) {
+				const player = get.player();
+				const name = button.link[2];
+				if (player.countCards("hs", name)) return 0;
+				if (get.event().getParent().dying) return name === "tao" ? 10 : 6;
+				if (name === "tao" && player.isDamaged()) return 8;
+				if (name === "shan" || name === "sha" && get.event().getParent().type !== "phase") return 5;
+				return player.countCards("h") > player.getHandcardLimit() + 2 ? player.getUseValue(virtualCard(button.link)) : 0;
+			},
 			dialog(event, player) {
 				return ui.create.dialog("博通", [cardChoices(event, player, ["basic"]), "vcard"], "hidden");
 			},
@@ -907,7 +946,10 @@ const skills = {
 						const cards = ui.selected.cards;
 						return cards.length === 3 ? new Set(cards.map(card => get.type2(card, player))).size === 3 : cards.length === 4 && new Set(cards.map(card => get.suit(card, player))).size === 4;
 					},
-					check: card => 5 - get.value(card),
+					check(card) {
+						const player = get.player();
+						return botongSet(player).includes(card) ? Math.max(1, 12 - get.value(card, player)) : 0;
+					},
 				};
 			},
 		},
@@ -928,7 +970,39 @@ const skills = {
 				},
 			},
 		},
-		ai: { order: 3, result: { player: 1 } },
+		ai: {
+			order(_item, player) {
+				const owner = player || get.player();
+				return owner.isDamaged() && owner.countCards("h") > owner.getHandcardLimit() && !owner.countCards("h", "tao") ? 10 : 7;
+			},
+			save: true,
+			noShan: true,
+			skillTagFilter(player, tag, target) {
+				if (tag === "noShan") {
+					const attack = get.event();
+					// 只在普通单伤、血线安全且留有整组材料和余牌时考虑承伤。
+					return attack.name === "sha" && attack.target === player && player.hp >= 3 && !player.isDamaged()
+						&& !player.isLinked() && !get.nature(attack.card) && attack.baseDamage + attack.extraDamage === 1
+						&& player.countCards("h") >= 5 && botongSet(player).length === 3 && !player.countCards("h", "tao");
+				}
+				if (tag === "save") return botongSet(player).length > 0 && lib.filter.cardSavable({ name: "tao" }, player, target);
+			},
+			result: {
+				player(player) {
+					if (!player.isPhaseUsing()) return 1;
+					return player.isDamaged() || player.countCards("h") > player.getHandcardLimit() + 2 ? 1 : 0;
+				},
+			},
+		},
+		mod: {
+			aiOrder(player, card, order) {
+				if (get.itemtype(card) !== "card" || !player.isPhaseUsing() || get.position(card) !== "h") return;
+				if (get.name(card, player) === "tao" || get.tag(card, "draw") || get.type(card) === "equip") return;
+				if (order <= 0 || player.countCards("h") > player.getHandcardLimit() && !player.isDamaged()) return;
+				const hand = player.getCards("he");
+				if (botongSet(player, hand).length && !botongSet(player, hand.filter(c => c !== card)).length) return 0;
+			},
+		},
 	},
 	fenyue: {
 		audio: "fenyue",
@@ -1193,6 +1267,13 @@ const skills = {
 		audio: "twkunsi",
 		trigger: { player: "phaseDrawBegin2" },
 		filter: event => !event.numFixed,
+		check(_event, player) {
+			if (player.hp > 1 || player.countCards("h", "tao")) return true;
+			const required = 1 + game.countPlayer(target => target !== player && target.isFriendOf(player));
+			const attacks = player.getCards("h", card => get.tag(card, "damage") && player.hasUseTarget(card));
+			const kills = attacks.filter(card => get.name(card, player) === "sha").length;
+			return attacks.length - kills + Math.min(kills, 1) >= required;
+		},
 		async content(_event, trigger, player) {
 			const count = 1 + game.countPlayer(target => target !== player && target.isFriendOf(player));
 			trigger.num += count;
