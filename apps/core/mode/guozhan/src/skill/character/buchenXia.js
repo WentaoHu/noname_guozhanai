@@ -1,5 +1,7 @@
 import { game, get, lib, ui, _status } from "noname";
 import * as xia from "./buchenXiaAI.js";
+import { createDecisionContext } from "../../ai/context.js";
+import { friend, enemy, keepBasic } from "../../ai/tactical.js";
 
 const ally = (a, b) => a === b || (!!b && a.isFriendOf(b));
 const juyiTarget = (target, player) => target === player ? "你自己" : get.translation(target);
@@ -61,9 +63,9 @@ function qualify(p, t) {
 const tricks = () => lib.inpile.filter(n => get.type(n) === "trick" && damage(virtual(n)));
 // 观微和数荐均由技能拥有者弃牌，收益落在当前回合角色身上。
 function supportCost(card, owner, recipient, benefit) {
-	if (get.attitude(owner, recipient) <= 0 || recipient.hasSkillTag("nogain")) return -1;
-	const name = get.name(card, owner);
-	if (name === "tao" || (owner.hp <= 2 && name === "shan" && owner.countCards("h", "shan") === 1)) return -1;
+	const view = createDecisionContext(owner, get, game.players);
+	if (view.attitude(recipient.playerid) <= 0 || recipient.hasSkillTag("nogain")) return -1;
+	if (keepBasic(view, get.name(card, owner))) return -1;
 	return benefit - get.value(card, owner);
 }
 
@@ -106,7 +108,10 @@ const skills = {
 					"血路：弃置其他角色的牌",
 					game.filterPlayer(x => x !== p && x.countDiscardableCards(p, "he")),
 					true,
-					x => ally(p, x) ? -10 : -get.attitude(p, x)
+					x => {
+					const view = createDecisionContext(p, get, game.players);
+					return friend(view, x.playerid) ? -10 : -view.attitude(x.playerid);
+				}
 				);
 				if (o) await p.discardPlayerCard(o, "he", [1, p.getCardUsable("sha")], true);
 			}
@@ -343,7 +348,7 @@ const skills = {
 					const { targets } = await p
 						.chooseTarget("犷骜：令杀对任意名目标无效", [1, t.targets.length], (_, p, x) => get.event().options.includes(x))
 						.set("options", t.targets)
-						.set("ai", x => ally(p, x) ? 1 : -1)
+						.set("ai", x => friend(createDecisionContext(p, get, game.players), x.playerid) ? 1 : -1)
 						.forResult();
 					if (targets) t.getParent().excluded.addArray(targets);
 				},
@@ -735,7 +740,7 @@ const skills = {
 		async cost(e, t, p) {
 			const { bool, links } = await p
 				.chooseButton(["续传：选择一张可使用的弃牌", losses(t, t.player).filter(c => t.player.hasUseTarget(c))])
-				.set("ai", b => ally(p, t.player) ? t.player.getUseValue(b.link) : -1)
+				.set("ai", b => friend(createDecisionContext(p, get, game.players), t.player.playerid) ? t.player.getUseValue(b.link) : -1)
 				.forResult();
 			e.result = bool && links?.length ? { bool: true, cost_data: links[0] } : { bool: false };
 		},
@@ -788,7 +793,7 @@ const skills = {
 					if (list.length < n) return;
 					const { targets } = await p
 						.chooseTarget("流转：选择" + n + "名目标", n, true, (_, p, x) => get.event().options.includes(x))
-						.set("ai", x => x === p ? 10 : get.attitude(p, x))
+						.set("ai", x => x === p ? 10 : createDecisionContext(p, get, game.players).attitude(x.playerid))
 						.set("options", list)
 						.forResult();
 					if (targets) await p.useCard(card, targets);
@@ -816,7 +821,7 @@ const skills = {
 			while (x.isIn() && p.isIn() && p.countDiscardableCards(p, "e") && p.canUse(sha(), x, false)) {
 				const fire = await p.chooseToDiscard("袭射：弃置装备区的一张牌并使用杀", "e")
 					.set("ai", card => {
-						if (get.attitude(p, x) >= 0 || get.damageEffect(x, p, p) <= 0) return -1;
+						if (!enemy(createDecisionContext(p, get, game.players), x.playerid) || get.damageEffect(x, p, p) <= 0) return -1;
 						const direct = x.hp < p.hp;
 						if (xia.blocked(x) || get.effect(x, sha(), p, p) <= 0) return -1;
 						const benefit = direct && x.hp === 1 ? 10 : direct ? 6 : 4;
