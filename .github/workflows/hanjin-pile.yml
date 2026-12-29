@@ -30,6 +30,7 @@ jobs:
       - name: Browser diagnostics acceptance (100 and 500 frames)
         run: node tests/guozhan/diagnostics-browser.mjs
       - run: node tests/guozhan/run.mjs hanjin-deck
+      - run: node tests/guozhan/run.mjs 博通
       - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: node tests/guozhan/auto.mjs 3 --parallel 2 --deck hanjin --verbose --packs guozhan_default,guozhan_han
       - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
