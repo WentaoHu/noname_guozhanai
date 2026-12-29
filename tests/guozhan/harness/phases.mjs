@@ -104,6 +104,8 @@ export async function execute({ type, player: seat, turn = seat, phases, roundSt
 		if (get.distance(actor, recipient) !== amount) throw Error("距离异常 " + get.distance(actor, recipient));
 	} else if (type === "phaseEnd") {
 		await _status.event.trigger("phaseEnd");
+	} else if (type === "loseHp") {
+		await actor.loseHp(amount);
 	} else if (type === "damage") {
 		const recipient = game.players[target - 1];
 		if (nature) await recipient.damage(actor, amount, nature);

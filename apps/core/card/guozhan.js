@@ -38,7 +38,7 @@ game.import("card", function () {
 			},
 			gz_han_chixiao: {
 				fullskin: true,
-				cardimage: "qinggang",
+				cardimage: "gz_han_chixiao",
 				mode: ["guozhan"],
 				type: "equip",
 				subtype: "equip1",
@@ -680,7 +680,7 @@ game.import("card", function () {
 				type: "trick",
 				cardnature: "thunder",
 				filterTarget(card, player, target) {
-					return target != player && (get.mode() != "guozhan" || _status.mode == "yingbian" || _status.mode == "free" || target.countCards("e") > 0);
+					return target != player && (get.mode() != "guozhan" || ["yingbian", "hanjin", "free"].includes(_status.mode) || target.countCards("e") > 0);
 				},
 				enable: true,
 				defaultYingbianEffect: "add",

@@ -706,9 +706,11 @@ export default {
 				filter(event, player) {
 					return event.player !== player && event.player.isIn();
 				},
-				async content(_event, _trigger, player) {
-					const result = await player.chooseTarget("断粮：令一名角色摸一张牌").set("ai", target => get.attitude(get.player(), target)).forResult();
-					if (result.bool) await result.targets[0].draw();
+				async cost(event, _trigger, player) {
+					event.result = await player.chooseTarget("断粮：是否选择一名角色摸一张牌？").set("manualConfirm", true).set("ai", target => get.attitude(get.player(), target)).forResult();
+				},
+				async content(event) {
+					await event.targets[0].draw();
 				},
 			},
 		},
@@ -1261,8 +1263,9 @@ export default {
 		filter(_event, player) {
 			return player.isIn() && player.canMoveCard();
 		},
-		async content(_event, _trigger, player) {
-			await player.moveCard();
+		direct: true,
+		async content(event, _trigger, player) {
+			await player.moveCard("设变：选择移出和移入牌的角色").set("manualConfirm", true).set("logSkill", event.name);
 		},
 	},
 	gz_weikui: {
@@ -2395,14 +2398,16 @@ export default {
 
 	gz_zaiqi: {
 		audio: "zaiqi",
+		line: "fire",
 		trigger: { player: "phaseDiscardEnd" },
 		filter: () => get.discarded().filter(card => get.color(card) === "red").length > 0,
-		async content(_event, _trigger, player) {
+		async cost(event, _trigger, player) {
 			const limit = get.discarded().filter(card => get.color(card) === "red").length;
-			const chosen = await player.chooseTarget([1, limit], get.prompt2("gz_zaiqi")).set("ai", target => get.attitude(get.player(), target)).forResult();
-			if (!chosen.bool) return;
-			const targets = chosen.targets.slice().sortBySeat();
-			player.line(targets, "fire");
+			event.result = await player.chooseTarget([1, limit], "再起：选择至多" + get.cnNumber(limit) + "名角色，各自选择摸一张牌或令你回复1点体力")
+				.set("manualConfirm", true).set("ai", target => get.attitude(get.player(), target)).forResult();
+		},
+		async content(event, _trigger, player) {
+			const targets = event.targets.slice().sortBySeat();
 			for (const current of targets) {
 				if (!current.isIn()) continue;
 				const result = player.isHealthy()
@@ -3127,12 +3132,16 @@ export default {
 			const cards = event.cards?.filter(card => get.position(card, true) === "d") || [];
 			return cards.length >= 2;
 		},
-		async content(_event, trigger, player) {
+		async cost(event, trigger, player) {
 			const cards = trigger.cards.filter(card => get.position(card, true) === "d");
-			const given = await player.chooseButton(["固政：将其中一张交给对方", cards], true).forResult();
-			if (!given.bool) return;
-			await trigger.player.gain(given.links, "gain2");
-			const rest = cards.filter(card => !given.links.includes(card) && get.position(card, true) === "d");
+			const result = await player.chooseButton(["固政：选择一张牌交给" + get.translation(trigger.player) + "，然后可获得其余至多三张牌", cards])
+				.set("manualConfirm", true).set("ai", button => 10 - get.value(button.link, get.player())).forResult();
+			if (result.bool) event.result = { bool: true, cost_data: result.links[0] };
+		},
+		async content(event, trigger, player) {
+			const given = event.cost_data;
+			await trigger.player.gain(given, "gain2");
+			const rest = trigger.cards.filter(card => card !== given && get.position(card, true) === "d");
 			if (!rest.length) return;
 			const picked = await player.chooseButton(["固政：获得其余至多三张牌", rest], [1, Math.min(3, rest.length)])
 				.set("ai", button => get.value(button.link, get.player())).forResult();

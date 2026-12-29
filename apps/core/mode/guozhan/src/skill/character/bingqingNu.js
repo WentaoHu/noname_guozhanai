@@ -217,17 +217,22 @@ const skills = {
 			}
 			return ally(p, target) || !target.isDamaged() || target.countCards("h") > 1;
 		},
-		async content(event, trigger, player) {
-			const target = trigger.target, use = trigger.getParent();
+		async cost(event, trigger, player) {
+			const target = trigger.target;
 			const amounts = [1];
 			if (target.countCards("h") < 2) amounts.push(2);
 			if (!target.isDamaged()) amounts.push(0);
-			let n = 1;
-			if (amounts.length > 1) {
-				const best = ally(player, target) ? Math.max(...amounts) : Math.min(...amounts);
-				const index = await player.chooseControl(amounts.map(n => "摸" + n + "张")).set("ai", () => amounts.indexOf(best)).forResult("index");
-				n = amounts[index];
-			}
+			const options = amounts.map(n => "摸" + n + "张");
+			const best = ally(player, target) ? Math.max(...amounts) : Math.min(...amounts);
+			const index = await player.chooseControl([...options, "cancel2"])
+				.set("prompt", "越险：令" + get.translation(target) + "摸几张牌？其只能用因此摸到的牌响应此【杀】")
+				.set("ai", () => lib.skill.gz_bq_yuexian.check(trigger, player) ? amounts.indexOf(best) : amounts.length)
+				.forResult("index");
+			if (amounts[index] != null) event.result = { bool: true, cost_data: amounts[index] };
+		},
+		async content(event, trigger, player) {
+			const target = trigger.target, use = trigger.getParent();
+			const n = event.cost_data;
 			const draw = n && target.draw(n);
 			if (draw) await draw;
 			const cards = draw ? target.getHistory("gain", e => e.getParent() === draw).flatMap(e => e.cards) : [];

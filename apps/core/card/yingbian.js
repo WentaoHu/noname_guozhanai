@@ -648,7 +648,7 @@ game.import("card", function () {
 				ruleSkill: true,
 				forceLoad: true,
 				filter: (event, player) => {
-					if (event.card.yingbian) {
+					if ((_status.mode === "hanjin" && get.guozhanPoolSettings?.().hanjinAdaptation === false) || event.card.yingbian) {
 						return false;
 					}
 					const temporaryYingbian = event.temporaryYingbian || [],

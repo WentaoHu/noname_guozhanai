@@ -7537,7 +7537,7 @@ ${e instanceof Error ? e.stack : String(e)}`);
 			}
 		}
 		const cardinfo = get.info(get.card()) || {};
-		if (_status.event.name == "chooseToUse" && (skillinfo?.manualConfirm === true || cardinfo?.manualConfirm === true)) {
+		if (event.manualConfirm === true || (event.name == "chooseToUse" && (skillinfo?.manualConfirm === true || cardinfo?.manualConfirm === true))) {
 			auto_confirm = false;
 		}
 		player.node.equips.classList.remove("popequip");
@@ -9146,12 +9146,12 @@ ${e instanceof Error ? e.stack : String(e)}`);
 	/**
 	 * @param { number } [num]
 	 */
-	prepareArena(num) {
+	prepareArena(num, deferCards = false) {
 		_status.prepareArena = true;
 		game.showHistory(false);
 		ui.create.players(num);
 		ui.create.me();
-		ui.create.cardsAsync();
+		if (!deferCards) ui.create.cardsAsync();
 		game.finishCards();
 	}
 	clearArena() {

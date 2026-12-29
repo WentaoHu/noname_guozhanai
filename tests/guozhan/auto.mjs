@@ -8,10 +8,11 @@ import { launchBrowser, origin, serveGuozhan } from "./harness/browser.mjs";
 
 const { values, positionals } = parseArgs({
 	allowPositionals: true,
-	options: { packs: { type: "string" }, parallel: { type: "string", default: "1" }, verbose: { type: "boolean", default: false } },
+	options: { packs: { type: "string" }, parallel: { type: "string", default: "1" }, verbose: { type: "boolean", default: false }, deck: { type: "string", default: "normal" }, "no-adaptation": { type: "boolean", default: false } },
 });
 const count = Number(positionals[0] ?? 10);
 if (positionals.length > 1 || !Number.isSafeInteger(count) || count < 1) throw Error("请指定正整数局数");
+if (!["normal","hanjin"].includes(values.deck)) throw Error("deck 只能为 normal 或 hanjin");
 const verbose = values.verbose;
 const log = message => { if (verbose) console.log(message); };
 const gameLog = (index, message) => log("[Game " + index + "/" + count + "] " + message);
@@ -22,8 +23,8 @@ const parallel = Number(values.parallel);
 if (!Number.isSafeInteger(parallel) || parallel < 1) throw Error("Invalid parallel count");
 const selected = values.packs?.split(",");
 
-async function setupMatch(selected) {
-	const { lib, game, ui, _status } = await import("/noname.js");
+async function setupMatch({ selected, deck, adaptation }) {
+	const { lib, game, ui, get, _status } = await import("/noname.js");
 	const mode = (await import("/mode/guozhan/index.js")).default;
 	const packs = mode.characterSort.mode_guozhan;
 	const enabled = [...new Set(selected ?? ["guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa", "guozhan_buchen_shang"])];
@@ -38,10 +39,11 @@ async function setupMatch(selected) {
 	lib.config.guozhan_pool = {
 		packs: Object.fromEntries(Object.keys(packs).map(key => [key, enabled.includes(key)])),
 		factions: { jin: false },
-		showUnmaintained: true,
+		showUnmaintained: false,
 	};
 	lib.config.mode_config.guozhan.player_number = 8;
-	lib.config.mode_config.guozhan.guozhan_mode = "normal";
+	lib.config.mode_config.guozhan.guozhan_mode = deck;
+	lib.config.guozhan_pool.hanjinAdaptation = adaptation;
 	delete lib.config.continue_name;
 	lib.config.version = lib.version;
 	lib.config.game_speed = "vvfast";
@@ -87,7 +89,23 @@ async function setupMatch(selected) {
 		}
 		if (recent.length > 30) recent.shift();
 	});
-	let ending;
+	let deckAudit;
+ const originalCards=ui.create.cards;
+ ui.create.cards=function(...args){
+  const r=originalCards.apply(this,args);
+  if(deck==="hanjin"){
+   const declared=lib.card.list.map(c=>c.slice(0,5));
+   const tags=[...new Set([...declared.flatMap(c=>c[4]||[]),...Object.keys(_status.cardtag||{}).filter(tag=>tag.startsWith("yingbian_")||tag==="lianheng"||tag==="guo")])];
+   const actual=Array.from(ui.cardPile.childNodes).map(c=>[c.suit,c.number,c.name,c.nature??null,tags.filter(tag=>c.hasTag(tag))]);
+   const key=c=>JSON.stringify([c[0],c[1],c[2],c[3]||null,[...(c[4]||[])].sort()]);
+   const expected=declared.map(key).sort(), realized=actual.map(key).sort();
+   deckAudit={declared:declared.length,actual:actual.length,exact:JSON.stringify(expected)===JSON.stringify(realized),active:[...get.guozhanActiveFactions()],adaptation};
+   if(!deckAudit.exact)throw Error("汉晋实际牌堆与定义不一致 "+JSON.stringify(deckAudit));
+  }
+  return r;
+ };
+ window.readDeck=()=>deckAudit;
+ let ending;
 	const over = game.over;
 	game.over = function (result, ...args) {
 		const ret = over.call(this, result, ...args);
@@ -168,9 +186,8 @@ async function play(browser, index) {
 		});
 		await page.addInitScript(() => localStorage.setItem("gplv3_noname_alerted", "true"));
 		await page.goto(origin + "/");
-		const enabled = await page.evaluate(setupMatch, selected);
+		const enabled = await page.evaluate(setupMatch, { selected, deck: values.deck, adaptation: !values["no-adaptation"] });
 		await page.evaluate(installCoverage, enabled);
-		report.roster = await page.evaluate(() => window.coverageRoster());
 		await page.locator('#splash > div[link="guozhan"]').click();
 		const ok = page.getByText("确定", { exact: true }).last();
 		while (!report.seats && Date.now() - started < 30000) {
@@ -185,7 +202,9 @@ async function play(browser, index) {
 			report.seats = await page.evaluate(() => window.readSeats());
 		}
 		if (!report.seats) throw Error("选将超时");
-		gameLog(index, report.seats.length + " players initialized");
+		report.deck = await page.evaluate(() => window.readDeck());
+		if (values.deck==="hanjin" && !report.deck?.exact) throw Error("缺少实际牌堆验收");
+		gameLog(index, report.seats.length + " players initialized, deck " + values.deck + " / " + (report.deck?.actual ?? "legacy") + " cards");
 		report.roster = await page.evaluate(() => window.coverageRoster());
 		report.skills = await page.evaluate(() => window.skillCoverage());
 		const autoStart = Date.now();
