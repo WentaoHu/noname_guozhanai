@@ -18,7 +18,10 @@ export default {
 			const source = _status.currentPhase;
 			const penalty = Math.max(source.countVCards("e"), 1);
 			for (let i = 0; i < trigger.num; i++) {
-				const yes = await player.chooseBool(`横江：是否因第${i + 1}点伤害，令${get.translation(source)}本回合手牌上限-${penalty}？`).set("ai", () => get.attitude(player, source) < 0).forResult("bool");
+				const yes = await player.chooseBool(`横江：是否因第${i + 1}点伤害，令${get.translation(source)}本回合手牌上限-${penalty}？`).set("ai", () => {
+					if (!source.needsToDiscard(penalty) && player.countCards("h") < player.maxHp) return true;
+					return get.attitude(player, source) < 0;
+				}).forResult("bool");
 				if (!yes) continue;
 				player.logSkill("gz_hengjiang", source);
 				if (source.hasSkill("gz_hengjiang_effect")) {

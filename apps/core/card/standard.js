@@ -680,6 +680,16 @@ game.import("card", function () {
 								) {
 									return 2;
 								}
+								// 国战队友只剩一点体力时，优先自救，再保留最后一张能用于救援的桃。
+								const guozhanSelf = mode === "guozhan" && target === player;
+								const canRescue = friend => friend !== player && !friend.isUnseen() && player.isFriendOf(friend) &&
+									taos.some(peach => player.canSaveCard(peach, friend));
+								if (guozhanSelf && taos.length) {
+									if (player.hp <= 1) return 2;
+									if (game.hasPlayer(friend => friend.hp === 1 && canRescue(friend))) {
+										return taos.length === 1 ? 0 : 2;
+									}
+								}
 								let min = 8.1 - (4.5 * player.hp) / player.maxHp,
 									nd = player.needsToDiscard(0, (i, player) => {
 										return !player.canIgnoreHandcard(i) && (taos.includes(i) || get.value(i) >= min);
@@ -709,6 +719,7 @@ game.import("card", function () {
 								if (
 									keep &&
 									game.countPlayer(current => {
+										if (guozhanSelf && current.hp < 3 && !canRescue(current)) return false;
 										if (player !== current && current.hp < 3 && player.hp > current.hp && get.attitude(player, current) > 2) {
 											keep += player.hp - current.hp;
 											return true;

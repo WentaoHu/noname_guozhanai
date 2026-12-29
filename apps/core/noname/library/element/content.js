@@ -10192,7 +10192,8 @@ export const Content = {
 				}
 			}
 			if (targets.length && !event.hideTargets) {
-				var str = targets.length == 1 && targets[0] == player ? "#b自己" : targets.sortBySeat();
+				// 固定座次的用牌已排好目标，不能为展示日志重新排列结算顺序。
+				var str = targets.length == 1 && targets[0] == player ? "#b自己" : event.fixedSeat ? targets : targets.sortBySeat();
 				if (cards.length && !event.card.isCard) {
 					if (event.addedTarget) {
 						game.log(player, "对", str, "使用了", event.card, "（", cards, "，指向", event.addedTargets, "）");
