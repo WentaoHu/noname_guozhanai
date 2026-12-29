@@ -43,6 +43,12 @@ function scene(name, actor, rest, action, expectPlayer, expect, observer = watch
 
 export const scenarios = [
 	scene("决堰 一血无救", hand({ ...lu, hp: 1 }, "sha:spade"), [wei, shu, ally], prep, 2, { hp: 1, handNames: ["sha"], inGame: true }),
+	scene("决堰 避开吕布的无双并选队友", { ...lu, judge: ["lebu:club"], hand: ["shan:club"] }, [qun, shu, ally], prep, 2,
+		{ judge: [], hp: 3, hand: [], skills: { gz_hj_jueyan: 1 } }, watch, 33, { expectSeats: { 3: { useTargets: [] }, 5: { useTargets: [["sha", 2]] } } }),
+	scene("决堰 只有吕布且仅一闪时放弃", { ...lu, judge: ["lebu:club"], hand: ["shan:club"] }, [], prep, 2,
+		{ judge: ["lebu:club"], hp: 3, handNames: ["shan"], skills: { gz_hj_jueyan: 0 } }, qun),
+	scene("决堰 两闪可应对吕布的无双", { ...lu, judge: ["lebu:club"], hand: ["shan:club", "shan:heart"] }, [], prep, 2,
+		{ judge: [], hp: 3, hand: [], skills: { gz_hj_jueyan: 1 } }, qun),
 	scene("决堰 先拆乐", { ...lu, judge: ["lebu:club"], hand: ["shan:club"] }, [wei, shu, ally], prep, 2, { judge: [], hp: 3, hand: [] }),
 	scene("决堰 只剩桃不发动", hand({ ...lu, hp: 1 }, "tao:heart"), [wei, shu, ally], prep, 2, { hp: 1, handNames: ["tao"] }),
 	scene("补益 拒绝致命军令", general, [injured, guard, shu], { type: "damage", player: 4, target: 3 }, 4, { hp: 1, inGame: true, skills: { gzbuyi: 1 } }, watch, 99),

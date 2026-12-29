@@ -177,7 +177,7 @@ export function dingjunButton(button) {
 	// 对方已明示有闪时，回交廉价牌还能触发恩怨。
 	const knownDodge = target.getKnownCards(recipient, "shan").length > 0;
 	const spare = recipient.countCards("he", card => keepCost(card, recipient) <= 5);
-	if (knownDodge && spare >= 2 && !recipient.hasSkillTag("directHit_ai")) return 0;
+	if (knownDodge && spare >= 2 && !recipient.hasSkillTag("directHit_ai", false, { card, target })) return 0;
 	// 空手残敌可能当场出局，优先于回交两牌让法正摸一张。
 	return effect + (lethal(recipient, target, 1) ? 10 : 0);
 }
@@ -212,7 +212,10 @@ export function jueyanSource(target) {
 	if (!card || !iceSurvival(player, card)) return 0;
 	// 有队友可配合时优先队友；敌方可以选择拆牌，不主动把高价值装备送入风险中。
 	if (player.isFriendOf(target)) return 5;
-	if (target.hasSkillTag("unequip") || target.hasSkillTag("directHit_ai")) return 0;
+	// 候选角色是冰杀的使用者，陆抗是受击者。无双等标签按这次出杀判断。
+	const attack = { name: "sha", nature: "ice", isCard: true, cards: [card] };
+	if (target.hasSkillTag("unequip", false, { name: attack.name, card: attack, target: player })
+		|| target.hasSkillTag("directHit_ai", false, { card: attack, target: player })) return 0;
 	return player.hp > 2 && get.position(card) === "j" ? 1 : 0;
 }
 
