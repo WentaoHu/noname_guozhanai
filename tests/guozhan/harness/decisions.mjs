@@ -39,6 +39,8 @@ function discardCards(event, indices) {
 export function scriptDecision(event, player, queue, trace) {
 	// 让引擎校验卡牌并结算使用，仅拦截内部的选择目标等决策。
 	if (event.name === "chooseUseTarget") return;
+	// 军令由引擎抽取并结算，发令人只选择实际提供的按钮。
+	if (event.name === "chooseJunlingFor" && queue[0]?.type === "chooseButton") return;
 	// 脚本仅指定双方手牌的序号，替换、亮牌、胜负和弃牌由拼点事件执行。
 	if (event.name === "chooseToCompare" && queue[0]?.type === event.name) {
 		const answer = queue.shift();

@@ -1,4 +1,8 @@
 import { game, get, lib, ui, _status } from "noname";
+import {
+	dingjunButton, dingjunRecipient, dingjunVictim, jueyanCard, jueyanSource, keshouCard,
+	keepCost, yongsiChoice, zhengbiGift, zhengbiReturn, zhengbiTarget,
+} from "./quanAI.js";
 
 const sameFaction = (first, second) => first === second || first.isFriendOf(second);
 
@@ -27,24 +31,34 @@ export default {
 		},
 		filterTarget: true,
 		async content(event, _trigger, player) {
-			const given = await player.chooseCard("he", true, "征辟：交给其一张牌").forResult();
+			const given = await player.chooseCard("he", true, "征辟：交给其一张牌").set("ai", zhengbiGift).forResult();
 			if (!given.bool) return;
 			const remaining = player.storage.gz_hj_zhengbi_remaining
 				?? (event.target.isUnseen(0) || event.target.isUnseen(1) ? 2 : 1);
 			player.storage.gz_hj_zhengbi_remaining = remaining - 1;
 			player.addTempSkill("gz_hj_zhengbi_clear", { global: "phaseAfter" });
 			await player.give(given.cards, event.target);
-			const back = await event.target.chooseCard("he", [1, 2], true, "征辟：交给其一张非基本牌，或两张基本牌", card => {
-				const selected = ui.selected.cards;
-				if (!selected.length) return true;
-				if (selected.length === 1 && get.type(selected[0]) === "basic") return get.type(card) === "basic";
-				return false;
-			}).forResult();
+			// 交牌触发的得失牌技能可能改变可选牌组，按实际收到牌后的区域判断。
+			const target = event.target;
+			const basics = target.countCards("he", card => get.type(card) === "basic");
+			if (basics < 2 && target.countCards("he") === basics) return;
+			const back = await target.chooseCard("he", true, "征辟：交给其一张非基本牌，或两张基本牌", card => {
+				if (get.type(card) !== "basic") return !ui.selected.cards.length;
+				return get.event().basicPair && ui.selected.cards.every(chosen => get.type(chosen) === "basic");
+			}).set("basicPair", basics >= 2).set("complexCard", true)
+				.set("selectCard", () => {
+					const first = ui.selected.cards[0];
+					if (!first) return [1, 2];
+					const count = get.type(first) === "basic" ? 2 : 1;
+					return [count, count];
+				})
+				.set("ai", zhengbiReturn).forResult();
 			const cards = back.cards || [];
-			const ok = cards.length === 2 && cards.every(card => get.type(card) === "basic") || cards.length === 1 && get.type(cards[0]) !== "basic";
-			if (ok) await event.target.give(cards, player);
+			const ok = cards.length === 1 && get.type(cards[0]) !== "basic"
+				|| cards.length === 2 && cards.every(card => get.type(card) === "basic");
+			if (ok) await target.give(cards, player);
 		},
-		ai: { order: 6, result: { target: -1 } },
+		ai: { order: 6, result: { target: zhengbiTarget } },
 		subSkill: {
 			clear: {
 				charlotte: true,
@@ -115,6 +129,8 @@ export default {
 			const given = await player.chooseCardTarget({
 				filterCard: true,
 				selectCard: 2,
+				ai1: card => 9 - keepCost(card, get.player()),
+				ai2: target => dingjunRecipient(get.player(), target),
 				position: "h",
 				filterTarget: (_card, source, target) => target !== source,
 				prompt: "定军：选择两张手牌和一名收牌角色，然后指定【杀】的目标",
@@ -122,7 +138,8 @@ export default {
 			if (!given.bool) return;
 			const recipient = given.targets[0];
 			const victim = await player.chooseTarget("定军：选择【杀】的目标", (_card, source, target) => target !== source && target !== get.event().dingjunRecipient)
-				.set("dingjunRecipient", recipient).forResult();
+				.set("dingjunRecipient", recipient)
+				.set("ai", target => dingjunVictim(player, recipient, target)).forResult();
 			const target = victim.targets?.[0];
 			if (!target) return;
 			await player.give(given.cards, recipient);
@@ -133,12 +150,12 @@ export default {
 				const event = get.event();
 				return event.player.canUse({ name: "sha", nature: button.link[3], isCard: true }, event.dingjunTarget, false);
 			}).set("dingjunTarget", target)
-				.set("ai", button => {
-					const event = get.event();
-					return get.effect(event.dingjunTarget, { name: "sha", nature: button.link[3] }, event.player, event.player);
-				}).forResult();
+				.set("ai", dingjunButton).forResult();
 			if (used.bool) await recipient.useCard({ name: "sha", nature: used.links[0][3], isCard: true }, target, false);
-			else if (recipient.countCards("he") >= 2) await recipient.chooseToGive(player, "he", [2, Infinity], true, "定军：交给至少两张牌");
+			else if (recipient.countCards("he") >= 2) {
+				await recipient.chooseToGive(player, "he", [2, Infinity], true, "定军：交给至少两张牌")
+					.set("ai", card => -keepCost(card, get.player()));
+			}
 		},
 	},
 	gz_hj_enyuan: {
@@ -223,10 +240,12 @@ export default {
 		trigger: { player: "phaseZhunbeiBegin" },
 		filter: (_event, player) => player.countCards("hej"),
 		async content(_event, _trigger, player) {
-			const picked = await player.chooseCard("hej", "决堰：选择一张牌，令其他角色当冰杀对你使用").forResult();
+			const picked = await player.choosePlayerCard(player, "hej", "visible", "决堰：选择一张牌，令其他角色当冰杀对你使用")
+				.set("ai", button => jueyanCard(button.link)).forResult();
 			const card = picked.cards?.[0];
 			if (!card) return;
-			const result = await player.chooseTarget("决堰：选择使用者", (_card, source, target) => target !== source).forResult();
+			const result = await player.chooseTarget("决堰：选择使用者", (_card, source, target) => target !== source)
+				.set("jueyanCard", card).set("ai", jueyanSource).forResult();
 			const target = result.targets?.[0];
 			if (!target) return;
 			await target.useCard({ name: "sha", nature: "ice", isCard: true, cards: [card] }, [card], player, false);
@@ -289,6 +308,7 @@ export default {
 		audio: "keshou",
 		enable: ["chooseToUse", "chooseToRespond"],
 		filterCard: true,
+		check: keshouCard,
 		selectCard: 2,
 		position: "hes",
 		viewAs: { name: "shan" },
@@ -369,7 +389,9 @@ export default {
 		async content(event, _trigger, player) {
 			const target = event.target;
 			const { junling, targets } = await player.chooseJunlingFor(target).forResult();
-			const { index } = await target.chooseJunlingControl(player, junling, targets).set("choiceList", ["执行军令", "不执行，袁术获得你的手牌后再交给你等量的牌"]).forResult();
+			const { index } = await target.chooseJunlingControl(player, junling, targets)
+				.set("choiceList", ["执行军令", "不执行，袁术获得你的手牌后再交给你等量的牌"])
+				.set("ai", yongsiChoice).forResult();
 			if (index === 0) {
 				await target.carryOutJunling(player, junling, targets);
 				return;

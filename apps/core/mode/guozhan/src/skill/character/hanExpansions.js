@@ -1,4 +1,5 @@
 import { game, get, lib, ui } from "noname";
+import { shouxiCost, xuanhuTarget, xuanhuDiscard, yujueCost, yujueChoice } from "./quanAI.js";
 import { publicRevival, rescueEstimate } from "./shiRescue.js";
 import { lethal, shouldReplaceVice } from "./bianAI.js";
 
@@ -394,22 +395,24 @@ const skills = {
 		audio: "yujue",
 		trigger: { global: "phaseUseBegin" },
 		filter: (_event, player) => player.countCards("he"),
-		async cost(event, _trigger, player) {
-			event.result = await player.chooseToDiscard("he", "鬻爵：弃置一张牌，向当前角色发起军令").set("chooseonly", true).forResult();
+		async cost(event, trigger, player) {
+			event.result = await player.chooseToDiscard("he", "鬻爵：弃置一张牌，向当前角色发起军令")
+				.set("chooseonly", true).set("yujueTarget", trigger.player).set("ai", yujueCost).forResult();
 		},
 		async content(event, trigger, player) {
 			await player.discard(event.cards);
 			const target = trigger.player;
 			const { junling, targets } = await player.chooseJunlingFor(target).forResult();
 			const { index } = await target.chooseJunlingControl(player, junling, targets)
-				.set("choiceList", ["执行军令，本回合首次造成伤害后摸两张牌", "拒绝军令"]).forResult();
+				.set("choiceList", ["执行军令，本回合首次造成伤害后摸两张牌", "拒绝军令"]).set("ai", yujueChoice).forResult();
 			if (index === 0) {
 				target.addTempSkill("gz_han_yujue_reward", phaseAfter);
 				await target.carryOutJunling(player, junling, targets);
 			} else if (target.isUnseen(0) || target.isUnseen(1)) {
 				await target.link(true);
 			} else {
-				const slot = await player.chooseControl(["主将", "副将"]).set("prompt", "鬻爵：选择暗置哪张武将牌").forResult("index");
+				const slot = await player.chooseControl(["主将", "副将"]).set("prompt", "鬻爵：选择暗置哪张武将牌")
+					.set("ai", () => get.guozhanRank(target.name2, target) > get.guozhanRank(target.name1, target) ? 1 : 0).forResult("index");
 				await target.hideCharacter(slot);
 				target.addTempSkill("gz_han_yujue_hidden", phaseAfter);
 				target.markAuto("gz_han_yujue_hidden", [slot === 0 ? target.name1 : target.name2]);
@@ -450,13 +453,19 @@ const skills = {
 			});
 		},
 		async cost(event, _trigger, player) {
-			event.result = await player.chooseTarget("悬壶：令一名角色摸或弃置一张牌").set("ai", target => get.attitude(get.player(), target)).forResult();
+			event.result = await player.chooseTarget("悬壶：令一名角色摸或弃置一张牌").set("ai", target => xuanhuTarget(player, target)).forResult();
 		},
 		async content(event) {
 			const target = event.targets[0];
-			const control = await target.chooseControl("摸一张", "弃一张").set("prompt", "悬壶").forResult("control");
-			if (control === "弃一张" && target.countCards("he")) await target.chooseToDiscard("he", true);
-			else await target.draw();
+			const control = await target.chooseControl("摸一张", "弃一张").set("prompt", "悬壶")
+				.set("ai", () => xuanhuDiscard(get.player()) ? 1 : 0).forResult("control");
+			if (control === "弃一张" && target.countCards("he")) {
+				await target.chooseToDiscard("he", true).set("ai", card => {
+					const owner = get.player();
+					const heal = owner.isDamaged() && owner.countCards("h") === owner.hp + 1 && get.position(card) === "h";
+					return (heal ? 15 : 6) - get.value(card, owner);
+				});
+			} else await target.draw();
 			if (target.countCards("h") === target.hp) await target.recover();
 		},
 	},
@@ -469,7 +478,10 @@ const skills = {
 			for (const card of protectedEquipment(trigger, player)) {
 				const suit = get.suit(card, get.owner(card));
 				const paid = await player.chooseToDiscard("h", `守玺：可弃置一张同花色的手牌来保护${get.translation(card)}`,
-					hand => get.suit(hand, get.player()) === get.event("hanSuit")).set("hanSuit", suit).set("logSkill", "gz_han_shouxi").forResultBool();
+					hand => get.suit(hand, get.player()) === get.event("hanSuit")).set("hanSuit", suit).set("logSkill", "gz_han_shouxi")
+					.set("hanOwner", get.owner(card)).set("hanEquipment", card)
+					.set("hanMover", trigger.name === "lose" ? trigger.discarder : trigger.player)
+					.set("ai", shouxiCost).forResultBool();
 				if (!paid) continue;
 				trigger.cards.remove(card);
 				trigger.result?.cards?.remove(card);
