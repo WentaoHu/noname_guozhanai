@@ -1,4 +1,6 @@
 import { game, get, lib, ui, _status } from "noname";
+import * as shangAI from "./buchenShangAI.js";
+import { keepCost } from "./quanAI.js";
 
 const ally = (p, t) => p === t || p.isFriendOf(t);
 const enemy = (p, t) => p !== t && t.identity !== "unknown" && !ally(p, t);
@@ -27,11 +29,26 @@ function canShift(p, source) {
 	return p.canMoveCard(null, false, [source], adjacent(source));
 }
 
+// inRange 独立计算座次，未经过 globalDistance。只在本技能指定的角色对上
+// 使用已经修正的攻击距离，其他角色仍走引擎原有判定。
+function fixedDistance(matches) {
+	return {
+		globalDistance(from, to) {
+			if (matches(from, to)) return 1;
+		},
+		inRange(from, to) {
+			if (!matches(from, to)) return;
+			const range = from.getAttackRange();
+			return range >= 1 && get.distance(from, to, "attack") <= range;
+		},
+	};
+}
+
 const skills = {
 	xingwu: {
 		limited: true, skillAnimation: true, trigger: { global: "phaseZhunbeiBegin" },
 		filter: (e, p) => e.player !== p && p.countCards("h") > 0,
-		check: (e, p) => get.attitude(p, e.player) > 2 && p.countCards("h") <= 3,
+		check: shangAI.xingwu,
 		async content(event, trigger, player) {
 			player.awakenSkill(event.name);
 			player.storage.gz_bc_xingwu_source = trigger.player;
@@ -112,7 +129,7 @@ const skills = {
 		filter: (e, p) => pile(p).length && game.hasPlayer(t => t !== p && t.countGainableCards(p, "e")),
 		filterTarget: (c, p, t) => t !== p && t.countGainableCards(p, "e") > 0,
 		async content(event, trigger, player) {
-			const { links } = await player.chooseButton(["易械：交出一张赀", pile(player)], true).forResult();
+			const { links } = await player.chooseButton(["易械：交出一张赀", pile(player)], true).set("ai", shangAI.yixieCard).forResult();
 			await event.target.gain(links, player, "give");
 			await player.gainPlayerCard(event.target, "e", true);
 		},
@@ -130,10 +147,19 @@ const skills = {
 			if (!cards.length) return;
 			player.addTempSkill("gz_bc_zongxuan_used");
 			player.addMark("gz_bc_zongxuan_used", cards.length, false);
+			player.storage.gz_bc_zongxuan_top = cards[0];
 			await game.cardsGotoPile(cards.reverse(), () => ui.cardPile.firstChild);
 			game.updateRoundNumber();
 		},
-		subSkill: { used: { charlotte: true, onremove: true } },
+		subSkill: {
+			used: {
+				charlotte: true,
+				onremove(player) {
+					delete player.storage.gz_bc_zongxuan_top;
+					delete player.storage.gz_bc_zongxuan_used;
+				},
+			},
+		},
 	},
 	xiaoshi: {
 		forced: true, trigger: { player: "useCardToPlayered" },
@@ -185,7 +211,8 @@ const skills = {
 		trigger: { player: ["damageEnd", "useCardAfter"] },
 		filter: (e, p) => (e.name === "damage" || get.type(e.card) === "equip") && game.hasPlayer(t => canShift(p, t)),
 		async cost(event, trigger, player) {
-			event.result = await player.chooseTarget("浮海：将该角色场上的一张牌移给相邻角色", (c, p, t) => canShift(p, t)).forResult();
+			event.result = await player.chooseTarget("浮海：将该角色场上的一张牌移给相邻角色", (c, p, t) => canShift(p, t))
+				.set("ai", source => player.canMoveCard(true, false, [source], adjacent(source)) ? 1 : 0).forResult();
 		},
 		async content(event, trigger, player) {
 			await player.moveCard({ ...moveOptions(event.targets[0]), forced: true });
@@ -204,7 +231,7 @@ const skills = {
 				if (bool && t.isDamaged() && await player.chooseBool("米教：是否令其回复1点体力？").set("choice", get.attitude(player, t) > 0).set("ai", () => get.event().choice).forResultBool()) await t.recover();
 			}
 		},
-		ai: { order: 5, result: { target: (p, t) => Math.sign(p.countCards("h") - t.countCards("h")) } },
+		ai: { order: 5, result: { target: shangAI.mijiaoTarget } },
 	},
 	guian: {
 		trigger: { global: ["showCharacterAfter", "hideCharacterAfter", "dieAfter", "equipAfter", "loseAfter", "changeIdentityAfter", "removeCharacterAfter"] },
@@ -262,7 +289,7 @@ const skills = {
 		trigger: { player: "phaseUseBegin" },
 		async cost(event, trigger, player) {
 			event.result = await player.chooseTarget(get.prompt2(event.skill), (c, p, t) => p !== t && t.countCards("he") > 0)
-				.set("ai", t => -get.attitude(get.player(), t)).forResult();
+				.set("ai", shangAI.wenjiTarget).forResult();
 		},
 		async content(event, trigger, player) {
 			const t = event.targets[0];
@@ -273,7 +300,8 @@ const skills = {
 			player.markAuto("gz_bc_wenji_hit", cards);
 			await t.give(cards, player);
 			if (enemy(player, t) && player.countCards("he", c => !cards.includes(c))) {
-				const result = await player.chooseCard("he", true, "问计：交还另一张牌", c => !get.event().blocked.includes(c)).set("blocked", cards).forResult();
+				const result = await player.chooseCard("he", true, "问计：交还另一张牌", c => !get.event().blocked.includes(c)).set("blocked", cards)
+					.set("ai", card => 10 - keepCost(card, player)).forResult();
 				if (result.cards) await player.give(result.cards, t);
 			}
 		},
@@ -327,7 +355,8 @@ const skills = {
 			// 同一准备阶段的量反等技能可能在礼下结算前令回合角色阵亡。
 			if (!t.isIn() || !player.isIn()) return;
 			if (player.countDiscardableCards(t, "e")) {
-				const result = await t.discardPlayerCard(player, "e", "礼下：可弃置一张装备并失去1点体力，否则回合结束时士燮可与你各摸一张牌").forResult();
+				const result = await t.discardPlayerCard(player, "e", "礼下：可弃置一张装备并失去1点体力，否则回合结束时士燮可与你各摸一张牌")
+					.set("ai", shangAI.lixiaCard).forResult();
 				// 选择被中断时没有结果。只有明确放弃弃牌才进入共同摸牌分支。
 				if (result?.bool == null || !t.isIn() || !player.isIn()) return;
 				if (result.bool) {
@@ -450,7 +479,7 @@ const skills = {
 			if (!result.tie && loser.countGainableCards(winner, "he")) await winner.gainPlayerCard(loser, "he", true);
 			if (get.color(result.player) !== get.color(result.target)) await player.draw();
 		},
-		ai: { order: 6, result: { target: -1 } },
+		ai: { order: 6, result: { target: shangAI.yichiTarget } },
 	},
 	fuxiao: {
 		enable: "phaseUse", usable: 1,
@@ -458,7 +487,8 @@ const skills = {
 		async content(event, trigger, player) {
 			const t = event.target;
 			const { junling, targets } = await player.chooseJunlingFor(t).forResult();
-			const { index } = await t.chooseJunlingControl(player, junling, targets).set("choiceList", ["执行军令", "不执行，董昭令一名角色摸牌至全场最多（至多五张）"]).forResult();
+			const { index } = await t.chooseJunlingControl(player, junling, targets)
+				.set("ai", shangAI.fuxiaoChoice).set("choiceList", ["执行军令", "不执行，董昭令一名角色摸牌至全场最多（至多五张）"]).forResult();
 			if (index === 0) {
 				await t.carryOutJunling(player, junling, targets);
 				return;
@@ -476,15 +506,15 @@ const skills = {
 		filterTarget: (c, p, t) => enemy(p, t) && get.distance(p, t) - 1 <= p.countDiscardableCards(p, "he"),
 		async content(event, trigger, player) {
 			const t = event.target, n = Math.max(0, get.distance(player, t) - 1);
-			if (n && !await player.chooseToDiscard("he", n, true).forResultBool()) return;
+			if (n && !await player.chooseToDiscard("he", n, true).set("ai", card => 10 - keepCost(card, player)).forResultBool()) return;
 			await t.damage(player);
 			player.addTempSkill("gz_bc_daoyun_distance");
 			player.markAuto("gz_bc_daoyun_distance", [t]);
 		},
 		subSkill: {
-			distance: { charlotte: true, onremove: true, mod: { globalDistance(p, t) { if (p.getStorage("gz_bc_daoyun_distance").includes(t)) return 1; } } },
+			distance: { charlotte: true, onremove: true, mod: fixedDistance((p, t) => p.getStorage("gz_bc_daoyun_distance").includes(t)) },
 		},
-		ai: { order: 7, result: { target: -1 } },
+		ai: { order: 7, result: { target: shangAI.daoyunTarget } },
 	},
 	zhuhai: {
 		trigger: { global: "phaseJieshuBegin" }, direct: true,
@@ -511,7 +541,8 @@ const skills = {
 				trigger: { player: "shaBegin" }, forced: true, silent: true,
 				filter: e => e.getParent("useCard").gz_bc_zhuhai,
 				async content(event, trigger) {
-					if (!await trigger.target.chooseToDiscard("he", { type: "basic" }, "诛害：先弃置一张基本牌，否则此杀不能被抵消").forResultBool()) trigger.directHit = true;
+					if (!await trigger.target.chooseToDiscard("he", { type: "basic" }, "诛害：先弃置一张基本牌，否则此杀不能被抵消")
+						.set("ai", shangAI.zhuhaiCost).forResultBool()) trigger.directHit = true;
 				},
 			},
 		},
@@ -573,14 +604,14 @@ const skills = {
 		subSkill: {
 			reverse: {
 				charlotte: true, onremove: true,
-				mod: { globalDistance(p, t) { if (p.getStorage("gz_bc_zhidao_reverse").includes(t)) return 1; } },
+				mod: fixedDistance((p, t) => p.getStorage("gz_bc_zhidao_reverse").includes(t)),
 			},
 			focus: {
 				charlotte: true, onremove: true, forced: true, trigger: { source: "damageSource" },
 				filter: (e, p) => e.player === p.storage.gz_bc_zhidao_focus && e.player.countGainableCards(p, "he") > 0,
 				async content(event, trigger, player) { await player.gainPlayerCard(trigger.player, "he", true); },
 				mod: {
-					globalDistance(p, t) { if (p.storage.gz_bc_zhidao_focus === t) return 1; },
+					...fixedDistance((p, t) => p.storage.gz_bc_zhidao_focus === t),
 
 					playerEnabled(c, p, t) { if (t !== p && t !== p.storage.gz_bc_zhidao_focus) return false; },
 				},

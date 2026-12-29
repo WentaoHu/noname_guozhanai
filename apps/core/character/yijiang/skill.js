@@ -12555,7 +12555,15 @@ const skills = {
 					prompt: get.prompt("zhiyan"),
 					prompt2: "令一名角色摸一张牌并展示之。若为装备牌，则其回复1点体力",
 					ai(target) {
-						return get.attitude(_status.event.player, target);
+						const owner = _status.event.player;
+						const attitude = get.attitude(owner, target);
+						// 仅使用纵玄亲手置顶且仍在原位的牌，不查看未知牌堆。
+						const known = owner.storage.gz_bc_zongxuan_top;
+						if (get.mode() === "guozhan" && attitude > 0 && known && known === ui.cardPile.firstChild &&
+							get.type(known) === "equip" && target.isDamaged() && get.recoverEffect(target, owner, owner) > 0) {
+							return attitude + (target.hp === 1 ? 10 : 3);
+						}
+						return attitude;
 					},
 				})
 				.forResult();

@@ -16947,6 +16947,14 @@ const skills = {
 				.set(
 					"bool",
 					(function () {
+						// 国战主动锋势由使用者本人决策，不能按自己对自己的态度拒绝。
+						if (get.mode() === "guozhan" && trigger.player === player) {
+							const victim = trigger.target;
+							if (get.attitude(player, victim) >= 0 || !get.tag(trigger.card, "damage")) return false;
+							const cost = player.getCards("he", card => lib.filter.cardDiscardable(card, player, "mffengshi"));
+							return cost.some(card => get.name(card, player) !== "tao" && get.value(card, player) < 6)
+								&& get.effect(victim, trigger.card, player, player) > 0;
+						}
 						if (get.attitude(trigger.player, player) > 0) {
 							return 0;
 						}

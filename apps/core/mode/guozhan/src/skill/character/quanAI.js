@@ -13,7 +13,7 @@ export function keepCost(card, player) {
 }
 
 // 军令选择从执行者的角度评分。拒绝的代价由发令的技能决定。
-function orderValue(event) {
+export function orderValue(event) {
 	const { player, source, junling, targets = [] } = event;
 	if (junling === "junling3" && player.hp <= 1 && !publicRevival(player, player) && rescueEstimate(player, player) < 1) return -100;
 	if (junling === "junling1" && targets.length) {
