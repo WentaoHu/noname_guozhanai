@@ -1,4 +1,5 @@
 import { game, get, lib, ui } from "noname";
+import { publicRevival, rescueEstimate } from "./shiRescue.js";
 
 const phaseAfter = "phaseAfter";
 const imperialEquipment = card => ["yuxi", "gz_han_chixiao"].includes(card?.name);
@@ -27,6 +28,29 @@ function protectedEquipment(event, player) {
 		return owner && owner !== mover && sameSide(player, owner) && get.position(card) === "e"
 			&& player.hasCard(hand => lib.filter.cardDiscardable(hand, player, "gz_han_shouxi") && get.suit(hand, player) === get.suit(card, owner), "h");
 	});
+}
+
+// 五谷每人至多取一张。手牌按张计，先选权只补偿选牌质量，不抵消整手牌的损失。
+function suifuSide(player, target) {
+	if (sameSide(player, target)) return 1;
+	return target.identity !== "unknown" && get.attitude(player, target) < 0 ? -1 : 0;
+}
+
+function suifuOrder(player, origin) {
+	const seats = game.filterPlayer().sortBySeat(origin);
+	return seats.reduce((sum, target, index) => {
+		const priority = 0.5 - index / Math.max(1, seats.length - 1);
+		const need = target.hp === 1 || !target.countCards("h") ? 1.3 : 1;
+		return sum + suifuSide(player, target) * priority * need;
+	}, 0);
+}
+
+function suifuBenefit(player, owner) {
+	const seats = game.filterPlayer();
+	const gains = seats.reduce((sum, target) => sum + suifuSide(player, target), 0);
+	const hand = owner.countCards("h");
+	const best = Math.max(...seats.map(origin => suifuOrder(player, origin)));
+	return gains - hand * suifuSide(player, owner) + best * 0.55;
 }
 
 const skills = {
@@ -194,13 +218,14 @@ const skills = {
 		check(event, player) {
 			const target = event.player;
 			if (target.identity === "unknown" || sameSide(player, target) || get.attitude(player, target) >= 0) return false;
-			// 若回合结束扣血后目标仍存活，吉平就会被移除。只拦截残血吃桃或濒死救援。
+			if (publicRevival(player, target)) return false;
 			const dying = target.hp <= 0;
 			if (!dying && (target.hp !== 1 || event.card?.name !== "tao")) return false;
-			if (target.countCards("h") > (dying ? 2 : 1)) return false;
-			if (target.getKnownCards(player, ["tao", "jiu"]).length) return false;
-			return !game.hasPlayer(helper => helper !== target && helper.isFriendOf(target)
-				&& helper.getKnownCards(player, "tao").length > 0);
+			// 当场失救不会移除吉平。若只能等到回合末，敌方还有时间过牌、再救。
+			const save = dying && event.getParent("_save", true);
+			// 从零血救回需要一张桃，每多欠一点体力再加一张。已轮过的救援者只参与下一次估计。
+			if (dying && rescueEstimate(player, target, save) < 0.55 - target.hp) return true;
+			return target.hp >= 0 && rescueEstimate(player, target) < 0.2;
 		},
 		logTarget: "player",
 		async content(_event, trigger, player) {
@@ -232,13 +257,15 @@ const skills = {
 		audio: "dcsuifu",
 		trigger: { global: "phaseEnd" },
 		filter: (event, player) => game.countPlayer(target => target.isMinor() && target.getHistory("damage").length > 0) >= 2,
+		check: (event, player) => suifuBenefit(player, event.player) > 0.25,
 		logTarget: "player",
 		async content(_event, trigger, player) {
 			const target = trigger.player;
 			const cards = target.getCards("h");
 			if (cards.length) await target.lose(cards, ui.cardPile, "insert");
 			if (!player.isIn()) return;
-			const chosen = await player.chooseTarget("绥抚：选择【五谷丰登】的结算起点", true).forResult();
+			const chosen = await player.chooseTarget("绥抚：选择【五谷丰登】的结算起点", true)
+				.set("ai", target => suifuOrder(player, target)).forResult();
 			const origin = chosen.targets?.[0];
 			if (!origin) return;
 			const targets = game.filterPlayer(current => current.isIn()).sortBySeat(origin);

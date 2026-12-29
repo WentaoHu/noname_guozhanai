@@ -1,6 +1,6 @@
 export const scenarios = [false, true].map(accept => ({
 	name: accept ? "庞德与张任穿心，目标改换副将，仅受一点伤害" : "庞德与张任穿心，目标拒换副将，伤害加一",
-	seed: 12345,
+	seed: 6,
 	players: [
 		{ main: "gz_caocao", vice: "gz_zhangliao" },
 		{ main: "gz_sunquan", vice: "gz_ganning", hp: 4, maxHp: 4, hand: ["shan:heart:7"] },
