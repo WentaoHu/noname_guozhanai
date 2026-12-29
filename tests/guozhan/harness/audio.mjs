@@ -145,6 +145,11 @@ async function collectAudio() {
 	}
 	if (missingGeneralSkillVoices.length) throw Error("Missing public general skill voice: " + missingGeneralSkillVoices.join(", "));
 	for (const [skill, expectedFiles] of Object.entries(generalSkillAudio)) {
+		// Harness substitutes mode.start; register actual subskills as the game does
+		// during finishCards, before asking the audio resolver for them.
+		const split = skill.lastIndexOf("_");
+		const parent = skill.slice(0, split);
+		if (lib.skill[parent]?.subSkill?.[skill.slice(split + 1)]) game.finishSkill(parent);
 		const actualFiles = get.Audio.skill({ skill }).fileList;
 		if (JSON.stringify(actualFiles) !== JSON.stringify(expectedFiles)) throw Error("Invalid standalone skill audio: " + skill + " " + actualFiles);
 		for (const file of actualFiles) generalVoiceFiles.add(file);
