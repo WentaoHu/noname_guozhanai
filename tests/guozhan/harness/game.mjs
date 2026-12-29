@@ -32,6 +32,7 @@ export async function runScenario(event) {
 	const scenario = window.scenario;
 	const decisions = scenario.decisions.slice();
 	const trace = window.trace = [];
+	window.guozhanDiagnosticState = () => ({ game, status: _status, recent: trace, events: trace.length });
 	let player;
 	try {
 		if (!scenario.deck.length) throw Error("请为场景提供有序牌堆");
@@ -58,6 +59,10 @@ export async function runScenario(event) {
 		if (decisions.length) throw Error("未消费决策 " + JSON.stringify(decisions));
 		window.report = { state: actual };
 	} catch (error) {
-		window.report = { error: error.stack, state: player && snapshot(player) };
+		window.captureGuozhanException?.("scenario", error);
+		// A secondary snapshot failure must not obscure the original exception.
+		let state;
+		try { state = player && snapshot(player); } catch {}
+		window.report = { error: error.stack || String(error), state };
 	}
 }
