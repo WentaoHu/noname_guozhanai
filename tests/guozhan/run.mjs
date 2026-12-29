@@ -33,6 +33,9 @@ async function run(scenario, index) {
 		await installDiagnostics(page, diagnostics, message => errors.push(message));
 		await page.addInitScript(data => {
 			localStorage.setItem("gplv3_noname_alerted", "true");
+			// Scenario start is replaced by the harness; slow CI must not hit the app's
+			// 10s startup reset watchdog before the bounded scenario assertions finish.
+			localStorage.setItem("noname_0.9_loadtime", "60000");
 			window.scenario = data;
 			let state = data.seed;
 			Math.random = () => {
