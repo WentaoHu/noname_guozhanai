@@ -2,6 +2,7 @@
 
 import { lib, game, ui, get, Get, ai, _status } from "noname";
 import { getCommanderInfo } from "../commanders.js";
+import { draftHealth, isDraftChoice, scoreDraftPairs, selectDraftPair } from "../ai/draft/selection.js";
 import { showYexingsContent, chooseCharacterContent, chooseCharacterOLContent } from "./content.js";
 
 import {
@@ -565,8 +566,47 @@ export class GetGuozhan extends Get {
 		return pairs;
 	}
 
-	guozhanRandomChoice(list) {
-		return get.guozhanLegalPairs(list).randomGet();
+	guozhanRandomChoice(list, random) {
+		const pairs = get.guozhanLegalPairs(list);
+		if (!pairs.length) return undefined;
+		return random ? pairs[Math.floor(random() * pairs.length)] : pairs.randomGet();
+	}
+
+	guozhanDraftRules() {
+		const active = get.guozhanActiveFactions();
+		return {
+			eligible: name => {
+				const info = lib.character[name];
+				return !!info && guozhanRosterCharacterVisible(info)
+					&& guozhanCharacterFactions(info).some(group => !guozhanFactions.includes(group) || active.includes(group));
+			},
+			canChoose: (main, deputy) => get.guozhanCanChoosePair(main, deputy),
+			preferredOrder: (a, b) => get.guozhanGetOrderedPair(a, b),
+			rank: name => get.guozhanRank(name),
+			synergy: (a, b) => get.guozhanPairSynergy(a, b),
+			health: (main, deputy) => draftHealth(lib.character[main], lib.character[deputy],
+				_status.connectMode ? "pingjun" : get.config("double_hp"),
+				lib.element.player.getInitialMaxHpBonus.call(null, main, deputy)),
+			perfectPair: (main, deputy) => lib.element.player.perfectPair.call({ name1: main, name2: deputy }),
+			randomFallback: (names, random) => get.guozhanRandomChoice(names, random),
+		};
+	}
+
+	guozhanDraftOptions(list, onInvalid) {
+		return scoreDraftPairs(list, get.guozhanDraftRules(), onInvalid);
+	}
+
+	guozhanDraftChoiceValid(list, selected) {
+		return isDraftChoice(list, selected, get.guozhanDraftRules());
+	}
+
+	guozhanSelectDraftPair(list, options) {
+		return selectDraftPair(list, get.guozhanDraftRules(), {
+			// Keep candidate IDs out of general console diagnostics; tests can inject
+			// an observer to capture exact invalid scores without leaking other seats.
+			onInvalid: ({ reason }) => console.warn("[guozhan AI-01]", reason),
+			...options,
+		});
 	}
 
 	/**

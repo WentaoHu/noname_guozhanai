@@ -439,7 +439,7 @@ export class GameGuozhan extends Game {
 					return;
 				}
 			}
-			const pair = get.guozhanRandomChoice(list);
+			const pair = get.guozhanSelectDraftPair(list);
 			if (pair) {
 				const mainx = pair[0],
 					vicex = pair[1];
