@@ -1,4 +1,7 @@
 import { game, get, lib, ui, _status } from "noname";
+import { offerSwap, chooseSlot } from "../../generalSwap.js";
+import { shouldReplaceVice } from "./bianAI.js";
+import * as ai from "./buchenZhongAI.js";
 
 const ally = (a, b) => a === b || (!!b && a.isFriendOf(b));
 const damage = c => get.is.damageCard(c);
@@ -12,17 +15,20 @@ function remember(p, k, v, end = turn) {
 	p.markAuto(k, [v]);
 }
 const record = { charlotte: true, onremove: true };
-async function pick(p, prompt, list, forced = true) {
+async function pick(p, prompt, list, forced = true, score) {
 	if (!list.length) return;
-	const result = await p
+	const choice = p
 		.chooseTarget(prompt, forced, (_, p, t) => get.event().options.includes(t))
-		.set("options", list)
-		.forResult();
+		.set("options", list);
+	if (score) choice.set("ai", score);
+	const result = await choice.forResult();
 	return result.targets?.[0];
 }
-async function select(p, prompt, options) {
+async function select(p, prompt, options, score) {
 	if (options.length === 1) return options[0];
-	return (await p.chooseControl(options).set("prompt", prompt).forResult()).control;
+	const choice = p.chooseControl(options).set("prompt", prompt);
+	if (score) choice.set("ai", score);
+	return (await choice.forResult()).control;
 }
 const canLeave = t => t.isIn() && t !== _status.currentPhase && !_status.dying.includes(t);
 function leave(t) {
@@ -35,7 +41,6 @@ const positions = (p, hidden) =>
 		i =>
 			p.isUnseen(i) === hidden && (!hidden || game.checkMod(p, p["name" + (i + 1)], "unchanged", "guozhanRevealEnabled", p) !== false)
 	);
-import { offerSwap, chooseSlot } from "../../generalSwap.js";
 
 const line = (p, t) => game.countPlayer() >= 4 && p.inline() && (p === t || p.inline(t));
 const close = (p, t) => p === t || get.distance(p, t) <= 1;
@@ -58,6 +63,9 @@ function route(p, t, dir) {
 	for (let x = p[dir](); x !== p && x !== t && !path.includes(x); x = x[dir]()) path.push(x);
 	return path;
 }
+function pathScores(p, end) {
+	return ["getNext", "getPrevious"].map(key => ai.pathValue(p, route(p, end, key)));
+}
 function connected(list) {
 	return list.length >= 2 && list.filter(t => !list.includes(t.getPrevious())).length <= 1;
 }
@@ -77,6 +85,7 @@ async function reveal(p, t) {
 const skills = {
 	guixin: {
 		global: "gz_bc_guixin_use",
+		check: ai.cancelAlliance,
 		trigger: { global: "useCard" },
 		filter: (e, p) => e.skill === "gz_bc_guixin_use" && e.player !== p && e.targets.some(t => close(p, t)) && !e.all_excluded,
 		async content(e, t, p) {
@@ -105,7 +114,7 @@ const skills = {
 		filter: (e, p) => line(p, e.player) && !p.hasSkill("gz_bc_dizai_used"),
 		async content(e, t, p) {
 			for (const o of game.filterPlayer(o => o !== t.player && line(p, o)).sortBySeat()) {
-				if (!(await o.chooseBool("地载：是否代替" + get.translation(t.player) + "受到伤害？").forResultBool())) continue;
+				if (!(await o.chooseBool("地载：是否代替" + get.translation(t.player) + "受到伤害？").set("ai", () => ai.cover(o, t)).forResultBool())) continue;
 				p.logSkill(e.name, o);
 				p.addTempSkill("gz_bc_dizai_used", turn);
 				t.cancel();
@@ -123,7 +132,7 @@ const skills = {
 		position: "hes",
 		filterCard: c => trick(c),
 		viewAs: { name: "yuanjiao" },
-		ai: { order: 6 },
+		ai: { order: 6, result: { player: (p, x) => x ? 2 + Math.max(...pathScores(p, x)) : 2 } },
 		group: "gz_bc_xuming_path",
 		subSkill: {
 			path: {
@@ -131,9 +140,10 @@ const skills = {
 				forced: true,
 				filter: e => e.skill === "gz_bc_xuming" && e.targets.length > 0,
 				async content(e, t, p) {
-					const o = await pick(p, "许名：选择路径终点", t.targets);
+					const o = await pick(p, "许名：选择路径终点", t.targets, true, x => Math.max(...pathScores(p, x)));
 					if (!o) return;
-					const dir = await select(p, "许名：沿座次选择路径", ["下家方向", "上家方向"]);
+					const [next, previous] = pathScores(p, o);
+					const dir = await select(p, "许名：沿座次选择路径", ["下家方向", "上家方向"], () => previous > next ? 1 : 0);
 					for (const x of route(p, o, dir === "下家方向" ? "getNext" : "getPrevious")) await x.draw();
 				},
 			},
@@ -153,6 +163,10 @@ const skills = {
 		},
 	},
 	jusang: {
+		check(t, p) {
+			const rescue = t.getParent("gz_bc_jieyan", true);
+			return !rescue || rescue.player !== p || rescue.getTrigger()?.target?.hp > 1;
+		},
 		trigger: { player: "compareCardShowBefore", target: "compareCardShowBefore" },
 		async content(e, t, p) {
 			t.bcMourn ??= [];
@@ -182,6 +196,7 @@ const skills = {
 		},
 	},
 	jieyan: {
+		check: ai.intercept,
 		trigger: { global: "useCardToTarget" },
 		filter: (e, p) =>
 			alone(e) &&
@@ -196,6 +211,7 @@ const skills = {
 		subSkill: { used: { charlotte: true } },
 	},
 	zhusai: {
+		check: (t, p) => ai.allowRaid(p, t.player, candidates(p, t.player), gainable(p, t.player)),
 		trigger: { source: "damageSource" },
 		filter: (e, p) =>
 			e.card?.name === "sha" &&
@@ -205,10 +221,10 @@ const skills = {
 		async content(e, t, p) {
 			const o = t.player,
 				list = candidates(p, o);
-			if (gainable(p, o) && (!list.length || (await select(o, "逐塞", ["被获得一张牌", "对邻座使用杀"])) === "被获得一张牌"))
+			if (gainable(p, o) && (!list.length || (await select(o, "逐塞", ["被获得一张牌", "对邻座使用杀"], () => ai.raidAnswer(p, o, list))) === "被获得一张牌"))
 				await p.gainPlayerCard(o, "he", true);
 			else {
-				const x = await pick(p, "逐塞：选择杀的目标", list);
+				const x = await pick(p, "逐塞：选择杀的目标", list, true, x => ai.attack(p, x));
 				if (x) await p.useCard(sha(), x, false);
 			}
 		},
@@ -282,14 +298,22 @@ const skills = {
 		trigger: { player: "phaseZhunbeiBegin" },
 		marktext: "疏",
 		intro: { content: "expansion", markcount: "expansion" },
-		onremove: true,
+		onremove(p, key) {
+			// 跨角色交换由 swapGenerals 迁移，暗置时仍保留在武将牌上。
+			if (_status._isSwitchPos || slot(p, "gz_xf_huangquan") >= 0) return;
+			const cards = p.getExpansions(key);
+			if (cards.length) p.loseToDiscardpile(cards);
+		},
 		async content(e, t, p) {
 			const cards = get.cards(3);
 			await game.cardsGotoOrdering(cards);
 			const move = p.chooseToMove("谏疏：调整牌堆并留下恰好一张疏", true);
 			move.set("list", [["牌堆顶", cards], ["牌堆底"], ["疏"]]);
 			move.set("filterOk", l => l[2].length === 1);
-			move.set("processAI", l => [l[0][1].slice(1), [], [l[0][1][0]]]);
+			move.set("processAI", l => {
+				const ordered = l[0][1].slice().sort((a, b) => get.value(b, p) - get.value(a, p));
+				return [ordered.slice(0, 2), [], ordered.slice(2)];
+			});
 			const [top, bottom, pile] = (await move.forResult()).moved;
 			for (const c of top.reverse()) ui.cardPile.insertBefore(c, ui.cardPile.firstChild);
 			for (const c of bottom) ui.cardPile.appendChild(c);
@@ -298,18 +322,19 @@ const skills = {
 			const o = await pick(
 				p,
 				"谏疏：选择同势力角色",
-				game.filterPlayer(x => x !== p && ally(p, x))
+				game.filterPlayer(x => x !== p && ally(p, x)),
+				true, x => p.getExpansions("gz_bc_jianshu").length >= x.hp ? 10 - x.hp : 1 / x.hp
 			);
 			if (!o) return;
 			const i = slot(p, "gz_xf_huangquan");
-			if (i < 0 || (await offerSwap(o, p, o, "谏疏", { first: i }))) return;
+			if (i < 0 || (await offerSwap(o, p, o, "谏疏", { first: i, plan: ai.swapPlan(p, i, o) }))) return;
 			if (i === 1) await p.changeVice(true);
 			else {
 				const options = _status.characterlist
 					.filter(id => groupOf(id).includes(p.identity) && !id.startsWith("gz_jun_"))
 					.randomGets(3);
 				if (options.length)
-					await replace(p, i, (await p.chooseButton(["谏疏：变更主将", [options, "character"]], true).forResult()).links[0]);
+					await replace(p, i, (await p.chooseButton(["谏疏：变更主将", [options, "character"]], true).set("ai", b => get.guozhanRank(b.link)).forResult()).links[0]);
 			}
 		},
 	},
@@ -341,7 +366,8 @@ const skills = {
 		direct: true,
 		async content(e, t, p) {
 			p.storage.gz_bc_juyi_seen = true;
-			if (!(await p.chooseBool(get.prompt2(e.name)).forResultBool())) return;
+			const secede = p.name1 === "gz_bc_zhugedan" && p.identity !== "ye" && !game.hasPlayer(o => o.identity === "unknown");
+			if (!(await p.chooseBool(get.prompt2(e.name)).set("ai", () => !secede || !game.hasPlayer(x => x !== p && ally(p, x))).forResultBool())) return;
 			p.logSkill(e.name);
 			const n = game.countGroup();
 			if (n) {
@@ -359,6 +385,15 @@ const skills = {
 		},
 	},
 	zhuliu: {
+		mod: {
+			aiOrder(p, card, order) {
+				if (p !== _status.currentPhase || !card?.name || order <= 0) return;
+				const run = p.storage.gz_bc_zhuliu_run || 0;
+				if (damage(card)) {
+					if (p.isDamaged() && (run === 1 || p.hp === 1)) return order + 12;
+				} else if (run === -2 && !get.tag(card, "recover")) return 0;
+			},
+		},
 		trigger: { player: "useCard" },
 		forced: true,
 		popup: false,
@@ -432,8 +467,8 @@ const skills = {
 		filter: e => e.card.name === "sha",
 		async content(e, t, p) {
 			let c;
-			if (p.countDiscardableCards(p, "he") && (await select(p, "维谷", ["摸牌并展示", "弃牌"])) === "弃牌")
-				c = (await p.chooseToDiscard("he", true).forResult()).cards?.[0];
+			if (p.countDiscardableCards(p, "he") && (await select(p, "维谷", ["摸牌并展示", "弃牌"], () => p.hasCard(c => ai.safeDiscard(p, t, c), "he") ? 1 : 0)) === "弃牌")
+				c = (await p.chooseToDiscard("he", true).set("ai", c => ai.safeDiscard(p, t, c) ? 10 - get.value(c, p) : -1).forResult()).cards?.[0];
 			else {
 				c = (await p.draw().forResult())[0];
 				if (c) await p.showCards([c]);
@@ -458,13 +493,16 @@ const skills = {
 		selectTarget: [2, Infinity],
 		filterTarget: () => true,
 		filterOk: () => connected(ui.selected.targets),
-		ai: { order: 6, result: { target: 1 } },
+		ai: {
+			order: 6,
+			result: { player: (p, x) => ai.transport(p).targets.includes(x) ? 1 : -1 },
+		},
 		async content(e, t, p) {
-			const dir = await select(p, "督运", ["下家方向", "上家方向"]);
+			const dir = await select(p, "督运", ["下家方向", "上家方向"], () => ai.transport(p, e.targets).dir);
 			const gifts = [];
 			for (const x of e.targets.slice().sortBySeat()) {
 				if (!x.countCards("h")) continue;
-				const c = (await x.chooseCard("督运：扣置一张手牌", "h", true).forResult()).cards?.[0];
+				const c = (await x.chooseCard("督运：扣置一张手牌", "h", true).set("ai", c => ai.material(x, c)).forResult()).cards?.[0];
 				if (c) gifts.push([x, dir === "下家方向" ? x.getNext() : x.getPrevious(), c]);
 			}
 			for (const [x, o, c] of gifts) if (x.getCards("h").includes(c) && o.isIn()) await x.give(c, o, false);
@@ -475,7 +513,7 @@ const skills = {
 		trigger: { player: "useCardAfter" },
 		filter: e => get.type(e.card) === "equip" && game.hasPlayer(canLeave),
 		async cost(e, t, p) {
-			e.result = await p.chooseTarget("横恣：移出一名角色", (_, p, x) => canLeave(x)).forResult();
+			e.result = await p.chooseTarget("横恣：移出一名角色", (_, p, x) => canLeave(x)).set("ai", x => ai.removeTarget(p, x)).forResult();
 		},
 		async content(e) {
 			leave(e.targets[0]);
@@ -508,6 +546,7 @@ const skills = {
 		subSkill: { used: { charlotte: true } },
 	},
 	raoxi: {
+		check: (t, p) => ai.attack(p, t.player) > 0,
 		trigger: { global: "phaseJieshuBegin" },
 		filter: (e, p) =>
 			e.player !== p &&
@@ -619,6 +658,7 @@ const skills = {
 		},
 	},
 	jiejun: {
+		check: ai.rescueTrick,
 		trigger: { global: "useCardToTarget" },
 		filter: (e, p) =>
 			trick(e.card) &&
@@ -633,10 +673,10 @@ const skills = {
 			await p.draw(2);
 
 			p.when({ global: ["useCardToTarget", "phaseZhunbeiBegin", "dieAfter"] })
-				.filter(u => (u.player === x && ["phaseZhunbei", "die"].includes(u.name)) || (u.target === x && trick(u.card)))
+				.filter(u => u !== t && ((u.player === x && ["phaseZhunbei", "die"].includes(u.name)) || (u.target === x && trick(u.card))))
 				.step(async (ev, u) => {
 					if (u.name !== "phaseZhunbei") return;
-					const i = await chooseSlot(p, p, "劫君：暗置一张武将牌", null, positions(p, false));
+					const i = await chooseSlot(p, p, "劫君：暗置一张武将牌", null, positions(p, false), slot(p, "gz_bc_duangui"));
 					if (i != null) await p.hideCharacter(i);
 				});
 		},
@@ -681,13 +721,15 @@ const skills = {
 			e.result = await p
 				.chooseTarget("摄诏：选择体力值等于弃牌数的角色", (_, p, x) => x.hp === get.event().n)
 				.set("n", phaseDiscards(t, p).length)
+				.set("ai", x => ai.recommend(p, x, p.getStorage("gz_bc_jianji").filter(id => groupOf(id).includes(x.identity))))
 				.forResult();
 		},
 		async content(e, t, p) {
 			const o = e.targets[0],
 				pool = p.getStorage("gz_bc_jianji").filter(id => groupOf(id).includes(o.identity));
 			if (pool.length && !get.is.jun(o.name1)) {
-				const id = (await o.chooseButton(["摄诏：更换主将，否则失去体力", [pool, "character"]]).forResult()).links?.[0];
+				const id = (await o.chooseButton(["摄诏：更换主将，否则失去体力", [pool, "character"]])
+					.set("ai", b => get.guozhanRank(b.link) - ai.slotValue(o, 0) + (o.hp <= 1 ? 20 : 1)).forResult()).links?.[0];
 				if (id) {
 					p.unmarkAuto("gz_bc_jianji", [id]);
 					await replace(o, 0, id);
@@ -705,14 +747,14 @@ const skills = {
 			ally(p, e.discarder || e.getParent().player || e.player) &&
 			game.hasPlayer(o => ally(p, o) && o.countCards("he")),
 		async cost(e, t, p) {
-			e.result = await p.chooseTarget("寝情：选择重铸者", (_, p, o) => ally(p, o) && o.countCards("he")).forResult();
+			e.result = await p.chooseTarget("寝情：选择重铸者", (_, p, o) => ally(p, o) && o.countCards("he")).set("ai", x => ai.recastTarget(p, x)).forResult();
 		},
 		async content(e, t, p) {
 			const o = e.targets[0],
-				cards = (await o.chooseCard("he", "寝情：重铸一张牌", true).forResult()).cards;
+				cards = (await o.chooseCard("he", "寝情：重铸一张牌", true).set("ai", c => ai.material(o, c)).forResult()).cards;
 			if (cards?.length) {
 				await o.recast(cards);
-				if (!o.storage.gz_bc_qinqing_changed && (await o.chooseBool("寝情：变更副将？").forResultBool())) {
+				if (!o.storage.gz_bc_qinqing_changed && (await o.chooseBool("寝情：变更副将？").set("ai", () => shouldReplaceVice(o)).forResultBool())) {
 					o.storage.gz_bc_qinqing_changed = true;
 					await o.changeVice();
 				}
@@ -724,10 +766,11 @@ const skills = {
 		usable: 1,
 		filter: (e, p) => e.source && e.source !== p && aimed(e.source, p) > 0 && p.countCards("h") >= aimed(e.source, p),
 		async cost(e, t, p) {
-			e.result = await p.chooseCard("贿生：展示手牌", "h", aimed(t.source, p)).forResult();
+			e.result = await p.chooseCard("贿生：展示手牌", "h", aimed(t.source, p))
+				.set("ai", c => t.num >= p.hp || ally(p, t.source) ? 20 - get.value(c, p) : ai.material(p, c)).forResult();
 		},
 		async content(e, t, p) {
-			const c = (await t.source.chooseButton(["贿生：获得其中一张牌", e.cards], true).forResult()).links[0];
+			const c = (await t.source.chooseButton(["贿生：获得其中一张牌", e.cards], true).set("ai", b => get.value(b.link, t.source)).forResult()).links[0];
 			await p.give(c, t.source);
 			t.cancel();
 		},
@@ -736,17 +779,28 @@ const skills = {
 		enable: "phaseUse",
 		chooseButton: {
 			dialog: () => ui.create.dialog("兴筑", [["使用勠力同心", "重铸"], "textbutton"], "hidden"),
+			check(button) {
+				const p = get.player();
+				const spare = p.hasCard(c => equipment(c, p) && get.position(c) === "h" && p.getEquip(get.subtype(c)) && ai.buildValue(p, c) > 0, "h");
+				return button.link === "重铸" ? (spare ? 2 : 0) : 1;
+			},
 			backup(l) {
 				const recast = l[0] === "重铸";
 				return {
 					position: "he",
 					filterCard: equipment,
+					check: c => {
+						const p = get.player();
+						if (recast && (get.position(c) !== "h" || !p.getEquip(get.subtype(c)))) return -1;
+						return ai.buildValue(p, c);
+					},
 					selectCard: 1,
 					discard: false,
 					lose: false,
 					delay: false,
 					...(recast
 						? {
+								ai: { result: { player: 1 } },
 								async content(e, t, p) {
 									remember(p, "gz_bc_xingzhu_used", get.subtype(e.cards[0]));
 									await p.recast(e.cards);
@@ -763,21 +817,17 @@ const skills = {
 		},
 		filter: (e, p) => p.hasCard(c => equipment(c, p), "he"),
 		subSkill: { used: { ...record } },
-		ai: { order: 6, result: { player: 1 } },
+		ai: { order: 6, result: { player: p => p.hasCard(c => equipment(c, p) && ai.buildValue(p, c) > 0, "he") ? 1 : 0 } },
 	},
 	zhongshi: {
 		trigger: { player: "damageBegin3" },
 		forced: true,
-		filter: (e, p) => p.isLinked() && e.hasNature() && e.notLink() && game.hasPlayer(o => o !== p && ally(p, o) && o.isLinked()),
+		filter: (e, p) => p.isLinked() && e.hasNature() && e.notLink(),
 		async content(e, t, p) {
-			let n = 0;
 			for (const o of game.filterPlayer(o => o !== p && ally(p, o) && o.isLinked()).sortBySeat()) {
-				if (o.isLinked()) {
-					await o.link(false);
-					n++;
-				}
+				if (o.isLinked()) await o.link(false);
 			}
-			if (n) t.num++;
+			t.num++;
 		},
 	},
 	guifa: {
@@ -809,7 +859,8 @@ const skills = {
 					const o = await pick(
 						p,
 						"诡法：造成雷电伤害",
-						game.filterPlayer(o => o !== p && !t.bcMiss.includes(o))
+						game.filterPlayer(o => o !== p && !t.bcMiss.includes(o)),
+						true, x => get.damageEffect(x, p, p, "thunder")
 					);
 					if (o) await o.damage(1, "thunder", p);
 				},

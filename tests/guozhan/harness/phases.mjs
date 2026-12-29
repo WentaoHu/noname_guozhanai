@@ -55,6 +55,16 @@ export async function execute({ type, player: seat, turn = seat, phases, roundSt
 		const handCard = actor.getCards("h").find(item => item.name === card);
 		if (!recipient || !handCard || !actor.canUse(handCard, recipient)) throw Error("无法对座位 " + target + " 使用 " + card);
 		await actor.useCard(handCard, recipient);
+	} else if (type === "yuanjiao") {
+		const recipient = game.players[target - 1];
+		const material = actor.getCards("h").find(item => item.name === card);
+		const skill = card === "sha" ? "gz_bc_guixin_use" : "gz_bc_xuming";
+		const info = lib.skill[skill];
+		const virtual = { name: "yuanjiao", isCard: true };
+		if (!material || !actor.canUse(virtual, recipient) || (skill === "gz_bc_guixin_use"
+			? !info.filterTarget(virtual, actor, recipient)
+			: !actor.hasSkill(skill) || !info.filterCard(material))) throw Error("非法远交转化");
+		await actor.useCard(virtual, [material], [recipient]).set("skill", skill);
 	} else if (type === "compare") {
 		await actor.chooseToCompare(game.players[target - 1]);
 	} else if (type === "awakenSkill") {

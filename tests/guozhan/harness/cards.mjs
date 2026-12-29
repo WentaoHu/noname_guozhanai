@@ -18,6 +18,8 @@ export function createCard(spec) {
 export function snapshot(player) {
 	const names = cards => Array.from(cards, card => card.name + ":" + card.suit);
 	return {
+		identity: player.identity,
+		hidden: ["main", "vice"].filter((_, i) => player.isUnseen(i)),
 		hp: player.hp,
 		maxHp: player.maxHp,
 		awakened: player.awakenedSkills.slice().sort(),

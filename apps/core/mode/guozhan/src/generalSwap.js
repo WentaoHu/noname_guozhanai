@@ -94,7 +94,8 @@ async function resolveSwap(event) {
 		const owner = players[i];
 		const skills = get.character(name, 3).filter(skill => lib.skill[skill]);
 		const spent = skills.filter(skill => owner.awakenedSkills.includes(skill));
-		return { owner, skills, spent };
+		const petitions = name === "gz_xf_huangquan" && players[0] !== players[1] ? owner.getExpansions("gz_bc_jianshu").slice() : [];
+		return { owner, skills, spent, petitions };
 	});
 	// 国战原有的主副将技在此标志下跳过开局扣减体力上限。
 	const previous = _status._isSwitchPos;
@@ -113,6 +114,10 @@ async function resolveSwap(event) {
 		}
 	} finally {
 		_status._isSwitchPos = previous;
+	}
+	// 只移动黄权的疏。同一角色主副互换或交换其他武将不移动扩展牌。
+	for (const [i, { owner, petitions }] of moved.entries()) {
+		if (petitions.length) await players[1 - i].addToExpansion(petitions, owner, "giveAuto").gaintag.add("gz_bc_jianshu");
 	}
 	game.log(event.player, "与", event.target, "交换了武将", ...generals.map(name => "#b" + get.translation(name)));
 	game.addVideo("gzGeneralSwap", event.player, { other: event.target.dataset.position, slots, generals });

@@ -91,7 +91,7 @@ export const scenarios = [
 		sequence({ type: "draw", player: 3 }, { type: "draw", player: 2 }), { hand: ["shan:diamond"] }, 2),
 	test("众矢重置同势力并增伤", [unit("gz_bc_cenhun"), partner, shu],
 		sequence(linked, { ...linked, player: 2 }, { ...hurt, player: 3, nature: "fire" }), { hp: 2, ...skill("zhongshi", 1) }),
-	test("众矢无重置不增伤", [unit("gz_bc_cenhun"), shu], sequence(linked, { ...hurt, nature: "fire" }), { hp: 3, ...skill("zhongshi", 0) }),
+	test("众矢独自横置也增伤", [unit("gz_bc_cenhun"), shu], sequence(linked, { ...hurt, nature: "fire" }), { hp: 2, ...skill("zhongshi", 1) }),
 	test("异变两点火伤不足", [unit("gz_bc_zhangbaozhangliang"), shu],
 		sequence({ type: "damage", player: 1, target: 3, amount: 2, nature: "fire" }, turn), skill("yibian", 0)),
 	test("异变三点火伤后攻击敌人", [unit("gz_bc_zhangbaozhangliang"), { ...shu, hp: 5, maxHp: 5 }],
