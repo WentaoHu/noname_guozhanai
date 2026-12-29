@@ -30,6 +30,24 @@ try {
 		game.saveConfig(key, { ...lib.config[key], packs: { ...lib.config[key]?.packs, guozhan_double: true } });
 	});
 	await open();
+	await button("标准").click();
+	const caoren = dialog.locator('[data-character="gz_caoren"]');
+	await caoren.getByText("统领").waitFor();
+	await caoren.click();
+	assert.match(await dialog.locator(".retinue").innerText(), /偏将（限一） · 牛金/);
+	await dialog.locator(".profile img").evaluateAll(images => Promise.all(images.map(async image => {
+		await image.decode();
+		if (image.src.includes("default_silhouette")) throw Error(image.src);
+	})));
+	await button("返回列表").click();
+	await dialog.locator('[data-character="gz_zhangliao"]').click();
+	assert.match(await dialog.locator(".retinue").innerText(), /翼从 · 并州狼骑/);
+	assert.match(await dialog.locator(".retinue p").innerText(), /决斗/);
+	await button("返回列表").click();
+	await dialog.locator('[data-character="gz_caocao"]').click();
+	assert.equal(await dialog.locator(".retinue").count(), 0);
+	await button("返回列表").click();
+	await button("不臣").click();
 	const rows = await page.evaluate(async () => {
 		const mode = (await import("/mode/guozhan/index.js")).default;
 		const pool = await import("/mode/guozhan/src/pool.js");

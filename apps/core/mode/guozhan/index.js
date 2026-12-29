@@ -12,6 +12,7 @@ import { gamePatch, getPatch, contentPatch, playerPatch } from "./src/patch/inde
 import help from "./src/help/index.js";
 import { commanderSkills, commanderTitles, commanderTranslations, followerCharacters } from "./src/commanders.js";
 
+export { getCommanderInfo } from "./src/commanders.js";
 export const type = "mode";
 
 /**
