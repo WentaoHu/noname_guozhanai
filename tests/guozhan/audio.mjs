@@ -27,14 +27,14 @@ async function dependencies() {
 		}
 		if (!importing) {
 			// 验证网页实际能取回并解码音频，涵盖技能获得、跨包配音、阵亡和基本牌。
-			await page.evaluate(async () => {
+			await page.evaluate(async generalVoiceFiles => {
 				const response = await fetch("/image/character/default_silhouette_male.jpg");
 				if (!response.ok) throw Error("网页缺少默认男性剪影");
 				const portrait = await createImageBitmap(await response.blob());
 				portrait.close();
 				const context = new AudioContext();
 				try {
-					for (const file of ["skill/shelie1.mp3", "skill/olshandao1.mp3", "die/caocao.mp3", "die/mateng.mp3", "skill/zhiheng1.mp3", "skill/zhiheng2.mp3", "effect/recover.mp3", "card/male/sha.mp3", "card/female/shan.mp3"]) {
+					for (const file of [...new Set([...generalVoiceFiles, "skill/shelie1.mp3", "skill/olshandao1.mp3", "die/caocao.mp3", "die/mateng.mp3", "skill/zhiheng1.mp3", "skill/zhiheng2.mp3", "effect/recover.mp3", "card/male/sha.mp3", "card/female/shan.mp3"])]) {
 						const response = await fetch("/audio/" + file);
 						if (!response.ok) throw Error("无法读取 " + file);
 						await context.decodeAudioData(await response.arrayBuffer());
@@ -42,7 +42,7 @@ async function dependencies() {
 				} finally {
 					await context.close();
 				}
-			});
+			}, report.generalVoiceFiles);
 		}
 		return report;
 	} finally {
@@ -58,7 +58,7 @@ async function list(root) {
 }
 
 const pack = resolve("assets/guozhan/audio");
-const { files, generals, soldiers, followers, skills } = await dependencies();
+const { files, generals, soldiers, followers, skills, generalVoiceFiles } = await dependencies();
 if (followers !== 24 || !skills || !files.length) throw Error("请核对国战翼从和技能清单");
 const required = new Set(files);
 
@@ -71,6 +71,8 @@ function used(path) {
 
 if (importing) await mkdir(pack, { recursive: true });
 const stored = await list(pack);
+const missingGeneral = generalVoiceFiles.filter(file => !stored.has(file));
+if (!importing && missingGeneral.length) throw Error("Missing standalone general audio: " + missingGeneral.join(", "));
 const extra = [...stored].filter(file => !used(file));
 if (extra.length) throw Error("请核对范围外音频 " + extra.join(", "));
 

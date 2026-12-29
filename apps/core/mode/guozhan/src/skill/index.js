@@ -1,5 +1,6 @@
+import { applyGeneralSkillAudio } from "../character/generalAudio.js";
 import character from "./character/index.js";
 
-export default {
-	...character,
-};
+const skills = { ...character };
+applyGeneralSkillAudio(skills);
+export default skills;
