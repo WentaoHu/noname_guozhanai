@@ -1,0 +1,31 @@
+name: Guozhan general audio regression
+on:
+  pull_request:
+    paths:
+      - 'apps/core/mode/guozhan/src/character/**'
+      - 'apps/core/mode/guozhan/src/skill/**'
+      - 'assets/guozhan/audio/**'
+      - 'tests/guozhan/audio.mjs'
+      - 'tests/guozhan/harness/audio.mjs'
+      - '.github/workflows/guozhan-general-audio.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 10.32.1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm --filter . --filter noname... install --frozen-lockfile
+      - run: pnpm build:web
+      - run: pnpm test:guozhan:audio
+      - run: test "$(du -sb dist/web | cut -f1)" -lt 1000000000

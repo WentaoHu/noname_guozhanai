@@ -1,7 +1,9 @@
+import { generalVoiceTranslations } from "../character/generalAudio.js";
 import character from "./character/index.js";
 import rest from "./rest.js";
 
 export default {
 	...rest,
 	...character,
+	...generalVoiceTranslations,
 };

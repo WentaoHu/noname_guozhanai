@@ -37,6 +37,7 @@ game.import("card", function () {
 				ai: { order: 12, value: 9, result: { target: 1 } },
 			},
 			gz_han_chixiao: {
+				audio: false,
 				fullskin: true,
 				cardimage: "gz_han_chixiao",
 				mode: ["guozhan"],
@@ -420,7 +421,7 @@ game.import("card", function () {
 				},
 			},
 			liulongcanjia: {
-				audio: true,
+				audio: false,
 				mode: ["guozhan"],
 				bingzhu: ["曹操"],
 				fullskin: true,
@@ -458,7 +459,7 @@ game.import("card", function () {
 				},
 			},
 			minguangkai: {
-				audio: true,
+				audio: false,
 				mode: ["guozhan"],
 				fullskin: true,
 				type: "equip",
@@ -511,7 +512,7 @@ game.import("card", function () {
 				},
 			},
 			feilongduofeng: {
-				audio: true,
+				audio: false,
 				mode: ["guozhan"],
 				bingzhu: ["刘备"],
 				fullskin: true,
@@ -543,7 +544,7 @@ game.import("card", function () {
 				},
 			},
 			taipingyaoshu: {
-				audio: true,
+				audio: false,
 				fullskin: true,
 				type: "equip",
 				subtype: "equip2",
@@ -584,7 +585,7 @@ game.import("card", function () {
 				},
 			},
 			jilinqianyi: {
-				audio: true,
+				audio: false,
 				mode: ["guozhan"],
 				bingzhu: ["司马懿"],
 				fullskin: true,
@@ -617,7 +618,7 @@ game.import("card", function () {
 				},
 			},
 			yuxi: {
-				audio: true,
+				audio: false,
 				mode: ["guozhan"],
 				bingzhu: ["刘宏", "袁术", "司马炎"],
 				fullskin: true,
@@ -1156,6 +1157,7 @@ game.import("card", function () {
 				},
 			},
 			huxinjing: {
+				audio: false,
 				fullskin: true,
 				type: "equip",
 				subtype: "equip2",
@@ -1506,6 +1508,7 @@ game.import("card", function () {
 				skills: ["sanjian_skill"],
 			},
 			jingfanma: {
+				audio: false,
 				fullskin: true,
 				type: "equip",
 				subtype: "equip4",
@@ -2310,7 +2313,7 @@ game.import("card", function () {
 			},
 			jilinqianyi_skill: {
 				equipSkill: true,
-				audio: true,
+				audio: false,
 				trigger: {
 					player: "useCard1",
 				},
