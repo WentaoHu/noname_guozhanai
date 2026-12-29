@@ -555,7 +555,11 @@ export const chooseCharacterOLContent = async (event, _trigger, _player) => {
 		list2,
 		(player, result) => {
 			if (game.online || player == game.me) {
-				player.init(result.links[0], result.links[1], false);
+				const choices = get.event()?.dialog?.buttons?.map(button => button.link) ?? [];
+				// Malformed/timeout responses must reach the host fallback, not init(undefined).
+				if (get.guozhanDraftChoiceValid(choices, result?.links)) {
+					player.init(result.links[0], result.links[1], false);
+				}
 			}
 		},
 		void 0
@@ -572,10 +576,9 @@ export const chooseCharacterOLContent = async (event, _trigger, _player) => {
 	const chosenCharacter = [];
 	const selectGroup = ["ye", ...lib.selectGroup];
 	for (const [id, choices] of offered) {
-		const selected = selections[id]?.links;
-		const isLegal = selected?.length === 2 && selected[0] !== selected[1]
-			&& selected.every(name => choices.includes(name)) && get.guozhanCanChoosePair(...selected);
-		const pair = isLegal ? selected : get.guozhanRandomChoice(choices);
+		// Active AI has already run processAI. Missing/invalid results are timeout
+		// or transport fallbacks, not a second opportunity to optimize the draft.
+		const pair = get.guozhanSelectDraftPair(choices, { selected: selections?.[id]?.links, mode: "fallback" });
 		if (pair) chooseCharacterResult[id] = pair;
 	}
 	for (const i in chooseCharacterResult) {
@@ -757,7 +760,7 @@ export const chooseCharacterOLContent = async (event, _trigger, _player) => {
 		// @ts-expect-error 祖宗之法就是这么写的
 		const buttons = _status.event.dialog.buttons;
 		const list = buttons.map(button => button.link);
-		const pair = get.guozhanRandomChoice(list);
+		const pair = get.guozhanSelectDraftPair(list);
 		if (pair) {
 			return {
 				bool: true,
