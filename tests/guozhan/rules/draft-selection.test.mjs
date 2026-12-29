@@ -5,7 +5,7 @@ export const scenarios = [{
 	deck: ["sha:spade"],
 	action: { type: "draftSelection", player: 1 },
 	decisions: [],
-	expect: {},
+	expect: { main: "gz_guanyu", vice: "gz_zhangfei", hp: 4, maxHp: 4 },
 }];
 
 export async function assertDraftSelection() {
@@ -16,11 +16,11 @@ export async function assertDraftSelection() {
 	const guan = "gz_guanyu", zhang = "gz_zhangfei", huang = "gz_huangzhong", liu = "gz_liubei", cao = "gz_caocao";
 	const list = [guan, zhang, huang];
 	const key = pair => [...pair].sort().join("|");
-	const previous = { active: _status.guozhanActiveFactions, connect: _status.connectMode, zhulian: lib.config.mode_config.guozhan.zhulian, online: lib.configOL.zhulian, mengda: lib.character.gz_mengda };
+	const previous = { active: _status.guozhanActiveFactions, connect: _status.connectMode, zhulian: lib.config.mode_config.guozhan.zhulian, online: lib.configOL, mengda: lib.character.gz_mengda };
 	try {
 		_status.guozhanActiveFactions = ["wei", "shu", "wu", "qun", "han"];
 		lib.config.mode_config.guozhan.zhulian = true;
-		lib.configOL.zhulian = true;
+		lib.configOL = { ...previous.online, zhulian: true };
 		const options = get.guozhanDraftOptions(list);
 		eq(options.length, 3, "one option per unordered pair");
 		const strong = options.find(option => key(option.pair) === key([guan, zhang]));
@@ -77,7 +77,7 @@ export async function assertDraftSelection() {
 		_status.guozhanActiveFactions = previous.active;
 		_status.connectMode = previous.connect;
 		lib.config.mode_config.guozhan.zhulian = previous.zhulian;
-		lib.configOL.zhulian = previous.online;
+		lib.configOL = previous.online;
 		lib.character.gz_mengda = previous.mengda;
 	}
 }
