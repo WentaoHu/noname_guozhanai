@@ -2666,6 +2666,7 @@ export const Content = {
 
 				const next = player.chooseTarget();
 				next.set("_get_card", card);
+				if (event.manualConfirm) next.set("manualConfirm", true);
 				next.set(
 					"filterTarget",
 					event.filterTarget ||
@@ -9616,12 +9617,8 @@ export const Content = {
 			event.dialog.close();
 		}
 	},
-	async moveCard(event, trigger, player) {
-		if (!player.canMoveCard(null, event.nojudge, event.sourceTargets, event.aimTargets, event.filter, event.canReplace ? "canReplace" : "noReplace")) {
-			return;
-		}
-
-		let next = player.chooseTarget(2, function (card, player, target) {
+	chooseMoveCardTargets(event, player, fixedDestination) {
+		const next = player.chooseTarget(fixedDestination ? 1 : 2, function (card, player, target) {
 			var filterCard = get.event().filter;
 			if (ui.selected.targets.length) {
 				if (!get.event().aimTargets.includes(target)) {
@@ -9780,31 +9777,52 @@ export const Content = {
 			next.set("forced", true);
 		}
 
-		let result = await next.forResult();
+		return next;
+	},
+	async moveCard(event, trigger, player) {
+		if (!player.canMoveCard(null, event.nojudge, event.sourceTargets, event.aimTargets, event.filter, event.canReplace ? "canReplace" : "noReplace")) {
+			return;
+		}
+
+		const fixedDestination = event.fixedDestination && event.aimTargets?.length === 1;
+		// 移入方已知时只选来源，双方都固定时直接进入可取消的选牌界面。
+		const fixedPair = fixedDestination && event.sourceTargets?.length === 1;
+		let result;
+		if (fixedPair) {
+			result = { bool: true, targets: [event.sourceTargets[0], event.aimTargets[0]] };
+		} else {
+			const next = Content.chooseMoveCardTargets(event, player, fixedDestination);
+			if (event.manualConfirm) next.set("manualConfirm", true);
+			result = await next.forResult();
+			if (result.bool && fixedDestination) result.targets.push(event.aimTargets[0]);
+		}
+
 		event.result = result;
 		if (!result.bool) {
 			return;
 		}
 
-		if (event.logSkill) {
-			if (typeof event.logSkill == "string") {
-				player.logSkill(event.logSkill, result.targets, false);
-			} else if (Array.isArray(event.logSkill)) {
-				if (event.logSkill.length >= 3) {
-					event.logSkill[1] = result.targets;
-					event.logSkill[2] = false;
-				} else if (event.logSkill.length) {
-					event.logSkill = [event.logSkill[0], result.targets, false];
-				}
-				player.logSkill.apply(player, event.logSkill);
-			}
-		}
-		player.line2(result.targets, "green");
-		await game.delay();
-
 		const targets = result.targets;
+		const showMove = async () => {
+			if (event.logSkill) {
+				if (typeof event.logSkill == "string") {
+					player.logSkill(event.logSkill, targets, false);
+				} else if (Array.isArray(event.logSkill)) {
+					if (event.logSkill.length >= 3) {
+						event.logSkill[1] = targets;
+						event.logSkill[2] = false;
+					} else if (event.logSkill.length) {
+						event.logSkill = [event.logSkill[0], targets, false];
+					}
+					player.logSkill.apply(player, event.logSkill);
+				}
+			}
+			player.line2(targets, "green");
+			await game.delay();
+		};
+		if (!fixedPair) await showMove();
 		if (targets.length == 2) {
-			const dialogArgs = ["请选择要移动的牌"];
+			const dialogArgs = [(fixedPair && event.prompt) || "请选择要移动的牌"];
 			const es = targets[0].getCards("e", card => {
 				return event.filter(card) && targets[1].canEquip(card, event.canReplace);
 			});
@@ -9821,14 +9839,15 @@ export const Content = {
 				dialogArgs.push(`<div class="text center">判定区</div>`);
 				dialogArgs.push([js, "vcard"]);
 			}
-			if (es.length + js.length === 1) {
+			const mustChoose = !fixedPair || !!event.forced;
+			if (mustChoose && es.length + js.length === 1) {
 				result = {
 					bool: true,
 					links: es.length > 0 ? es : js,
 				};
 			} else {
 				result = await player
-					.chooseButton(dialogArgs, true, function (button) {
+					.chooseButton(dialogArgs, mustChoose, function (button) {
 						var player = _status.event.player;
 						var targets0 = _status.event.targets0;
 						var targets1 = _status.event.targets1;
@@ -9847,6 +9866,7 @@ export const Content = {
 							return get.value(button.link) * get.effect(targets1, button.link, player, targets1);
 						}
 					})
+					.set("manualConfirm", !!event.manualConfirm)
 					.set("target", targets[0])
 					.set("nojudge", event.nojudge || false)
 					.set("targets0", targets[0])
@@ -9870,7 +9890,12 @@ export const Content = {
 			return;
 		}
 
-		if (result.bool && result.links.length) {
+		if (!result.bool) {
+			event.result.bool = false;
+			return;
+		}
+		if (result.links.length) {
+			if (fixedPair) await showMove();
 			const link = result.links[0];
 			let position = "j";
 			let waiting;

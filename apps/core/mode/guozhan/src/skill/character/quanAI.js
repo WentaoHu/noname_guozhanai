@@ -208,7 +208,7 @@ export function jueyanCard(card) {
 
 export function jueyanSource(target) {
 	const player = get.player();
-	const card = get.event().jueyanCard;
+	const card = ui.selected.buttons[0]?.link;
 	if (!card || !iceSurvival(player, card)) return 0;
 	// 有队友可配合时优先队友；敌方可以选择拆牌，不主动把高价值装备送入风险中。
 	if (player.isFriendOf(target)) return 5;

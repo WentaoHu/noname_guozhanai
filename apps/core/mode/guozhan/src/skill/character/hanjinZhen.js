@@ -251,12 +251,13 @@ export default {
 			if (!event.player.hasHistory("useCard", evt => evt.targets?.includes(player))) return false;
 			return game.hasPlayer(current => canMoveOnto(current, player));
 		},
-		async content(_event, trigger, player) {
+		direct: true,
+		async content(event, trigger, player) {
 			const different = !sameFaction(trigger.player, player);
 			const onlyTheirs = different && canMoveOnto(trigger.player, player);
 			const sources = game.filterPlayer(current => canMoveOnto(current, player) && (!onlyTheirs || current === trigger.player));
 			if (!sources.length) return;
-			const move = player.moveCard(sources, [player]);
+			const move = player.moveCard(sources, [player]).set("logSkill", event.name).set("manualConfirm", true);
 			// 仅托管时固定正收益方案，手动及远端玩家保留原选择范围和取消按钮。
 			if (!move.isMine() && !move.isOnline()) {
 				const plan = liuzhuPlan(player, sources);
@@ -268,7 +269,8 @@ export default {
 				move.filter = card => card === plan.card || card.cards?.includes(plan.card);
 				move.forced = true;
 			}
-			await move.set("prompt", onlyTheirs ? "留驻：将其场上的一张牌移动给你" : "留驻：将场上一张牌移动给你");
+			const prompt = sources.length === 1 ? "留驻：选择" + get.translation(sources[0]) + "场上的一张牌移给你" : "留驻：选择一名角色，将其场上的一张牌移给你";
+			await move.set("fixedDestination", true).set("prompt", prompt);
 		},
 	},
 	gz_hj_shangyi: {
@@ -291,10 +293,10 @@ export default {
 					const source = event.respondTo?.[0];
 					return source && source !== player && source.isIn();
 				},
+				prompt2: false,
+				prompt: event => `尚义：是否令${get.translation(event.respondTo[0])}观看你的手牌，然后你观看其暗置武将牌和手牌，并可弃置其黑桃、梅花手牌各至多一张？`,
 				async content(_event, trigger, player) {
 					const source = trigger.respondTo[0];
-					const yes = await player.chooseBool(`尚义：是否令${get.translation(source)}观看你的手牌，然后你观看其暗置武将牌和手牌，并可弃置其每种黑色花色的手牌各一张？`).set("ai", () => shangyiGain(player, source) > 0).forResult("bool");
-					if (!yes) return;
 					await source.viewHandcards(player);
 					await inspectAndTrim(player, source);
 				},
@@ -334,12 +336,15 @@ export default {
 		trigger: { player: "useCardToPlayered" },
 		filter: event => event.card?.name === "sha" && event.target.countCards("hej"),
 		logTarget: "target",
-		async content(_event, trigger, player) {
+		async cost(event, trigger, player) {
 			const target = trigger.target;
 			const limit = factionCount(target);
-			const result = await player.choosePlayerCard(target, "hej", [1, limit], `破军：扣置其至多${limit}张牌，本回合移出游戏`).forResult();
-			if (!result?.bool) return;
-			const removal = target.addToExpansion(result.cards, "giveAuto");
+			event.result = await player.choosePlayerCard(target, "hej", [1, limit], `破军：扣置其至多${limit}张牌，本回合移出游戏`)
+				.set("manualConfirm", true).forResult();
+		},
+		async content(event, trigger) {
+			const target = trigger.target;
+			const removal = target.addToExpansion(event.cards, "giveAuto");
 			removal.gaintag.add("gz_hj_pojun");
 			await removal;
 			target.addTempSkill("gz_hj_pojun_back", { global: "phaseAfter" });
@@ -368,10 +373,12 @@ export default {
 				audio: "gz_hj_qianhuan",
 				trigger: { global: "damageEnd" },
 				filter: (event, player) => event.player.isFriendOf(player) && player.getExpansions("gz_hj_qianhuan").length < player.maxHp && player.countCards("he"),
-				async content(_event, _trigger, player) {
-					const result = await player.chooseCard("he", "千幻：将一张牌置于武将牌上").set("ai", card => 6 - get.value(card)).forResult();
-					if (!result?.bool) return;
-					await player.addToExpansion(result.cards, player, "give").gaintag.add("gz_hj_qianhuan");
+				async cost(event, _trigger, player) {
+					event.result = await player.chooseCard("he", "千幻：选择一张牌置于武将牌上")
+						.set("manualConfirm", true).set("ai", card => 6 - get.value(card)).forResult();
+				},
+				async content(event, _trigger, player) {
+					await player.addToExpansion(event.cards, player, "give").gaintag.add("gz_hj_qianhuan");
 				},
 			},
 			use: {
@@ -381,10 +388,13 @@ export default {
 					if (get.type(event.card) === "equip" || event.targets?.length !== 1) return false;
 					return event.target && player.isFriendOf(event.target) && player.getExpansions("gz_hj_qianhuan").length;
 				},
-				async content(_event, trigger, player) {
-					const result = await player.chooseButton([`千幻：移去一张牌，取消${get.translation(trigger.card)}`, player.getExpansions("gz_hj_qianhuan")]).set("ai", () => get.effect(trigger.target, trigger.card, trigger.player, player) < 0 ? 1 : 0).forResult();
-					if (!result?.bool) return;
-					await player.loseToDiscardpile(result.links);
+				async cost(event, trigger, player) {
+					const result = await player.chooseButton([`千幻：移去一张牌，取消${get.translation(trigger.card)}`, player.getExpansions("gz_hj_qianhuan")])
+						.set("manualConfirm", true).set("ai", () => get.effect(trigger.target, trigger.card, trigger.player, player) < 0 ? 1 : 0).forResult();
+					if (result.bool) event.result = { bool: true, cards: result.links };
+				},
+				async content(event, trigger, player) {
+					await player.loseToDiscardpile(event.cards);
 					trigger.getParent().targets.remove(trigger.target);
 				},
 			},
