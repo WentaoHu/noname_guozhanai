@@ -1,3 +1,4 @@
+import { applyGeneralDeathAudio } from "./generalAudio.js";
 import buchenZhong from "./buchenZhong.js";
 import { lib } from "noname";
 const Character = lib.element.Character;
@@ -169,6 +170,8 @@ export const pack = {
 	...buchen,
 	...buchenZhong,
 };
+
+applyGeneralDeathAudio(pack);
 
 export { default as intro } from "./intro.js";
 export { default as sort } from "./sort.js";
