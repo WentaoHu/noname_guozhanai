@@ -126,6 +126,7 @@ async function collectAudio() {
 	}
 	if (paths.join() !== "card/male/sha,card/female/sha") throw Error("卡牌播放路径异常 " + paths.join());
 	const generalVoiceFiles = new Set();
+	const missingGeneralSkillVoices = [];
 	for (const id of players) {
 		const character = lib.characterPack.mode_guozhan[id];
 		if (character.group === "jin" || character.doubleGroup?.includes("jin")) continue;
@@ -138,10 +139,11 @@ async function collectAudio() {
 		for (const skill of character.skills) {
 			const skillFiles = get.Audio.skill({ skill, player: id }).fileList;
 			// 代行是纯静默同步，未监听实际技能发动。
-			if (!skillFiles.length && skill !== "gz_hj_daixing") throw Error("Missing public general skill voice: " + id + " " + skill);
+			if (!skillFiles.length && skill !== "gz_hj_daixing") missingGeneralSkillVoices.push(id + " " + skill);
 			for (const file of skillFiles) generalVoiceFiles.add(file);
 		}
 	}
+	if (missingGeneralSkillVoices.length) throw Error("Missing public general skill voice: " + missingGeneralSkillVoices.join(", "));
 	for (const [skill, expectedFiles] of Object.entries(generalSkillAudio)) {
 		const actualFiles = get.Audio.skill({ skill }).fileList;
 		if (JSON.stringify(actualFiles) !== JSON.stringify(expectedFiles)) throw Error("Invalid standalone skill audio: " + skill + " " + actualFiles);
