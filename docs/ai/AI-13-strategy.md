@@ -1,6 +1,6 @@
 # AI-13 · 可选研究 · 真实局面分叉
 
-[路线图](roadmap.md) · [共享架构](architecture.md) · [分阶段实验协议](benchmark.md) · [复制执行指令](#sol)
+[路线图](roadmap.md) · [共享架构](architecture.md) · [分阶段实验协议](benchmark.md) · [迁移规范](architecture.md#migration) · [复制执行指令](#sol)
 
 **前置依赖**　必须等 AI-02D、AI-10 全部合入 main 后再开始。仅供后续选题，须单独决定是否启动。
 
@@ -35,7 +35,10 @@
 
 ```text
 在 WentaoHu/noname_guozhanai 独立完成 AI-13「可选研究 · 真实局面分叉」。必须等 AI-02D、AI-10 全部合入 main 后再开始。仅在用户单独启动此可选项后执行。
-先读 AGENTS.md、docs/ai/architecture.md、docs/ai/benchmark.md、docs/ai/AI-13-strategy.md 和 docs/test/README.md。只实施本阶段的内容。若前置未合入，列出阻塞并停止。获取最新 origin/main，在主目录外创建独立 worktree 和功能分支。仅查看相关国战代码和测试。按 group 与 doubleGroup 排除所有含晋武将及其技能，跳过归档，禁止开放隐藏内容。
+先读 AGENTS.md、docs/ai/tasks.yaml、docs/ai/architecture.md、docs/ai/benchmark.md、docs/ai/AI-13-strategy.md 和 docs/test/README.md。只实施本阶段的内容。若前置未合入，列出阻塞并停止。获取最新 origin/main，在主目录外创建独立 worktree 和功能分支。仅查看相关国战代码和测试。按 group 与 doubleGroup 排除所有含晋武将及其技能，跳过归档，禁止开放隐藏内容。
+迁移责任（tooling）　核对重放输入、快照摘要、策略适配器和随机游标与 AI-02D 的兼容性。报告无法恢复的事件和跳过原因，仅在测试端适配。
+只在本任务的测试与数据边界内适配。若无生产调用变化，在报告中写明不适用及核查依据。
+PR 附迁移影响报告，列范围、调用位置、已复用、本次迁移、保留特例、无需迁移、能力缺口、未分类数与测试证据。特例说明理由，缺口指定跟进任务，不得遗漏未分类项。
 AI-02D 能指出动作分歧，但 tests/guozhan/auto.mjs 的事件日志不等于可恢复的异步引擎状态。
 在隔离测试页按 AI-02 记录的初始输入和操作前缀重建决策点。先复现原动作，再替换一个动作，以一致的后续策略和成对种子滚动到指定时限。
 仅在多次出现无法用场景解释的高价值分歧时另行立项。限稳定出牌阶段。禁止克隆活跃异步事件、生产部署或用隐藏真值决策。本项不阻塞 AI-12。

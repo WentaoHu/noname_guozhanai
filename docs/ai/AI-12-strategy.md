@@ -1,6 +1,6 @@
 # AI-12 · 离线调参与发布评估
 
-[路线图](roadmap.md) · [共享架构](architecture.md) · [验收协议](benchmark.md) · [复制执行指令](#sol)
+[路线图](roadmap.md) · [共享架构](architecture.md) · [验收协议](benchmark.md) · [迁移规范](architecture.md#migration) · [复制执行指令](#sol)
 
 **前置依赖**　必须等 AI-05、AI-10、AI-11、AI-02D 全部合入 main 后再开始。
 
@@ -49,7 +49,10 @@ evaluate once on untouched holdout against frozen baseline
 
 ```text
 在 WentaoHu/noname_guozhanai 独立完成 AI-12「离线调参与发布评估」。必须等 AI-05、AI-10、AI-11、AI-02D 全部合入 main 后再开始。
-先读 AGENTS.md、docs/ai/architecture.md、docs/ai/benchmark.md、docs/ai/AI-12-strategy.md 和 docs/test/README.md。将本章的算法、接口和场景一起作为任务书。核对实际合并状态，若缺前置则列出阻塞，不复制未合并实现。获取最新 origin/main，基于它在主目录外创建独立 worktree 和功能分支。已有本任务 worktree 时先核对进度，保留已有工作。
+先读 AGENTS.md、docs/ai/tasks.yaml、docs/ai/architecture.md、docs/ai/benchmark.md、docs/ai/AI-12-strategy.md 和 docs/test/README.md。将本章的算法、接口和场景一起作为任务书。核对实际合并状态，若缺前置则列出阻塞，不复制未合并实现。获取最新 origin/main，基于它在主目录外创建独立 worktree 和功能分支。已有本任务 worktree 时先核对进度，保留已有工作。
+迁移责任（tooling）　核对参数名、版本、默认值、离线搜索与运行时读取点，报告不可调常量和未消费参数。仅更新离线映射和报告，不自动覆盖正式配置。
+只在本任务的测试与数据边界内适配。若无生产调用变化，在报告中写明不适用及核查依据。
+PR 附迁移影响报告，列范围、调用位置、已复用、本次迁移、保留特例、无需迁移、能力缺口、未分类数与测试证据。特例说明理由，缺口指定跟进任务，不得遗漏未分类项。
 只检查相关国战代码和测试，默认相对 apps/core/mode/guozhan/src，apps/、tests/、docs/ 从仓库根目录算起。按 group、doubleGroup 排除所有带晋势力的武将和技能，跳过归档。保留单机、联机、玩家输入和规则语义。AI 仅使用可见信息。
 当前问题与位置　tests/guozhan/auto.mjs、summary.mjs 及 AI-02 的报告能观测结果，单靠技能发动次数无法判断新权重是否提升对战质量。
 

@@ -1,6 +1,6 @@
 # AI-10 · 有限深度出牌规划
 
-[路线图](roadmap.md) · [共享架构](architecture.md) · [验收协议](benchmark.md) · [复制执行指令](#sol)
+[路线图](roadmap.md) · [共享架构](architecture.md) · [验收协议](benchmark.md) · [迁移规范](architecture.md#migration) · [复制执行指令](#sol)
 
 **前置依赖**　必须等 AI-07、AI-09 全部合入 main 后再开始。
 
@@ -48,7 +48,10 @@ EXAMPLE 过拆、酒、火杀、普杀、桃对 2 血藤甲敌。若对方无响
 
 ```text
 在 WentaoHu/noname_guozhanai 独立完成 AI-10「有限深度出牌规划」。必须等 AI-07、AI-09 全部合入 main 后再开始。
-先读 AGENTS.md、docs/ai/architecture.md、docs/ai/benchmark.md、docs/ai/AI-10-strategy.md 和 docs/test/README.md。将本章的算法、接口和场景一起作为任务书。核对实际合并状态，若缺前置则列出阻塞，不复制未合并实现。获取最新 origin/main，基于它在主目录外创建独立 worktree 和功能分支。已有本任务 worktree 时先核对进度，保留已有工作。
+先读 AGENTS.md、docs/ai/tasks.yaml、docs/ai/architecture.md、docs/ai/benchmark.md、docs/ai/AI-10-strategy.md 和 docs/test/README.md。将本章的算法、接口和场景一起作为任务书。核对实际合并状态，若缺前置则列出阻塞，不复制未合并实现。获取最新 origin/main，基于它在主目录外创建独立 worktree 和功能分支。已有本任务 worktree 时先核对进度，保留已有工作。
+迁移责任（capability）　审查 ai.order、技能优先级、连续出牌与强制顺序。可组合动作接入公共规划，列出必须由技能处理或回退的序列，验证中断重算及无重复执行。
+以公开维护池为范围，查清本能力的直接和间接消费者。在本 PR 迁移所有语义等价调用，禁止把接入推给 ARCH-03。尚无全量清单时自行按分包建立本能力清单。
+PR 附迁移影响报告，列范围、调用位置、已复用、本次迁移、保留特例、无需迁移、能力缺口、未分类数与测试证据。特例说明理由，缺口指定跟进任务，不得遗漏未分类项。
 只检查相关国战代码和测试，默认相对 apps/core/mode/guozhan/src，apps/、tests/、docs/ 从仓库根目录算起。按 group、doubleGroup 排除所有带晋势力的武将和技能，跳过归档。保留单机、联机、玩家输入和规则语义。AI 仅使用可见信息。
 当前问题与位置　skill/character/buchenXiaAI.js 的 bloodOrder 是局部顺序修正。apps/core/card/guozhan.js 的 ai.order 等入口按牌评分，国战缺少统一的短序列比较。
 

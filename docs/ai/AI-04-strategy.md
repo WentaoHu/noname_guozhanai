@@ -1,6 +1,6 @@
 # AI-04 · 组合协同与动态估值
 
-[路线图](roadmap.md) · [共享架构](architecture.md) · [验收协议](benchmark.md) · [复制执行指令](#sol)
+[路线图](roadmap.md) · [共享架构](architecture.md) · [验收协议](benchmark.md) · [迁移规范](architecture.md#migration) · [复制执行指令](#sol)
 
 **前置依赖**　必须等 AI-01、AI-02B 全部合入 main 后再开始。先用 AI-02B 补跑 AI-01 的固定候选基线。
 
@@ -48,7 +48,10 @@
 
 ```text
 在 WentaoHu/noname_guozhanai 独立完成 AI-04「组合协同与动态估值」。必须等 AI-01、AI-02B 全部合入 main 后再开始。先用 AI-02B 补跑 AI-01 的固定候选基线。
-先读 AGENTS.md、docs/ai/architecture.md、docs/ai/benchmark.md、docs/ai/AI-04-strategy.md 和 docs/test/README.md。将本章的算法、接口和场景一起作为任务书。核对实际合并状态，若缺前置则列出阻塞，不复制未合并实现。获取最新 origin/main，基于它在主目录外创建独立 worktree 和功能分支。已有本任务 worktree 时先核对进度，保留已有工作。
+先读 AGENTS.md、docs/ai/tasks.yaml、docs/ai/architecture.md、docs/ai/benchmark.md、docs/ai/AI-04-strategy.md 和 docs/test/README.md。将本章的算法、接口和场景一起作为任务书。核对实际合并状态，若缺前置则列出阻塞，不复制未合并实现。获取最新 origin/main，基于它在主目录外创建独立 worktree 和功能分支。已有本任务 worktree 时先核对进度，保留已有工作。
+迁移责任（capability）　检查选将、换将、可见威胁、限定技和移除成本中的静态 Rank、组合表与硬编码替代。按上下文迁移至对应估值，保留真实规则阈值，验证同一协同不重复加分。
+以公开维护池为范围，查清本能力的直接和间接消费者。在本 PR 迁移所有语义等价调用，禁止把接入推给 ARCH-03。尚无全量清单时自行按分包建立本能力清单。
+PR 附迁移影响报告，列范围、调用位置、已复用、本次迁移、保留特例、无需迁移、能力缺口、未分类数与测试证据。特例说明理由，缺口指定跟进任务，不得遗漏未分类项。
 只检查相关国战代码和测试，默认相对 apps/core/mode/guozhan/src，apps/、tests/、docs/ 从仓库根目录算起。按 group、doubleGroup 排除所有带晋势力的武将和技能，跳过归档。保留单机、联机、玩家输入和规则语义。AI 仅使用可见信息。
 当前问题与位置　info/rank.js 和 patch/get.js 的 guozhanRank、guozhanPairSynergy、guozhanVisibleRank 共用静态分。限定技使用后直接按技能数减一返回，组合表难以覆盖新包。
 

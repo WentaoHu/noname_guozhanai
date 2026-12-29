@@ -1,0 +1,195 @@
+# 编号只标识任务。depends_on 是直接合并依赖，phase 仅用于排期。
+# 状态为人工快照。启动或交接前核实 main、PR、分支和进行中的线程。
+schema_version: 1
+baseline: "960fdbb656a792af95eab6f8c5b672c1ab6d3546"
+tasks:
+  - id: AI-01
+    title: "智能选将"
+    type: ai
+    phase: 1
+    doc: AI-01-strategy.md
+    depends_on: []
+    migration: entrypoints
+    optional: false
+    status: in_progress
+    pr: null
+  - id: AI-02
+    title: "可复现实验与决策日志"
+    type: evaluation
+    phase: 1
+    doc: AI-02-strategy.md
+    depends_on: []
+    migration: tooling
+    optional: false
+    status: in_progress
+    pr: null
+  - id: AI-03
+    title: "决策上下文与公共判断"
+    type: ai
+    phase: 1
+    doc: AI-03-strategy.md
+    depends_on: []
+    migration: pilot
+    optional: false
+    status: in_progress
+    pr: null
+  - id: AI-02B
+    title: "基础 Benchmark · 固定场景与 1v1"
+    type: evaluation
+    phase: 1
+    doc: AI-02B-strategy.md
+    depends_on: [AI-02, AI-03]
+    migration: tooling
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-04
+    title: "组合协同与动态估值"
+    type: ai
+    phase: 1
+    doc: AI-04-strategy.md
+    depends_on: [AI-01, AI-02B]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-05
+    title: "统领印牌与翼从分配"
+    type: ai
+    phase: 2
+    doc: AI-05-strategy.md
+    depends_on: [AI-04]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-06
+    title: "暗将身份推断与稳定态度"
+    type: ai
+    phase: 2
+    doc: AI-06-strategy.md
+    depends_on: [AI-02B]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-02C
+    title: "多人小局 · 目标选择与团队协作"
+    type: evaluation
+    phase: 2
+    doc: AI-02C-strategy.md
+    depends_on: [AI-02B]
+    migration: tooling
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-07
+    title: "势力平衡与集火"
+    type: ai
+    phase: 2
+    doc: AI-07-strategy.md
+    depends_on: [AI-04, AI-06, AI-02C]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-09
+    title: "已知牌记忆与响应概率"
+    type: ai
+    phase: 3
+    doc: AI-09-strategy.md
+    depends_on: [AI-02B]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-08
+    title: "主副将明置时机"
+    type: ai
+    phase: 3
+    doc: AI-08-strategy.md
+    depends_on: [AI-07]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-10
+    title: "有限深度出牌规划"
+    type: ai
+    phase: 3
+    doc: AI-10-strategy.md
+    depends_on: [AI-07, AI-09]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-11
+    title: "性格与难度"
+    type: ai
+    phase: 3
+    doc: AI-11-strategy.md
+    depends_on: [AI-01, AI-07, AI-08]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-02D
+    title: "八人国战 · 配对对照与 Shadow"
+    type: evaluation
+    phase: 3
+    doc: AI-02D-strategy.md
+    depends_on: [AI-07]
+    migration: tooling
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-12
+    title: "离线调参与发布评估"
+    type: evaluation
+    phase: 4
+    doc: AI-12-strategy.md
+    depends_on: [AI-05, AI-10, AI-11, AI-02D]
+    migration: tooling
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-13
+    title: "可选研究 · 真实局面分叉"
+    type: evaluation
+    phase: 4
+    doc: AI-13-strategy.md
+    depends_on: [AI-02D, AI-10]
+    migration: tooling
+    optional: true
+    status: planned
+    pr: null
+  - id: ARCH-01
+    title: "公共 AI 全量迁移"
+    type: architecture
+    phase: null
+    doc: ARCH-01-migration.md
+    depends_on: [AI-03]
+    migration: migration
+    optional: false
+    status: planned
+    pr: null
+  - id: ARCH-02
+    title: "重复代码清理与持续检查"
+    type: architecture
+    phase: null
+    doc: ARCH-02-cleanup.md
+    depends_on: [ARCH-01]
+    migration: cleanup
+    optional: false
+    status: planned
+    pr: null
+  - id: ARCH-03
+    title: "全局 AI 架构最终审计"
+    type: architecture
+    phase: null
+    doc: ARCH-03-audit.md
+    depends_on: [AI-11, ARCH-02, AI-05, AI-10]
+    migration: audit
+    optional: false
+    status: planned
+    pr: null

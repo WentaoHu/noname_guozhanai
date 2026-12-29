@@ -1,6 +1,6 @@
 # AI-01 · 智能选将
 
-[路线图](roadmap.md) · [共享架构](architecture.md) · [验收协议](benchmark.md) · [复制执行指令](#sol)
+[路线图](roadmap.md) · [共享架构](architecture.md) · [验收协议](benchmark.md) · [迁移规范](architecture.md#migration) · [复制执行指令](#sol)
 
 **前置依赖**　没有前置 PR，可独立启动。
 
@@ -45,7 +45,10 @@ EXAMPLE 暂不计额外修正时，关羽 4 + 张飞 5 + 协同 7 = 16，张飞 
 
 ```text
 在 WentaoHu/noname_guozhanai 独立完成 AI-01「智能选将」。没有前置 PR，可独立启动。
-先读 AGENTS.md、docs/ai/architecture.md、docs/ai/benchmark.md、docs/ai/AI-01-strategy.md 和 docs/test/README.md。将本章的算法、接口和场景一起作为任务书。核对实际合并状态，若缺前置则列出阻塞，不复制未合并实现。获取最新 origin/main，基于它在主目录外创建独立 worktree 和功能分支。已有本任务 worktree 时先核对进度，保留已有工作。
+先读 AGENTS.md、docs/ai/tasks.yaml、docs/ai/architecture.md、docs/ai/benchmark.md、docs/ai/AI-01-strategy.md 和 docs/test/README.md。将本章的算法、接口和场景一起作为任务书。核对实际合并状态，若缺前置则列出阻塞，不复制未合并实现。获取最新 origin/main，基于它在主目录外创建独立 worktree 和功能分支。已有本任务 worktree 时先核对进度，保留已有工作。
+迁移责任（entrypoints）　追踪单机、托管、联机、非法输入回退的选将入口，统一等价的候选评分与抽样。列明仍需原随机的场景和玩家直选保护测试。
+仅在上述范围内迁移并保存后续复核线索。
+PR 附迁移影响报告，列范围、调用位置、已复用、本次迁移、保留特例、无需迁移、能力缺口、未分类数与测试证据。特例说明理由，缺口指定跟进任务，不得遗漏未分类项。
 只检查相关国战代码和测试，默认相对 apps/core/mode/guozhan/src，apps/、tests/、docs/ 从仓库根目录算起。按 group、doubleGroup 排除所有带晋势力的武将和技能，跳过归档。保留单机、联机、玩家输入和规则语义。AI 仅使用可见信息。
 当前问题与位置　patch/game.js 的 check、patch/content.js 的 chooseCharacterCheck 和非法结果回退都调用 patch/get.js 的 guozhanRandomChoice。合法配对后直接随机，已有协同分未用于开局。
 

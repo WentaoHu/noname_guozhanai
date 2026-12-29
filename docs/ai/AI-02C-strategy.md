@@ -1,6 +1,6 @@
 # AI-02C · 多人小局 · 目标选择与团队协作
 
-[路线图](roadmap.md) · [共享架构](architecture.md) · [分阶段实验协议](benchmark.md) · [复制执行指令](#sol)
+[路线图](roadmap.md) · [共享架构](architecture.md) · [分阶段实验协议](benchmark.md) · [迁移规范](architecture.md#migration) · [复制执行指令](#sol)
 
 **前置依赖**　必须等 AI-02B 全部合入 main 后再开始。
 
@@ -38,7 +38,10 @@
 
 ```text
 在 WentaoHu/noname_guozhanai 独立完成 AI-02C「多人小局 · 目标选择与团队协作」。必须等 AI-02B 全部合入 main 后再开始。
-先读 AGENTS.md、docs/ai/architecture.md、docs/ai/benchmark.md、docs/ai/AI-02C-strategy.md 和 docs/test/README.md。只实施本阶段的内容。若前置未合入，列出阻塞并停止。获取最新 origin/main，在主目录外创建独立 worktree 和功能分支。仅查看相关国战代码和测试。按 group 与 doubleGroup 排除所有含晋武将及其技能，跳过归档，禁止开放隐藏内容。
+先读 AGENTS.md、docs/ai/tasks.yaml、docs/ai/architecture.md、docs/ai/benchmark.md、docs/ai/AI-02C-strategy.md 和 docs/test/README.md。只实施本阶段的内容。若前置未合入，列出阻塞并停止。获取最新 origin/main，在主目录外创建独立 worktree 和功能分支。仅查看相关国战代码和测试。按 group 与 doubleGroup 排除所有含晋武将及其技能，跳过归档，禁止开放隐藏内容。
+迁移责任（tooling）　复用 AI-02B 清单、配对和报告字段，核对新增阵营模板与旧 1v1 消费者，验证旧命令和统计分母未变。
+只在本任务的测试与数据边界内适配。若无生产调用变化，在报告中写明不适用及核查依据。
+PR 附迁移影响报告，列范围、调用位置、已复用、本次迁移、保留特例、无需迁移、能力缺口、未分类数与测试证据。特例说明理由，缺口指定跟进任务，不得遗漏未分类项。
 AI-02B 的 tests/guozhan/benchmark.mjs 只覆盖双人。单挑不能区分应该打谁，也测不到仁德分牌、救援或临时合作。
 复用开局清单、配对与 JSON。扩展阵营向量、焦点座位、回合上限和团队机会标签。新增 1v2、1v1v1 和 2v2 三种模板。
 先用固定公开身份的测试场景，保留真实行动顺序和合法距离。不修改生产队伍、身份或 AI。1v3 和 2v2v2 是按需扩展，八人对照与 Shadow 留给 AI-02D。
