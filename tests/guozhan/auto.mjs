@@ -312,6 +312,10 @@ const summary = {
 	output,
 };
 await saveCoverage(output, summary, results);
-const { coverage, ...batch } = summary;
-console.log(JSON.stringify({ ...batch, played: coverage.played, recorded: coverage.recorded }));
+if (verbose) {
+	console.log(`[Batch] Finished ${summary.finished}/${count} | Clean ${summary.clean}/${count} | ${summary.seconds}s | Resource errors ${summary.resourceErrors}`);
+} else {
+	const { coverage, ...batch } = summary;
+	console.log(JSON.stringify({ ...batch, played: coverage.played, recorded: coverage.recorded }));
+}
 if (failures.length) process.exitCode = 1;
