@@ -32312,6 +32312,10 @@ const skills = {
 						var num = game.countPlayer(function (current) {
 							return current != player && get.distance(player, current) <= 1 && geteff(current);
 						});
+						if (get.mode() === "guozhan" && num === 0) {
+							if (get.attitude(player, target) >= 0 || !player.hasCard(card => !ui.selected.cards.includes(card) && get.name(card, player) === "sha", "h")) return 0;
+							return target.hp + target.hujia <= 1 ? 3 : 1;
+						}
 						if (num == 0) {
 							if (
 								game.hasPlayer(function (current) {

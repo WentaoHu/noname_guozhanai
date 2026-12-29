@@ -61,7 +61,12 @@ export default {
 		async cost(event, _trigger, player) {
 			event.result = await player
 				.chooseToDiscard("he", get.prompt2(event.skill))
-				.set("ai", card => 4 - get.value(card))
+				.set("ai", card => {
+					const color = get.color(card, player);
+					const other = color === "red" ? "black" : "red";
+					if (!player.hasCard(c => get.color(c, player) === other && get.name(c, player) !== "tao", "hes")) return 0;
+					return player.hasUseTarget({ name: "juedou" }) ? 4 - get.value(card) : 0;
+				})
 				.forResult();
 		},
 		async content(event, _trigger, player) {
@@ -155,7 +160,7 @@ export default {
 		async cost(event, _trigger, player) {
 			event.result = await player
 				.chooseTarget(get.prompt2(event.skill), (_card, player, target) => player.canCompare(target))
-				.set("ai", target => -get.attitude(get.player(), target))
+				.set("ai", target => player.hasCard(card => get.number(card, player) > 1 && get.name(card, player) !== "tao", "h") ? -get.attitude(player, target) : 0)
 				.forResult();
 		},
 		async content(event, _trigger, player) {
@@ -210,6 +215,18 @@ export default {
 	gz_qun_kuangfu: {
 		inherit: "xinkuangfu",
 		audio: "xinkuangfu",
+		ai: {
+			order: 4,
+			result: {
+				player(player, target) {
+					const attack = lib.skill.xinkuangfu.useShaValue(player);
+					if (!attack.tar || attack.eff <= 0) return 0;
+					if (player !== target && player.isFriendOf(target) && target.hp <= 1 && target.getEquip(2) && !target.hasSkillTag("noe") && attack.tar.hp > 1) return -10;
+					return lib.skill.xinkuangfu.ai.result.player(player, target);
+				},
+				target: (player, target) => lib.skill.xinkuangfu.ai.result.target(player, target),
+			},
+		},
 		filter(_event, player) {
 			return game.hasPlayer(target => target.countDiscardableCards(player, "e")) && game.hasPlayer(target => player.canUse(sha, target, false));
 		},
@@ -267,7 +284,15 @@ export default {
 		async content(event, _trigger, player) {
 			await player.swapHandcards(event.target);
 		},
-		ai: { order: 2, result: { target: (player, target) => (target.countCards("h") === player.countCards("h") ? -0.5 : 0) } },
+		ai: {
+			order: 2,
+			result: {
+				target(player, target) {
+					if (!target.countCards("h") || target.countCards("h") !== player.countCards("h")) return 0;
+					return player.hasCard(card => get.name(card, player) === "tao" || get.value(card, player) >= 7, "h") ? 0 : -0.5;
+				},
+			},
+		},
 	},
 	gz_qun_xiaoni: {
 		audio: "xiaoxi_hansui",
