@@ -440,6 +440,50 @@ export const scenarios = [
 		seat("gz_han_fuwan", "gz_han_wangrong", "han", 4, 4),
 		seat("gz_xuzhu", "gz_zhanghe", "wei", 4, 4),
 	], damage, 2, { hp: 1, handNames: [] }, { commanders: false }),
+	scene("30 博通使用木牛流马凑三类并交牌", [
+		seat("gz_menghuo", "gz_zhangfei", "shu", 4, 4),
+		seat("gz_han_dongcheng", "gz_han_wangrong", "han", 1, 4),
+		seat("gz_han_fuwan", "gz_han_caiyong", "han", 3, 3, { hand: ["sha:club:4", "shan:heart:11", "guohe:club:12"], equip: ["muniu:diamond:5"] }),
+		seat("gz_lvmeng", "gz_sunshangxiang", "wu", 4, 4),
+	], damage, 2, { hp: 1, hand: ["sha:club", "guohe:club", "muniu:diamond"] }, {
+		commanders: false,
+		expectSeats: { 3: { equip: [], hand: ["shan:heart"], skills: { gz_han_botong_give: 1 } } },
+	}),
+	scene("30 博通使用两件装备凑四色并交牌", [
+		seat("gz_menghuo", "gz_zhangfei", "shu", 4, 4),
+		seat("gz_han_dongcheng", "gz_han_wangrong", "han", 1, 4),
+		seat("gz_han_fuwan", "gz_han_caiyong", "han", 3, 3, { hand: ["sha:club:4", "shan:heart:11"], equip: ["muniu:diamond:5", "qinglong:spade:5"] }),
+		seat("gz_lvmeng", "gz_sunshangxiang", "wu", 4, 4),
+	], damage, 2, { hp: 1, hand: ["sha:club", "shan:heart", "muniu:diamond", "qinglong:spade"] }, {
+		commanders: false,
+		expectSeats: { 3: { equip: [], skills: { gz_han_botong_give: 1 } } },
+	}),
+	scene("30 博通花色和类别不足时退出", [
+		seat("gz_menghuo", "gz_zhangfei", "shu", 4, 4),
+		seat("gz_han_dongcheng", "gz_han_wangrong", "han", 1, 4),
+		seat("gz_han_fuwan", "gz_han_caiyong", "han", 3, 3, { hand: ["sha:heart:4", "shan:heart:11"], equip: ["muniu:heart:5", "qinglong:heart:5"] }),
+		seat("gz_lvmeng", "gz_sunshangxiang", "wu", 4, 4),
+	], damage, 2, { inGame: false }, {
+		commanders: false,
+		expectSeats: { 3: { equip: ["muniu:heart", "qinglong:heart"], hand: ["sha:heart", "shan:heart"], skills: { gz_han_botong_give: 0 } } },
+	}),
+	scene("30 博通在鏖战出牌阶段消耗木牛流马", [
+		seat("gz_han_fuwan", "gz_han_caiyong", "han", 1, 3, {
+			skills: ["aozhan"],
+			hand: ["tao:heart:4", "wuxie:club:4", "wuxie:club:6", "wuxie:club:8", "wuxie:club:10"],
+			equip: ["muniu:diamond:5"],
+		}),
+		seat("gz_han_dongcheng", "gz_han_wangrong", "han", 4, 4),
+		seat("gz_menghuo", "gz_zhangfei", "shu", 4, 4),
+	], phaseUse, 1, { hp: 2, handNames: ["wuxie", "wuxie", "wuxie"], equip: [], skills: { gz_han_botong_give: 1 } }, {
+		commanders: false,
+		expectSeats: { 2: { hand: ["tao:heart", "wuxie:club", "muniu:diamond"] } },
+	}),
+	scene("30 博通持牌者在鏖战仍能将单张桃当闪", [
+		seat("gz_menghuo", "gz_zhangfei", "shu", 4, 4, { hand: ["sha:heart:10"] }),
+		seat("gz_han_fuwan", "gz_han_caiyong", "han", 3, 3, { skills: ["aozhan"], hand: ["tao:heart:4"] }),
+		seat("gz_lvmeng", "gz_sunshangxiang", "wu", 4, 4),
+	], slash, 2, { hp: 3, hand: [], skills: { gz_han_botong_give: 0 } }, { commanders: false }),
 	scene("31 伪溃失血后不再弃救援桃", [
 		seat("gz_caoren", "gz_dianwei", "wei", 1, 4),
 		seat("gz_zhanghe", "gz_xunyu", "wei", 4, 4, { hand: ["tao:heart:4"] }),
