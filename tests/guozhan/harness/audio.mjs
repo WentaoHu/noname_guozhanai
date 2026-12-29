@@ -2,6 +2,7 @@ import { generalDeathAudio, generalSkillAudio, legacyGeneralAudio } from "/mode/
 import { lib, get, game } from "noname";
 import { getCommanderInfo } from "/mode/guozhan/src/commanders.js";
 import { rosterVoices } from "/noname/init/onload/rosterVoices.js";
+import { hanjinBasePile, hanjinLordEquipment } from "/mode/guozhan/src/info/hanjinPile.js";
 
 const packs = [
 	"guozhan_default", "guozhan_han", "guozhan_fenbi",
@@ -180,9 +181,22 @@ async function collectAudio() {
 	}
 	// 国战当前启用的牌包和应变牌堆的装备技能。
 	const cards = new Set([...lib.config.cards, "yingbian"].flatMap(pack => lib.cardPack[pack] || []));
-	for (const pile of [lib.guozhanPile, lib.guozhanPile_old, lib.guozhanPile_yingbian]) {
-		for (const [, , name] of pile) cards.add(name);
+	const equipmentNames = new Set();
+	for (const pile of [lib.guozhanPile, lib.guozhanPile_old, lib.guozhanPile_yingbian, hanjinBasePile]) {
+		for (const [, , name] of pile) {
+			cards.add(name);
+			if (lib.card[name]?.type === "equip") equipmentNames.add(name);
+		}
 	}
+	for (const [name, rule] of Object.entries(hanjinLordEquipment)) {
+		if (lib.card[name]?.type !== "equip") throw Error("君主装备定义缺失 " + name);
+		for (const cardName of [name, rule.replacement].filter(Boolean)) {
+			cards.add(cardName);
+			if (lib.card[cardName]?.type === "equip") equipmentNames.add(cardName);
+		}
+	}
+	const equipmentFiles = auditEquipmentAudio(equipmentNames);
+	add(equipmentFiles);
 	for (const name of cards) {
 		const card = lib.card[name];
 		if (!card) continue;
@@ -215,7 +229,43 @@ async function collectAudio() {
 			if (players.has(player)) add(get.Audio.skill({ skill, player }).fileList);
 		}
 	}
-	return { files: [...files], generalVoiceFiles: [...generalVoiceFiles], generals, soldiers, followers: players.size - generals, skills: skills.size };
+	return { files: [...files], generalVoiceFiles: [...generalVoiceFiles], equipmentFiles, equipmentCards: equipmentNames.size, generals, soldiers, followers: players.size - generals, skills: skills.size };
+}
+
+// Audit both the actual equipment announcement requests and the skill audio resolver.
+function auditEquipmentAudio(names) {
+	const files = new Set(), skills = new Set();
+	const previousAudio = game.playAudio;
+	const previousFlag = lib.config.background_audio;
+	const previousEquipFlag = lib.config.equip_audio;
+	try {
+		lib.config.background_audio = lib.config.equip_audio = true;
+		game.playAudio = options => {
+			if (typeof options?.path !== "string") throw Error("无法解析装备音频请求");
+			files.add(options.path.endsWith(".mp3") ? options.path : options.path + ".mp3");
+		};
+		for (const name of names) {
+			for (const sex of ["male", "female"]) game.playCardAudio(name, sex);
+			for (const skill of lib.card[name].skills || []) skills.add(skill);
+		}
+	} finally {
+		game.playAudio = previousAudio;
+		lib.config.background_audio = previousFlag;
+		lib.config.equip_audio = previousEquipFlag;
+	}
+	for (const skill of skills) {
+		const info = lib.skill[skill];
+		if (!info) continue;
+		for (const ref of [info.group, info.global, info.inherit, info.derivation, info.sourceSkill].flat()) {
+			if (typeof ref === "string" && lib.skill[ref]) skills.add(ref);
+		}
+		for (const key of Object.keys(info.subSkill || {})) skills.add(skill + "_" + key);
+		for (const file of get.Audio.skill({ skill }).fileList) files.add(file);
+	}
+	for (const file of ["card/male/qinggang.mp3", "card/female/zhuge.mp3", "skill/qinggang_skill.mp3", "skill/zhangba_skill.mp3", "skill/tengjia1.mp3"]) {
+		if (!files.has(file)) throw Error("已有装备语音不应消失 " + file);
+	}
+	return [...files].sort();
 }
 
 export async function runScenario() {
