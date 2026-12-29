@@ -8,6 +8,19 @@ const packs = [
 	"guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa", "guozhan_buchen_shang",
 ];
 
+// 国战司马懿的改判技能沿用鬼才语音，不能按同名的另一项鹰视查找。
+function checkSimayiVoices(rosterSkills) {
+	const player = "gz_simayi";
+	const skill = "gz_guicai";
+	if (!lib.characterPack.mode_guozhan[player].skills.includes(skill)) throw Error("国战司马懿缺少改判技能");
+	const expected = get.Audio.skill({ skill: "guicai", player }).fileList;
+	const roster = rosterVoices(skill, player, rosterSkills);
+	const inGame = get.Audio.skill({ skill, player }).fileList;
+	if (!expected.length || [roster, inGame].some(files => files.length !== expected.length || expected.some(file => !files.includes(file)))) {
+		throw Error("国战司马懿的改判技能应沿用鬼才语音");
+	}
+}
+
 function checkSoldiers() {
 	const soldiers = Object.keys(lib.characterPack.mode_guozhan).filter(name => name.startsWith("gz_shibing"));
 	const general = "gz_caocao";
@@ -94,6 +107,7 @@ async function collectAudio() {
 		if (!image.width || !image.height) throw Error("立绘解码失败 " + path);
 		image.close();
 	}
+	checkSimayiVoices(rosterSkills);
 	const soldiers = checkSoldiers();
 	const mateng = get.Audio.die({ player: "gz_mateng" }).fileList;
 	if (!mateng.includes("die/mateng.mp3")) throw Error("马腾阵亡语音错误");
