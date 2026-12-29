@@ -53,6 +53,11 @@
 
 网页音频维护在 [国战独立音频库](assets/guozhan/README.md)。改动技能配音、阵亡语音或武将分包时，构建后运行 pnpm test:guozhan:audio。新增媒体随国战目录提交，发布包只从该目录读取音频。
 
+## 国战自动回归
+
+- 本机与 GitHub Actions 的整局自动托管回归（`node tests/guozhan/auto.mjs`）默认使用 `--parallel 3`，例如 `node tests/guozhan/auto.mjs 10 --parallel 3 --verbose`。保留任务书要求的总局数、分包和牌堆覆盖，不得为提速减少样本；不要默认串行跑十局。
+- 若专项验收明确要求串行、单局隔离复现或并发度受资源限制，可临时调整，并说明理由。固定场景及串行/并行一致性专项测试仍按各自验收协议执行。
+
 ## 分支与 PR
 
 - 所有新功能和问题修复默认先获取最新的 `origin/main`，从该提交创建独立 worktree 和功能分支。优先将 worktree 建在主工作目录之外，保持主工作目录检出干净的 `main`，用于稳定版游玩和验收。
