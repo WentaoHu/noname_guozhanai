@@ -91,8 +91,9 @@ async function setupMatch({ selected, deck, adaptation }) {
   const r=originalCards.apply(this,args);
   if(deck==="hanjin"){
    const declared=lib.card.list.map(c=>c.slice(0,5));
-   const actual=Array.from(ui.cardPile.childNodes).map(c=>[c.suit,c.number,c.name,c.nature??null]);
-   const key=c=>JSON.stringify([c[0],c[1],c[2],c[3]||null]);
+   const tags=[...new Set([...declared.flatMap(c=>c[4]||[]),...Object.keys(_status.cardtag||{}).filter(tag=>tag.startsWith("yingbian_")||tag==="lianheng"||tag==="guo")])];
+   const actual=Array.from(ui.cardPile.childNodes).map(c=>[c.suit,c.number,c.name,c.nature??null,tags.filter(tag=>c.hasTag(tag))]);
+   const key=c=>JSON.stringify([c[0],c[1],c[2],c[3]||null,[...(c[4]||[])].sort()]);
    const expected=declared.map(key).sort(), realized=actual.map(key).sort();
    deckAudit={declared:declared.length,actual:actual.length,exact:JSON.stringify(expected)===JSON.stringify(realized),active:[...get.guozhanActiveFactions()],adaptation};
    if(!deckAudit.exact)throw Error("汉晋实际牌堆与定义不一致 "+JSON.stringify(deckAudit));

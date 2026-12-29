@@ -1,4 +1,4 @@
-const wei={main:"gz_caocao",vice:"gz_xuchu",hp:4,maxHp:4};
+const wei={main:"gz_caocao",vice:"gz_xiahoudun",hp:4,maxHp:4};
 const wu={main:"gz_sunquan",vice:"gz_ganning",hp:4,maxHp:4};
 const shu={main:"gz_liubei",vice:"gz_zhangfei",hp:4,maxHp:4};
 
@@ -12,7 +12,7 @@ export const scenarios=[
   action:{type:"sequence",player:1,plays:[{type:"damage",player:2,target:1,nature:"fire"},{type:"discardEquip",player:1}]},
   decisions:[],expect:{hp:3,hand:["sha:club","shan:heart"],equip:[]}},
  {name:"hanjin-deck: cloud mount changes both distance directions",seed:33,
-  players:[{...wei,equip:["gz_hj_feiyun_gaihai:diamond"]},wu,shu,wu],deck:["sha:club"],
+  players:[{...wei,equip:["gz_hj_feiyun_gaihai:diamond"]},wu,shu,{main:"gz_huanggai",vice:"gz_luxun",hp:4,maxHp:4}],deck:["sha:club"],
   action:{type:"sequence",player:1,plays:[
    {type:"distance",target:3,amount:1},{type:"distance",player:3,target:1,amount:2},
    {type:"link",player:1},{type:"distance",target:3,amount:2},{type:"distance",player:3,target:1,amount:4}]},

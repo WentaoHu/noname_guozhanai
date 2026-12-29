@@ -9,7 +9,7 @@ const suits = ["spade","heart","club","diamond"];
 const hasSuit = (p,s) => p.countCards("h",c=>get.suit(c,p)===s)>0;
 const mounts = p => p.getCards("e").filter(c=>get.subtypes(c).some(t=>["equip3","equip4"].includes(t))).length;
 export const isHanjinGujun = p => !p.isUnseen(2)&&present(p)&&!game.hasPlayer(other=>other!==p&&present(other)&&friend(p,other));
-const ignoreTimes = (card,p) => card.name==="sha"&&get.cardtag(card,"yingbian_ignore")&&(isHanjinGujun(p)||p.hasSkillTag("forceYingbian"));
+const ignoreTimes = (card,p) => card.name==="sha"&&get.cardtag(card,"yingbian_ignore")&&(isHanjinGujun(p)||p.hasSkillTag("forceYingbian")||(p.hasSkill("tongque_skill")&&!p.getHistory("useCard",e=>get.is.yingbianConditional(e.card)).length));
 const specs = {
  dragon_phoenix:["飞龙夺凤","equip1",2,"指定杀的目标后，可令其弃一张牌；以杀令目标濒死时，可获得其一张手牌。"],
  sihai_liuqian:["四海流钱","equip5",0,"出牌阶段，可选一名距离大于1且至少有两张手牌或装备的角色，将此装备交给其并取得所选两张牌。"],
@@ -51,7 +51,7 @@ export const hanjinSkills={
  gz_hj_sihai_liuqian_skill:lord({
   enable:"phaseUse",filter(e,p){return !!equip(p,"sihai_liuqian")&&game.hasPlayer(t=>t!==p&&present(t)&&get.distance(p,t)>1&&t.countGainableCards(p,"he")>=2);},
   filterTarget(c,p,t){return t!==p&&present(t)&&get.distance(p,t)>1&&t.countGainableCards(p,"he")>=2;},
-  async content(e,t,p){const x=e.target,c=equip(p,"sihai_liuqian");if(!c||!x.isIn())return;const cards=await p.choosePlayerCard(x,"he",2,true).set("filterButton",b=>lib.filter.canBeGained(b.link,p,x)).forResult("links");if(cards?.length!==2||!p.getCards("e").includes(c)||cards.some(k=>!x.getCards("he").includes(k)))return;await p.swapHandcards(x,[c],cards);},
+  async content(e,t,p){const x=e.target,c=equip(p,"sihai_liuqian");if(!c||!x.isIn())return;const cards=await p.choosePlayerCard(x,"he",2,true).set("filterButton",b=>lib.filter.canBeGained(b.link,get.player(),_status.event.target)).forResult("links");if(cards?.length!==2||!p.getCards("e").includes(c)||cards.some(k=>!x.getCards("he").includes(k)))return;await p.swapHandcards(x,[c],cards);},
   ai:{order:8,result:{target:-1.5,player:1}}
  }),
  gz_hj_luminous_pearl_skill:lord({
