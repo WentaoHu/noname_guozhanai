@@ -1,0 +1,9 @@
+{
+  "synthetic": true,
+  "reportId": "synthetic-coverage-a2",
+  "coverageVersion": 2,
+  "status": "failed",
+  "errors": [{"type":"synthetic","message":"合成缺失快照","count":1}],
+  "resourceErrors": 0,
+  "seats": [["gz_caocao"]]
+}

@@ -3,6 +3,7 @@ import { installCoverage } from "./coverage.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { randomUUID } from "node:crypto";
 import { launchBrowser, origin, serveGuozhan } from "./harness/browser.mjs";
 
 const { values, positionals } = parseArgs({
@@ -25,13 +26,18 @@ async function setupMatch(selected) {
 	const { lib, game, ui, _status } = await import("/noname.js");
 	const mode = (await import("/mode/guozhan/index.js")).default;
 	const packs = mode.characterSort.mode_guozhan;
-	const enabled = selected ?? ["guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa", "guozhan_buchen_shang"];
+	const enabled = [...new Set(selected ?? ["guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa", "guozhan_buchen_shang"])];
+	// The pool config uses one switch for both standard sections.
+	if (enabled.includes("guozhan_default") || enabled.includes("guozhan_han")) {
+		for (const pack of ["guozhan_default", "guozhan_han"]) if (!enabled.includes(pack)) enabled.push(pack);
+	}
 	if (enabled.some(key => !packs[key]?.length)) throw Error("Invalid character pack");
-	const pool = new Set(enabled.flatMap(key => packs[key]));
-	if (!selected && pool.size !== 51) throw Error("请核对矢弩发与不臣上将池");
+	const { guozhanRosterCharacterVisible } = await import("/mode/guozhan/src/pool.js");
+	const pool = new Set(enabled.flatMap(key => packs[key]).filter(id => guozhanRosterCharacterVisible(mode.characterPack.mode_guozhan[id])));
+	if (!selected && pool.size !== 40) throw Error("请核对矢弩发与不臣上将池");
 	lib.config.guozhan_pool = {
 		packs: Object.fromEntries(Object.keys(packs).map(key => [key, enabled.includes(key)])),
-		factions: { jin: true },
+		factions: { jin: false },
 		showUnmaintained: true,
 	};
 	lib.config.mode_config.guozhan.player_number = 8;
@@ -109,7 +115,7 @@ async function play(browser, index) {
 	const scripts = new Map();
 	session.on("Debugger.scriptParsed", script => scripts.set(script.scriptId, script.url));
 
-	const report = { index, status: "failed", errors: [], resourceErrors: 0, gameLog: [], cardHistory: [] };
+	const report = { index, reportId: randomUUID(), coverageVersion: 2, status: "failed", errors: [], resourceErrors: 0, gameLog: [], cardHistory: [] };
 	const record = (type, message) => {
 		const error = report.errors.find(item => item.type === type && item.message === message);
 		if (error) error.count++;
@@ -164,6 +170,7 @@ async function play(browser, index) {
 		await page.goto(origin + "/");
 		const enabled = await page.evaluate(setupMatch, selected);
 		await page.evaluate(installCoverage, enabled);
+		report.roster = await page.evaluate(() => window.coverageRoster());
 		await page.locator('#splash > div[link="guozhan"]').click();
 		const ok = page.getByText("确定", { exact: true }).last();
 		while (!report.seats && Date.now() - started < 30000) {
@@ -252,7 +259,7 @@ try {
 	const run = async index => {
 		gameLog(index, "Starting...");
 		const report = await play(browser, index).catch(error => ({
-			index, status: "failed", resourceErrors: 0, errors: [{ type: "runner", message: error.message, count: 1 }],
+			index, reportId: randomUUID(), coverageVersion: 2, status: "failed", resourceErrors: 0, errors: [{ type: "runner", message: error.message, count: 1 }],
 		}));
 		await writeFile(join(output, "game-" + index + ".json"), JSON.stringify(report, null, 2));
 		if (report.exceptionStack) await writeFile(join(output, "game-" + index + "-stack.txt"), report.exceptionStack);

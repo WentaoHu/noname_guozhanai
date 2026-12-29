@@ -1,0 +1,11 @@
+{
+  "synthetic": true,
+  "reportId": "synthetic-coverage-a1",
+  "coverageVersion": 2,
+  "status": "finished",
+  "errors": [],
+  "resourceErrors": 0,
+  "roster": [{"id":"gz_caocao","name":"曹操","pack":"guozhan_default","skills":[{"id":"gz_jianxiong","name":"奸雄"}]}],
+  "seats": [["gz_caocao"]],
+  "skills": {"gz_caocao":{"gz_jianxiong":{"uses":3,"offers":null,"declines":null,"events":{"gz_jianxiong":3}}}}
+}
