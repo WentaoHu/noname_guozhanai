@@ -87,6 +87,8 @@ async function fromError(error: Error, opts?: StackTraceGPS.Options): Promise<{ 
 		return Promise.all(
 			stackframes.map(async sf => {
 				try {
+					// V8 匿名异步帧的 async 前缀会被解析到文件名中，定位源码前还原 URL。
+					if (sf.fileName?.startsWith("async ")) sf.setFileName(sf.fileName.slice("async ".length));
 					const source = await gps.pinpoint(sf);
 					return { origin: sf, source };
 				} catch {
