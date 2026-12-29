@@ -78,6 +78,8 @@ export function scriptDecision(event, player, queue, trace) {
 		if (result === "ai" && ["chooseCard", "chooseToDiscard", "chooseTarget"].includes(current.name)) {
 			// 显式要求测试技能 AI 时，让引擎的下一步执行选牌与确认。
 			current.result = "ai";
+		} else if (current.name === "chooseTarget" && result === false && !current.forced) {
+			current.result = { bool: false };
 		} else if (current.name === "chooseTarget" && Array.isArray(result)) {
 			const targets = result.map(seat => game.players[seat - 1]);
 			const [min, max] = get.select(current.selectTarget);

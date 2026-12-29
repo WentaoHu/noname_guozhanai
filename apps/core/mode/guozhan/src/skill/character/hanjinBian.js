@@ -1,3 +1,4 @@
+import { sidaoScore } from "./fenbiAI.js";
 import { equipmentPlan, firstEquip, lethal, reservePeach, shouldReplaceVice, copyTrick } from "./bianAI.js";
 import { game, get, lib, _status } from "noname";
 
@@ -376,12 +377,7 @@ export default {
 				.set("sidaoTargets", targets)
 				.set("filterCard", (card, player) => get.event().sidaoTargets.some(target =>
 					player.canUse(get.autoViewAs({ name: "shunshou" }, [card]), target, false)))
-				.set("ai", card => {
-					const owner = get.player();
-					const trick = get.autoViewAs({ name: "shunshou" }, [card]);
-					return get.event().sidaoTargets.some(target => owner.canUse(trick, target, false) && get.effect(target, trick, owner, owner) > 0)
-						? 7 - get.value(card) : 0;
-				}).forResult();
+				.set("ai", card => Math.max(0, ...get.event().sidaoTargets.map(target => sidaoScore(get.player(), target, card)))).forResult();
 			if (!result.bool) return;
 			const trick = get.autoViewAs({ name: "shunshou" }, result.cards);
 			const legal = targets.filter(target => player.canUse(trick, target, false));
@@ -390,7 +386,7 @@ export default {
 			if (legal.length > 1) {
 				const choice = await player.chooseTarget("伺盗：选择【顺手牵羊】的目标", (_card, _player, target) => get.event().sidaoTargets.includes(target))
 					.set("sidaoTargets", legal)
-					.set("ai", target => get.effect(target, { name: "shunshou" }, get.player(), get.player())).forResult();
+					.set("ai", target => sidaoScore(player, target, result.cards[0])).forResult();
 				if (!choice.bool) return;
 				event.result = { bool: true, cards: result.cards, targets: choice.targets };
 			} else {
