@@ -1,6 +1,6 @@
 # AI-02 · 可复现实验与决策日志
 
-[路线图](roadmap.md) · [共享架构](architecture.md) · [验收协议](benchmark.md) · [复制执行指令](#sol)
+[路线图](roadmap.md) · [共享架构](architecture.md) · [验收协议](benchmark.md) · [迁移规范](architecture.md#migration) · [复制执行指令](#sol)
 
 **前置依赖**　没有前置 PR，可独立启动。
 
@@ -43,7 +43,10 @@ SHOULD 从主种子、局组、用途、座位和决策序号派生随机流。�
 
 ```text
 在 WentaoHu/noname_guozhanai 独立完成 AI-02「可复现实验与决策日志」。没有前置 PR，可独立启动。
-先读 AGENTS.md、docs/ai/architecture.md、docs/ai/benchmark.md、docs/ai/AI-02-strategy.md 和 docs/test/README.md。将本章的算法、接口和场景一起作为任务书。核对实际合并状态，若缺前置则列出阻塞，不复制未合并实现。获取最新 origin/main，基于它在主目录外创建独立 worktree 和功能分支。已有本任务 worktree 时先核对进度，保留已有工作。
+先读 AGENTS.md、docs/ai/tasks.yaml、docs/ai/architecture.md、docs/ai/benchmark.md、docs/ai/AI-02-strategy.md 和 docs/test/README.md。将本章的算法、接口和场景一起作为任务书。核对实际合并状态，若缺前置则列出阻塞，不复制未合并实现。获取最新 origin/main，基于它在主目录外创建独立 worktree 和功能分支。已有本任务 worktree 时先核对进度，保留已有工作。
+迁移责任（tooling）　核对测试端种子、版本注册、决策事件和旧报告消费者，复用现有开局与覆盖接口。列出旧格式兼容及实际调用证据，勿借机迁移生产策略。
+只在本任务的测试与数据边界内适配。若无生产调用变化，在报告中写明不适用及核查依据。
+PR 附迁移影响报告，列范围、调用位置、已复用、本次迁移、保留特例、无需迁移、能力缺口、未分类数与测试证据。特例说明理由，缺口指定跟进任务，不得遗漏未分类项。
 只检查相关国战代码和测试，默认相对 apps/core/mode/guozhan/src，apps/、tests/、docs/ 从仓库根目录算起。按 group、doubleGroup 排除所有带晋势力的武将和技能，跳过归档。保留单机、联机、玩家输入和规则语义。AI 仅使用可见信息。
 当前问题与位置　tests/guozhan/auto.mjs 记录整局结果，coverage.mjs 和 summary.mjs 统计覆盖。当前入口没有统一的策略对照、随机种子和评分原因，无法解释一次误杀。
 

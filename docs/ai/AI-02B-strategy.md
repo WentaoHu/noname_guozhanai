@@ -1,6 +1,6 @@
 # AI-02B · 基础 Benchmark · 固定场景与 1v1
 
-[路线图](roadmap.md) · [共享架构](architecture.md) · [分阶段实验协议](benchmark.md) · [复制执行指令](#sol)
+[路线图](roadmap.md) · [共享架构](architecture.md) · [分阶段实验协议](benchmark.md) · [迁移规范](architecture.md#migration) · [复制执行指令](#sol)
 
 **前置依赖**　必须等 AI-02、AI-03 全部合入 main 后再开始。
 
@@ -50,7 +50,10 @@ for seed in seeds:
 
 ```text
 在 WentaoHu/noname_guozhanai 独立完成 AI-02B「基础 Benchmark · 固定场景与 1v1」。必须等 AI-02、AI-03 全部合入 main 后再开始。
-先读 AGENTS.md、docs/ai/architecture.md、docs/ai/benchmark.md、docs/ai/AI-02B-strategy.md 和 docs/test/README.md。只实施本阶段的内容。若前置未合入，列出阻塞并停止。获取最新 origin/main，在主目录外创建独立 worktree 和功能分支。仅查看相关国战代码和测试。按 group 与 doubleGroup 排除所有含晋武将及其技能，跳过归档，禁止开放隐藏内容。
+先读 AGENTS.md、docs/ai/tasks.yaml、docs/ai/architecture.md、docs/ai/benchmark.md、docs/ai/AI-02B-strategy.md 和 docs/test/README.md。只实施本阶段的内容。若前置未合入，列出阻塞并停止。获取最新 origin/main，在主目录外创建独立 worktree 和功能分支。仅查看相关国战代码和测试。按 group 与 doubleGroup 排除所有含晋武将及其技能，跳过归档，禁止开放隐藏内容。
+迁移责任（tooling）　复用 AI-02 随机流和策略注册、AI-03 可见视图，列出固定题和双人入口共用的适配器。旧策略不能适配时明确限制，不复制生产逻辑。
+只在本任务的测试与数据边界内适配。若无生产调用变化，在报告中写明不适用及核查依据。
+PR 附迁移影响报告，列范围、调用位置、已复用、本次迁移、保留特例、无需迁移、能力缺口、未分类数与测试证据。特例说明理由，缺口指定跟进任务，不得遗漏未分类项。
 tests/guozhan/run.mjs 能跑已有场景，auto.mjs 的 setupMatch 面向八人局。只看跑完多少局，难以分辨出牌改善和阵营、座次造成的差异。
 复用 AI-02 的种子和策略注册、AI-03 的只读视图，新增 tests/guozhan/benchmark.mjs。提供固定题库和双人对局两种入口，输出 benchmark.json 和失败场景重跑参数。
 只做测试端、普通牌堆、L0 和 L1。使用已注册的 A、B 策略，缺少真实适配时明确报错。暂不做任意 Git 引用加载、多人、Shadow、置信区间、分叉、自动调参或 UI。

@@ -1,6 +1,6 @@
 # AI-09 · 已知牌记忆与响应概率
 
-[路线图](roadmap.md) · [共享架构](architecture.md) · [验收协议](benchmark.md) · [复制执行指令](#sol)
+[路线图](roadmap.md) · [共享架构](architecture.md) · [验收协议](benchmark.md) · [迁移规范](architecture.md#migration) · [复制执行指令](#sol)
 
 **前置依赖**　必须等 AI-02B 全部合入 main 后再开始。
 
@@ -44,7 +44,10 @@ SHOULD 用连乘避免组合数溢出。已知牌与未知总体互斥，装备�
 
 ```text
 在 WentaoHu/noname_guozhanai 独立完成 AI-09「已知牌记忆与响应概率」。必须等 AI-02B 全部合入 main 后再开始。
-先读 AGENTS.md、docs/ai/architecture.md、docs/ai/benchmark.md、docs/ai/AI-09-strategy.md 和 docs/test/README.md。将本章的算法、接口和场景一起作为任务书。核对实际合并状态，若缺前置则列出阻塞，不复制未合并实现。获取最新 origin/main，基于它在主目录外创建独立 worktree 和功能分支。已有本任务 worktree 时先核对进度，保留已有工作。
+先读 AGENTS.md、docs/ai/tasks.yaml、docs/ai/architecture.md、docs/ai/benchmark.md、docs/ai/AI-09-strategy.md 和 docs/test/README.md。将本章的算法、接口和场景一起作为任务书。核对实际合并状态，若缺前置则列出阻塞，不复制未合并实现。获取最新 origin/main，基于它在主目录外创建独立 worktree 和功能分支。已有本任务 worktree 时先核对进度，保留已有工作。
+迁移责任（capability）　查找用手牌数、已知牌或未响应记录猜测闪、杀、桃和无懈的逻辑。迁移可替代的概率估计，保留规则所需数量判断和确定可见信息。验证补牌后失效。
+以公开维护池为范围，查清本能力的直接和间接消费者。在本 PR 迁移所有语义等价调用，禁止把接入推给 ARCH-03。尚无全量清单时自行按分包建立本能力清单。
+PR 附迁移影响报告，列范围、调用位置、已复用、本次迁移、保留特例、无需迁移、能力缺口、未分类数与测试证据。特例说明理由，缺口指定跟进任务，不得遗漏未分类项。
 只检查相关国战代码和测试，默认相对 apps/core/mode/guozhan/src，apps/、tests/、docs/ 从仓库根目录算起。按 group、doubleGroup 排除所有带晋势力的武将和技能，跳过归档。保留单机、联机、玩家输入和规则语义。AI 仅使用可见信息。
 当前问题与位置　skill/character/hanjinShi.js 和 buchenXiaAI.js 使用 getKnownCards，commanders.js 的 wantsToPrint 也需要判断响应风险。现有局部判断没有共享的不确定性模型。
 

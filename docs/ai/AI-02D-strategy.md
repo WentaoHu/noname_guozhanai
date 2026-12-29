@@ -1,6 +1,6 @@
 # AI-02D · 八人国战 · 配对对照与 Shadow
 
-[路线图](roadmap.md) · [共享架构](architecture.md) · [分阶段实验协议](benchmark.md) · [复制执行指令](#sol)
+[路线图](roadmap.md) · [共享架构](architecture.md) · [分阶段实验协议](benchmark.md) · [迁移规范](architecture.md#migration) · [复制执行指令](#sol)
 
 **前置依赖**　必须等 AI-07 全部合入 main 后再开始。
 
@@ -45,7 +45,10 @@ else: reportMismatch(group)
 
 ```text
 在 WentaoHu/noname_guozhanai 独立完成 AI-02D「八人国战 · 配对对照与 Shadow」。必须等 AI-07 全部合入 main 后再开始。
-先读 AGENTS.md、docs/ai/architecture.md、docs/ai/benchmark.md、docs/ai/AI-02D-strategy.md 和 docs/test/README.md。只实施本阶段的内容。若前置未合入，列出阻塞并停止。获取最新 origin/main，在主目录外创建独立 worktree 和功能分支。仅查看相关国战代码和测试。按 group 与 doubleGroup 排除所有含晋武将及其技能，跳过归档，禁止开放隐藏内容。
+先读 AGENTS.md、docs/ai/tasks.yaml、docs/ai/architecture.md、docs/ai/benchmark.md、docs/ai/AI-02D-strategy.md 和 docs/test/README.md。只实施本阶段的内容。若前置未合入，列出阻塞并停止。获取最新 origin/main，在主目录外创建独立 worktree 和功能分支。仅查看相关国战代码和测试。按 group 与 doubleGroup 排除所有含晋武将及其技能，跳过归档，禁止开放隐藏内容。
+迁移责任（tooling）　复用小局配置、真实策略注册与隔离视图，核对八人入口、Shadow 和离线统计消费者。确认无额外正式随机消耗，报告旧数据能否比较。
+只在本任务的测试与数据边界内适配。若无生产调用变化，在报告中写明不适用及核查依据。
+PR 附迁移影响报告，列范围、调用位置、已复用、本次迁移、保留特例、无需迁移、能力缺口、未分类数与测试证据。特例说明理由，缺口指定跟进任务，不得遗漏未分类项。
 AI-02C 的小局控制了阵营，无法确认标准国战暗将、多方互动和不同座位的综合表现。auto.mjs 现有八人托管可作真实对局入口。
 扩展 tests/guozhan/benchmark.mjs 和报告层。复用日志与策略适配器，在同一构建做 focal 1v7、mixed 4v4、只读 Shadow 及按种子组配对统计。
 只改测试与报告。禁止反复执行真实技能、泄露暗牌或改正式结算。分叉推演留给可选 AI-13。
