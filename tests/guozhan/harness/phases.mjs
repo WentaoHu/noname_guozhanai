@@ -6,7 +6,10 @@ export async function execute({ type, player: seat, turn = seat, phases, roundSt
 	const current = game.players[turn - 1];
 	if (!actor || !current) throw Error("无效座位");
 	_status.currentPhase = current;
-	if (type === "sequence") {
+	if (type === "draftSelection") {
+		const { assertDraftSelection } = await import("../rules/draft-selection.test.mjs");
+		await assertDraftSelection();
+	} else if (type === "sequence") {
 		for (const action of plays) await execute({ player: seat, turn, ...action });
 	} else if (lib.phaseName.includes(type)) {
 		await actor[type]();

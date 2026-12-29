@@ -1,7 +1,7 @@
 # 编号只标识任务。depends_on 是直接合并依赖，phase 仅用于排期。
 # 状态为人工快照。启动或交接前核实 main、PR、分支和进行中的线程。
 schema_version: 1
-baseline: "960fdbb656a792af95eab6f8c5b672c1ab6d3546"
+baseline: "ee66cfcdd3062db3b8fb6e808d6e74db7be3d70c"
 tasks:
   - id: AI-01
     title: "智能选将"
@@ -12,6 +12,16 @@ tasks:
     migration: entrypoints
     optional: false
     status: in_progress
+    pr: 160
+  - id: AI-01B
+    title: "单将基础评分与增量校准"
+    type: ai
+    phase: 1
+    doc: AI-01B-strategy.md
+    depends_on: []
+    migration: capability
+    optional: false
+    status: planned
     pr: null
   - id: AI-02
     title: "可复现实验与决策日志"
@@ -22,7 +32,7 @@ tasks:
     migration: tooling
     optional: false
     status: in_progress
-    pr: null
+    pr: 162
   - id: AI-03
     title: "决策上下文与公共判断"
     type: ai
@@ -32,7 +42,7 @@ tasks:
     migration: pilot
     optional: false
     status: in_progress
-    pr: null
+    pr: 161
   - id: AI-02B
     title: "基础 Benchmark · 固定场景与 1v1"
     type: evaluation
@@ -48,7 +58,7 @@ tasks:
     type: ai
     phase: 1
     doc: AI-04-strategy.md
-    depends_on: [AI-01, AI-02B]
+    depends_on: [AI-01, AI-01B, AI-02B]
     migration: capability
     optional: false
     status: planned
