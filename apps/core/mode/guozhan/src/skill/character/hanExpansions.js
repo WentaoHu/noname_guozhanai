@@ -1,5 +1,6 @@
 import { game, get, lib, ui } from "noname";
 import { publicRevival, rescueEstimate } from "./shiRescue.js";
+import { lethal, shouldReplaceVice } from "./bianAI.js";
 
 const phaseAfter = "phaseAfter";
 const imperialEquipment = card => ["yuxi", "gz_han_chixiao"].includes(card?.name);
@@ -290,14 +291,27 @@ const skills = {
 			const other = event.source === player ? event.player : event.source;
 			return other && other !== player && other.hp >= player.hp && player.hasCard(card => jieyuanDiscardable(card, player), "he");
 		},
-		async cost(event, _trigger, player) {
+		async cost(event, trigger, player) {
+			const target = trigger.player;
+			const reduce = target === player || sameSide(player, target);
+			const urgent = reduce ? lethal(player, target, trigger.num) :
+				!lethal(player, target, trigger.num) && lethal(player, target, trigger.num + 1);
+			const worthwhile = reduce || (get.attitude(player, target) < 0 && !lethal(player, target, trigger.num)
+				&& !(target.getEquip("baiyin") && trigger.num >= 1));
 			event.result = await player.chooseToDiscard("he", jieyuanDiscardable, "竭缘：弃置一张红色牌，增加或减少1点伤害")
+				.set("ai", card => {
+					if (!worthwhile) return 0;
+					const value = get.value(card, player);
+					if (urgent && reduce) return 30 - value;
+					if (get.name(card, player) === "tao") return 0;
+					return (urgent ? 15 : reduce ? 8 : 6) - value;
+				})
 				.set("chooseonly", true).forResult();
 		},
 		async content(event, trigger, player) {
 			await player.discard(event.cards);
 			const control = await player.chooseControl("增加", "减少").set("prompt", "竭缘：增加或减少1点伤害")
-				.set("choice", get.attitude(player, trigger.player) > 0 ? 1 : 0).forResult("control");
+				.set("choice", sameSide(player, trigger.player) ? 1 : 0).forResult("control");
 			trigger.num += control === "增加" ? 1 : -1;
 		},
 	},
@@ -306,6 +320,7 @@ const skills = {
 		limited: true,
 		trigger: { source: "dieAfter" },
 		filter: event => !!lib.character[event.player.name2],
+		check: (_event, player) => shouldReplaceVice(player),
 		async content(_event, trigger, player) {
 			player.awakenSkill("gz_han_fenxin");
 			const original = lib.characterPack.mode_guozhan[trigger.player.name2] || get.character(trigger.player.name2);
@@ -321,7 +336,10 @@ const skills = {
 			const target = event.player;
 			if (target.identity === "unknown" || sameSide(player, target)) return false;
 			// 对方本阶段可对自己无限出杀，只在其手牌较少且明确敌对时冒险。
-			return target.countCards("h") <= 2 && get.attitude(player, target) < 0;
+			if (target.countCards("h") > 2 || get.attitude(player, target) >= 0) return false;
+			const defense = player.countCards("h", card => ["shan", "tao"].includes(get.name(card, player)))
+				+ Number(lib.skill._gz_commander.hiddenCard(player, "shan"));
+			return player.hp > 1 || publicRevival(player, player) || defense + (player.hujia || 0) >= target.countCards("h");
 		},
 		logTarget: "player",
 		async content(_event, trigger, player) {

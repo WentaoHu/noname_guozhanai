@@ -1,3 +1,4 @@
+import { protectsLife } from "./skill/character/bianAI.js";
 import { game, get, lib, ui, _status } from "noname";
 import { guozhanCommandersEnabled } from "./pool.js";
 import xiyuanSkills from "./skill/character/xiyuan.js";
@@ -440,7 +441,10 @@ async function payPrintCost(event, player) {
 		event.getParent()._aiexclude?.add("_gz_commander");
 	};
 	if (!options.length) return abort();
-	const preferred = options.findIndex(({ entry }) => !entry.unique);
+	const safe = options.findIndex(({ general }) => removableSlots(player, general)
+		.some(slot => !protectsLife(player, names(player)[slot])));
+	const preferred = player.hasSkill("gz_han_xinji") && card === "shan" && safe >= 0
+		? safe : options.findIndex(({ entry }) => !entry.unique);
 	const labels = options.map(({ general, entry }) => {
 		if (keepCommander) return `保留${general === player.name1 ? "主将" : "副将"} ${get.translation(general)}`;
 		return get.translation(general) + (entry.unique ? "（限一）" : "");
@@ -455,7 +459,8 @@ async function payPrintCost(event, player) {
 	if (!choice) return abort();
 	const slots = removableSlots(player, choice.general);
 	if (!slots.length) return abort();
-	const cheaperMain = slots.length === 2 && get.guozhanRank(player.name1) < get.guozhanRank(player.name2);
+	const slotValue = name => get.guozhanRank(name) + (protectsLife(player, name) ? 10 : 0);
+	const cheaperMain = slots.length === 2 && slotValue(player.name1) < slotValue(player.name2);
 	const slotIndex =
 		slots.length === 1
 			? 0
@@ -486,8 +491,26 @@ function wantsToPrint(event, player, name, extra) {
 	if (name === "shan" || event.type === "respondSha") {
 		const attack = event.getParent("sha");
 		const damage = Math.max(1, (attack?.baseDamage || 1) + (attack?.extraDamage || 0));
-		if (player.hp + (player.hujia || 0) <= damage) return true;
+		if (player.hp + (player.hujia || 0) <= damage) {
+			// 有心疾时，只有能留下自救将的印牌才优于失救后回复。
+			if (name === "shan" && player.hasSkill("gz_han_xinji") && player.maxHp > 1) {
+				return printOptions(player, name).some(({ general }) =>
+					removableSlots(player, general).some(slot => !protectsLife(player, names(player)[slot])));
+			}
+			return true;
+		}
 		return player.isLinked() && get.nature(attack?.card || {}) && game.hasPlayer(target => target !== player && target.isLinked() && player.isFriendOf(target) && target.hp + (target.hujia || 0) <= damage);
+	}
+	if (name === "huogong") {
+		const suits = new Set(player.getCards("h").filter(card => lib.filter.cardDiscardable(card, player, "huogong"))
+			.map(card => get.suit(card, player)));
+		const cheapSlot = printOptions(player, name).some(({ general }) => removableSlots(player, general)
+			.some(slot => !protectsLife(player, names(player)[slot]) && get.guozhanRank(names(player)[slot], player) <= 3));
+		if (suits.size < (cheapSlot ? 2 : 3)) return false;
+		return game.hasPlayer(target => get.attitude(player, target) < 0 && target.hp + (target.hujia || 0) <= 1
+			&& player.canUse(card, target) && get.effect(target, card, player, player) > 0
+			&& !target.getKnownCards(player).some(item => ["tao", "jiu", "wuxie"].includes(get.name(item, target)))
+			&& !printOptions(target, "wuxie").length);
 	}
 	if (name === "jiu") return player.hasSha() && game.hasPlayer(target => !player.isFriendOf(target) && get.attitude(player, target) < 0 && target.hp + (target.hujia || 0) <= 2 && player.canUse({ name: "sha", isCard: true }, target) && get.effect(target, { name: "sha" }, player, player) > 0);
 	return get.tag(card, "damage") && game.hasPlayer(target => get.attitude(player, target) < 0 && target.hp + (target.hujia || 0) <= 1 && player.canUse(card, target) && get.effect(target, card, player, player) > 0);

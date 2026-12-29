@@ -12,7 +12,7 @@ export function observe(decisions, trace, bots = false) {
 		if (trace.length > 1000) {
 			window.report = { error: "超过 1000 个事件，可能循环触发" };
 			event.setContent(async () => { throw Error("事件循环超限"); });
-		} else if (bots && event.player !== game.me) {
+		} else if (bots === "all" || (bots && event.player !== game.me)) {
 			// 机器人座位由引擎处理选择，保留事件记录与循环检查。
 			return;
 		} else if (event.name === "discardPlayerCard" && decisions[0]?.type === event.name) {

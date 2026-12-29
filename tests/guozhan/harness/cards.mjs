@@ -19,6 +19,8 @@ export function snapshot(player) {
 	const names = cards => Array.from(cards, card => card.name + ":" + card.suit);
 	return {
 		hp: player.hp,
+		maxHp: player.maxHp,
+		awakened: player.awakenedSkills.slice().sort(),
 		linked: player.isLinked(),
 		expansions: names(player.getCards("x")).sort(),
 		inGame: player.isIn(),
