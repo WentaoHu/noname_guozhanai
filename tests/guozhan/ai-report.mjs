@@ -83,7 +83,7 @@ export function firstDivergence(a, b) {
 
 function normalizeGame(report, options) {
 	const experiment = report.experiment ?? {};
-	const clean = report.status === "finished" && !report.errors?.length;
+	const clean = report.status === "finished" && !report.errors?.length && !report.exceptionCount;
 	// Result from the local player's point of view is not an all-seat result.
 	const ending = experiment.ending;
 	const assignments = experiment.opening?.seats ?? Array.from({ length: 8 }, (_, i) => ({ seat: i + 1, main: null, deputy: null, strategy: strategyFor(options, i + 1) }));
@@ -109,6 +109,7 @@ function normalizeGame(report, options) {
 		calls: experiment.calls ?? [], errors: report.errors ?? [],
 		errorContexts: report.experimentErrors ?? [], lastAudit: report.state ?? null, deckAudit: report.deck ?? null,
 		errorCount: report.errors?.reduce((sum, e) => sum + e.count, 0) ?? 0,
+		exceptionCount: report.exceptionCount ?? 0,
 	};
 }
 

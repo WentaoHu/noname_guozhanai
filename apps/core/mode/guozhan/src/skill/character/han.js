@@ -8,10 +8,12 @@ function canRiskCompare(player) {
 }
 
 // 博通先规划一整组，避免选择过程中同时堵死花色和类别两条路径。
-function botongSet(player, cards = player.getCards("he")) {
+function botongSet(player, cards = player.getCards("he"), selected = []) {
 	const sorted = cards.slice().sort((a, b) => get.value(a, player) - get.value(b, player));
 	for (const [size, key] of [[3, get.type2], [4, get.suit]]) {
-		const group = new Map();
+		if (selected.length >= size) continue;
+		const group = new Map(selected.map(card => [key.call(get, card, player), card]));
+		if (group.size !== selected.length) continue;
 		for (const card of sorted) {
 			const kind = key.call(get, card, player);
 			if (!group.has(kind)) group.set(kind, card);
@@ -946,9 +948,12 @@ const skills = {
 						const cards = ui.selected.cards;
 						return cards.length === 3 ? new Set(cards.map(card => get.type2(card, player))).size === 3 : cards.length === 4 && new Set(cards.map(card => get.suit(card, player))).size === 4;
 					},
-					check(card) {
+					ai1(card, candidates = get.selectableCards()) {
 						const player = get.player();
-						return botongSet(player).includes(card) ? Math.max(1, 12 - get.value(card, player)) : 0;
+						const selected = ui.selected.cards;
+						if (selected.length === 3 && new Set(selected.map(card => get.type2(card, player))).size === 3) return 0;
+						const materials = botongSet(player, candidates, selected);
+						return materials.includes(card) ? Math.max(1, 12 - get.value(card, player)) : 0;
 					},
 				};
 			},

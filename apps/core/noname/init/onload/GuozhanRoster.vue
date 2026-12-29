@@ -5,7 +5,8 @@
     @close="selected = null"
   >
     <header class="roster-header">
-      <h2 id="roster-title">国战将池</h2>
+      <button v-if="selected" type="button" @click="selected = null">返回列表</button>
+      <h2 id="roster-title">{{ selected ? "武将详情" : "国战将池" }}</h2>
       <button v-if="roster" type="button" :aria-expanded="configuring" @click="toggleSettings">{{ configuring ? "返回武将" : "将池设置" }}</button>
       <button type="button" @click="dialog?.close()">关闭</button>
     </header>
@@ -24,7 +25,7 @@
       </section>
     </section>
     <template v-else>
-      <nav class="roster-tabs" aria-label="武将分类">
+      <nav v-if="!selected" class="roster-tabs" aria-label="武将分类">
         <button
           v-for="item in categories"
           :key="item.label"
@@ -33,38 +34,63 @@
           @click="chooseCategory(item)"
         >{{ item.label }}</button>
       </nav>
-      <div class="roster-summary">
+      <div v-if="!selected" class="roster-summary">
         <label class="roster-filter">
           <input type="checkbox" :checked="showUnmaintainedGuozhan(settings)" @change="toggleUnmaintained" />
           显示未维护武将
         </label>
         <small>单机 · 自动保存，下局生效</small>
       </div>
-      <section ref="body" class="roster-body" aria-label="武将列表">
-        <template v-if="selected">
-          <button type="button" @click="selected = null">返回列表</button>
-          <div class="skill-heading">
+      <section ref="body" class="roster-body" :aria-label="selected ? '武将详情' : '武将列表'">
+        <div v-if="selected" class="profile">
+          <img :key="selected" class="portrait" :src="portrait(selected)" :alt="characterName(selected)" @error="usePlaceholder" />
+          <div class="identity-row">
             <h3>{{ characterName(selected) }} · {{ factions(selected) }}</h3>
+            <strong v-if="commander" class="commander">统领</strong>
             <button v-if="!category.followers" type="button" role="switch" :aria-checked="!banned.includes(selected)"
               @click="toggleCharacter(selected)">{{ status(selected) }}</button>
           </div>
-          <article v-for="{ skill, name, files } in details" :key="skill">
-            <header class="skill-heading">
-              <h4>{{ name }}</h4>
-              <button
-                v-for="(file, index) in files"
-                :key="file"
-                type="button"
-                class="skill-voice"
-                :aria-label="name + '配音 ' + (index + 1)"
-                :aria-pressed="playing === file"
-                @click="preview(skill, file)"
-              >配音 {{ index + 1 }}</button>
-            </header>
-            <small v-if="failed === skill" role="status">{{ notice }}</small>
-            <p>{{ skillDescription(skill) }}</p>
-          </article>
-        </template>
+          <div class="abilities">
+            <article v-for="{ skill, name, files } in details" :key="skill">
+              <header class="skill-heading">
+                <h4>{{ name }}</h4>
+                <button
+                  v-for="(file, index) in files"
+                  :key="file"
+                  type="button"
+                  class="skill-voice"
+                  :aria-label="name + '配音 ' + (index + 1)"
+                  :aria-pressed="playing === file"
+                  @click="preview(skill, file)"
+                >配音 {{ index + 1 }}</button>
+              </header>
+              <small v-if="failed === skill" role="status">{{ notice }}</small>
+              <p>{{ skillDescription(skill) }}</p>
+            </article>
+            <section v-if="commander" class="retinue">
+              <header class="skill-heading">
+                <img :src="portrait(commander.follower)" alt="" @error="usePlaceholder" />
+                <div>
+                  <h4>{{ commander.unique ? "偏将（限一）" : "翼从" }} · {{ commander.name }}</h4>
+                  <small>印牌【{{ commander.cardName }}】{{ commander.ignoreDistance ? "（无距离限制）" : "" }}</small>
+                </div>
+              </header>
+              <p v-for="skill in commander.skills" :key="skill">
+                <b>{{ skillTranslation(skill) || translate(skill) }}</b>{{ skillDescription(skill) }}
+              </p>
+            </section>
+            <section v-if="rating" class="rating">
+              <h4>单将基础分 <strong>{{ rating.baseScore }}</strong> / 100<small>各项满分 10 分</small></h4>
+              <div class="dimensions">
+                <span v-for="(label, i) in dimensionNames" :key="label">
+                  {{ label }}
+                  <meter min="0" max="10" :value="rating.dimensions[i]" :aria-label="label" />
+                  {{ rating.dimensions[i] }}
+                </span>
+              </div>
+            </section>
+          </div>
+        </div>
         <template v-else>
           <p v-if="!sections.length">此分类暂无可浏览的武将</p>
           <section v-for="section in sections" :key="section.label" class="roster-section">
@@ -81,6 +107,7 @@
             <ul class="roster-grid">
               <li v-for="id in section.ids" :key="id">
                 <button type="button" :data-character="id" @click="chooseCharacter(id)">
+                  <strong v-if="roster.commanderInfo(id)" class="commander">统领</strong>
                   <img :src="portrait(id)" alt="" loading="lazy" @error="usePlaceholder" />
                   <span>{{ characterName(id) }}</span>
                   <small>{{ factions(id) }}</small>
@@ -108,7 +135,13 @@ import {
 
 type Category = (typeof guozhanCategories)[number];
 type Character = { group: string; doubleGroup?: string[]; skills: string[]; isUnseen?: boolean; img?: string; hasSkinInGuozhan?: boolean };
+type Rating = { baseScore: number; dimensions: number[] };
+const dimensionNames = ["资源获取", "输出", "控制", "生存", "团队贡献", "稳定性", "国战适应性"];
+// AI-01B 合入前也能独立构建，打开将池时再加载评分。
+const ratingModules = import.meta.glob<Record<string, Rating>>("../../../mode/guozhan/src/info/baseRank.js", { import: "baseRatings" });
 type Roster = {
+  commanderInfo: typeof import("../../../mode/guozhan/src/commanders.js").getCommanderInfo;
+  ratings?: Record<string, Rating>;
   characters: Record<string, Character>;
   membership: Record<string, string>;
   translations: Record<string, string>;
@@ -124,6 +157,20 @@ const banned = shallowRef<string[]>([]);
 const settings = shallowRef(readGuozhanPoolSettings(false));
 const category = shallowRef<Category>(guozhanCategories[0]);
 const selected = ref<string | null>(null);
+const commander = computed(() => {
+  const pack = roster.value;
+  if (!selected.value || !pack) return;
+  const entry = pack.commanderInfo(selected.value);
+  const follower = entry && pack.characters[entry.follower];
+  return follower && guozhanRosterCharacterVisible(follower) ? entry : undefined;
+});
+const rating = computed(() => {
+  if (!selected.value) return null;
+  const data = roster.value?.ratings?.[selected.value];
+  return data && Number.isInteger(data.baseScore) && data.baseScore >= 1 && data.baseScore <= 100
+    && Array.isArray(data.dimensions) && data.dimensions.length === dimensionNames.length
+    && data.dimensions.every(value => Number.isFinite(value) && value >= 0 && value <= 10) ? data : null;
+});
 const categories = computed(() => guozhanCategories.filter(item => !item.unmaintained || showUnmaintainedGuozhan(settings.value)));
 const sections = computed(() => {
   if (!roster.value) return [];
@@ -231,8 +278,14 @@ async function open() {
       }).catch(() => { /* 离线时按技能配置尝试试听 */ });
     }
     const url = new URL("mode/guozhan/index.js", document.baseURI).href;
-    const { default: mode } = await import(/* @vite-ignore */ url);
+    const loadRatings = Object.values(ratingModules)[0];
+    const [{ default: mode, getCommanderInfo }, ratings] = await Promise.all([
+      import(/* @vite-ignore */ url),
+      loadRatings?.().catch(() => undefined),
+    ]);
     roster.value = {
+      commanderInfo: getCommanderInfo,
+      ratings,
       characters: mode.characterPack.mode_guozhan,
       membership: guozhanPackMembership(mode.characterSort.mode_guozhan),
       translations: mode.translate,
@@ -368,8 +421,8 @@ function usePlaceholder(event: Event) {
 
 .roster-dialog {
   box-sizing: border-box;
-  width: min(46rem, calc(100vw - 20px));
-  height: min(38rem, calc(100dvh - 20px));
+  width: min(60rem, calc(100vw - 20px));
+  height: min(45rem, calc(100dvh - 20px));
   padding: 14px;
   border: 1px solid #a68451;
   border-radius: 10px;
@@ -424,6 +477,49 @@ function usePlaceholder(event: Event) {
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
 }
+.profile, .identity-row, .abilities, .retinue div, .dimensions { position: static; }
+.profile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36%;
+  grid-template-rows: auto 1fr;
+  gap: 10px 20px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.identity-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.identity-row h3 { font-size: 18px; }
+.portrait {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  position: sticky;
+  top: 0;
+  width: 100%;
+  max-height: calc(100dvh - 110px);
+  object-fit: contain;
+  object-position: top;
+  border-radius: 8px;
+}
+.commander {
+  padding: 1px 6px;
+  background: #853d27;
+  border: 1px solid #d69959;
+  border-radius: 4px;
+  font-size: 13px;
+  color: #ffedbe;
+}
+.roster-grid [data-character] { position: relative; }
+.roster-grid .commander { position: absolute; top: 3px; left: 3px; z-index: 1; }
+.retinue, .rating { margin-top: 14px; border-top: 1px solid #745738; padding-top: 8px; }
+.retinue img { width: 48px; height: 58px; object-fit: cover; object-position: top; border-radius: 4px; }
+.retinue h4, .retinue b, .rating strong { color: #f3d297; }
+.retinue b { margin-inline-end: 1em; }
+.rating strong { font-size: 20px; }
+.rating small { margin-inline-start: 1em; color: #dfc597; font-weight: normal; white-space: nowrap; }
+.dimensions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(146px, 100%), 1fr)); gap: 5px 14px; }
+.dimensions span { display: grid; grid-template-columns: 5em 1fr 2ch; gap: 6px; align-items: center; font-size: 13px; }
+.dimensions meter { width: 100%; min-width: 0; }
+.dimensions meter::-webkit-meter-bar { background: #504334; border: none; }
+.dimensions meter::-webkit-meter-optimum-value { background: #d3aa69; }
 .roster-section + .roster-section { margin-top: 12px; }
 .roster-grid {
   display: grid;
@@ -454,5 +550,18 @@ function usePlaceholder(event: Event) {
 @media (max-width: 540px), (max-height: 480px) {
   .roster-dialog { padding: 8px; }
   .roster-tabs { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; flex-shrink: 0; }
+}
+@media (max-width: 600px) {
+  .profile { grid-template-columns: 42% 1fr; gap: 12px; }
+  .portrait { position: static; grid-area: 1 / 1; max-height: 40dvh; }
+  .identity-row { align-content: center; flex-direction: column; align-items: flex-start; justify-content: center; }
+  .abilities { grid-column: 1 / -1; }
+  .roster-header { gap: 5px; }
+  .roster-header button { padding-inline: 6px; flex-shrink: 0; }
+  .roster-header h2 { font-size: 16px; }
+}
+@media (max-width: 370px) {
+  .roster-header h2 { position: absolute; width: 1px; overflow: hidden; clip-path: inset(50%); }
+  .roster-header button:last-child { margin-left: auto; }
 }
 </style>

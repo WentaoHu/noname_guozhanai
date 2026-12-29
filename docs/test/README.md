@@ -44,6 +44,9 @@ node tests/guozhan/auto.mjs 30 --verbose
 # 跑 100 局，每组并行 4 局
 node tests/guozhan/auto.mjs 100 --parallel 4 --verbose
 
+# 针对深层递归/栈溢出，保留 500 帧
+node tests/guozhan/auto.mjs 5 --deck hanjin --stack-frames 500 --verbose
+
 # package.json 中的等价快捷指令
 pnpm test:guozhan:auto 30 --verbose
 ```
@@ -54,6 +57,7 @@ pnpm test:guozhan:auto 30 --verbose
 | `--packs` | 指定分包 ID，以英文逗号分隔，不加空格 |
 | `--parallel` | 每组并行对局数，默认 1；按机器性能调节 |
 | `--verbose` | 输出开局、选将、轮数、存活人数、异常和报告保存进度 |
+| `--stack-frames` | JS 异常与调试器堆栈最大帧数，默认 100，可设 1–500 |
 
 每局独立浏览器上下文、八人双将、引擎自动托管。出现异常不停止整个批次，保存失败局后继续；批次结束有未结算局或脚本、控制台、弹窗异常时退出码为 1。
 
@@ -138,6 +142,7 @@ pnpm test:guozhan:built "程昱"
 
 # 等价的直接入口；按场景名称筛选
 node tests/guozhan/run.mjs "涉猎"
+node tests/guozhan/run.mjs "涉猎" --stack-frames 500
 
 # 打印通过场景的事件追踪（PowerShell）
 $env:HARNESS_TRACE = "1"
@@ -164,11 +169,14 @@ pnpm test:guozhan:audio
 | 文件 | 用途 |
 | --- | --- |
 | `game-N.json` | 单局座次、状态、错误、出牌记录、技能发动及快照 |
-| `game-N-stack.txt` | 存在异常堆栈时生成 |
+| `game-N-stack.txt` | 兼容旧报告：优先游戏格式化报告，否则原始栈 |
+| `game-N-raw-stack.txt` | 首个可用的原始 JS 堆栈，不被格式化报告覆盖 |
 | `summary.json` | 该批次所有对局、异常与技能覆盖率汇总，供 Codex 分析 |
 | `summary.html` | 可直接用浏览器打开，按分包、武将、技能状态筛选 |
 
 优先检查 `summary.json` 中正常结束局数、异常局数、错误及覆盖率；出现异常时再交给 Codex 对应的 `game-N.json` 和堆栈文件。
+
+`exceptionSnapshots` 保存前 10 次异常发生时同步复制的现场（事件编号、当前技能及父链、最近 30 个事件、座次、武将、体力、手牌、装备、判定牌和目标等）；`exceptionCount` 记录全部捕获次数。最后一次常规轮询的 `state` 不是异常现场。没有可用游戏状态时标明 unavailable，不从事后状态伪造。仅有卡死或格式化错误时不保证存在实时快照。定向场景失败报告写入 `test-results/guozhan/scenarios-时间戳/scenario-N.json`。
 
 覆盖率的分母来自当前全部公开维护武将，而不只是本次指定的分包（当前为 190 名武将、340 个武将—技能组合、338 个全局去重技能 ID）。
 
@@ -202,7 +210,10 @@ node tests/guozhan/summary.mjs test-results/guozhan/merged test-results/guozhan/
 以下命令测试报告合并及技能归属记录器，不启动真实浏览器对局：
 
 ```powershell
-node --test tests/guozhan/summary.test.mjs tests/guozhan/coverage.test.mjs
+node --test tests/guozhan/summary.test.mjs tests/guozhan/coverage.test.mjs tests/guozhan/diagnostics.test.mjs
+
+# 需要构建 dist/web：验证真实浏览器的 100/500 帧与现场冻结
+node tests/guozhan/diagnostics-browser.mjs
 ```
 
 使用仓库自带的合成样例生成示范报告：

@@ -163,6 +163,11 @@ test("AI-02 pair aggregation, first actual decision difference, unknown or missi
 	const failed = summarizeExperiment(options, {}, {}, [games[0], { index: 2, status: "failed", errors: [{ count: 1 }] }]);
 	assert.equal(failed.pairs[0].comparable, false);
 	assert.ok(failed.games[1].seats.every(seat => seat.outcome === "unknown"));
+	const diagnosticOnly = summarizeExperiment(options, {}, {}, [games[0], { ...games[1], exceptionCount: 1 }]);
+	assert.equal(diagnosticOnly.games[1].clean, false);
+	assert.equal(diagnosticOnly.games[1].exceptionCount, 1);
+	assert.equal(diagnosticOnly.pairs[0].comparable, false);
+	assert.ok(diagnosticOnly.games[1].seats.every(seat => seat.outcome === "unknown"));
 	const localOnly = fixture(gameExperiment(options, 1), { noWinner: true }).sample.ending;
 	assert.equal(localOnly.seats[0].outcome, "win");
 	assert.ok(localOnly.seats.slice(1).every(seat => seat.outcome === "unknown"));

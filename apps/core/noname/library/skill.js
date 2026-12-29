@@ -1509,10 +1509,12 @@ export default {
 				if (card.name == "tao") {
 					const evt = get.event(),
 						viewAs = name => get.autoViewAs({ name: name, cards: [card] }, [card]);
+					// 技能备份的过滤器用于选材料，不能拿来判断这张桃能否当杀或闪使用。
+					const filterCard = evt.skill && evt._backup ? evt._backup.filterCard : evt.filterCard;
 					if (
-						typeof evt.filterCard == "function" &&
-						evt.filterCard(viewAs("shan"), player, evt) &&
-						!evt.filterCard(viewAs("sha"), player, evt)
+						typeof filterCard == "function" &&
+						filterCard.call(evt, viewAs("shan"), player, evt) &&
+						!filterCard.call(evt, viewAs("sha"), player, evt)
 					) {
 						return "shan";
 					}

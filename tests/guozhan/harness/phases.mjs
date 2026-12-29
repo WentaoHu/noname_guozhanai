@@ -98,6 +98,9 @@ export async function execute({ type, player: seat, turn = seat, phases, roundSt
 		await actor.discard(actor.getCards("e"));
 	} else if (type === "recover") {
 		await actor.recover(amount);
+	} else if (type === "mayChangeVice") {
+		if (get.guozhanBaseScore(actor.name2) !== amount) throw Error("副将基础分不符 " + actor.name2);
+		await actor.mayChangeVice(true);
 	} else if (type === "removeCharacter") {
 		await actor.removeCharacter(slots[0]);
 	} else if (type === "transCharacter") {

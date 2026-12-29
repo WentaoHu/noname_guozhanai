@@ -12,7 +12,33 @@
 
 每局 JSON 的 gameLog 记录游戏侧栏文字，cardHistory 记录使用牌、打出牌、技能及目标事件。可按 eventIndex 对照两份记录和 errors 中的最近出牌位置。卡牌信息包括牌名、花色、点数和实体牌，玩家信息包括座位、主副将 ID，另含目标和父事件。记录会随事件发送到测试进程，页面失去响应时保留已经收到的部分。
 
-网页弹窗的「复制错误信息」全文保存在 exceptionStack 和 errors 中，类型为 gameReport，同时写入 game-N-stack.txt。浏览器原始异常保留在 pageerror，测试器自身异常保留在 runner。页面状态读取超过 30 秒时尝试暂停浏览器，捕获的现场栈保存在 frames。页面卡住时可能没有生成异常弹窗，也可能无法响应调试协议。
+## 异常诊断
+
+默认在浏览器载入游戏前设定 V8 的 Error.stackTraceLimit 为 100（不是增加 JS 调用栈实际容量）。可用 `--stack-frames` 指定 1–500 的整数，例如：
+
+```sh
+node tests/guozhan/auto.mjs 5 --deck hanjin --stack-frames 500 --verbose
+node tests/guozhan/run.mjs hanjin-deck --stack-frames 500
+```
+
+每局报告独立记录：
+
+- `stackFrames`：本局请求的最大帧数；浅层异常可能少于此值。
+- `rawExceptionStack`：首个可用的原始 JS 栈，优先来自浏览器 Error 对象，无法取得时使用 Playwright 的 pageerror 栈。来源见 `rawStackSource`。另存 `game-N-raw-stack.txt`。
+- `gameErrorReport`：游戏错误弹窗/事件的格式化文本（可能包含 sourcemap），可能晚于实际异常。兼容保留 `exceptionStack` 和 `game-N-stack.txt`，有格式化文本时为该文本，否则为原始堆栈。
+- `exceptionCount` 与 `exceptionSnapshots`：浏览器 error、unhandledrejection 和定向场景 catch 的捕获次数与前 10 次现场。每条记录含异常类型、时间、消息、原始栈及实际帧数；`snapshot` 在异常监听回调内同步复制，包含当时的事件编号、轮/回合、正在结算的事件/技能及最多 30 层父事件、出牌者/来源/目标及牌、存活与阵亡玩家的座次/武将/体力/原始技能列表/手牌/装备/判定/扩展牌，以及最近 30 条事件。后续游戏推进不会修改已捕获的快照。牌区不可读取时为 null，未初始化或采集失败时 availability 为 unavailable。牌名等使用原始字段而非技能修正后的值，避免诊断再次触发同一递归。
+- `state` 仍是最后一次常规轮询的状态，不是异常快照；卡死/崩溃可能无法取得 JS 异常。页面状态读取超过 30 秒时尝试暂停浏览器，`frames` 保存至多配置帧数的调试器现场栈。格式化报告单独出现时不伪造异常瞬间快照。资源加载错误不计入 JS 异常。
+
+定向场景失败时，同样的诊断字段保存到 `test-results/guozhan/scenarios-时间戳/scenario-N.json`；异常或断言失败不再仅依赖控制台。测试器自身异常仍记录为 runner 或 runnerError。原始栈可能不足 100/500 帧（例如异常创建于其他 JS realm、引擎限制或错误对象没有栈）。配置不会使已经截断的历史报告恢复。
+
+诊断自测（第二条需要最新构建和 Chromium）：
+
+```sh
+node --test tests/guozhan/diagnostics.test.mjs
+node tests/guozhan/diagnostics-browser.mjs
+```
+
+浏览器自测触发真实 V8 栈溢出，验证 100/500 帧、异常后状态变化不会覆盖现场、Promise rejection 与格式化报告分离。
 
 ## 技能覆盖
 

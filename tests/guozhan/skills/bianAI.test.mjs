@@ -141,8 +141,10 @@ export const scenarios = [
 		sequence(play("bagua", 2), { ...turn, phases: ["phaseJieshu"] }, play("qinglong", 2))),
 	scene("心疾 关闭统领两杀后仍存活", [qun, hand(attacker, slash, slash), shu, weak(pair), wu],
 		4, { hp: 1, maxHp: 1, inGame: true }, phase, { commanders: false }),
-	scene("化形 有明显升级时更换弱副将", [han, { ...zuoci, vice: "gz_yanwen" }, wei, shu, wu],
-		2, { vice: "gz_caocao" }, phase, { characterPool: ["gz_caocao"] }),
+	scene("化形 四档颜良文丑不换三档曹操", [han, { ...zuoci, vice: "gz_yanwen" }, wei, shu, wu],
+		2, { vice: "gz_yanwen", skills: { gz_hj_huaxing: 1 } }, phase, { characterPool: ["gz_caocao"] }),
+	scene("化形 有明显升级时更换弱副将", [han, { ...zuoci, vice: "gz_panfeng" }, wei, shu, wu],
+		2, { vice: "gz_huatuo" }, phase, { characterPool: ["gz_huatuo"] }),
 	scene("凶算 分壁郭汜同样可重置", [han, hand({ ...lijue, main: "gz_guosi" }, dodge), wei, shu, wu],
 		2, { hp: 3, awakened: [], skills: { gz_hj_xiongsuan: 1 } }, turn, { deck: [dodge, dodge, dodge, ...deck] }),
 ];

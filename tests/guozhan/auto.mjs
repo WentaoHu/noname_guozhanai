@@ -7,11 +7,13 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { randomUUID } from "node:crypto";
 import { launchBrowser, origin, serveGuozhan } from "./harness/browser.mjs";
+import { stackFrameLimit, createDiagnostics, acceptPageError, installDiagnostics } from "./harness/diagnostics.mjs";
 
 const { values, positionals } = parseArgs({
 	allowPositionals: true,
-	options: { packs: { type: "string" }, parallel: { type: "string", default: "1" }, verbose: { type: "boolean", default: false }, deck: { type: "string", default: "normal" }, "no-adaptation": { type: "boolean", default: false }, seed: { type: "string" }, strategy: { type: "string" }, compare: { type: "string" }, "trace-ai": { type: "boolean", default: false } },
+	options: { packs: { type: "string" }, parallel: { type: "string", default: "1" }, verbose: { type: "boolean", default: false }, deck: { type: "string", default: "normal" }, "no-adaptation": { type: "boolean", default: false }, seed: { type: "string" }, strategy: { type: "string" }, compare: { type: "string" }, "trace-ai": { type: "boolean", default: false }, "stack-frames": { type: "string" } },
 });
+const stackFrames = stackFrameLimit(values["stack-frames"]);
 const count = Number(positionals[0] ?? 10);
 if (positionals.length > 1 || !Number.isSafeInteger(count) || count < 1) throw Error("请指定正整数局数");
 if (!["normal","hanjin"].includes(values.deck)) throw Error("deck 只能为 normal 或 hanjin");
@@ -30,6 +32,9 @@ if (experiment) console.log("[AI experiment] seed=" + experiment.seed + " / " + 
 
 async function setupMatch({ selected, deck, adaptation, experiment }) {
 	const { lib, game, ui, get, ai, _status } = await import("/noname.js");
+	const recent = [];
+	let events = 0;
+	window.guozhanDiagnosticState = () => ({ game, status: _status, recent, events });
 	const mode = (await import("/mode/guozhan/index.js")).default;
 	const packs = mode.characterSort.mode_guozhan;
 	const enabled = [...new Set(selected ?? ["guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa", "guozhan_buchen_shang"])];
@@ -56,7 +61,6 @@ async function setupMatch({ selected, deck, adaptation, experiment }) {
 	lib.config.auto_confirm = true;
 
 	const seen = new WeakSet();
-	const recent = [];
 	const describe = player => player && ({
 		seat: player.getSeatNum?.(), main: player.name1, deputy: player.name2,
 	});
@@ -71,7 +75,6 @@ async function setupMatch({ selected, deck, adaptation, experiment }) {
 		if (text) void window.savePlay("gameLog", { eventIndex: events, text });
 		return result;
 	};
-	let events = 0;
 	lib.announce.subscribe("Noname.Game.Event.Changed", ([event]) => {
 		if (!event || seen.has(event)) return;
 		// 选将前开启托管，让引擎为我方也走 chooseCharacter 的随机配对分支。
@@ -147,7 +150,7 @@ async function play(browser, index) {
 	const scripts = new Map();
 	session.on("Debugger.scriptParsed", script => scripts.set(script.scriptId, script.url));
 
-	const report = { index, reportId: randomUUID(), coverageVersion: 2, status: "failed", errors: [], resourceErrors: 0, gameLog: [], cardHistory: [] };
+	const report = { index, reportId: randomUUID(), coverageVersion: 2, status: "failed", errors: [], resourceErrors: 0, gameLog: [], cardHistory: [], ...createDiagnostics(stackFrames) };
 	const experimentOptions = gameExperiment(experiment, index);
 	const collectExperiment = snapshot => {
 		if (!snapshot) return;
@@ -163,7 +166,7 @@ async function play(browser, index) {
 		}
 	};
 	page.on("pageerror", error => {
-		report.exceptionStack ??= error.stack || error.message;
+		acceptPageError(report, error);
 		record("pageerror", error.stack || error.message);
 	});
 	page.on("crash", () => record("crash", "浏览器页面崩溃"));
@@ -185,26 +188,7 @@ async function play(browser, index) {
 			if (key === "gameLog" || key === "cardHistory") report[key].push(entry);
 		});
 		if (experimentOptions) await page.exposeFunction("saveAIError", context => (report.experimentErrors ??= []).push(context));
-		await page.exposeFunction("saveGameError", message => {
-			report.exceptionStack = message;
-			record("gameReport", message);
-		});
-		await page.addInitScript(() => {
-			// The copy button reads this textarea, including combined reports and mapped frames.
-			let previous = "";
-			function capture() {
-				const text = document.querySelector("dialog.noname-error-dialog textarea")?.value;
-				if (!text || text === previous) return;
-				previous = text;
-				void window.saveGameError(text);
-			}
-			window.addEventListener("noname-error-report", () => queueMicrotask(capture));
-			window.addEventListener("error", () => queueMicrotask(capture));
-			window.addEventListener("unhandledrejection", () => queueMicrotask(capture));
-			window.addEventListener("beforetoggle", event => {
-				if (event.target.matches?.("dialog.noname-error-dialog")) queueMicrotask(capture);
-			}, true);
-		});
+		await installDiagnostics(page, report, message => record("gameReport", message));
 		if (experimentOptions) {
 			// Seed bootstrap randomness as well; the observer restarts the game
 			// streams at setupMatch so page-loading timing cannot advance them.
@@ -242,7 +226,10 @@ async function play(browser, index) {
 			await page.waitForTimeout(wait);
 			let timer;
 			const snapshot = await Promise.race([
-				page.evaluate(since => ({ state: window.matchAudit(), skills: window.skillCoverage(), experiment: window.readAIExperiment?.(since) }), report.experiment?.decisions.length ?? 0),
+				page.evaluate(async since => {
+					await window.flushGuozhanDiagnostics();
+					return { state: window.matchAudit(), skills: window.skillCoverage(), experiment: window.readAIExperiment?.(since) };
+				}, report.experiment?.decisions.length ?? 0),
 				new Promise((_, reject) => {
 					timer = setTimeout(() => reject(Error("Browser audit timed out after 30 seconds")), 30000);
 				}),
@@ -251,7 +238,7 @@ async function play(browser, index) {
 				void session.send("Debugger.pause").catch(() => {});
 				const paused = await Promise.race([pauseEvent, new Promise(resolve => setTimeout(() => resolve(null), 5000))]);
 				if (paused) {
-					report.frames = paused.callFrames.map(({ functionName, url, location }) => ({
+					report.frames = paused.callFrames.slice(0, stackFrames).map(({ functionName, url, location }) => ({
 						functionName, url: url || scripts.get(location.scriptId),
 						line: location.lineNumber + 1, column: location.columnNumber + 1,
 					}));
@@ -270,13 +257,16 @@ async function play(browser, index) {
 			}
 			if (state.over && state.ending) {
 				await page.waitForTimeout(800);
-				report.skills = await page.evaluate(() => window.skillCoverage());
+				report.skills = await page.evaluate(async () => {
+					await window.flushGuozhanDiagnostics();
+					return window.skillCoverage();
+				});
 				if (experimentOptions) collectExperiment(await page.evaluate(since => window.readAIExperiment(since), report.experiment?.decisions.length ?? 0));
 				report.status = "finished";
 				break;
 			}
 			if (state.events !== previous) lastChange = Date.now();
-			if (Date.now() - lastChange >= 12000 && report.errors.some(e => e.type === "gameReport" || e.type === "pageerror" || /\w+Error:/.test(e.message))) {
+			if (Date.now() - lastChange >= 12000 && (report.exceptionCount || report.errors.some(e => e.type === "gameReport" || e.type === "pageerror" || /\w+Error:/.test(e.message)))) {
 				report.status = "exception";
 				break;
 			}
@@ -309,11 +299,12 @@ try {
 	const run = async index => {
 		gameLog(index, "Starting...");
 		const report = await play(browser, index).catch(error => ({
-			index, reportId: randomUUID(), coverageVersion: 2, status: "failed", resourceErrors: 0, errors: [{ type: "runner", message: error.message, count: 1 }],
+			index, reportId: randomUUID(), coverageVersion: 2, status: "failed", resourceErrors: 0, ...createDiagnostics(stackFrames), errors: [{ type: "runner", message: error.message, count: 1 }],
 		}));
 		const { experiment: _experiment, experimentErrors: _experimentErrors, ...legacyReport } = report;
 		await writeFile(join(output, "game-" + index + ".json"), JSON.stringify(legacyReport, null, 2));
 		if (report.exceptionStack) await writeFile(join(output, "game-" + index + "-stack.txt"), report.exceptionStack);
+		if (report.rawExceptionStack) await writeFile(join(output, "game-" + index + "-raw-stack.txt"), report.rawExceptionStack);
 		if (report.errors[0]?.type === "runner" && report.seconds == null) gameLog(index, report.errors[0].message.split("\n")[0]);
 		gameLog(index, "Report saved: game-" + index + ".json");
 		results[index - 1] = report;
@@ -324,9 +315,10 @@ try {
 } finally {
 	await browser.close();
 }
-const failures = results.filter(r => r.status !== "finished" || r.errors.length);
+const failures = results.filter(r => r.status !== "finished" || r.errors.length || r.exceptionCount);
 const summary = {
 	requested: count,
+	stackFrames,
 	finished: results.filter(r => r.status === "finished").length,
 	clean: count - failures.length,
 	seconds: Math.round((Date.now() - started) / 1000),
