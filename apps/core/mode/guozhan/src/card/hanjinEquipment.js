@@ -26,7 +26,7 @@ const specs = {
  zouyu_fan:["驺虞幡","equip2",0,"回合外每回合一次，可视为使用或打出杀、闪；本回合下一次受伤后失去1体力并弃置此装备。"],
 };
 export const hanjinCards=Object.fromEntries(Object.entries(specs).map(([name,[label,subtype,range]])=>{
- const card={fullskin:true,type:"equip",subtype,mode:["guozhan"],skills:[id(name)+"_skill"],ai:{equipValue:6}};
+ const card={fullskin:true,audio:false,type:"equip",subtype,mode:["guozhan"],skills:[id(name)+"_skill"],ai:{equipValue:6}};
  if(range)card.distance={attackFrom:1-range};
  if(subtype==="equip6")card.subtypes=["equip3","equip4"];
  if(name==="peace_spell"){card.loseDelay=false;card.onLose=function(){player.addTempSkill("gz_hj_peace_lost");};}
