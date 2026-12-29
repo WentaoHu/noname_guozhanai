@@ -1,4 +1,5 @@
 import { lib, game, ui, get, ai, _status } from "noname";
+import { jieyueCost, jieyueTarget, fengyingBenefit } from "./quanAI.js";
 
 /** @type {Record<string, Skill>} */
 export default {
@@ -235,28 +236,7 @@ export default {
 		ai: {
 			order: 0.1,
 			result: {
-				player(player) {
-					let value = 0;
-					const cards = player.getCards("h");
-					if (cards.length >= 4) {
-						return 0;
-					}
-					for (let i = 0; i < cards.length; i++) {
-						value += Math.max(0, get.value(cards[i], player, "raw"));
-					}
-					const targets = game.filterPlayer(function (current) {
-						return current.isFriendOf(player) && current != player;
-					});
-					let eff = 0;
-					for (let i = 0; i < targets.length; i++) {
-						var num = targets[i].countCards("h") - targets[i].maxHp;
-						if (num <= 0) {
-							continue;
-						}
-						eff += num;
-					}
-					return 5 * eff - value;
-				},
+				player: fengyingBenefit,
 			},
 		},
 	},
@@ -287,19 +267,8 @@ export default {
 					filterTarget(card, player, target) {
 						return target.identity != "wei" && target != player;
 					},
-					ai1(card, player, target) {
-						if (get.attitude(player, target) > 0) {
-							return 11 - get.value(card);
-						}
-						return 7 - get.value(card);
-					},
-					ai2(target) {
-						var att = get.attitude(get.event().player, target);
-						if (att < 0) {
-							return -att;
-						}
-						return 1;
-					},
+					ai1: jieyueCost,
+					ai2: target => jieyueTarget(target),
 				})
 				.setHiddenSkill("gz_jieyue")
 				.forResult();

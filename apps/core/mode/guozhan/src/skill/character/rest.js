@@ -1,4 +1,5 @@
 import { lib, game, ui, get, ai, _status } from "noname";
+import { buyiChoice } from "./quanAI.js";
 
 export default {
 	//OL许攸
@@ -13011,30 +13012,21 @@ export default {
 		},
 		logTarget: "source",
 		preHidden: true,
-		content() {
-			"step 0";
-			player.chooseJunlingFor(trigger.source);
-			"step 1";
-			event.junling = result.junling;
-			event.targets = result.targets;
-			var choiceList = [];
+		async content(_event, trigger, player) {
+			const order = await player.chooseJunlingFor(trigger.source).forResult();
+			const choiceList = [];
 			choiceList.push("执行该军令");
 			choiceList.push("令" + get.translation(trigger.player) + (trigger.player == trigger.source ? "（你）" : "") + "回复1点体力");
-			trigger.source
-				.chooseJunlingControl(player, result.junling, result.targets)
+			const { index } = await trigger.source
+				.chooseJunlingControl(player, order.junling, order.targets)
 				.set("prompt", "补益")
 				.set("choiceList", choiceList)
-				.set("ai", function () {
-					if (get.recoverEffect(trigger.player, player, _status.event.player) > 0) {
-						return 1;
-					}
-					return get.attitude(trigger.source, trigger.player) < 0 && get.junlingEffect(player, result.junling, trigger.source, result.targets, trigger.source) >= -2 ? 1 : 0;
-				});
-			"step 2";
-			if (result.index == 0) {
-				trigger.source.carryOutJunling(player, event.junling, targets);
+				.set("buyiPatient", trigger.player)
+				.set("ai", buyiChoice).forResult();
+			if (index === 0) {
+				await trigger.source.carryOutJunling(player, order.junling, order.targets);
 			} else {
-				trigger.player.recover(player);
+				await trigger.player.recover(player);
 			}
 		},
 		audio: ["buyi", 2],
