@@ -57,6 +57,13 @@ export async function execute({ type, player: seat, turn = seat, phases, roundSt
 		await actor.useCard(handCard, recipient);
 	} else if (type === "compare") {
 		await actor.chooseToCompare(game.players[target - 1]);
+	} else if (type === "awakenSkill") {
+		if (!actor.hasSkill(slots[0]) || !lib.skill[slots[0]]?.limited) throw Error("不是可用的限定技");
+		actor.awakenSkill(slots[0]);
+	} else if (type === "showCards") {
+		const cards = actor.getCards("h", card);
+		if (!cards.length) throw Error("缺少要展示的手牌 " + card);
+		await actor.showCards(cards);
 	} else if (type === "showCharacter") {
 		// 强制即时结算，否则明置会延迟到测试快照之后。
 		await actor.showCharacter(2, true, true);

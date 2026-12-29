@@ -24,6 +24,7 @@ export function snapshot(player) {
 		inGame: player.isIn(),
 		marks: Object.fromEntries(Object.keys(player.marks).filter(skill => player.countMark(skill) > 0).map(skill => [skill, player.storage[skill]])),
 		main: player.name1,
+		useTargets: player.getHistory("useCard").map(event => [event.card.name, ...(event.targets || []).map(target => target.getSeatNum())]),
 		characterPool: _status.characterlist.slice().sort(),
 		soulCount: player.getStorage("gz_hj_huaxing").length,
 		souls: player.getStorage("gz_hj_huaxing").slice().sort(),
