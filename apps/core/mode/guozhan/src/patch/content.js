@@ -1072,10 +1072,10 @@ export const chooseJunlingFor = async (event, _trigger, player) => {
 
 	const { links: chooseResult } = await player
 		.chooseButton([prompt, [junlings, "vcard"]], true)
-		.set("ai", button => {
+		.set("ai", event.junlingAI ?? (button => {
 			// @ts-expect-error 祖宗之法就是这么写的
 			return get.junlingEffect(get.player(), button.link[2], get.event()?.getParent()?.target, [], get.player());
-		})
+		}))
 		.forResult();
 
 	const result = {
@@ -1090,7 +1090,7 @@ export const chooseJunlingFor = async (event, _trigger, player) => {
 		// @ts-expect-error 祖宗之法就是这么做的
 		const { targets } = await player
 			.chooseTarget("选择一名角色，做为若该军令被执行，受到伤害的角色", true)
-			.set("ai", other => get.damageEffect(other, target, player))
+			.set("ai", event.junlingTargetAI ?? (other => get.damageEffect(other, target, player)))
 			.forResult();
 
 		if (targets.length > 0) {

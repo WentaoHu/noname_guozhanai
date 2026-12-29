@@ -1,4 +1,5 @@
 import { game, get, lib, ui, _status } from "noname";
+import * as xia from "./buchenXiaAI.js";
 
 const ally = (a, b) => a === b || (!!b && a.isFriendOf(b));
 const juyiTarget = (target, player) => target === player ? "你自己" : get.translation(target);
@@ -13,11 +14,12 @@ function remember(p, k, v, end = turn) {
 	p.markAuto(k, [v]);
 }
 const record = { charlotte: true, onremove: true };
-async function pick(p, prompt, list, forced = true) {
+async function pick(p, prompt, list, forced = true, score = get.attitude2) {
 	if (!list.length) return;
 	const result = await p
 		.chooseTarget(prompt, forced, (_, p, t) => get.event().options.includes(t))
 		.set("options", list)
+		.set("ai", score)
 		.forResult();
 	return result.targets?.[0];
 }
@@ -75,14 +77,17 @@ const huos = p => p.getExpansions("gz_bc_huomai");
 const coins = p => p.getExpansions("gz_bc_liuzhuan");
 const targetCount = p => game.getGlobalHistory("useCard", u => u.targets?.includes(p)).length;
 const mark = { intro: { content: "expansion", markcount: "expansion" }, onremove: true };
-async function order(p, o, j) {
-	const r = await o.chooseJunlingControl(p, j.junling, j.targets).set("choiceList", ["执行军令", "不执行"]).forResult();
+async function order(p, o, j, card) {
+	const r = await o.chooseJunlingControl(p, j.junling, j.targets)
+		.set("ai", () => xia.executeOrder(p, o, j, card) ? 0 : 1)
+		.set("choiceList", ["执行军令", "不执行"]).forResult();
 	if (r.index !== 0) return false;
 	await o.carryOutJunling(p, j.junling, j.targets);
 	return true;
 }
 const skills = {
 	xuelu: {
+		mod: { aiOrder: xia.bloodOrder },
 		trigger: { player: ["useCardAfter", "phaseJieshuBegin"] },
 		forced: true,
 		filter: (e, p) =>
@@ -91,7 +96,7 @@ const skills = {
 				: p.getCardUsable("sha") > 0 && game.hasPlayer(o => o !== p && o.countDiscardableCards(p, "he")),
 		async content(e, t, p) {
 			if (t.name === "useCard") {
-				const c = (await p.chooseToDiscard("he", true).forResult()).cards?.[0];
+				const c = (await p.chooseToDiscard("he", true).set("ai", c => xia.bloodCost(p, c)).forResult()).cards?.[0];
 				p.addTempSkill("gz_bc_xuelu_more", turn);
 				p.addMark("gz_bc_xuelu_more", 1, false);
 				if (c && get.type(c) === "basic" && get.color(c) === "red") await p.draw();
@@ -99,7 +104,9 @@ const skills = {
 				const o = await pick(
 					p,
 					"血路：弃置其他角色的牌",
-					game.filterPlayer(x => x !== p && x.countDiscardableCards(p, "he"))
+					game.filterPlayer(x => x !== p && x.countDiscardableCards(p, "he")),
+					true,
+					x => ally(p, x) ? -10 : -get.attitude(p, x)
 				);
 				if (o) await p.discardPlayerCard(o, "he", [1, p.getCardUsable("sha")], true);
 			}
@@ -116,6 +123,7 @@ const skills = {
 		},
 	},
 	juyi_shu: {
+		check: xia.protect,
 		trigger: { global: "useCardToTarget" },
 		filter: (e, p) => (p === e.target || e.target.hp === 1) && !e.excluded.includes(e.target) && trick(e.card) && damage(e.card),
 		logTarget: "target",
@@ -158,14 +166,17 @@ const skills = {
 		filter: (e, p) => p !== e.player && p.countCards("he") && replies().some(n => p.hasUseTarget(virtual(n))),
 		async cost(e, t, p) {
 			const list = replies().filter(n => p.hasUseTarget(virtual(n)));
-			const { bool, links } = await p.chooseButton(["踵乂：失去体力并转化一张牌", [list.map(n => [get.type(n), "", n]), "vcard"]]).forResult();
+			const { bool, links } = await p
+				.chooseButton(["踵乂：失去体力并转化一张牌", [list.map(n => [get.type(n), "", n]), "vcard"]])
+				.set("ai", b => xia.convert(p, b.link[2]))
+				.forResult();
 			e.result = bool && links?.length ? { bool: true, cost_data: links[0][2] } : { bool: false };
 		},
 		async content(e, t, p) {
 			const name = e.cost_data;
 			await p.loseHp();
 			if (!p.isIn() || !p.countCards("he")) return;
-			const cards = (await p.chooseCard("he", true, "踵乂：转化一张牌").forResult()).cards;
+			const cards = (await p.chooseCard("he", true, "踵乂：转化一张牌").set("ai", c => 8 - get.value(c, p)).forResult()).cards;
 			if (!cards?.length) return;
 			const card = get.autoViewAs({ name }, cards);
 			await p.chooseUseTarget(card, cards, true);
@@ -177,9 +188,12 @@ const skills = {
 		usable: 1,
 		filter: (e, p) => p.countCards("h") && p.hasUseTarget(virtual("lianjunshengyan")),
 		async content(e, t, p) {
-			await p.lose(p.getCards("h"), ui.cardPile, "insert");
+			const hand = p.getCards("h");
+			const names = hand.map(c => get.name(c, p));
+			await p.lose(hand, ui.cardPile, "insert");
 			game.updateRoundNumber();
-			await p.chooseUseTarget(virtual("lianjunshengyan"), true);
+			await p.chooseUseTarget(virtual("lianjunshengyan"), true)
+				.set("ai", x => xia.banquetScore(p, x, names));
 		},
 		group: "gz_bc_kanzhen_show",
 		subSkill: {
@@ -193,7 +207,7 @@ const skills = {
 				},
 			},
 		},
-		ai: { order: 5, result: { player: 1 } },
+		ai: { order: 5, result: { player: xia.banquet } },
 	},
 	pianan: {
 		enable: ["chooseToUse", "chooseToRespond"],
@@ -271,6 +285,7 @@ const skills = {
 								.chooseTarget("豹烈：选择至少" + p.hp + "名角色", [p.hp, list.length], true, (_, p, o) =>
 									invaders(p).includes(o)
 								)
+								.set("ai", x => xia.challenge(p, x))
 								.forResult()
 						).targets;
 			for (const x of targets.sortBySeat()) {
@@ -308,7 +323,8 @@ const skills = {
 				t.player,
 				"犷骜：增加一个目标",
 				bonusTarget(t, t.player).filter(x => p === t.player || x === p),
-				false
+				false,
+				x => xia.extraSha(p, t.player, x)
 			);
 			if (x) {
 				p.logSkill(e.name, x);
@@ -327,6 +343,7 @@ const skills = {
 					const { targets } = await p
 						.chooseTarget("犷骜：令杀对任意名目标无效", [1, t.targets.length], (_, p, x) => get.event().options.includes(x))
 						.set("options", t.targets)
+						.set("ai", x => ally(p, x) ? 1 : -1)
 						.forResult();
 					if (targets) t.getParent().excluded.addArray(targets);
 				},
@@ -443,6 +460,7 @@ const skills = {
 		},
 	},
 	fenao: {
+		check: xia.convertHand,
 		trigger: { player: "damageEnd" },
 		filter: (e, p) => p.countCards("h") > 0 && p.countCards("h") <= p.maxHp,
 		async content(e, t, p) {
@@ -470,6 +488,7 @@ const skills = {
 			e.result = await p
 				.chooseTarget("矜才：增加一名目标", (_, p, x) => get.event().options.includes(x))
 				.set("options", bonusTarget(t, p))
+				.set("ai", x => xia.extraTrick(p, x, t.card))
 				.forResult();
 		},
 		async content(e, t, p) {
@@ -479,11 +498,11 @@ const skills = {
 			if (
 				x.countCards("h") &&
 				x.countDiscardableCards(x, "h") === x.countCards("h") &&
-				(await x.chooseBool("矜才：弃置所有手牌取消此牌并令彭羕失去体力？").forResultBool())
+				(await x.chooseBool("矜才：弃置所有手牌取消自己作为额外目标并令彭羕失去体力？")
+					.set("ai", () => xia.refuseTrick(p, x, t.card)).forResultBool())
 			) {
 				await x.discard(x.getCards("h"));
-				t.all_excluded = true;
-				t.targets.length = 0;
+				t.targets.remove(x);
 				await p.loseHp();
 			}
 		},
@@ -705,7 +724,7 @@ const skills = {
 				usable: 1,
 				filter: (e, p) => e.player !== p && damage(e.card),
 				async content(e, t, p) {
-					if (!(await order(p, t.player, p.storage.gz_bc_bingjie_order))) t.getParent().excluded.add(p);
+					if (!(await order(p, t.player, p.storage.gz_bc_bingjie_order, t.card))) t.getParent().excluded.add(p);
 				},
 			},
 		},
@@ -716,6 +735,7 @@ const skills = {
 		async cost(e, t, p) {
 			const { bool, links } = await p
 				.chooseButton(["续传：选择一张可使用的弃牌", losses(t, t.player).filter(c => t.player.hasUseTarget(c))])
+				.set("ai", b => ally(p, t.player) ? t.player.getUseValue(b.link) : -1)
 				.forResult();
 			e.result = bool && links?.length ? { bool: true, cost_data: links[0] } : { bool: false };
 		},
@@ -729,6 +749,7 @@ const skills = {
 		async cost(e, t, p) {
 			e.result = await p
 				.chooseTarget("急陷：选择一名角色", (_, p, x) => x !== p && qualify(p, x) > 0 && p.canUse(sha(), x, false))
+				.set("ai", x => xia.rush(p, x, qualify(p, x)))
 				.forResult();
 		},
 		async content(e, t, p) {
@@ -745,7 +766,8 @@ const skills = {
 		trigger: { global: ["loseAfter", "loseAsyncAfter"] },
 		filter: e => diamonds(e).length,
 		async cost(e, t, p) {
-			const { bool, links } = await p.chooseButton(["流转：选择作为币的方片牌", diamonds(t)], [1, Infinity]).forResult();
+			const { bool, links } = await p.chooseButton(["流转：选择作为币的方片牌", diamonds(t)], [1, Infinity])
+				.set("ai", () => xia.collect(p, coins(p).length)).forResult();
 			e.result = bool && links?.length ? { bool: true, cost_data: links } : { bool: false };
 		},
 		async content(e, t, p) {
@@ -766,6 +788,7 @@ const skills = {
 					if (list.length < n) return;
 					const { targets } = await p
 						.chooseTarget("流转：选择" + n + "名目标", n, true, (_, p, x) => get.event().options.includes(x))
+						.set("ai", x => x === p ? 10 : get.attitude(p, x))
 						.set("options", list)
 						.forResult();
 					if (targets) await p.useCard(card, targets);
@@ -795,7 +818,7 @@ const skills = {
 					.set("ai", card => {
 						if (get.attitude(p, x) >= 0 || get.damageEffect(x, p, p) <= 0) return -1;
 						const direct = x.hp < p.hp;
-						if (!direct && get.effect(x, sha(), p, p) <= 0) return -1;
+						if (xia.blocked(x) || get.effect(x, sha(), p, p) <= 0) return -1;
 						const benefit = direct && x.hp === 1 ? 10 : direct ? 6 : 4;
 						return benefit - get.value(card, p);
 					}).forResultBool();

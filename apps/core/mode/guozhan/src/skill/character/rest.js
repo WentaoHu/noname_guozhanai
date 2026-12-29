@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
 import { buyiChoice } from "./quanAI.js";
+import { duwuRisk } from "./buchenXiaAI.js";
 
 export default {
 	//OL许攸
@@ -9931,6 +9932,19 @@ export default {
 	},
 	//诸葛恪
 	gzduwu: {
+		orderTarget(player, performer) {
+			return x => duwuRisk(player, x) ? -100 : get.damageEffect(x, performer, player);
+		},
+		chooseOrder(player, targets) {
+			const risk = targets.some(x => duwuRisk(player, x));
+			return button => {
+				const order = button.link[2];
+				// 两张都危险时优先军令一，仍可另选伤害对象。
+				if (risk && order === "junling3") return -100;
+				if (risk && order === "junling1") return -90;
+				return get.junlingEffect(player, order, targets[0], [], player);
+			};
+		},
 		limited: true,
 		audio: 2,
 		enable: "phaseUse",
@@ -9980,7 +9994,10 @@ export default {
 			targets.sortBySeat();
 			event.players = targets.slice(0);
 			game.delayx();
-			player.chooseJunlingFor(event.players[0]).set("prompt", "为所有目标角色选择军令牌");
+			player.chooseJunlingFor(event.players[0])
+				.set("prompt", "为所有目标角色选择军令牌")
+				.set("junlingAI", lib.skill.gzduwu.chooseOrder(player, event.players))
+				.set("junlingTargetAI", lib.skill.gzduwu.orderTarget(player, event.players[0]));
 			"step 1";
 			event.junling = result.junling;
 			event.targets = result.targets;
