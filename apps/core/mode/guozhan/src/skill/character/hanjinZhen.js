@@ -1,3 +1,4 @@
+import { beiwuCost, liuzhuPlan } from "./fenbiAI.js";
 import { lib, game, ui, get, _status } from "noname";
 
 const mountOrTreasure = card => ["equip3", "equip4", "equip5"].includes(get.subtype(card));
@@ -239,6 +240,7 @@ export default {
 		enable: "chooseToUse",
 		filterCard: (card, player) => get.position(card) === "e" && !equippedThisTurn(player, card),
 		position: "e",
+		check: beiwuCost,
 		viewAsFilter: player => player.hasCard(card => !equippedThisTurn(player, card), "e"),
 		ai: { order: 7 },
 	},
@@ -254,7 +256,19 @@ export default {
 			const onlyTheirs = different && canMoveOnto(trigger.player, player);
 			const sources = game.filterPlayer(current => canMoveOnto(current, player) && (!onlyTheirs || current === trigger.player));
 			if (!sources.length) return;
-			await player.moveCard(sources, [player]).set("prompt", onlyTheirs ? "留驻：将其场上的一张牌移动给你" : "留驻：将场上一张牌移动给你");
+			const move = player.moveCard(sources, [player]);
+			// 仅托管时固定正收益方案，手动及远端玩家保留原选择范围和取消按钮。
+			if (!move.isMine() && !move.isOnline()) {
+				const plan = liuzhuPlan(player, sources);
+				if (!plan) {
+					move.cancel();
+					return;
+				}
+				move.sourceTargets = [plan.owner];
+				move.filter = card => card === plan.card || card.cards?.includes(plan.card);
+				move.forced = true;
+			}
+			await move.set("prompt", onlyTheirs ? "留驻：将其场上的一张牌移动给你" : "留驻：将场上一张牌移动给你");
 		},
 	},
 	gz_hj_shangyi: {

@@ -1,3 +1,4 @@
+import { yajunCard, yajunTarget } from "./fenbiAI.js";
 import { game, get, lib, ui, _status } from "noname";
 import {
 	dingjunButton, dingjunRecipient, dingjunVictim, jueyanCard, jueyanSource, keshouCard,
@@ -72,11 +73,13 @@ export default {
 		trigger: { player: "phaseDrawBegin2" },
 		filter: event => !event.numFixed,
 		async content(_event, trigger, player) {
+			// 裁定允许保留额外摸牌并放弃拼点。手牌上限只在实际拼点后改变。
 			trigger.num++;
-			const { targets } = await player.chooseTarget("雅俊：与一名角色拼点", (_card, source, target) => source.canCompare(target)).forResult();
+			const { targets } = await player.chooseTarget("雅俊：与一名角色拼点", (_card, source, target) => source.canCompare(target))
+				.set("ai", yajunTarget).forResult();
 			const target = targets?.[0];
 			if (!target) return;
-			const compared = await player.chooseToCompare(target).forResult();
+			const compared = await player.chooseToCompare(target, yajunCard).forResult();
 			if (compared?.cancelled) return;
 			const hidden = game.filterPlayer().reduce((sum, current) =>
 				sum + [0, 1].filter(slot => current["name" + (slot + 1)] && current.isUnseen(slot)).length, 0);

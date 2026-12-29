@@ -1,3 +1,4 @@
+import { compareCard, shuishanTarget } from "./fenbiAI.js";
 import { lib, game, ui, get, ai, _status } from "noname";
 import { PlayerGuozhan } from "../../patch/player.js";
 import { broadcastAll } from "../../patch/game.js";
@@ -3086,7 +3087,7 @@ export default {
 		filterTarget: (_card, player, target) => player.canCompare(target),
 		async content(event, _trigger, player) {
 			const target = event.target;
-			const won = await player.chooseToCompare(target).forResult();
+			const won = await player.chooseToCompare(target, compareCard).forResult();
 			if (!won || won.cancelled || (!won.tie && !won.winner)) return;
 			// 平点时按发起者没赢结算。
 			const winner = won.tie ? target : won.winner;
@@ -3095,7 +3096,7 @@ export default {
 			if (need > 0) await loser.draw(need);
 			else if (loser.isDamaged()) await loser.recover();
 		},
-		ai: { order: 5, result: { target: 1 } },
+		ai: { order: 5, result: { target: shuishanTarget } },
 	},
 	gz_roufu: {
 		trigger: { target: "useCardToTargeted" },

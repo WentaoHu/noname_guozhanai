@@ -1,3 +1,4 @@
+import { canUseJiebing, jiebingButton, minzeCard, minzeTarget } from "./fenbiAI.js";
 import { game, get, lib, ui, _status } from "noname";
 
 const phaseEnd = "phaseAfter";
@@ -1033,6 +1034,7 @@ const skills = {
 		position: "he",
 		selectCard: [1, 2],
 		filterCard: true,
+		check: minzeCard,
 		discard: false,
 		lose: false,
 		usable(_skill, player) {
@@ -1052,7 +1054,7 @@ const skills = {
 			}
 		},
 		subSkill: { extra: { charlotte: true } },
-		ai: { order: 5, result: { target: 1 } },
+		ai: { order: 5, result: { target: minzeTarget } },
 	},
 	jiebing: {
 		audio: "dcjini",
@@ -1060,11 +1062,14 @@ const skills = {
 		subSkill: {
 			use: {
 				enable: "chooseToUse",
+				hiddenCard(player, name) {
+					return ["sha", "wuxie"].includes(name) && canUseJiebing(player);
+				},
 				filter(event, player) {
-					const hand = player.getCards("h");
-					return hand.some(card => get.color(card, player) === "red") && hand.some(card => get.color(card, player) === "black") && game.hasPlayer(owner => owner.hasSkill("gz_han_jiebing") && owner.isFriendOf(player)) && cardChoices(event, player, ["trick", "basic"]).some(link => ["sha", "wuxie"].includes(link[2]) && !link[3]);
+					return canUseJiebing(player) && cardChoices(event, player, ["trick", "basic"]).some(link => ["sha", "wuxie"].includes(link[2]) && !link[3]);
 				},
 				chooseButton: {
+					check: jiebingButton,
 					dialog(event, player) {
 						const links = cardChoices(event, player, ["trick", "basic"]).filter(link => ["sha", "wuxie"].includes(link[2]) && !link[3]);
 						return ui.create.dialog("皆兵", [links, "vcard"], "hidden");
