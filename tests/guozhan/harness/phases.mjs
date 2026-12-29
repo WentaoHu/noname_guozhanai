@@ -86,6 +86,9 @@ export async function execute({ type, player: seat, turn = seat, phases, roundSt
 		const [first, second] = slots;
 		const result = await swapGenerals(actor, first, game.players[target - 1], second).forResult();
 		if (result.bool !== (type === "swapGenerals")) throw Error("交换武将结果与预期不符");
+	} else if (type === "inRange") {
+		const recipient = game.players[target - 1];
+		if (actor.inRange(recipient) !== Boolean(amount)) throw Error("攻击范围异常 " + seat + " → " + target);
 	} else if (type === "distance") {
 		const recipient = game.players[target - 1];
 		if (get.distance(actor, recipient) !== amount) throw Error("距离异常 " + get.distance(actor, recipient));

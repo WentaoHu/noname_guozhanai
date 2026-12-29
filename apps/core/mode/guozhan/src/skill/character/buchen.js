@@ -27,6 +27,21 @@ function canShift(p, source) {
 	return p.canMoveCard(null, false, [source], adjacent(source));
 }
 
+// inRange 独立计算座次，未经过 globalDistance。只在本技能指定的角色对上
+// 使用已经修正的攻击距离，其他角色仍走引擎原有判定。
+function fixedDistance(matches) {
+	return {
+		globalDistance(from, to) {
+			if (matches(from, to)) return 1;
+		},
+		inRange(from, to) {
+			if (!matches(from, to)) return;
+			const range = from.getAttackRange();
+			return range >= 1 && get.distance(from, to, "attack") <= range;
+		},
+	};
+}
+
 const skills = {
 	xingwu: {
 		limited: true, skillAnimation: true, trigger: { global: "phaseZhunbeiBegin" },
@@ -482,7 +497,7 @@ const skills = {
 			player.markAuto("gz_bc_daoyun_distance", [t]);
 		},
 		subSkill: {
-			distance: { charlotte: true, onremove: true, mod: { globalDistance(p, t) { if (p.getStorage("gz_bc_daoyun_distance").includes(t)) return 1; } } },
+			distance: { charlotte: true, onremove: true, mod: fixedDistance((p, t) => p.getStorage("gz_bc_daoyun_distance").includes(t)) },
 		},
 		ai: { order: 7, result: { target: -1 } },
 	},
@@ -573,14 +588,14 @@ const skills = {
 		subSkill: {
 			reverse: {
 				charlotte: true, onremove: true,
-				mod: { globalDistance(p, t) { if (p.getStorage("gz_bc_zhidao_reverse").includes(t)) return 1; } },
+				mod: fixedDistance((p, t) => p.getStorage("gz_bc_zhidao_reverse").includes(t)),
 			},
 			focus: {
 				charlotte: true, onremove: true, forced: true, trigger: { source: "damageSource" },
 				filter: (e, p) => e.player === p.storage.gz_bc_zhidao_focus && e.player.countGainableCards(p, "he") > 0,
 				async content(event, trigger, player) { await player.gainPlayerCard(trigger.player, "he", true); },
 				mod: {
-					globalDistance(p, t) { if (p.storage.gz_bc_zhidao_focus === t) return 1; },
+					...fixedDistance((p, t) => p.storage.gz_bc_zhidao_focus === t),
 
 					playerEnabled(c, p, t) { if (t !== p && t !== p.storage.gz_bc_zhidao_focus) return false; },
 				},
