@@ -58,7 +58,8 @@ test("公开名单逐 ID、技能、基准和发布数据一致", async () => {
 
 test("非法记录指出 ID，不能静默进入分桶", () => {
 	const row = reviews[0];
-	for (const patch of [{ baseScore: 0 }, { reason: "" }, { skills: [] }, { dimensions: Array(7).fill(11) },
+	for (const patch of [{ baseScore: 0 }, { oldRank: 9 }, { reason: undefined }, { dimensions: null },
+		{ reason: "" }, { comparison: "" }, { evidence: [] }, { skills: [] }, { dimensions: Array(7).fill(11) },
 		{ anchors: [row.id, ...row.anchors] }, { anchors: ["missing", ...row.anchors] }, { anchors: [] }]) {
 		assert.throws(() => validate([{ ...row, ...patch }, ...reviews.slice(1)], roster), /gz_caocao/);
 	}
@@ -104,27 +105,41 @@ test("可见威胁不计暗副，双亮后才计组合", async () => {
 	assert.equal(get.guozhanVisibleRank(player), 4 + 3 + 7);
 });
 
-test("虚拟新增和凶算修订分别投影，全量比较无关 ID 的分数、档位和版本", () => {
+async function published(records) {
+	const { baseRatings } = await import("data:text/javascript," + encodeURIComponent(projection(records)));
+	return Object.fromEntries(records.map(({ id, evaluationVersion, skillRevision }) => {
+		const { baseScore, dimensions } = baseRatings[id];
+		return [id, { baseScore, dimensions, rank: compatibleRank(id, baseScore), evaluationVersion, skillRevision }];
+	}));
+}
+
+test("虚拟新增和共享凶算修订后，重新发布仅改变受影响 ID", async () => {
+	const before = await published(reviews);
 	const fixture = { ...reviews[0], id: "fixture", oldRank: null, baseScore: 49 };
 	const extra = [...reviews, fixture];
 	const catalog = [...roster, { ...roster[0], id: fixture.id }];
 	validate(extra, catalog);
+	const afterAdd = await published(extra);
+	const { fixture: inserted, ...existing } = afterAdd;
+	assert.equal(inserted.rank, 3);
+	assert.deepEqual(existing, before);
+
 	const affected = affectedBy(extra, "gz_hj_xiongsuan");
 	assert.deepEqual(affected, ["gz_lijue", "gz_guosi"]);
 	assert.deepEqual(affectedBy(extra, "gz_mashu"), ["gz_machao", "gz_pangde", "gz_mateng", "gz_hansui", "gz_madai"]);
-	const changed = extra.map(r => affected.includes(r.id) ? { ...r, baseScore: 50, evaluationVersion: 2 } : r);
+	const changed = extra.map(row => affected.includes(row.id)
+		? { ...row, baseScore: 49, evaluationVersion: 2, skillRevision: "a".repeat(40) }
+		: row);
 	validate(changed, catalog);
-	for (const records of [extra, changed]) {
-		const result = Object.fromEntries(records.map(r => [r.id, r]));
-		for (const r of reviews) {
-			const next = result[r.id];
-			if (records === changed && affected.includes(r.id)) {
-				assert.equal(next.evaluationVersion, 2);
-				assert.notEqual(next.baseScore, r.baseScore);
-				continue;
-			}
-			assert.deepEqual(next, r);
-			assert.equal(compatibleRank(r.id, next.baseScore), compatibleRank(r.id, baseRatings[r.id].baseScore));
+	const afterChange = await published(changed);
+	for (const [id, previous] of Object.entries(afterAdd)) {
+		if (affected.includes(id)) {
+			assert.equal(previous.rank, 4);
+			assert.equal(afterChange[id].rank, 3);
+			assert.equal(afterChange[id].evaluationVersion, 2);
+			assert.notEqual(afterChange[id].skillRevision, previous.skillRevision);
+		} else {
+			assert.deepEqual(afterChange[id], previous, id);
 		}
 	}
 	assert.equal(baseRatings.fixture, undefined);

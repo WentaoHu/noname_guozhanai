@@ -54,11 +54,23 @@ export const scenarios = [
 	},
 	{
 		...setup,
-		name: "附敌：AI给牌后，同体力优先高威胁敌人，不选先进入列表的低威胁敌人",
+		name: "附敌：AI给牌后，黄忠孟获档位和为十且多一牌，优先于黄月英姜维",
 		players: [
 			{ main: "gz_huangzhong", vice: "gz_menghuo", hp: 3, shown: 1 },
 			{ ...owner, shown: 1 },
 			{ main: "gz_huangyueying", vice: "gz_jiangwei", hp: 3, shown: 1 },
+			outsider,
+		],
+		decisions: [{ ...give, result: "ai" }, { player: 2, skill: "gz_hj_fudi", type: "chooseTarget", result: "ai" }],
+		expectPlayer: 1, expect: { hp: 1, skills: revenge },
+	},
+	{
+		...setup,
+		name: "附敌：AI给牌后，同体力优先高威胁敌人，不选先进入列表的低威胁敌人",
+		players: [
+			{ main: "gz_huangzhong", vice: "gz_menghuo", hp: 3, shown: 1 },
+			{ ...owner, shown: 1 },
+			{ main: "gz_liubei", vice: "gz_zhaoyun", hp: 3, shown: 1 },
 			outsider,
 		],
 		decisions: [{ ...give, result: "ai" }, { player: 2, skill: "gz_hj_fudi", type: "chooseTarget", result: "ai" }],

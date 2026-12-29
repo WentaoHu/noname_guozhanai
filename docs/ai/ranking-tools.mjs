@@ -12,15 +12,16 @@ export function validate(records, roster) {
 		check(!seen.has(id) && byId.has(id), "id");
 		seen.add(id);
 		compatibleRank(id, row.baseScore);
-		check(dimensions.length === axes.length && dimensions.every(n => Number.isInteger(n) && n >= 0 && n <= 10), "dimensions");
-		check(row.evidence.length === axes.length && row.evidence.every((note, i) =>
-			note.trim() && (note === "-") === (dimensions[i] === 0)), "dimension evidence");
-		check(anchors.length >= 3 && anchors.length <= 5 && new Set(anchors).size === anchors.length &&
+		check(row.oldRank === null || (Number.isInteger(row.oldRank) && row.oldRank >= 1 && row.oldRank <= 8), "oldRank");
+		check(Array.isArray(dimensions) && dimensions.length === axes.length && dimensions.every(n => Number.isInteger(n) && n >= 0 && n <= 10), "dimensions");
+		check(Array.isArray(row.evidence) && row.evidence.length === axes.length && row.evidence.every((note, i) =>
+			typeof note === "string" && note.trim() && (note === "-") === (dimensions[i] === 0)), "dimension evidence");
+		check(Array.isArray(anchors) && anchors.length >= 3 && anchors.length <= 5 && new Set(anchors).size === anchors.length &&
 			anchors.every(key => key !== id && benchmarks.includes(key) && byId.has(key)), "anchors");
-		check(row.reason.trim() && row.archetype.trim() && ["低", "中", "高"].includes(row.confidence), "evidence");
+		check([row.comparison, row.reason, row.archetype].every(value => typeof value === "string" && value.trim()) && ["低", "中", "高"].includes(row.confidence), "evidence");
 		check(row.methodologyVersion === methodologyVersion && Number.isInteger(row.evaluationVersion) &&
 			row.evaluationVersion > 0 && /^[a-f0-9]{40}$/.test(row.skillRevision), "version");
-		check(skills.length && JSON.stringify(skills) === JSON.stringify(byId.get(id).skills.map(skill => skill.id)), "skills");
+		check(Array.isArray(skills) && skills.length && JSON.stringify(skills) === JSON.stringify(byId.get(id).skills.map(skill => skill.id)), "skills");
 	}
 	for (const id of [...byId.keys(), ...benchmarks]) {
 		if (!seen.has(id)) throw Error(`${id}: missing review`);
