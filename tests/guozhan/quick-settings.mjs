@@ -45,29 +45,52 @@ try {
 		await new Promise(resolve => game.saveConfig("touchscreen", true, false, resolve));
 	});
 	await page.reload();
-	// 启动页窄卡与宽卡使用不同排版，切换后等标题完成过渡再测量。
-	await splash.waitFor();
-	for (const style of ["style1", "style2"]) {
-		await splash.evaluate(async (card, style) => {
-			card.parentElement.dataset.splash_style = style;
-			await Promise.all(card.getAnimations({ subtree: true }).map(animation => animation.finished));
-		}, style);
-		assert.equal(await splash.evaluate(card => {
-			const title = card.querySelector(".splashtext").getBoundingClientRect();
-			const rules = card.querySelector(".adjust").getBoundingClientRect();
-			return rules.left < title.right && rules.right > title.left && rules.top < title.bottom && rules.bottom > title.top;
-		}), false, style);
+	// 从真实触屏入口切换样式，验证手机旋转、热区和刷新后的偏好。
+	const appearance = page.getByRole("button", { name: "界面设置", exact: true });
+	for (const [style, name] of [["style1", "武将竖牌"], ["style2", "铁骑方阵"]]) {
+		await appearance.tap();
+		await panel.locator(".styles img").evaluateAll(images => Promise.all(images.map(image => image.decode())));
+		await panel.getByRole("button", { name }).tap();
+		assert.equal(await splash.evaluate(card => card.parentElement.dataset.splash_style), style);
+		await tap("完成");
+		await page.reload();
+		await splash.waitFor();
+		assert.equal(await splash.evaluate(card => card.parentElement.dataset.splash_style), style);
+		for (const [width, height] of [[320, 568], [393, 852], [844, 390]]) {
+			await page.setViewportSize({ width, height });
+			await splash.evaluate(card => Promise.all(card.getAnimations({ subtree: true }).map(animation => animation.finished)));
+			const result = await splash.evaluate(card => {
+				const root = card.parentElement;
+				const tiles = [...root.querySelectorAll(":scope > div[role=button]")].map(node => node.getBoundingClientRect());
+				const title = card.querySelector(".splashtext").getBoundingClientRect();
+				const rules = card.querySelector(".adjust").getBoundingClientRect();
+				const settings = root.querySelector(".home-settings").getBoundingClientRect();
+				return {
+					visible: tiles.every(box => box.x >= 0 && box.y >= 0 && box.right <= innerWidth && box.bottom <= innerHeight),
+					columns: new Set(tiles.slice(0, 4).map(box => box.left)).size,
+					tappable: rules.height >= 44 && rules.width >= 92 && settings.height >= 44 && rules.top >= title.bottom,
+					cover: card.querySelector(".avatar").style.backgroundImage,
+				};
+			});
+			assert.equal(result.visible && result.tappable, true, style + " " + width);
+			assert.equal(result.columns, width < height ? 2 : 4);
+			assert.ok(result.cover.includes("/" + style + "/guozhan.jpg"));
+		}
 	}
+	await page.setViewportSize({ width: 393, height: 852 });
 	await page.locator(".adjust").tap();
 	await panel.locator("select").first().selectOption("6");
 	await tap("完成");
+	await page.setViewportSize({ width: 844, height: 390 });
 	await page.locator(".home-settings").tap();
 	await tap("显示与操作");
 	await panel.locator("label").filter({ hasText: "游戏速度" }).locator("select").selectOption("fast");
 	await tap("背景");
 	const [background] = await panel.locator("select").first().selectOption({ index: 1 });
-	await tap("卡牌");
+	await tap("手牌");
 	await panel.locator("select").first().selectOption("wood");
+	await panel.locator("select").nth(2).selectOption("oblong");
+	assert.equal(await panel.locator(".hand.oblong .card").count(), 4);
 	const [back] = await panel.locator("select").nth(1).selectOption({ index: 0 });
 	await tap("武将");
 	await panel.locator("select").first().selectOption("wood");
@@ -79,6 +102,8 @@ try {
 		return Object.keys(lib.configMenu.appearence.config.layout.item);
 	});
 	assert.deepEqual(await layout.locator("option").evaluateAll(items => items.map(item => item.value)), layouts);
+	await layout.selectOption("long2");
+	await panel.locator('.display-preview[data-layout="long2"] .seats').waitFor();
 	await layout.selectOption("mobile");
 	await page.waitForFunction(async () => {
 		const { ui } = await import("/noname.js");
@@ -114,7 +139,7 @@ try {
 	}
 	await page.setViewportSize({ width: 844, height: 390 });
 	await tap("显示与操作");
-	await tap("卡牌");
+	await tap("手牌");
 	await panel.locator("select").first().selectOption("music");
 	await page.waitForFunction(async () => {
 		const { ui } = await import("/noname.js");

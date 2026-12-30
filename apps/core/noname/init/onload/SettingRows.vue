@@ -1,4 +1,5 @@
 <template>
+  <slot :values="values" />
   <label v-for="{ key, config, mode, options } in rows" :key="key">
     {{ config.name }}
     <span v-if="key.startsWith('volumn_')">
