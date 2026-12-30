@@ -84,7 +84,10 @@ try {
 	await page.setViewportSize({ width: 844, height: 390 });
 	await page.locator(".home-settings").tap();
 	await tap("显示与操作");
-	await panel.locator("label").filter({ hasText: "游戏速度" }).locator("select").selectOption("fast");
+	await panel.getByRole("combobox", { name: /^游戏速度/ }).selectOption("fast");
+	const interval = panel.getByRole("combobox", { name: /^电脑出牌间隔/ });
+	assert.equal(await interval.inputValue(), "off");
+	await interval.selectOption("medium");
 	await tap("背景");
 	const [background] = await panel.locator("select").first().selectOption({ index: 1 });
 	await tap("手牌");
@@ -122,8 +125,8 @@ try {
 	await character.waitFor();
 	assert.deepEqual(await page.evaluate(async () => {
 		const { game, lib } = await import("/noname.js");
-		return [game.players.length, lib.config.game_speed];
-	}), [6, "fast"]);
+		return [game.players.length, lib.config.game_speed, lib.config.ai_play_delay];
+	}), [6, "fast", "medium"]);
 
 	assert.deepEqual(await page.evaluate(async () => {
 		const { lib, ui } = await import("/noname.js");
