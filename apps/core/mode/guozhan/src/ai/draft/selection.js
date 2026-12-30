@@ -1,3 +1,5 @@
+import { contributions } from "./tags.js";
+
 // AI-01: use only the generals offered to this seat and visible rule settings.
 // The initial temperature is deliberately exploratory; AI-02B will calibrate it.
 export const DRAFT_TEMPERATURE = 4;
@@ -7,24 +9,31 @@ export function isDraftChoice(names, selected, rules) {
 		&& selected.every(name => names.includes(name) && rules.eligible(name)) && rules.canChoose(...selected);
 }
 
-export function scoreDraftPair(pair, rules, synergy) {
+export function draftRank(pair, rules, synergy) {
 	const [main, deputy] = pair;
 	const mainRank = rules.rank(main);
 	const deputyRank = rules.rank(deputy);
+	const view = rules.general && [rules.general(main, 0, mainRank), rules.general(deputy, 1, deputyRank)];
+	const effects = view && synergy == null ? contributions(view) : null;
+	synergy ??= effects ? effects.reduce((sum, part) => sum + part.value, 0) : rules.synergy(main, deputy);
+	const position = view ? view[0].position + view[1].position : 0;
 	const health = rules.health(main, deputy);
 	const healthScore = 1.5 * health.hp + 0.5 * health.maxHp + (health.singleHp ? 0.35 : 0);
 	// This is the separate reveal reward (draw/recover), NOT another skill-synergy bonus.
 	const perfectPair = rules.perfectPair(main, deputy) ? 1.25 : 0;
 	const parts = [
-		{ effectKey: "main-rank", source: "guozhanRank", value: mainRank },
-		{ effectKey: "deputy-rank", source: "guozhanRank", value: deputyRank },
-		{ effectKey: "skill-synergy", source: "guozhanPairSynergy", value: synergy },
+		{ effectKey: "main-rank", source: "guozhanBaseRank", value: mainRank },
+		{ effectKey: "deputy-rank", source: "guozhanBaseRank", value: deputyRank },
+		...(effects ?? [{ effectKey: "skill-synergy", source: "guozhanPairSynergy", value: synergy }]),
+		{ effectKey: "position", source: "slot", value: position },
 		{ effectKey: "initial-health", source: "draftHealth", value: healthScore },
 		{ effectKey: "perfect-pair-reward", source: "perfectPair", value: perfectPair },
 	];
 	const total = parts.reduce((sum, part) => sum + part.value, 0);
-	return { pair, mainRank, deputyRank, synergy, health, healthScore, perfectPair, parts, total, supported: Number.isFinite(total) };
+	return { pair, mainRank, deputyRank, synergy, position, fallback: view?.map(item => item.fallback), health, healthScore, perfectPair, parts, total, supported: Number.isFinite(total) };
 }
+
+export { draftRank as scoreDraftPair };
 
 // One entry per unordered combination, with the best legal direction. A failed
 // score is isolated and reported; neither a bad direction nor a bad pair can
@@ -37,22 +46,15 @@ export function scoreDraftPairs(list, rules, onInvalid = () => {}) {
 			const preferred = rules.preferredOrder(names[i], names[j]);
 			if (!preferred) continue;
 			const orders = [preferred, [...preferred].reverse()].filter(pair => rules.canChoose(...pair));
-			let synergy;
-			try {
-				synergy = rules.synergy(names[i], names[j]);
-			} catch {
-				onInvalid({ pair: preferred, reason: "synergy-error" });
-				continue;
-			}
 			let best;
 			for (const pair of orders) {
 				try {
-					const scored = scoreDraftPair(pair, rules, synergy);
+					const scored = draftRank(pair, rules);
 					if (!scored.supported) {
 						onInvalid({ pair, reason: "non-finite-score" });
 						continue;
 					}
-					// Engine order preference wins ties; future positional valuation belongs to AI-04.
+					// Engine order preference wins exact ties.
 					if (!best || scored.total > best.total) best = scored;
 				} catch {
 					onInvalid({ pair, reason: "score-error" });

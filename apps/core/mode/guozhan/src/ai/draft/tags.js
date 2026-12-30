@@ -1,0 +1,95 @@
+// An annotation applies only to this edition AND this printed skill.
+// Resource matches are directional. A conflict describes competing options,
+// not a rule that forbids either action.
+export const tags = {
+	gz_guanyu: { gz_wusheng: { supply: "sha", competes: "red" } },
+	gz_zhaoyun: { gz_longdan: { supply: "sha" } },
+	gz_zhangfei: { gz_paoxiao: { demand: "sha" } },
+	gz_sp_zhugeliang: { huoji: { competes: "red" } },
+	gz_simayi: { gz_guicai: { supply: "judgment" } },
+	gz_zhangjiao: { guidao: { supply: "judgment" } },
+	gz_zhenji: { luoshen: { demand: "judgment" } },
+	gz_xiahoudun: { gz_ganglie: { demand: "judgment" } },
+	gz_caiwenji: { gz_qun_beige: { demand: "judgment" } },
+	gz_zhangliao: { gz_tuxi: { competes: "draw-phase" } },
+	gz_zhanghe: { gz_qiaobian: { competes: "draw-phase", demand: "cards" } },
+	gz_xuzhu: { gz_luoyi: { demand: "cards" } },
+	gz_yuejin: { gz_xiaoguo: { demand: "cards" } },
+	gz_liubei: { gz_rende: { demand: "cards" } },
+	gz_lingtong: { yongjin: { supply: "lose-equip" }, xuanlve: { demand: "lose-equip" } },
+	gz_lvfan: { gz_hj_diaodu: { supply: "lose-equip" } },
+	gz_wuguotai: { ganlu: { supply: "lose-equip" } },
+	gz_sunquan: { gz_zhiheng: { supply: "lose-equip" } },
+	gz_sunshangxiang: { gz_xiaoji: { demand: "lose-equip" }, gz_jieyin: { demand: "cards" } },
+	gz_huanggai: { gz_zhaxiang: { supply: "cards" } },
+	gz_zhouyu: { gz_yingzi: { supply: "cards" }, gz_fanjian: { slot: 0 } },
+	gz_zhugeliang: { gz_guanxing: { supply: "topdeck" }, gz_kongcheng: { slot: 0 } },
+	gz_huangyueying: { gz_jizhi: { demand: "topdeck" } },
+	gz_caocao: { gz_jianxiong: { supply: "damaged" } },
+	gz_caopi: { gz_fangzhu: { supply: "damaged" } },
+	gz_guojia: { gz_yiji: { demand: "damaged" } },
+	gz_xunyu: { gz_jieming: { demand: "damaged" } },
+	gz_han_liuxie: { gz_han_mizhao: { demand: "cards" } },
+	gz_han_wangyun: { gz_han_lianji: { demand: "cards" }, gz_han_dingzhu: { slot: 1 } },
+	gz_han_wangrong: { gz_han_minsi: { supply: "cards" } },
+	gz_jiangwei: { gz_hj_tianfu: { slot: 0 }, gz_hj_chengzhi: { slot: 1, demand: "topdeck" } },
+	gz_guohuai: { gz_hj_pigong: { slot: 0 }, gz_hj_pingyu: { slot: 1 } },
+	gz_han_luzhi: { gz_han_beikou: { slot: 0 }, gz_han_xiuti: { slot: 1 } },
+	gz_sunce: { gz_hj_hunshang: { slot: 1 } },
+	gz_lukang: { gz_hj_jueyan: { slot: 0, supply: "cards" } },
+	gz_jiangwan: { gz_hj_beiwu: { supply: "lose-equip" } },
+	gz_bq_chenqun: { gz_bq_pindi: { demand: "cards" } },
+	gz_bq_caifuren: { gz_bq_xianzhou: { supply: "lose-equip" } },
+	gz_bq_handang: { gz_bq_gongqi: { supply: "lose-equip" } },
+	gz_bq_sunhao: { gz_bq_canshi: { supply: "cards" } },
+	gz_tangzi: { gz_bc_fuhai: { supply: "lose-equip" } },
+	gz_re_xushu: { gz_bc_xibie: { slot: 1 } },
+	gz_bc_duangui: { gz_bc_jiejun: { supply: "cards" } },
+	gz_panjun: { gz_bc_guanwei: { demand: "cards" } },
+	gz_xf_sufei: { gz_bc_shujian: { demand: "cards" } },
+	gz_zhuling: { gz_bc_jixian: { supply: "cards" } },
+};
+
+const supplyValue = { sha: 4, judgment: 4, "lose-equip": 4, cards: 3, topdeck: 3, damaged: 4 };
+const conflicts = { red: -2, "draw-phase": -4 };
+// Overrides change the value of an existing match. They cannot create one
+// when a skill is absent, spent, disabled or in the wrong position.
+const overrides = {
+	"gz_wusheng:gz_paoxiao": 7,
+	"gz_longdan:gz_paoxiao": 5,
+	"gz_guicai:luoshen": 5,
+	"gz_guicai:gz_ganglie": 3,
+	"yongjin:gz_xiaoji": 5,
+	"gz_hj_diaodu:gz_xiaoji": 5,
+	"ganlu:xuanlve": 3,
+};
+
+export function contributions([main, deputy]) {
+	if (!main || !deputy || !tags[main.id] || !tags[deputy.id]) return [];
+	const effects = new Map();
+	function match(from, to, slot) {
+		for (const source of from.active) {
+			const a = tags[from.id][source];
+			if (!a) continue;
+			for (const sink of to.active) {
+				const b = tags[to.id][sink];
+				if (!b) continue;
+				if (a.supply && a.supply === b.demand) {
+					const effectKey = a.supply;
+					const manual = overrides[source + ":" + sink];
+					const value = manual ?? supplyValue[effectKey];
+					if (!effects.has(effectKey) || manual != null) {
+						effects.set(effectKey, { source, sink, effectKey, slot, value, manual: manual != null });
+					}
+				}
+				if (slot === 0 && a.competes && a.competes === b.competes) {
+					const effectKey = a.competes;
+					effects.set(effectKey, { source, sink, effectKey, slot, value: conflicts[effectKey] });
+				}
+			}
+		}
+	}
+	match(main, deputy, 0);
+	match(deputy, main, 1);
+	return [...effects.values()];
+}
