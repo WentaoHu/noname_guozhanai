@@ -6,7 +6,7 @@ export const scenarios = modes.map(mode => ({
 		{ main: "gz_zhangliao", vice: "gz_xuzhu", identity: "wei", shown: 1, hand: ["shan:diamond:2", "sha:spade:8"] },
 	],
 	seed: 521, inpile: true, commanders: false, bots: "all", decisions: [], hanjin: mode === "hanjin", shibei: mode === "hanjin_shibei",
-	deck: ["shan:diamond:3", "tao:heart:4", "sha:club:5", "sha:club:8", "shan:heart:8"],
+	deck: ["tao:heart:4", "shan:diamond:3", "sha:club:5", "sha:club:8", "shan:heart:8"],
 	action: { type: "responseProbe", card: mode, player: 1 },
 	expect: { main: "gz_zhangfei" },
 }));
@@ -54,5 +54,5 @@ export async function probe(mode) {
 		if (i >= 20) elapsed.push(performance.now() - begin);
 	}
 	elapsed.sort((a,b) => a-b);
-	window.trace.push({ event: "responseCalibration", data: JSON.stringify({ mode, log, ms: [elapsed[99],elapsed[189],elapsed.at(-1)] }) });
+	window.trace.unshift({ event: "responseCalibration", data: JSON.stringify({ mode, log, ms: [elapsed[99],elapsed[189],elapsed.at(-1)] }) });
 }
