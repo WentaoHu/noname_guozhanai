@@ -160,7 +160,7 @@ Remove-Item Env:HARNESS_TRACE
 
 [武将 AI 回归](../../.github/workflows/guozhan-skill-ai.yml)在 PR 改动引擎 AI、国战 AI、武将定义、技能或场景测试框架时运行所有武将托管场景。纯文档或素材改动跳过。运行器递归读取 `tests/guozhan/skills/**/*.test.mjs` 导出的 `scenarios`，以场景的 `bots` 设置识别托管用例。`true` 让一号位以外的角色托管，`"all"` 让所有座位托管。新增场景时让被测武将由引擎决策，并断言实际选人、用牌或结算结果。脚本场景仍由全量回归覆盖。
 
-CI 最多同时跑 5 个独立页面，场景结束就补下一个。本地默认并发 3 个页面，使用 `node tests/guozhan/run.mjs --skill-ai --parallel 5` 可复现 CI 的并发设置。没有匹配项或任一场景失败都会使检查失败。用日志里的场景名做单项复测，失败报告见 Actions 的 `guozhan-skill-ai-failures` 附件。
+CI 最多同时跑 5 个独立页面，场景结束就补下一个。本地默认并发 3 个页面，使用 `node tests/guozhan/run.mjs --skill-ai --parallel 5` 可复现 CI 的并发设置。进入国战后，每个武将技能 AI 场景最多等待 45 秒返回结果。没有匹配项或任一场景失败都会使检查失败。用日志里的场景名做单项复测，失败报告见 Actions 的 `guozhan-skill-ai-failures` 附件。
 
 其他专项测试：
 

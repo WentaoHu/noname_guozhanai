@@ -48,7 +48,8 @@ async function run(scenario, index) {
 	const diagnostics = createDiagnostics(stackFrames);
 	const page = await browser.newPage({ serviceWorkers: "block" });
 	try {
-		const report = await runPage(page, scenario, errors, diagnostics);
+		// 五个页面同时托管时，长场景可能超过默认的 20 秒结算时限。
+		const report = await runPage(page, scenario, errors, diagnostics, skillAI ? 45_000 : undefined);
 		if (scenario.benchmark) {
 			const { result, metrics, actionSequence } = report.experimentCheck;
 			assert.equal(result.id, scenario.benchmark.id);
