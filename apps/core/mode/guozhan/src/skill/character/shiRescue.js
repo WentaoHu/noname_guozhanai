@@ -1,3 +1,4 @@
+import { isAlly } from "../../ai/queries.js";
 import { game, get, _status } from "noname";
 
 function orderedBefore(first, second, target) {
@@ -69,7 +70,7 @@ export function rescueEstimate(viewer, target, save) {
 	const order = game.filterPlayer().sortBySeat(_status.currentPhase || save?._trigger?.source || target);
 	for (const helper of order) {
 		if (helper === save?.player) passed = false;
-		if (helper !== target && (helper.isUnseen() || helper.identity === "unknown" || !helper.isFriendOf(target))) continue;
+		if (helper !== target && (helper.isUnseen() || helper.identity === "unknown" || !isAlly(helper, target))) continue;
 		total += rescueValue(viewer, helper, target, passed);
 	}
 	return total;

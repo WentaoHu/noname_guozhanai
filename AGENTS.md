@@ -53,6 +53,15 @@
 
 网页音频维护在 [国战独立音频库](assets/guozhan/README.md)。改动技能配音、阵亡语音或武将分包时，构建后运行 pnpm test:guozhan:audio。新增媒体随国战目录提交，发布包只从该目录读取音频。
 
+## 新增国战武将验收（适用于本项目所有线程）
+
+每批新增武将都要完成以下两项，按国战武将 ID 逐将记录结果。同名不同版本分别评估，测试范围遵守本项目的将池约定。
+
+1. **逐将打分、评级。** 按[单将评分方法](docs/ai/ranking-methodology.md)核对实际技能和结算，给出七维分数与依据，对照同类基准将校准到 1～100 分，并按现有映射生成 1～8 档评级。更新 [评分源数据](docs/ai/ranking-data.mjs)，运行 `node docs/ai/ranking-report.mjs` 和 `node --test tests/guozhan/rank.test.mjs`，核对逐将报告与游戏内评级。武将强度和当前 AI 运用技能的水平分开判断。
+2. **每批跑满 30 局，逐将复核 AI。** 构建网页后，按[国战测试说明](docs/test/README.md)使用包含新增武将的合法将池和适用牌堆，运行 `node tests/guozhan/auto.mjs 30 --packs <分包ID列表> --parallel 3 --trace-ai --verbose`。小包搭配其他公开分包，晋标准须使用 `--deck hanjin` 并开启应变。异常局单独排查并补足 30 局正常结束的对局。
+
+检查 `summary.json`、`ai-report.json` 和相关单局记录，逐将报告出场次数、技能发动机会、实际决策及是否需要修复武将 AI。重点看该发动时放弃、错误选项或目标、成本与收益明显失衡。区分未出场、没有合法机会、主动放弃与被动效果，样本不足时补定向场景。对能复现的决策错误修复后回归，并在 PR 中附局号、决策依据与复测结果。
+
 ## 国战自动回归
 
 - 本机与 GitHub Actions 的整局自动托管回归（`node tests/guozhan/auto.mjs`）默认使用 `--parallel 3`，例如 `node tests/guozhan/auto.mjs 10 --parallel 3 --verbose`。保留任务书要求的总局数、分包和牌堆覆盖，不得为提速减少样本；不要默认串行跑十局。

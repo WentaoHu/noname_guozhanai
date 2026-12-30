@@ -1,7 +1,7 @@
 // @ts-nocheck
 
 import { lib, game, ui, get, Get, ai, _status } from "noname";
-import { guozhanBaseScore } from "../info/baseRank.js";
+import { guozhanBaseScore, guozhanRating } from "../info/baseRank.js";
 import { getCommanderInfo } from "../commanders.js";
 import { draftHealth, isDraftChoice, scoreDraftPairs, selectDraftPair } from "../ai/draft/selection.js";
 import { showYexingsContent, chooseCharacterContent, chooseCharacterOLContent } from "./content.js";
@@ -12,6 +12,10 @@ import {
 } from "../pool.js";
 
 export class GetGuozhan extends Get {
+	guozhanRating(id) {
+		return guozhanRating(id);
+	}
+
 	guozhanCommanderInfo(name) {
 		return getCommanderInfo(name);
 	}

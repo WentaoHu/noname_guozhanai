@@ -1,3 +1,4 @@
+import { attitudeOf, isAlly, ownCount } from "../../ai/queries.js";
 import { game, get, lib, ui, _status } from "noname";
 import { offerSwap, chooseSlot } from "../../generalSwap.js";
 import { shouldReplaceVice } from "./bianAI.js";
@@ -249,8 +250,8 @@ const skills = {
 					if (!recipients.length) continue;
 					// 获牌者决定是否转交。避免交出自己急需的最后一张闪。
 					const score = (card, x) => {
-						if (get.attitude(o, x) <= 0 || x.hasSkillTag("nogain")) return -1;
-						const scarce = name === "shan" && o.countCards("h", "shan") === 1;
+						if (attitudeOf(o, x) <= 0 || x.hasSkillTag("nogain")) return -1;
+						const scarce = name === "shan" && ownCount(o, "shan") === 1;
 						if (scarce && (o.hp <= 2 || x.countCards("h") >= o.countCards("h"))) return -1;
 						return 6 + Math.max(0, 3 - x.countCards("h")) - get.value(card, o);
 					};
@@ -367,7 +368,7 @@ const skills = {
 		async content(e, t, p) {
 			p.storage.gz_bc_juyi_seen = true;
 			const secede = p.name1 === "gz_bc_zhugedan" && p.identity !== "ye" && !game.hasPlayer(o => o.identity === "unknown");
-			if (!(await p.chooseBool(get.prompt2(e.name)).set("ai", () => !secede || !game.hasPlayer(x => x !== p && ally(p, x))).forResultBool())) return;
+			if (!(await p.chooseBool(get.prompt2(e.name)).set("ai", () => !secede || !game.hasPlayer(x => x !== p && isAlly(p, x))).forResultBool())) return;
 			p.logSkill(e.name);
 			const n = game.countGroup();
 			if (n) {
@@ -582,7 +583,7 @@ const skills = {
 					result: {
 						player(p, target) {
 							// 拼点由出牌者发起，避免用关键手牌冒险给祖郎补牌。
-							if (!target || get.attitude(p, target) >= 0 || !p.canCompare(target)) return 0;
+							if (!target || attitudeOf(p, target) >= 0 || !p.canCompare(target)) return 0;
 							const threshold = target.countCards("h") > 2 ? 12 : 10;
 							const best = p.getCards("h").sort((a, b) => get.number(b, p) - get.number(a, p))[0];
 							if (!best || get.number(best, p) < threshold || get.name(best, p) === "tao") return 0;
@@ -767,7 +768,7 @@ const skills = {
 		filter: (e, p) => e.source && e.source !== p && aimed(e.source, p) > 0 && p.countCards("h") >= aimed(e.source, p),
 		async cost(e, t, p) {
 			e.result = await p.chooseCard("贿生：展示手牌", "h", aimed(t.source, p))
-				.set("ai", c => t.num >= p.hp || ally(p, t.source) ? 20 - get.value(c, p) : ai.material(p, c)).forResult();
+				.set("ai", c => t.num >= p.hp || isAlly(p, t.source) ? 20 - get.value(c, p) : ai.material(p, c)).forResult();
 		},
 		async content(e, t, p) {
 			const c = (await t.source.chooseButton(["贿生：获得其中一张牌", e.cards], true).set("ai", b => get.value(b.link, t.source)).forResult()).links[0];

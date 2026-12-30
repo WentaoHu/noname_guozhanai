@@ -3,6 +3,7 @@ import character from "./character/index.js";
 import skill from "./skill/index.js";
 import rest from "./rest.js";
 import tips from "./tips.js";
+import playTips from "./playTips.js";
 
 export default {
 	yexinjia_mark: "野心家",
@@ -20,6 +21,7 @@ export default {
 	...character,
 	...skill,
 	...tips,
+	...playTips,
 };
 
 export { default as dynamic } from "./dynamic.js";
