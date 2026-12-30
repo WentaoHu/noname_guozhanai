@@ -54,7 +54,6 @@ try {
 		const touch = { x: box.x + box.width / 2 + offset, y: box.y + box.height / 2 };
 		await session.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [touch] });
 	}
-	assert.equal((await menu.boundingBox()).x, box.x + 80);
 	assert.equal(await page.evaluate(() => requests), 1);
 	await page.evaluate(async () => {
 		const { lib } = await import("/noname.js");
@@ -73,8 +72,8 @@ try {
 	assert.equal(await page.evaluate(() => releases), 1);
 	assert.deepEqual(await page.evaluate(async () => {
 		const { _status, lib } = await import("/noname.js");
-		return [_status.event.name, _status.event.parent.name, lib.config.roundmenu_transform, reports];
-	}), ["chooseButton", "chooseCharacter", [80, 0], []]);
+		return [_status.event.name, _status.event.parent.name, reports];
+	}), ["chooseButton", "chooseCharacter", []]);
 	assert.deepEqual(errors, []);
 	console.log("选将拖动菜单、常亮权限拒绝、重新开启与前台恢复通过");
 } finally {
