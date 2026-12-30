@@ -10,7 +10,7 @@ assert.deepEqual(assets.filter(file => archived.test(file)), []);
 
 const browser = await launchBrowser();
 try {
-	const page = await browser.newPage({ serviceWorkers: "block", viewport: { width: 390, height: 800 } });
+	const page = await browser.newPage({ serviceWorkers: "block", hasTouch: true, viewport: { width: 390, height: 800 } });
 	page.setDefaultTimeout(8000);
 	await serveGuozhan(page);
 	await page.addInitScript(() => localStorage.setItem("gplv3_noname_alerted", "true"));
@@ -28,7 +28,7 @@ try {
 		const { game, lib } = await import("/noname.js");
 		const { guozhanPoolConfigKey } = await import("/mode/guozhan/src/pool.js");
 		const key = guozhanPoolConfigKey(false);
-		game.saveConfig(key, { ...lib.config[key], packs: { ...lib.config[key]?.packs, guozhan_double: true } });
+		game.saveConfig(key, { ...lib.config[key], showUnmaintained: true, packs: { ...lib.config[key]?.packs, guozhan_double: true, guozhan_others: true, guozhan_sp: true, guozhan_other: true } });
 	});
 	await open();
 	await button("标准").click();
@@ -88,7 +88,74 @@ try {
 		});
 	});
 	assert.deepEqual(rows.map(row => row.length), [21, 21, 22]);
-	await dialog.getByLabel("显示未维护武将").check();
+	assert.equal(await dialog.getByLabel("显示未维护武将").count(), 0);
+	assert.equal(await button("EX").count(), 0);
+	assert.equal(await dialog.getByRole("switch", { name: "SP" }).count(), 0);
+	assert.equal(await dialog.locator(".roster-tabs button").last().innerText(), "历史博物馆");
+	await button("历史博物馆").click();
+	const museum = dialog.getByRole("region", { name: "历史博物馆" });
+	assert.equal(await museum.getByRole("switch").count(), 0);
+	assert.equal(await museum.getByRole("note").innerText(), "本包所有武将无法开启，因为没有对应的AI升级，仅仅是展示和读取武将技能之用，代表他们曾经来过");
+	for (const [label, count] of [["文德武备", 17], ["紫气东来", 5], ["受命于天", 4]]) {
+		assert.equal(await museum.getByRole("region", { name: label }).getByRole("button").count(), count);
+	}
+	const exhibits = museum.locator(".museum-grid button");
+	assert.ok(await exhibits.count() > 100);
+	assert.equal(await exhibits.first().innerText(), "王异");
+	assert.equal(await museum.locator(".museum-grid img").evaluateAll(async images => {
+		for (const img of images) img.loading = "eager";
+		await Promise.all(images.map(img => img.decode()));
+		return images.filter(img => !img.naturalWidth).length;
+	}), 0);
+	await exhibits.first().click();
+	assert.match(await museum.locator("dialog").innerText(), /贞烈/);
+	await page.keyboard.press("Escape");
+	// 清空、历史分包全开和博物馆开启标志均不得影响游戏，包括联机取将所用模式。
+	const blockedExhibits = await page.evaluate(async () => {
+		const mode = (await import("/mode/guozhan/index.js")).default;
+		const pool = await import("/mode/guozhan/src/pool.js");
+		const characters = mode.characterPack.mode_guozhan;
+		const membership = pool.guozhanPackMembership(mode.characterSort.mode_guozhan);
+		const packs = Object.fromEntries(Object.values(membership).map(pack => [pack, true]));
+		const settings = { packs: { ...packs, guozhan_other: true }, factions: { jin: true }, showUnmaintained: true, jun: true, wild: true };
+		const exhibition = pool.guozhanCategoryPacks({ museum: true }, membership, Object.keys(characters));
+		return Object.entries(characters).filter(([id, info]) => {
+			const pack = membership[id] || "guozhan_other";
+			return exhibition.includes(pack) && (pool.guozhanPackEnabled(settings, pack) ||
+				pool.guozhanCharacterEnabled(settings, id, info, pack, "hanjin"));
+		}).map(([id]) => id);
+	});
+	assert.deepEqual(blockedExhibits, []);
+	const list = dialog.locator(".roster-body");
+	const box = await list.boundingBox();
+	const mouseX = box.x + box.width / 2;
+	const mouseY = box.y + box.height / 2;
+	await page.evaluate(() => {
+		window.museumLeak = [];
+		for (const name of ["touchstart", "touchmove", "pointermove", "wheel"]) {
+			window.addEventListener(name, event => window.museumLeak.push(event.type), { passive: true, once: true });
+		}
+	});
+	const cdp = await page.context().newCDPSession(page);
+	const finger = dy => [{ x: mouseX, y: mouseY - dy }];
+	await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: finger(0) });
+	for (const dy of [20, 50, 80, 110]) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: finger(dy) });
+	await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+	await page.waitForFunction(() => document.querySelector(".roster-body").scrollTop > 0, null, { timeout: 5000 });
+	await cdp.detach();
+	await page.mouse.move(mouseX, mouseY);
+	await page.mouse.wheel(0, 604);
+	await list.evaluate(el => { el.scrollTop = el.scrollHeight; });
+	await page.mouse.wheel(0, 400);
+	assert.deepEqual(await page.evaluate(() => window.museumLeak), []);
+	await exhibits.last().click();
+	const detail = museum.locator("dialog");
+	assert.match(await detail.innerText(), /王祥[\s\S]*冰心/);
+	assert.equal(await detail.getByRole("switch").count(), 0);
+	await detail.locator("img").evaluate(image => image.decode());
+	await detail.getByRole("button", { name: "返回展厅" }).click();
+	assert.ok(await list.evaluate(el => el.scrollTop > 0));
+	await button("不臣").click();
 	assert.equal(await button("双势力旧将").count(), 0);
 	const legacy = await page.evaluate(async () => {
 		const mode = (await import("/mode/guozhan/index.js")).default;
@@ -296,7 +363,9 @@ try {
 			}
 		};
 		await checkJinArchive();
-		const ids = get.guozhanPrepareChoicePool(get.guozhanEnabledCharacters());
+		const members = get.guozhanEnabledCharacters();
+		if (members.includes("gz_wangyi") || members.includes("gz_hetaihou")) throw Error("历史展品进入选将池");
+		const ids = get.guozhanPrepareChoicePool(members);
 		if (ids.filter(id => id.startsWith("gz_hanjin_jin_")).length !== 15) throw Error("晋标准选将人数异常");
 		const { guozhanRosterCharacterVisible } = await import("/mode/guozhan/src/pool.js");
 		if (ids.some(id => !guozhanRosterCharacterVisible(lib.character[id], id))) throw Error("旧晋将混入选将池");
