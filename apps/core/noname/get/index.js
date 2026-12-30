@@ -10,7 +10,7 @@ import { security, CodeSnippet, ErrorManager } from "@/util/sandbox.js";
 import JSZip from "jszip";
 import { HTMLPoptipElement } from "@/library/poptip.js";
 import { CacheContext } from "@/library/cache/cacheContext.js";
-import { configureSkillReader, createCharacterReaderPanels, createGuozhanPlayerPanels, createRuleNotes } from "@/ui/ruleNotes.js";
+import { configureSkillReader, createCharacterReaderPanels, createCommanderDetails, createGuozhanPlayerPanels, createRuleNotes, visibleGuozhanGenerals } from "@/ui/ruleNotes.js";
 
 // 用于标识Map、Set等对象在序列化中的类型
 // 使用了md5("__noname_type")的值作为键
@@ -5075,7 +5075,7 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 				? [node.name1, node.name2].filter((name, slot) => name && !node.isUnseen(slot))
 				: [];
 			const revealedCommanders = visibleGenerals.filter(name => lib.translate[name + "_commander_notes"]);
-			if (revealedCommanders.length) {
+			if (simple && revealedCommanders.length) {
 				for (const name of revealedCommanders) {
 					uiintro.addText(`${get.translation(name)} · ${get.colorspan(lib.characterTitle[name])}`);
 				}
@@ -5272,6 +5272,8 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 					}
 					if (skillRows.length >= 4) grid.classList.add("many-skills");
 				}
+				const commanders = createCommanderDetails(visibleGuozhanGenerals(node));
+				if (commanders) uiintro.add(commanders);
 				const panels = createGuozhanPlayerPanels(node, skillRows.map(row => row.id));
 				configureSkillReader(uiintro, undefined, "技能说明", panels);
 			}
@@ -5863,7 +5865,8 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 			}
 			uiintro.add(capt);
 
-			if (lib.characterTitle[node.link]) {
+			const commander = !simple && !node._banning && get.mode() === "guozhan" && createCommanderDetails([character]);
+			if (lib.characterTitle[node.link] && !commander) {
 				uiintro.addText(get.colorspan(lib.characterTitle[node.link]));
 			}
 
@@ -6033,6 +6036,7 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 					}
 				}
 				if (showReader) {
+					if (commander) uiintro.add(commander);
 					const notes = createRuleNotes(skills);
 					const panels = createCharacterReaderPanels([character]);
 					if (guozhanReader || notes || panels.length) configureSkillReader(uiintro, notes, "技能说明", panels);

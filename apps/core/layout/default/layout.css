@@ -1912,6 +1912,7 @@ div.select-all:not(.card):not(.player) {
 	position: relative;
 }
 .player-skill-reader .content > .player-skill-grid,
+.player-skill-reader .content > .commander-details,
 .rule-notes-list {
 	position: relative;
 	display: grid;
@@ -1938,6 +1939,36 @@ div.select-all:not(.card):not(.player) {
 .rule-notes-list h3 {
 	margin: 0 0 3px;
 	font-size: 1em;
+}
+.commander-details > section {
+	border-left: 3px solid #bb985a;
+	background: rgba(187, 152, 90, 0.1);
+}
+.commander-details header {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: center;
+	column-gap: 10px;
+	margin-bottom: 6px;
+}
+.commander-details img {
+	grid-row: span 2;
+	width: 42px;
+	height: 52px;
+	border-radius: 4px;
+	object-fit: cover;
+	object-position: top;
+}
+.commander-details header span,
+.commander-details summary {
+	color: #dfc597;
+}
+.commander-details summary {
+	cursor: pointer;
+}
+.commander-details p + p,
+.commander-details details[open] p {
+	margin-top: 6px;
 }
 .rule-notes-list > section:has(.skill-reader-dimensions) {
 	grid-column: 1 / -1;

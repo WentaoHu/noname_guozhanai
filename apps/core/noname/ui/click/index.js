@@ -4308,6 +4308,8 @@ export class Click {
 
 		const notes = createRuleNotes(list);
 		const advice = createCharacterReaderPanels([name]);
+		const commanders = createRuleNotes([name], "commander_notes");
+		if (commanders) advice.unshift(["统领信息", commanders]);
 		if (notes) advice.unshift(["规则释疑", notes]);
 		if (advice.length) {
 			uiintro.classList.add("has-rule-notes");

@@ -206,15 +206,29 @@ try {
 	await page.locator('#splash > div[link="guozhan"]').click();
 	await page.waitForFunction(async () => (await import("/noname.js"))._status.guozhanActiveFactions);
 	await page.locator(".dialog .button.character").first().waitFor({ timeout: 20000 });
-	await page.evaluate(async () => {
+	const openReader = id => page.evaluate(async id => {
 		const { ui } = await import("/noname.js");
 		const button = document.createElement("div");
 		button.className = "button character";
-		button.link = "gz_caocao";
+		button.link = id;
 		document.createDocumentFragment().append(button);
 		ui.click.intro.call(button, new MouseEvent("contextmenu"));
-	});
+	}, id);
 	const reader = page.locator(".player-skill-reader");
+	await openReader("gz_zhangjiao");
+	const commander = reader.locator(".commander-details");
+	assert.equal(await reader.getByRole("button", { name: "统领信息" }).count(), 0);
+	assert.match(await reader.innerText(), /雷击[\s\S]*鬼道[\s\S]*翼从 · 黄巾雷使/);
+	assert.match(await commander.innerText(), /印牌【铁索连环】[\s\S]*每回合首次有角色不因使用手牌/);
+	await commander.locator("img").evaluate(image => image.decode());
+	await commander.locator("summary").click();
+	assert.match(await commander.innerText(), /同势力有士兵的角色可以将士兵升级为翼从/);
+	await reader.getByRole("button", { name: "武将点评" }).click();
+	assert.equal(await commander.isVisible(), false);
+	await reader.locator(".skill-reader-close").click();
+	await reader.waitFor({ state: "detached" });
+	await openReader("gz_caocao");
+	assert.equal(await commander.count(), 0);
 	await reader.getByRole("button", { name: "武将点评" }).click();
 	assert.deepEqual(await readRating(reader.locator(".skill-reader-rules:visible")), caoRating);
 	await checkExplanation(reader.locator(".skill-reader-rules:visible"));
@@ -237,6 +251,19 @@ try {
 		});
 	}, ids);
 	assert.deepEqual(missing, []);
+	const seat = await page.evaluate(async () => {
+		const { createCommanderDetails, createGuozhanPlayerPanels, visibleGuozhanGenerals } = await import("/noname/ui/ruleNotes.js");
+		const player = { name1: "gz_zhangjiao", name2: "gz_guanyu", isUnseen: slot => slot === 1 };
+		const visible = createCommanderDetails(visibleGuozhanGenerals(player));
+		const tabs = createGuozhanPlayerPanels(player, []).map(([label]) => label);
+		player.isUnseen = () => false;
+		const both = createCommanderDetails(visibleGuozhanGenerals(player));
+		return { tabs, visible: visible.textContent, both: both.textContent };
+	});
+	assert.deepEqual(seat.tabs, ["武将技巧"]);
+	assert.match(seat.visible, /黄巾雷使/);
+	assert.doesNotMatch(seat.visible, /关羽|周仓|披肝沥胆/);
+	assert.match(seat.both, /黄巾雷使[\s\S]*偏将（限一） · 周仓/);
 	const publicNotes = await page.evaluate(async () => {
 		const { createGuozhanPlayerPanels } = await import("/noname/ui/ruleNotes.js");
 		const other = { name1: "gz_han_jianshuo", name2: "gz_han_zhangrang", isUnseen: slot => slot === 1 };
