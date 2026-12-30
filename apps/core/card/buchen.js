@@ -32,7 +32,7 @@ export const buchenCards = {
 		ai: { order: 6, value: 7, result: { target: -1 } },
 	},
 	gz_sihaiguiping: {
-		...trick, cardimage: "gz_guguoanbang", toself: true, selectTarget: -1,
+		...trick, cardimage: "gz_guguoanbang", audio: "gz_guguoanbang", toself: true, selectTarget: -1,
 		filterTarget: (c, p, t) => p === t && p.isPhaseUsing(),
 		async content(event, trigger, player) {
 			const phase = event.getParent("phaseUse");

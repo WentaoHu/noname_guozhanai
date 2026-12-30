@@ -10,7 +10,6 @@ function equipSlotOpen(target, card) {
 
 /** @type {Record<string, Skill>} */
 export default {
-	// gz_dengai
 	gz_jixi: {
 		inherit: "jixi",
 		audio: "jixi",

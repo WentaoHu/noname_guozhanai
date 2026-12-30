@@ -77,7 +77,11 @@ try {
 			return mode.characterSort.mode_guozhan[pack].map(id => {
 				const info = mode.characterPack.mode_guozhan[id];
 				return { id, name: mode.translate[id], groups: pool.guozhanCharacterFactions(info),
-					enabled: pool.guozhanCharacterEnabled(settings, id, info, pack) };
+					enabled: pool.guozhanCharacterEnabled(settings, id, info, pack),
+					expansion: pool.guozhanCharacterEnabled({ ...settings, hanjinAdaptation: true,
+						packs: { ...settings.packs, guozhan_hanjin_jin: true } }, id, info, pack, "hanjin"),
+					jinOff: pool.guozhanCharacterEnabled({ ...settings, hanjinAdaptation: true,
+						factions: { jin: false }, packs: { ...settings.packs, guozhan_hanjin_jin: true } }, id, info, pack, "hanjin") };
 			});
 		});
 	});
@@ -94,10 +98,12 @@ try {
 	for (const [index, part] of ["shang", "zhong", "xia"].entries()) {
 		const doc = await readFile("docs/skill_source/hanjin_buchen_" + part + "_generals.md", "utf8");
 		const titles = [...doc.matchAll(/^## ([A-Z&]+)\d[\d&]* .*? \d+ ([^（\r\n ]+)/gm)];
-		for (const { id, name, groups, enabled } of rows[index]) {
+		for (const { id, name, groups, enabled, expansion, jinOff } of rows[index]) {
 			const expected = titles.filter(match => match[2] === name).map(match => match[1].toLowerCase().split("&"));
 			assert.deepEqual(expected, [groups], id);
 			assert.equal(enabled, !groups.includes("jin"), id);
+			assert.equal(jinOff, !groups.includes("jin"), id);
+			assert.equal(expansion, !groups.includes("jin"), id);
 			assert.equal(await dialog.locator('[data-character="' + id + '"]').count(), Number(enabled), id);
 		}
 	}
@@ -134,10 +140,12 @@ try {
 				guozhanCharacterEnabled(settings, "gz_hanjin_jin_simayan", { group: "jin" }, pack, mode),
 				guozhanCharacterEnabled(settings, "gz_hanjin_jin_simayan", { group: "jin" }, undefined, mode),
 				guozhanCharacterEnabled(settings, "gz_caocao", { group: "wei" }, "guozhan_default", mode),
+				guozhanCharacterEnabled(settings, "gz_jin_simayi", { group: "jin" }, pack, mode),
+				guozhanCharacterEnabled(settings, "gz_jin_guohuai", { group: "jin" }, pack, mode),
 			];
 		});
 	});
-	assert.deepEqual(matrix, [false, false, false, false, true].map(open => [open, open, open, true]));
+	assert.deepEqual(matrix, [false, false, false, false, true].map(open => [open, open, open, true, false, false]));
 	await changeDeck(false);
 	assert.equal(await toggle("晋标准").isDisabled(), true);
 	await button("关闭").click();
@@ -209,9 +217,29 @@ try {
 	await reader.locator(".skill-reader-close").click();
 	const result = await page.evaluate(async () => {
 		const { get, lib, _status } = await import("/noname.js");
+		const checkJinArchive = async () => {
+			const mode = (await import("/mode/guozhan/index.js")).default;
+			const generals = mode.characterPack.mode_guozhan;
+			for (const old of ["gz_jin_simayi", "gz_new_jin_simayi", "gz_jun_jin_simayi", "gz_duyu", "gz_malong", "gz_jin_guohuai", "gz_yangjun"]) {
+				if (generals[old] || mode.translate[old]) throw Error("归档晋将仍在运行时注册：" + old);
+			}
+			for (const key of ["gz_yidu", "gz_zhefu", "gz_jiaping", "gz_chengxi", "gz_jiantong", "gz_sanchen"]) {
+				if (mode.skill[key] || mode.translate[key + "_info"]) throw Error("旧技能进入本版：" + key);
+			}
+			for (const [name, info] of Object.entries(generals)) {
+				if (info.group !== "jin" && !info.doubleGroup?.includes("jin")) continue;
+				if (name.startsWith("gz_shibing")) continue;
+				for (const key of info.skills) {
+					if (!/^(?:gz_hanjin_jin_|gz_hj_|gz_bq_|gz_bc_)/.test(key)) throw Error(name + " 跨版技能 " + key);
+					if (!mode.skill[key] || !mode.translate[key + "_info"]) throw Error(name + " 未注册技能 " + key);
+				}
+			}
+		};
+		await checkJinArchive();
 		const ids = get.guozhanPrepareChoicePool(get.guozhanEnabledCharacters());
 		if (ids.filter(id => id.startsWith("gz_hanjin_jin_")).length !== 15) throw Error("晋标准选将人数异常");
-		if (ids.some(id => lib.character[id].group === "jin" && !id.startsWith("gz_hanjin_jin_"))) throw Error("旧晋将混入选将池");
+		const { guozhanRosterCharacterVisible } = await import("/mode/guozhan/src/pool.js");
+		if (ids.some(id => !guozhanRosterCharacterVisible(lib.character[id], id))) throw Error("旧晋将混入选将池");
 		if (ids.includes("gz_db_wenyang")) throw Error("旧配置使已归档文鸯回到选将池");
 		const vice = lib.element.Player.prototype.getGuozhanGroup.call({ name1: "gz_zhonghui", name2: "gz_mengda" }, 1);
 		return {
@@ -223,7 +251,7 @@ try {
 		};
 	});
 	assert.deepEqual(result, { vice: "shu", mengda: true, tangzi: false, groups: ["wei", "shu"], wei: false, shu: true, jin: true });
-	console.log("PASS 双势力旧将归档、不臣三篇势力、晋标准开放、其余晋将隐藏、主页将池保存、立绘及禁魏后的孟达配将");
+	console.log("PASS 双势力旧将归档、不臣三篇势力、晋将按分包登记与汉晋应变开放、主页将池保存、立绘及禁魏后的孟达配将");
 } finally {
 	await browser.close();
 }

@@ -1,3 +1,4 @@
+import hanjinJinFormation from "./hanjinJinFormation.js";
 import jinStandard from "./jinStandard.js";
 import { applyGeneralDeathAudio } from "./generalAudio.js";
 import buchenZhong from "./buchenZhong.js";
@@ -168,6 +169,7 @@ export const pack = {
 	...yingbian,
 	...wushuang,
 	...buchenXia,
+	...hanjinJinFormation,
 	...jinStandard,
 	...buchen,
 	...buchenZhong,

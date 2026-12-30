@@ -590,6 +590,7 @@ export const generalDeathAudio = {
 };
 
 export const generalSkillAudio = {
+	"gz_bc_yidu": ["skill/gz_bc_yidu1.mp3", "skill/gz_bc_yidu2.mp3"],
 	"gz_hanjin_jin_weizhan": ["skill/gz_hanjin_jin_weizhan1.mp3", "skill/gz_hanjin_jin_weizhan2.mp3"],
 	"gz_hanjin_jin_fuxin": ["skill/gz_hanjin_jin_fuxin1.mp3", "skill/gz_hanjin_jin_fuxin2.mp3"],
 	"gz_hanjin_jin_chuitong": ["skill/gz_hanjin_jin_chuitong1.mp3", "skill/gz_hanjin_jin_chuitong2.mp3"],

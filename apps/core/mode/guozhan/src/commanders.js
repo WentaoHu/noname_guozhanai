@@ -166,7 +166,7 @@ const commanders = {
 		cardName: "闪",
 		skills: ["gz_bazhen"],
 	},
-	gz_malong: {
+	gz_hj_malong: {
 		follower: "gz_shibing_bazhen",
 		name: "八阵兵",
 		factions: ["jin"],

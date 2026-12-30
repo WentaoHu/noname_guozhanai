@@ -9,7 +9,7 @@ const roster = {
 	gz_mengda: [["wei", "shu"], 4, ["qiuan", "gz_bc_liangfan"], "pe_mengda"],
 	gz_tangzi: [["wei", "wu"], 4, ["gz_bc_fuhai"], "gz_tangzi"],
 	gz_zhanglu: [["qun", "wei"], 3, ["gz_bc_mijiao", "gz_bc_guian"], "zhanglu"],
-	gz_wangji: [["wei", "jin"], 3, ["gz_bc_qizhi", "gz_bc_jinqu"], "wangji"],
+	gz_bc_wangji: [["wei", "jin"], 3, ["gz_bc_qizhi", "gz_bc_jinqu"], "wangji"],
 	gz_mifangfushiren: [["shu", "wu"], 4, ["mffengshi"], "mifangfushiren"],
 	gz_liuqi: [["qun", "shu"], 3, ["gz_bc_wenji", "gz_bc_tunjiang"], "gz_liuqi"],
 	gz_bc_qiaozhou: [["shu", "jin"], 3, ["gz_bc_huiming", "gz_bc_jiguo"], "qiaozhou"],

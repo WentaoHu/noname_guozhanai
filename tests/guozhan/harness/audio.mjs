@@ -121,13 +121,13 @@ async function collectAudio() {
 		lib.config.background_audio = true;
 		game.playAudio = options => paths.push(options.path);
 		for (const sex of ["male", "female"]) {
-			for (const name of ["tao", "zhaoshu", "dinglanyemingzhu", "gz_dangguzhihuo", "sha"]) game.playCardAudio(name, sex);
+			for (const name of ["gz_sihaiguiping", "tao", "zhaoshu", "dinglanyemingzhu", "gz_dangguzhihuo", "sha"]) game.playCardAudio(name, sex);
 		}
 	} finally {
 		game.playAudio = previousAudio;
 		lib.config.background_audio = previousFlag;
 	}
-	if (paths.join() !== "card/male/sha,card/female/sha") throw Error("卡牌播放路径异常 " + paths.join());
+	if (paths.join() !== "card/male/gz_guguoanbang.mp3,card/male/sha,card/female/gz_guguoanbang.mp3,card/female/sha") throw Error("卡牌播放路径异常 " + paths.join());
 	const generalVoiceFiles = new Set();
 	const missingGeneralSkillVoices = [];
 	for (const id of players) {

@@ -157,9 +157,6 @@ export class GetGuozhan extends Get {
 		if (name1 == "gz_re_xushu") {
 			return true;
 		}
-		if (name2 == "gz_dengai") {
-			return lib.character[name1][2] % 2 == 1;
-		}
 		if (["gz_sunce", "gz_jiangwei"].includes(name1)) {
 			return name2 == "gz_zhoutai" || lib.character[name2][2] % 2 == 1;
 		}
@@ -308,21 +305,14 @@ export class GetGuozhan extends Get {
 		const pair = [name1, name2].sort().join("|");
 		const synergy = {
 			// 鬼才可辅助屯田判定，提升攒田稳定性。
-			["gz_dengai|gz_simayi"]: 3,
 			// 纳蛮回收打出的杀，咆哮能把杀资源转化为爆发。
 			["gz_maliang|gz_zhangfei"]: 4,
 			// 屯江/兴祚类过牌配合晋势力的高资源转化。
-			["gz_jin_simayi|gz_jin_zhangchunhua"]: 3,
 			// 族父母子组合，递牌和爆发窗口更稳定。
-			["gz_jin_simazhao|gz_jin_wangyuanji"]: 3,
 			// 灭吴线，承流和转战都依赖持续输出与装备/牌差滚动。
-			["gz_malong|gz_wangjun"]: 3,
 			// 灵梦要求珠联璧合，给小额可见组合收益。
-			["gz_bailingyun|gz_wenyang"]: 2,
 			// 应势借队友出牌，顺服提供额外爆发入口。
-			["gz_new_jin_simayi|gz_simaliang"]: 3,
 			// 伤势过牌配合防御/回复类晋将，低血线更容易屯资源。
-			["gz_new_jin_zhangchunhua|gz_wangxiang"]: 2,
 			// 图射高过牌配合立牧自保，是野心家里最强的单人爆发线。
 			["gz_jsrg_liuyan|gz_yl_yuanshu"]: 3,
 			// 无常收益与利驭输出互相抬高，兼具过牌和杀伤。

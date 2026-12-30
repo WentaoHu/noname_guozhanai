@@ -21,7 +21,7 @@ export const scenarios = [
 	scene("靖德无暗将不减伤", "gz_bc_xujing", hit, { hp: 3, skills: { gz_bc_jingde: 0 } }),
 	scene(
 		"清忠可以选择自己",
-		"gz_luzhi",
+		"gz_bc_luzhi",
 		{ type: "phaseUse", player: 1 },
 		{ hand: ["sha:heart", "shan:diamond"] },
 		[],

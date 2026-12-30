@@ -70,7 +70,7 @@ test("选将后无快照及部分技能记录缺失", () => {
 	assert.equal(coverage.rows[0].skills[0].uses, null);
 });
 
-test("当前公开目录：205 名、369 个组合，不臣三包各15，仅开放汉晋晋标准", async () => {
+test("当前公开目录：当前批次晋势力与技能分母", async () => {
 	const rows = await loadPublicRoster();
 	assert.equal(rows.length, 205);
 	assert.equal(rows.reduce((n, row) => n + row.skills.length, 0), 369);
@@ -102,4 +102,12 @@ test("离线 CLI 跨包合并、重复目录防重、完整公开分母及 HTML"
 		assert.equal(report.coverage.rows.find(row => row.id === "gz_bq_tianchou").replacementOnly, 1);
 		assert.match(await readFile(join(dir, "summary.html"), "utf8"), /非真实跑局结果/);
 	} finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test("归档晋将无势力快照也不得进入历史分母，同名不回填", () => {
+	const old = character("gz_jin_simayi", "guozhan_jin", ["fakequanbian"]);
+	const recent = character("gz_hanjin_jin_simayi", "guozhan_hanjin_jin", ["gz_hanjin_jin_quanbian"], { group: "jin" });
+	const result = summarizeCoverage([{ coverageVersion: 2, roster: [old, recent], seats: [[old.id]], skills: {} }]);
+	assert.equal(result.eligible, 1);
+	assert.equal(result.played, 0);
 });

@@ -1,3 +1,4 @@
+import { maintainedJin } from "./jinRoster.js";
 import { lib } from "noname";
 
 export const guozhanFactions = ["wei", "shu", "wu", "qun", "han", "jin"];
@@ -50,7 +51,7 @@ export function showUnmaintainedGuozhan(settings) {
 // 仅开放标准包晋将，旧晋包及含晋的多势力武将继续归档。
 export function guozhanRosterCharacterVisible(info, id) {
 	if (info.group === "jin" && !info.doubleGroup?.length) {
-		return !!id?.startsWith("gz_hanjin_jin_") || id === "gz_shibing_fuxin_sishi" || id === "gz_shibing_wenhu";
+		return maintainedJin(id) || id === "gz_shibing_fuxin_sishi" || id === "gz_shibing_wenhu";
 	}
 	return info.group !== "jin" && !info.doubleGroup?.includes("jin");
 }
