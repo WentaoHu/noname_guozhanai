@@ -82,10 +82,10 @@
             <section v-if="rating" class="rating">
               <h4>单将基础分 <strong>{{ rating.baseScore }}</strong> / 100<small>各项满分 10 分</small></h4>
               <div class="dimensions">
-                <span v-for="(label, i) in dimensionNames" :key="label">
+                <span v-for="{ label, value } in rating.dimensions" :key="label">
                   {{ label }}
-                  <meter min="0" max="10" :value="rating.dimensions[i]" :aria-label="label" />
-                  {{ rating.dimensions[i] }}
+                  <meter min="0" max="10" :value="value" :aria-label="label" />
+                  {{ value }}
                 </span>
               </div>
             </section>
@@ -135,13 +135,10 @@ import {
 
 type Category = (typeof guozhanCategories)[number];
 type Character = { group: string; doubleGroup?: string[]; skills: string[]; isUnseen?: boolean; img?: string; hasSkinInGuozhan?: boolean };
-type Rating = { baseScore: number; dimensions: number[] };
-const dimensionNames = ["资源获取", "输出", "控制", "生存", "团队贡献", "稳定性", "国战适应性"];
-// AI-01B 合入前也能独立构建，打开将池时再加载评分。
-const ratingModules = import.meta.glob<Record<string, Rating>>("../../../mode/guozhan/src/info/baseRank.js", { import: "baseRatings" });
+type GetRating = typeof import("../../../mode/guozhan/src/info/baseRank.js").guozhanRating;
 type Roster = {
   commanderInfo: typeof import("../../../mode/guozhan/src/commanders.js").getCommanderInfo;
-  ratings?: Record<string, Rating>;
+  getRating?: GetRating;
   characters: Record<string, Character>;
   membership: Record<string, string>;
   translations: Record<string, string>;
@@ -164,13 +161,7 @@ const commander = computed(() => {
   const follower = entry && pack.characters[entry.follower];
   return follower && guozhanRosterCharacterVisible(follower) ? entry : undefined;
 });
-const rating = computed(() => {
-  if (!selected.value) return null;
-  const data = roster.value?.ratings?.[selected.value];
-  return data && Number.isInteger(data.baseScore) && data.baseScore >= 1 && data.baseScore <= 100
-    && Array.isArray(data.dimensions) && data.dimensions.length === dimensionNames.length
-    && data.dimensions.every(value => Number.isFinite(value) && value >= 0 && value <= 10) ? data : null;
-});
+const rating = computed(() => selected.value && roster.value?.getRating?.(selected.value));
 const categories = computed(() => guozhanCategories.filter(item => !item.unmaintained || showUnmaintainedGuozhan(settings.value)));
 const sections = computed(() => {
   if (!roster.value) return [];
@@ -278,14 +269,10 @@ async function open() {
       }).catch(() => { /* 离线时按技能配置尝试试听 */ });
     }
     const url = new URL("mode/guozhan/index.js", document.baseURI).href;
-    const loadRatings = Object.values(ratingModules)[0];
-    const [{ default: mode, getCommanderInfo }, ratings] = await Promise.all([
-      import(/* @vite-ignore */ url),
-      loadRatings?.().catch(() => undefined),
-    ]);
+    const { default: mode, getCommanderInfo } = await import(/* @vite-ignore */ url);
     roster.value = {
       commanderInfo: getCommanderInfo,
-      ratings,
+      getRating: mode.get.guozhanRating,
       characters: mode.characterPack.mode_guozhan,
       membership: guozhanPackMembership(mode.characterSort.mode_guozhan),
       translations: mode.translate,

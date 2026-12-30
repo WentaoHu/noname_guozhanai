@@ -2,6 +2,19 @@ import { baseRatings } from "./baseRatings.generated.js";
 
 export { baseRatings };
 
+const dimensionNames = ["资源获取", "输出", "控制", "生存", "团队贡献", "稳定性", "国战适应性"];
+
+export function guozhanRating(id) {
+	const data = baseRatings[id];
+	if (!data || !Number.isInteger(data.baseScore) || data.baseScore < 1 || data.baseScore > 100) return null;
+	if (!Array.isArray(data.dimensions) || data.dimensions.length !== dimensionNames.length) return null;
+	if (!data.dimensions.every(value => Number.isFinite(value) && value >= 0 && value <= 10)) return null;
+	return {
+		baseScore: data.baseScore,
+		dimensions: dimensionNames.map((label, i) => ({ label, value: data.dimensions[i] })),
+	};
+}
+
 export function guozhanBaseScore(id) {
 	return typeof id === "string" && Object.hasOwn(baseRatings, id) ? baseRatings[id].baseScore : null;
 }
