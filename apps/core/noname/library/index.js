@@ -1077,7 +1077,18 @@ export class Library {
 						vfast: "快",
 						vvfast: "很快",
 					},
-					intro: "设置不同游戏操作间的时间间隔",
+					intro: "调整操作和动画的整体节奏，包括电脑出牌时的部分等待时间",
+				},
+				ai_play_delay: {
+					name: "电脑出牌间隔",
+					init: "off",
+					item: {
+						off: "跟随游戏速度",
+						short: "额外 0.5 秒",
+						medium: "额外 1 秒",
+						long: "额外 2 秒",
+					},
+					intro: "电脑或托管角色在出牌阶段每次出牌或发动主动技能结算后，额外停留所选时间",
 				},
 				sync_speed: {
 					name: "限制结算速度",

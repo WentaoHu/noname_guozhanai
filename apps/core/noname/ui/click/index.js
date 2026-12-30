@@ -628,6 +628,7 @@ export class Click {
 	}
 	shortcut(show) {
 		if (show === false) {
+			if (ui.shortcut.classList.contains("hidden")) return;
 			ui.shortcut.classList.add("hidden");
 		} else {
 			ui.shortcut.classList.toggle("hidden");
@@ -639,6 +640,9 @@ export class Click {
 				window.StatusBar.hide();
 			}
 			ui.window.classList.remove("shortcutpaused");
+			// 弹窗会拦截点击，关闭时一并收起圆钮或滑动展开的系统栏。
+			ui.system1.classList.remove("shown");
+			ui.system2.classList.remove("shown");
 			toggleQuickMenu(false);
 		} else {
 			if (lib.config.show_favmode) {

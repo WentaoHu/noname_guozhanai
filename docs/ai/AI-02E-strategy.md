@@ -1,6 +1,6 @@
 # Skill AI 长期记忆与 AI-02E 任务书
 
-[路线图](roadmap.md) · [依赖](tasks.yaml) · [晋将范围](jin-maintenance.md) · [实验协议](benchmark.md)
+[路线图](roadmap.md) · [依赖](tasks.yaml) · [晋将范围](jin-maintenance.md) · [实验协议](benchmark.md) · [AI-02E 清单与试点结果](skill-audit/README.md)
 
 ## 裁决与证据
 
