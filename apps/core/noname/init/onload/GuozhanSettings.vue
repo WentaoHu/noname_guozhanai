@@ -4,7 +4,7 @@
     @cancel.prevent="back" @click.stop="outside" @close="emit('close')">
     <header>
       <button v-if="page !== root" @click="page = root">返回</button>
-      <h2 id="settings-title">{{ titles[page] }}</h2>
+      <h2 id="settings-title">{{ page === "display" && !props.playing ? "界面设置" : titles[page] }}</h2>
       <button @click="close">{{ playing && !waiting ? "继续游戏" : "完成" }}</button>
     </header>
     <nav v-if="page === 'display'" class="categories" aria-label="显示与操作分类">
@@ -52,8 +52,16 @@
         </details>
       </template>
       <template v-else-if="page === 'display'">
-        <SettingRows :fields="categories[category]" />
-        <p v-if="category === '卡牌'" class="note">隐藏卡牌背景后，重开对局即可看到纯文字牌面。</p>
+        <section v-if="category === '主页'" class="styles" aria-label="主页样式">
+          <button v-for="(name, id) in styles" :key="id" :aria-pressed="style === id" @click="selectStyle(id)">
+            <img :src="lib.assetURL + 'image/splash/' + id + '.jpg'" alt="" />
+            {{ name }}
+          </button>
+        </section>
+        <SettingRows v-else :fields="categories[category]" v-slot="{ values }">
+          <DisplayPreview v-if="category !== '操作'" :category="category" :values="values" />
+        </SettingRows>
+        <p v-if="category === '手牌'" class="note">隐藏卡牌背景后，重开对局即可看到纯文字牌面。</p>
         <p v-if="category === '武将'" class="note">布局会同时调整武将牌、座位和手牌区。</p>
         <label v-if="category === '操作'">界面缩放
           <select :value="zoom" @change="changeZoom">
@@ -79,15 +87,25 @@
 import { ref, onMounted, onBeforeUnmount } from "vue";
 import { game, get, lib, ui, _status } from "noname";
 import { volume, display, sound, table, cards, generals } from "./guozhanSettings.js";
+import DisplayPreview from "./DisplayPreview.vue";
 import SettingRows from "./SettingRows.vue";
 
 const props = defineProps<{ playing?: boolean; online?: boolean; waiting?: boolean }>();
-const emit = defineEmits(["close", "legacy"]);
+const emit = defineEmits(["close", "legacy", "style-change"]);
 const panel = ref<HTMLDialogElement>();
 const titles = { home: "设置", rules: "对局规则", quick: "快捷菜单", network: "联机资料与网络", display: "显示与操作", advanced: "高级设置", help: "国战规则" };
-const categories = { 操作: display, 背景: table, 卡牌: cards, 武将: generals };
-const categoryNames = Object.keys(categories) as (keyof typeof categories)[];
-const category = ref<keyof typeof categories>("操作");
+const categories = { 手牌: cards, 武将: generals, 背景: table, 操作: display };
+type Category = keyof typeof categories | "主页";
+const categoryNames = Object.keys(categories) as Category[];
+if (!props.playing) categoryNames.unshift("主页");
+const category = ref<Category>("操作");
+const styles = { style1: "武将竖牌", style2: "铁骑方阵" };
+const style = ref(lib.config.splash_style);
+function selectStyle(id: keyof typeof styles) {
+  style.value = id;
+  game.saveConfig("splash_style", id);
+  emit("style-change", id);
+}
 const root = props.playing ? "quick" : "home";
 const page = ref<keyof typeof titles>(root);
 const rules = ["player_number", "choice_num", "initshow_draw", "aozhan"];
@@ -119,8 +137,9 @@ function changeZoom(event: Event) {
   lib.configMenu.appearence.config.ui_zoom.onblur({ target: { innerText: select.value } });
   zoom.value = select.value = lib.config.ui_zoom || "100%";
 }
-function open(initial: "home" | "rules" | "quick" = root) {
+function open(initial: "home" | "rules" | "quick" | "display" = root) {
   page.value = initial;
+  category.value = initial === "display" ? "主页" : "操作";
   zoom.value = lib.config.ui_zoom || "100%";
   panel.value?.showModal();
 }
@@ -216,6 +235,34 @@ footer.end { flex: none; margin: 0; padding: 12px 18px; border-top: 1px solid #f
 .link { display: block; width: 100%; text-align: left; padding: 0; border-width: 0 0 1px; background: transparent; border-radius: 0; }
 .link::after { content: "›" / ""; float: right; font-size: 21px; color: #d7b97e; }
 summary { line-height: 46px; cursor: pointer; color: #e4c694; }
+.styles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-top: 12px; }
+.styles button { min-width: 0; padding: 6px 6px 10px; }
+.styles img { display: block; width: 100%; margin-bottom: 8px; border-radius: 5px; }
+.styles button { position: relative; }
+.styles [aria-pressed=true]::after {
+  content: "✓" / "";
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 24px;
+  line-height: 24px;
+  border-radius: 50%;
+  background: #ebc98e;
+  color: #2a2012;
+}
+.styles [aria-pressed=true] { border-color: #ebc98e; color: #ffdf9f; background: #53432b; }
+
+@media (max-width: 540px) and (orientation: portrait) {
+  .styles { grid-template-columns: 1fr; }
+  .display-preview { height: clamp(140px, 22dvh, 180px); }
+  .categories button { font-size: 15px; min-width: 0; }
+}
+@media (min-width: 560px) and (max-height: 540px) {
+  main.display:has(.display-preview) { display: grid; grid-template-columns: 40% 1fr; column-gap: 16px; align-content: start; }
+  .display-preview { grid-row: 1 / span 7; position: sticky; top: 0; align-self: start; }
+  .styles { padding-top: 6px; }
+  .styles img { max-height: 35dvh; object-fit: contain; }
+}
 .categories { flex: none; display: flex; margin: 10px 14px 0; gap: 6px; }
 .categories button { flex: 1; padding-inline: 4px; }
 .categories [aria-pressed=true] { background: #ebc98e; color: #2a2012; }

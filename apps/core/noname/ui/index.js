@@ -235,7 +235,7 @@ export class UI {
 		}
 	}
 	updatec() {
-		if (_status.noupdatec) {
+		if (!ui.control || _status.noupdatec) {
 			return;
 		}
 		var length = 0,

@@ -3,16 +3,16 @@
     class="hidden"
     v-for="(mode, index) in entries"
     :key="mode"
-    :link="mode === rosterKey || mode === deckKey ? null : mode"
-    :class="{ 'roster-entry': mode === rosterKey }"
+    :link="shortcuts[mode] ? null : mode"
+    :class="{ 'roster-entry': mode === rosterKey, 'appearance-entry': mode === appearanceKey }"
     :index="index"
     role="button"
     tabindex="0"
-    :aria-label="mode === rosterKey ? '将池' : mode === deckKey ? '牌堆' : get.translation(mode)"
+    :aria-label="shortcuts[mode]?.label || get.translation(mode)"
     ref="nodeList"
   >
     <div class="splashtext">
-      {{ get.verticalStr(mode === rosterKey ? "将池" : mode === deckKey ? "牌堆" : get.translation(mode)) }}
+      {{ shortcuts[mode]?.label || get.translation(mode) }}
     </div>
     <div class="avatar"></div>
     <button v-if="mode === 'guozhan'" class="adjust" @keydown.stop @touchend.stop @click.stop="settings?.open('rules')">
@@ -22,7 +22,7 @@
   <GuozhanRoster v-if="entries.includes(rosterKey)" ref="roster" />
   <GuozhanDeck v-if="entries.includes(deckKey)" ref="deck" @change="refreshSummary" />
   <button v-if="entries.includes('guozhan')" class="home-settings" @click="settings?.open()">设置</button>
-  <GuozhanSettings v-if="entries.includes('guozhan')" ref="settings" @close="refreshSummary" @legacy="startLegacy" />
+  <GuozhanSettings v-if="entries.includes('guozhan')" ref="settings" @style-change="changeStyle" @close="refreshSummary" @legacy="startLegacy" />
   <aside class="build-version" aria-label="游戏版本">
     <header>
       <span>当前版本</span>
@@ -40,6 +40,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
 import { lib, get, _status } from "noname";
+import { DefaultSplash } from "./default-splash";
 import { delay } from "@/util/index.js";
 import GuozhanRoster from "./GuozhanRoster.vue";
 import GuozhanSettings from "./GuozhanSettings.vue";
@@ -56,8 +57,14 @@ const props = defineProps<Props>();
 
 const rosterKey = "guozhan-roster";
 const deckKey = "guozhan-deck";
+const appearanceKey = "guozhan-appearance";
+const shortcuts: Record<string, { label: string; cover: string }> = {
+  [rosterKey]: { label: "将池", cover: "identity" },
+  [deckKey]: { label: "牌堆", cover: "single" },
+  [appearanceKey]: { label: "界面设置", cover: "versus" },
+};
 const entries = [...lib.config.all.mode];
-if (entries.includes("guozhan")) entries.push(rosterKey, deckKey);
+if (entries.includes("guozhan")) entries.push(...Object.keys(shortcuts));
 const roster = ref<InstanceType<typeof GuozhanRoster>>();
 const deck = ref<InstanceType<typeof GuozhanDeck>>();
 const nodeList = ref<HTMLElement[]>([]);
@@ -100,6 +107,25 @@ async function checkPublishedVersion() {
   }
 }
 
+function setCover(node: HTMLElement, mode: string, handle: Props["handle"]) {
+  const avatar = node.querySelector(".avatar") as any;
+  const cover = shortcuts[mode]?.cover;
+  const background = (cover || lib.config.all.stockmode.includes(mode)) ? handle(cover || mode) : lib.mode[mode].splash;
+  const link = lib.init.parseResourceAddress(background);
+  if (link.protocol === "db:") avatar.setBackgroundDB(link.href);
+  else avatar.setBackgroundImage(link.href);
+}
+
+function changeStyle(style: string) {
+  const splash = lib.onloadSplashes.find(item => item.id === style);
+  if (!(splash instanceof DefaultSplash)) return;
+  nodeList.value[0].parentElement!.dataset.splash_style = style;
+  const handle = splash.handle.bind(splash);
+  for (const node of nodeList.value) {
+    setCover(node, entries[Number(node.getAttribute("index"))], handle);
+  }
+}
+
 onMounted(() => {
   if (canCheckVersion) void checkPublishedVersion();
 
@@ -114,31 +140,21 @@ onMounted(() => {
         return;
       }
       if (mode === deckKey) { deck.value?.open(); return; }
+      if (mode === appearanceKey) { settings.value?.open("display"); return; }
       clicked = true;
       props.click(mode, node);
     }
 
-    (node as any).listen(activate);
+    // 弹窗在原生 click 后打开，避免 touchend 后合成的点击落在遮罩上。
+    if (shortcuts[mode]) node.addEventListener("click", activate);
+    else (node as any).listen(activate);
     node.addEventListener("keydown", event => {
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
       if (!event.repeat) activate();
     });
 
-    const avatar = node.querySelector(".avatar") as any;
-
-    const image = mode === deckKey ? "single" : mode === rosterKey ? "identity" : mode;
-    const background = lib.config.all.stockmode.includes(image) || mode === rosterKey || mode === deckKey
-      ? props.handle(image)
-      : lib.mode[image].splash;
-
-    const link = lib.init.parseResourceAddress(background);
-
-    if (link.protocol === "db:") {
-      avatar.setBackgroundDB(link.href);
-    } else {
-      avatar.setBackgroundImage(link.href);
-    }
+    setCover(node, mode, props.handle);
 
     if (!lib.config.touchscreen) {
       node.addEventListener("mousedown", () => node.classList.add("glow"));
@@ -156,27 +172,36 @@ onMounted(() => {
 .home-settings,.adjust {
   position: absolute;
   z-index: 3;
-  padding: 7px 12px;
+  min-height: 46px;
+  padding: 6px 14px;
+  touch-action: manipulation;
   color: #fff1ce;
   background: #191e20ed;
   border: 1px solid #b59c68;
   border-radius: 8px;
-  font: 15px/1.4 system-ui, sans-serif;
+  font: 16px/1.3 system-ui, sans-serif;
   cursor: pointer;
 }
 .home-settings { top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }
 .home-settings::before { content: "⚙" / ""; margin-right: 5px; }
-.adjust { bottom: 6px; left: 5px; width: calc(100% - 10px); padding: 6px 0; }
-.adjust span { display: block; white-space: normal; color: #f7f4ed; font-size: 13px; }
-/* 窄卡上下排，宽卡左下保留规则入口，右侧留给竖排标题。 */
-#splash > div[link="guozhan"] > .splashtext { bottom: 80px; }
-#splash[data-splash_style="style2"] .adjust {
-  left: 10px;
-  bottom: 10px;
-  width: calc(100% - 110px);
-  padding: 8px 0;
+.adjust {
+  bottom: 8px;
+  left: 8px;
+  width: calc(100% - 16px);
+  min-height: 52px;
+  padding: 4px 0;
+  font-weight: 600;
 }
-#splash[data-splash_style="style2"] > div[link="guozhan"] > .splashtext { bottom: 10px; }
+.adjust span { display: block; white-space: normal; color: #f7f4ed; font: 14px/1.4 system-ui, sans-serif; }
+#splash > div[link="guozhan"] > .splashtext { bottom: 66px; }
+@media (max-height: 540px) and (orientation: portrait), (max-height: 375px) and (orientation: landscape) {
+  .adjust { min-height: 46px; bottom: 5px; padding: 2px 0; }
+  #splash > div[link="guozhan"] > .splashtext { bottom: 54px; }
+}
+@media (max-width: 695px) and (orientation: landscape) {
+  .adjust { width: 100%; left: 0; bottom: 0; }
+  .adjust span { font-size: 12px; }
+}
 
 .build-version {
   position: fixed;
@@ -185,7 +210,6 @@ onMounted(() => {
   z-index: 2;
   box-sizing: border-box;
   max-width: min(24rem, calc(100vw - 16px));
-  zoom: calc(1 / var(--game-ui-scale, 1));
   padding: 6px 10px;
   border: 1px solid #ffffff38;
   border-radius: 8px;
@@ -220,7 +244,7 @@ onMounted(() => {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-@media (max-height: 480px) {
+@media (max-height: 720px), (max-width: 359px) {
   .build-version p { display: none; }
 }
 </style>
