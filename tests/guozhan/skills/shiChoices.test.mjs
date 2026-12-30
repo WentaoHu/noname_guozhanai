@@ -97,8 +97,8 @@ export const scenarios = [
 	attack("暗牌队友杀时仍以自救为先", markedGuojia, { hp: 1, vice: "gz_shibing_jinfan" }, 3, { ...weiAlly, hand: ["sha:heart"] }),
 	attack("暗牌队友桃时仍以自救为先", markedGuojia, { hp: 1, vice: "gz_shibing_jinfan" }, 3, { ...weiAlly, hand: ["tao:heart"] }),
 	{ ...attack("明桃队友可救时保郭嘉", markedGuojia, { hp: 1, vice: "gz_guojia" }, 3, { ...weiAlly, hand: ["tao:heart"] }), action: sequence(reveal(4, "tao"), strike) },
-	// 许褚升至二档，虎卫同值时保留副将。暗副时张任按未知成本出青州。
-	attack("同值虎卫不换许褚", { ...defender, main: "gz_zhanghe", vice: "gz_xuzhu" }, { hp: 2, vice: "gz_xuzhu" }),
+	// 许褚 32 分映射为 1.7，低于虎卫 2。暗副时张任按未知成本出青州。
+	attack("细分后明许褚换虎卫", { ...defender, main: "gz_zhanghe", vice: "gz_xuzhu" }, { hp: 3, vice: "gz_shibing_huwei" }),
 	attack("低收益副将换取有用翼从", { ...defender, main: "gz_zhanghe", vice: "gz_xuzhu", hidden: ["vice"] }, { hp: 3, vice: "gz_shibing_qingzhou" }),
 	attack("同势力不发动", { ...qun, main: "gz_huatuo", vice: "gz_jiaxu" }, { hp: 3, vice: "gz_jiaxu", skills: { gz_hj_chuanxin: 0 } }),
 	attack("连携有收益时保留副将", { ...defender, main: "gz_zhenji", vice: "gz_simayi" }, { hp: 2, vice: "gz_simayi" }, 3, { ...weiAlly, vice: "gz_caoren" }),
