@@ -35,7 +35,8 @@ async function setup(event, scenario) {
 	ui.discardPile.replaceChildren(...(scenario.discard || []).map(createCard));
 	await event.trigger("gameStart");
 	// gameDrawEnd 开启装备、失牌等触发器。空目标可保留预设手牌。
-	if (scenario.benchmark && !scenario.benchmark.id) await game.gameDraw(game.me);
+	if (scenario.benchmark?.team) await game.gameDraw(game.players[scenario.benchmark.team.firstSeat - 1], 0, []);
+	else if (scenario.benchmark && !scenario.benchmark.id) await game.gameDraw(game.me);
 	else await game.gameDraw(game.me, 0, []);
 }
 

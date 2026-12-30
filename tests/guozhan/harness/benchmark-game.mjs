@@ -1,7 +1,8 @@
 import { ai, game, get, lib, ui, _status } from "noname";
 import { createDecisionContext } from "/mode/guozhan/src/ai/context.js";
-import { guozhanRosterCharacterVisible } from "/mode/guozhan/src/pool.js";
+import { guozhanCharacterFactions, guozhanRosterCharacterVisible } from "/mode/guozhan/src/pool.js";
 import { installAIExperiment } from "./ai-experiment.mjs";
+import { teamPolicies } from "./team-cases.mjs";
 import { benchmarkPolicies, grade, questions } from "./benchmark-cases.mjs";
 
 function publicInput(actor, enemy) {
@@ -45,34 +46,50 @@ function resources(player, enemy, seat, decisions) {
 	return { seat, damage, spent, discarded, alive: player.isAlive(), timings };
 }
 
+export function adapterMetrics(experiment, decisions, i) {
+	const policy = experiment.opening.seats[i].strategy;
+	const calls = experiment.calls.filter(row => row.stage === "in-game" && row.seat === i + 1 &&
+		["chooseCard", "chooseTarget", "chooseButton"].includes(row.kind));
+	if (calls.some(row => row.fallbacks || row.policy.id !== policy.id || row.policy.version !== policy.version)) {
+		throw Error("Adapter fallback or unexpected version: " + JSON.stringify(calls));
+	}
+	const effectiveCalls = calls.reduce((sum, row) => sum + row.effectiveCalls, 0);
+	const changed = decisions.filter(d => d.seat === i + 1).flatMap(d => d.candidates)
+		.filter(c => c.components && c.components.engineTotal !== c.components.policyTotal).length;
+	return { policy, effectiveCalls, changed };
+}
+
 export async function playBenchmark(event, scenario, setup) {
-	const { options, id } = scenario.benchmark;
+	const { options, id, team } = scenario.benchmark;
 	const question = questions.find(row => row.id === id);
 	for (const unit of scenario.players) {
 		for (const name of [unit.main, unit.vice]) {
 			const info = lib.character[name];
-			if (!info || !guozhanRosterCharacterVisible(info) || info.group !== unit.identity) throw Error("Invalid general " + name);
+			if (team && (!info || !lib.characterSort.mode_guozhan.guozhan_default.includes(name) || guozhanCharacterFactions(info).includes("jin"))) {
+				throw Error("General outside the public non-Jin standard pack " + name);
+			}
+			if (!info || !guozhanRosterCharacterVisible(info, name) || info.group !== unit.identity) throw Error("Invalid general " + name);
 		}
 	}
 	let events = 0;
 	const observer = installAIExperiment({ ai, game, ui, get, lib, _status, eventIndex: () => events },
-		{ ...options, trace: true }, benchmarkPolicies());
+		{ ...options, trace: true }, team ? teamPolicies() : benchmarkPolicies());
 	_status.auto = true;
 	lib.config.auto_confirm = true;
 	await setup(event, scenario);
 	const seats = game.players.slice();
 	const [actor, enemy] = seats;
 	if (id === 4) await enemy.addShownCards(enemy.getCards("h"), "visible_benchmark");
-	const input = publicInput(actor, enemy);
-	if (!(input.enemy.attitude < 0)) throw Error("Expected negative attitude");
+	const input = team ? null : publicInput(actor, enemy);
+	if (!team && !(input.enemy.attitude < 0)) throw Error("Expected negative attitude");
 	if (id === 4 && input.enemy.known[0]?.name !== "sha") throw Error("Counterattack must be public");
 	if (question && !actor.inRange(enemy)) throw Error("Fixed target outside range");
-	observer.captureHands(true);
-	if (question) {
+	if (!team) observer.captureHands(true);
+	if (question || team) {
 		// Preset cards are created by the scenario harness. Take their physical
 		// counterparts out of the ordinary pile before any skill can draw them.
 		for (const player of seats) {
-			for (const card of player.getCards("he")) {
+			for (const card of player.getCards(team ? "hej" : "he")) {
 				const copy = Array.from(ui.cardPile.children).find(other =>
 					other.name === card.name && other.number === card.number && other.suit === card.suit &&
 					get.nature(other) === get.nature(card));
@@ -80,6 +97,11 @@ export async function playBenchmark(event, scenario, setup) {
 				copy.remove();
 			}
 		}
+	}
+	if (team) {
+		const { playWindow } = await import("./team-game.mjs");
+		await playWindow(scenario, seats, observer);
+		return;
 	}
 	const phases = [[], []];
 	const misses = [new Set(), new Set()];
@@ -105,19 +127,10 @@ export async function playBenchmark(event, scenario, setup) {
 		try {
 			const { decisions, ...experiment } = observer.snapshot();
 			const metrics = seats.map((p, i) => {
-				const policy = experiment.opening.seats[i].strategy;
-				const calls = experiment.calls.filter(row => row.stage === "in-game" && row.seat === i + 1 &&
-					["chooseCard", "chooseTarget", "chooseButton"].includes(row.kind));
-				if (calls.some(row => row.fallbacks || row.policy.id !== policy.id || row.policy.version !== policy.version)) {
-					throw Error("Adapter fallback or unexpected version: " + JSON.stringify(calls));
-				}
-				const effectiveCalls = calls.reduce((sum, row) => sum + row.effectiveCalls, 0);
-				const changed = decisions.filter(d => d.seat === i + 1).flatMap(d => d.candidates)
-					.filter(c => c.components && c.components.engineTotal !== c.components.policyTotal).length;
 				return {
 					...resources(p, seats[1 - i], i + 1, decisions),
 					turns: phases[i].filter(phase => phase._phaseEndTriggered).length,
-					dodged: misses[i].size, policy, effectiveCalls, changed,
+					dodged: misses[i].size, ...adapterMetrics(experiment, decisions, i),
 				};
 			});
 			if (experiment.omitted) throw Error("Incomplete decision trace");

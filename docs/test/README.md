@@ -309,3 +309,23 @@ node tests/guozhan/benchmark.mjs --mode 1v1 --games 20 --seed 521
 **统计口径** 每条记录含构建指纹、浏览器、分组、版本、分座生效次数、改分数、初手及牌序摘要和耗时。胜率按胜局除以有效席次，积分率按平局半分。先后手和 X/Y 各自给分母。A/A 同策略两席各记一次。伤害只计本人对敌造成的实际伤害。回合数按到达结束时机的个人回合计，消耗按使用和响应失去的实体材料计，每次按实体去重，另列弃置、杀被抵消和生存。零分母写 null。决策耗时包含测试记录开销。小样本用于核对实验流程。
 
 选将和旧公式对照沿用冻结的独立输入，运行 `node --test tests/guozhan/draft-selection.test.mjs tests/guozhan/ai03-context.test.mjs tests/guozhan/ai03-pilot.test.mjs`。迁移与验收证据见 [AI-02B 迁移影响报告](AI-02B-migration.md)。
+
+## 10. AI-02C 多人目标与协作
+
+先按第 1 节构建。每对包含两局，共用种子、牌堆、固定初手、明置武将、关系、先手和座次。第一腿全席用 baseline@1，第二腿只把焦点席换成 low-positive@1。它反排合法目标的正分。只在测试页装配策略，生产 AI 的得失全部保留。每组循环移动物理座次，实际首动角色随定向窗口确定。选择回调收到引擎分值与决策类型，座位对照另用引擎当前候选的公开座号、技能或自己的牌。答案在浏览器结算后独立评分。
+
+```powershell
+node --test tests/guozhan/ai02c.test.mjs tests/guozhan/ai02b.test.mjs tests/guozhan/ai-report.test.mjs
+node tests/guozhan/run.mjs "AI-02C"
+node tests/guozhan/benchmark.mjs --mode 1v2 --games 6 --seed 521
+node tests/guozhan/benchmark.mjs --mode 1v1v1 --games 6 --seed 521
+node tests/guozhan/benchmark.mjs --mode 2v2 --games 6 --seed 521
+node tests/guozhan/benchmark.mjs --mode 2v2 --games 12 --seed 521
+node tests/guozhan/benchmark.mjs --mode 1v2 --games 6 --seed 521 --aa
+```
+
+`--games` 为正偶数，每两局一对。2v2 前三对测试可用的杀、可救与己方被乐，后三对依次改为翻面、无桃和敌方被乐。完整对照需 12 局。1v2 在确定减员与控制爆发之间交替。1v1v1 用相反的强弱开局检查临时合作。追加 `--aa` 时也核对动作摘要与结算。按行内 `rerun` 重跑，`--offset` 从零起按对跳过，保留原先的种子派生、题目和座次。
+
+局面限于一轮内的指定出牌或响应窗口。杀的追击观察至第二次杀结算，仁德可继续观察紧邻张飞的出牌，救援由曹操实际使用万箭齐发触发。各窗口按原生距离、翻面和结算执行。到达 `window-limit` 只记截断，终局另存引擎结果。未设多人胜率。仅使用公开标准将，按主势力及多势力排除含晋版本。
+
+同第 9 节目录下的 JSON 记录开局摘要、构建、浏览器、首动、座位分配、实际调用、改分次数、结算、耗时和重跑命令。任一腿异常、焦点无调用、关系或开局不符时整对排除。未行动的陪练允许零调用。每项报告触发数、合法机会、命中和比率，零分母为 null。转交要求同一张实体杀经仁德交付并攻击可达敌人，翻面对照要求保留。救援只计实际濒死且有合法桃的窗口。己方解乐和避免替敌解乐分列。题目失分保留在分母中，查看 `summary.policies[].misses` 和 `rows[].labels`。同一局面轮座复测的命中数只能用于核验评估流程。
