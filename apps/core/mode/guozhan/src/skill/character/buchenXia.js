@@ -437,9 +437,8 @@ const skills = {
 			let phases = ["phaseDraw", "phaseUse"];
 			if (!same) {
 				const x = t.player;
-				const use = x.countCards("h") >= 3 && x.hasCard(c => x.hasValueTarget(c), "h");
 				const index = await p.chooseControl("摸牌阶段", "出牌阶段").set("prompt", "观微")
-					.set("ai", () => use ? 1 : 0).forResult("index");
+					.set("ai", () => xia.guanweiPhase(p, x)).forResult("index");
 				phases = [phases[index]];
 			}
 			const parent = t.getParent("phase");

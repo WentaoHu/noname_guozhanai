@@ -183,3 +183,20 @@ export function response(viewer, target, name, window) {
 		resolving.delete(viewer);
 	}
 }
+
+// 无双是两张响应的估值标签，不影响实际直击或响应次数。
+// A public armor roll can complement one known dodge. A single conversion
+// material never supplies both answers. Do not query the opponent's real count.
+export function doublePressure(player, target, name) {
+	const duel = name === "sha";
+	// A third party can also be evaluating this effect (e.g. redirect).
+	const viewer = _status.event?.player ?? player;
+	const estimate = response(viewer, target, name, { type: duel ? "respond" : "use" });
+	if (!estimate || estimate.unknown) return false;
+	const reserve = duel ? response(viewer, player, "sha", { type: "respond" }) : null;
+	if (duel && (!reserve || reserve.unknown)) return false;
+	const required = duel ? 2 * (1 + Math.floor(reserve.expected)) : 2;
+	const { ready, substitute } = estimate.evidence;
+	if (!duel && ready && substitute > 0 && substitute < 1) return false;
+	return estimate.expected < required - 0.5;
+}

@@ -1,6 +1,7 @@
 // @ts-nocheck
 
 import { lib, game, ui, get, Get, ai, _status } from "noname";
+import { doublePressure } from "../ai/knowledge/index.js";
 import { board, evaluate } from "../ai/strategy/board.js";
 import { belief, hasEvidence, rememberGroup, viewedGroup } from "../ai/strategy/identity.js";
 import { guozhanBaseScore, guozhanRating } from "../info/baseRank.js";
@@ -17,6 +18,10 @@ import {
 let assessing = false;
 
 export class GetGuozhan extends Get {
+	guozhanDoublePressure(player, target, name) {
+		return doublePressure(player, target, name);
+	}
+
 	guozhanRating(id) {
 		return guozhanRating(id);
 	}

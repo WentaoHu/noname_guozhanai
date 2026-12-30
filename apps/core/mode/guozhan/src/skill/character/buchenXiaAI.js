@@ -38,6 +38,18 @@ export function convert(p, name) {
 	return p.getUseValue({ name, isCard: true });
 }
 
+// 潘濬不能替队友用其私有视角评分。只在已知有实际用途的牌时给出牌阶段。
+export function guanweiPhase(viewer, actor) {
+	if (actor.countCards("h") < 3) return 0;
+	return Number(actor.getKnownCards(viewer).some(card => {
+		const name = get.name(card, actor);
+		if (name === "wuzhong" || name === "tao" && actor.isDamaged()) return actor.canUse(card, actor);
+		if (get.type(card) === "equip") return !actor.getEquip(get.subtype(card)) && actor.canEquip(card);
+		return get.tag(card, "damage") && game.hasPlayer(target => target !== actor &&
+			get.attitude(viewer, target) < 0 && actor.canUse(card, target));
+	}));
+}
+
 // 盛宴先由刘表分配摸牌与回复，再按座次展示。只估计自己的压顶牌与公开手牌。
 export function banquetScore(p, first, hand, view = createDecisionContext(p, get, game.players)) {
 	const targets = [first];
@@ -52,7 +64,8 @@ export function banquetScore(p, first, hand, view = createDecisionContext(p, get
 		// 展示检查实体杀，转化技能不能触发伤害。
 		const chance = dealt === "sha" ? 1 : response(p, x, "sha", { extraDraw: Number(!dealt) })?.pHeld ?? 0;
 		score -= dealt === "tao" ? 2 : 1;
-		if (get.damageEffect(x, p, p) > 0) score += 2 * chance;
+		// 全部展示也使后续队友获得原先未知的手牌信息，只计原有暗牌。
+		if (get.damageEffect(x, p, p) > 0) score += 2 * chance + 0.15 * Math.min(2, view.unknownHandCount(x.playerid));
 	}
 	return score;
 }

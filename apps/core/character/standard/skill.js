@@ -2021,6 +2021,10 @@ const skills = {
 		ai: {
 			directHit_ai: true,
 			skillTagFilter(player, tag, arg) {
+				if (get.mode() === "guozhan") {
+					if (arg.card.name !== "sha" || !get.guozhanDoublePressure(player, arg.target, "shan")) return false;
+					return;
+				}
 				if (arg.card.name != "sha" || arg.target.countCards("h", "shan") > 1) {
 					return false;
 				}
@@ -2062,6 +2066,10 @@ const skills = {
 		ai: {
 			directHit_ai: true,
 			skillTagFilter(player, tag, arg) {
+				if (get.mode() === "guozhan") {
+					if (arg.card.name !== "juedou" || !get.guozhanDoublePressure(player, arg.target, "sha")) return false;
+					return;
+				}
 				if (arg.card.name != "juedou" || Math.floor(arg.target.countCards("h", "sha") / 2) > player.countCards("h", "sha")) {
 					return false;
 				}
