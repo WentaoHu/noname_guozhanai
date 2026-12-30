@@ -4,7 +4,7 @@
     @cancel.prevent="back" @click.stop="outside" @close="emit('close')">
     <header>
       <button v-if="page !== root" @click="page = root">返回</button>
-      <h2 id="settings-title">{{ page === "display" && !props.playing ? "界面设置" : titles[page] }}</h2>
+      <h2 id="settings-title">{{ page === "display" ? "界面设置" : titles[page] }}</h2>
       <button @click="close">{{ playing && !waiting ? "继续游戏" : "完成" }}</button>
     </header>
     <nav v-if="page === 'display'" class="categories" aria-label="显示与操作分类">
@@ -22,11 +22,12 @@
           <SettingRows :fields="volume" />
         </section>
         <nav class="quick-links">
-          <button class="link" @click="page = 'display'">显示与操作</button>
+          <button class="link" @click="page = 'controls'">操作设置</button>
           <button v-if="!waiting" class="link" @click="page = 'help'">国战规则</button>
           <button class="link" @click="page = 'advanced'">高级设置</button>
         </nav>
       </template>
+      <SettingRows v-else-if="page === 'controls'" :fields="display" />
       <template v-else-if="page === 'network'">
         <label>联机昵称
           <input v-model.trim="nickname" maxlength="12" @change="saveNickname" />
@@ -93,11 +94,11 @@ import SettingRows from "./SettingRows.vue";
 const props = defineProps<{ playing?: boolean; online?: boolean; waiting?: boolean }>();
 const emit = defineEmits(["close", "legacy", "style-change"]);
 const panel = ref<HTMLDialogElement>();
-const titles = { home: "设置", rules: "对局规则", quick: "快捷菜单", network: "联机资料与网络", display: "显示与操作", advanced: "高级设置", help: "国战规则" };
+const titles = { home: "设置", rules: "对局规则", quick: "快捷菜单", controls: "操作设置", network: "联机资料与网络", display: "显示与操作", advanced: "高级设置", help: "国战规则" };
 const categories = { 手牌: cards, 武将: generals, 背景: table, 操作: display };
 type Category = keyof typeof categories | "主页";
 const categoryNames = Object.keys(categories) as Category[];
-if (!props.playing) categoryNames.unshift("主页");
+categoryNames.unshift("主页");
 const category = ref<Category>("操作");
 const styles = { style1: "武将竖牌", style2: "铁骑方阵" };
 const style = ref(lib.config.splash_style);
@@ -281,7 +282,7 @@ article :deep(ul) { padding-left: 22px; }
     align-items: center;
     column-gap: 22px;
   }
-  .quick-links { grid-column: 1 / -1; grid-template-columns: 1.3fr 1fr 1fr; }
+  .quick-links { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); }
   .quick .actions button { min-height: 58px; font-size: 18px; }
   .volume :deep(input[type=range]) { width: min(19vw, 152px); }
 }

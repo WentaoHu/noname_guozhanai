@@ -99,6 +99,10 @@ try {
 	await page.getByText("是否使用手气卡？", { exact: true }).waitFor();
 	await page.locator("#handcards1 .card").first().waitFor();
 	await checkPosition(390, 844);
+	await menu.tap();
+	await page.getByRole("button", { name: "继续游戏" }).tap();
+	await page.waitForFunction(() => [...document.querySelectorAll("#system > div")].every(bar => bar.getBoundingClientRect().bottom <= 0));
+	await page.getByText("是否使用手气卡？", { exact: true }).waitFor();
 	await checkPosition(667, 375);
 	await menu.tap();
 	await page.locator("#shortcut:not(.hidden)").waitFor();

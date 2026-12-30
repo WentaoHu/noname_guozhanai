@@ -102,6 +102,10 @@ try {
 		return Object.keys(lib.configMenu.appearence.config.layout.item);
 	});
 	assert.deepEqual(await layout.locator("option").evaluateAll(items => items.map(item => item.value)), layouts);
+	for (const style of layouts) {
+		await layout.selectOption(style);
+		await panel.locator('.display-preview[data-layout="' + style + '"]').waitFor();
+	}
 	await layout.selectOption("long2");
 	await panel.locator('.display-preview[data-layout="long2"] .seats').waitFor();
 	await layout.selectOption("mobile");
@@ -131,31 +135,27 @@ try {
 			lib.config.player_style, lib.config.border_style, ui.css.player_stylesheet.sheet.cssRules[0].style.backgroundImage.includes("wood.jpg")];
 	}), [background, "wood", back, "wood", "gold", true]);
 
+	assert.deepEqual(await page.evaluate(async () => {
+		const { lib, game, ui } = await import("/noname.js");
+		return [lib.config.layout, game.layout, ui.css.layout.href.endsWith("/mobile/layout.css"), ui.arena.classList.contains("mobile")];
+	}), ["mobile", "mobile", true, true]);
 	const menu = page.locator("#roundmenu");
+	const expanded = page.locator("#system > .shown");
+	await page.evaluate(async () => {
+		const { lib } = await import("/noname.js");
+		lib.config.round_menu_func = "system";
+	});
 	await menu.tap();
+	assert.equal(await expanded.count(), 2);
 	for (const [width, height] of [[844, 390], [1004, 443], [667, 375], [568, 320], [390, 844], [360, 740], [320, 568], [1024, 768], [1440, 900]]) {
 		await page.setViewportSize({ width, height });
 		await checkQuickMenu(panel);
 	}
 	await page.setViewportSize({ width: 844, height: 390 });
-	await tap("显示与操作");
-	await tap("手牌");
-	await panel.locator("select").first().selectOption("music");
-	await page.waitForFunction(async () => {
-		const { ui } = await import("/noname.js");
-		return ui.css.card_style.href.endsWith("/card/music.css") && !!ui.css.card_style.sheet;
-	});
-	await tap("武将");
-	assert.equal(await layout.inputValue(), "mobile");
-	for (const style of layouts.filter(key => key !== "mobile")) {
-		await layout.selectOption(style);
-		await page.waitForFunction(async style => {
-			const { ui, lib, game } = await import("/noname.js");
-			return lib.config.layout === style && game.layout === style &&
-				ui.css.layout.href.endsWith("/" + style + "/layout.css") && !!ui.css.layout.sheet &&
-				!document.querySelector(".loading-screen");
-		}, style);
-	}
+	await tap("操作设置");
+	assert.equal(await panel.locator("select").count(), 1);
+	assert.equal(await panel.locator("select").inputValue(), "fast");
+	assert.equal(await panel.getByText("武将", { exact: true }).count(), 0);
 	await tap("返回");
 	await panel.locator('input[type="range"]').first().fill("3");
 	await tap("国战规则");
@@ -170,14 +170,21 @@ try {
 	await tap("返回");
 	await tap("继续游戏");
 	await panel.waitFor({ state: "hidden" });
+	await expanded.first().waitFor({ state: "detached" });
 	await character.tap();
 	await page.locator(".dialog .button.character.selected").first().waitFor();
 	await menu.tap();
 	await panel.waitFor();
-	await tap("继续游戏");
-	// 切换到新版后旋转回竖屏，选将时轻点圆钮应只打开一次菜单。
+	await page.keyboard.press("Escape");
+	await panel.waitFor({ state: "hidden" });
+	await expanded.first().waitFor({ state: "detached" });
+	// 旋转回竖屏，选将时轻点圆钮应只打开一次菜单。
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.waitForFunction(() => document.querySelector("#window").classList.contains("guozhan-portrait"));
+	await menu.tap();
+	await page.touchscreen.tap(8, 10);
+	await panel.waitFor({ state: "hidden" });
+	await expanded.first().waitFor({ state: "detached" });
 	await menu.tap();
 	await tap("高级设置");
 	await tap("旧版菜单");
@@ -210,7 +217,7 @@ try {
 	await desktop.locator(".gz-settings[open]").getByText("返回主屏", { exact: true }).click();
 	await start.waitFor();
 	assert.deepEqual(errors, []);
-	log("国战双卡面、九种视口快捷菜单、外观切换与保存、规则排版及旧版菜单通过");
+	log("国战双卡面、九种视口快捷菜单、主页布局保存与开局应用、系统栏收起、规则排版及旧版菜单通过");
 } finally {
 	await browser.close();
 }
