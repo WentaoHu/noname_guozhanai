@@ -20,6 +20,8 @@ export default class ArrayCompiler extends ContentCompilerBase {
 				event.step = 0;
 			}
 
+			// 联机忽略异常后会重新进入编译结果，先应用抛错前排定的下一步，再判断是否越界。
+			event.updateStep();
 			while (!event.finished) {
 				if (event.step >= content.length) {
 					event.finish();

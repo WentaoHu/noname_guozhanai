@@ -1763,7 +1763,7 @@ export class Library {
 					},
 					onclick: async theme => {
 						game.saveConfig("theme", theme);
-						ui.arena.hide();
+						ui.arena?.hide();
 						lib.init.background();
 						if (lib.config.autostyle) {
 							if (theme === "simple") {
@@ -1781,7 +1781,7 @@ export class Library {
 						lib.announce.publish("Noname.Apperaence.Theme.onChanged", theme);
 						await new Promise(resolve => setTimeout(resolve, 100));
 
-						ui.arena.show();
+						ui.arena?.show();
 						lib.announce.publish("Noname.Apperaence.Theme.onChangeFinished", theme);
 					},
 				},
@@ -3149,6 +3149,7 @@ export class Library {
 					},
 					onclick(layout) {
 						game.saveConfig("border_style", layout);
+						if (ui.arena) ui.arena.dataset.framedecoration = layout.startsWith("dragon_") ? layout.slice(7) : "";
 						if (ui.css.border_stylesheet) {
 							ui.css.border_stylesheet.remove();
 							delete ui.css.border_stylesheet;
@@ -3178,12 +3179,7 @@ export class Library {
 							});
 						} else if (layout != "default" && layout != "auto") {
 							ui.css.border_stylesheet = lib.init.sheet();
-							if (layout.startsWith("dragon_")) {
-								layout = layout.slice(7);
-								ui.arena.dataset.framedecoration = layout;
-							} else {
-								ui.arena.dataset.framedecoration = "";
-							}
+							if (layout.startsWith("dragon_")) layout = layout.slice(7);
 							ui.css.border_stylesheet.sheet.insertRule(
 								'#window .player>.framebg,#window #arena.long.mobile:not(.fewplayer) .player[data-position="0"]>.framebg{display:block;background-image:url("' +
 									lib.assetURL +
@@ -3242,6 +3238,7 @@ export class Library {
 					},
 					onclick(item) {
 						game.saveConfig("player_border", item);
+						if (!ui.arena) return;
 						if (item != "wide" || game.layout == "long" || game.layout == "long2") {
 							ui.arena.classList.add("slim_player");
 						} else {
@@ -3900,6 +3897,7 @@ export class Library {
 							linked = true;
 						}
 						game.saveConfig("cardshape", item);
+						if (!ui.arena) return;
 						if (
 							item == "oblong" &&
 							(game.layout == "long" || game.layout == "mobile" || game.layout == "long2" || game.layout == "nova")
@@ -12855,6 +12853,7 @@ export class Library {
 						if (mode.game) {
 							game.getIdentityList = mode.game.getIdentityList;
 							game.updateState = mode.game.updateState;
+							game.registerGuozhanCharacter = mode.game.registerGuozhanCharacter;
 							game.getRoomInfo = mode.game.getRoomInfo;
 						}
 						if (mode.element && mode.element.player) {
@@ -12958,6 +12957,7 @@ export class Library {
 						game.getIdentityList = mode.game.getIdentityList;
 						game.getIdentityList2 = mode.game.getIdentityList2;
 						game.updateState = mode.game.updateState;
+						game.registerGuozhanCharacter = mode.game.registerGuozhanCharacter;
 						game.showIdentity = mode.game.showIdentity;
 					}
 					if (mode.element && mode.element.player) {

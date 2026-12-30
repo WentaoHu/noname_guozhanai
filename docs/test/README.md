@@ -30,6 +30,30 @@ $env:HARNESS_BROWSER = "chromium"
 
 macOS / Linux 使用 `export HARNESS_BROWSER=chromium`。正常情况下无需额外启动 Node.js 游戏服务器。
 
+## 联机托管
+
+每个 PR 独立并行运行「国战联机双端托管 1 局」。在 GitHub Actions 的「国战联机」运行页可下载 `guozhan-online-results` 双端报告，也可以手动触发复跑。同一 PR 推送新提交时会取消旧的联机检查。
+
+在仓库根目录执行以下命令即可构建网页、启动临时网页服务和 8082 大厅，跑完一局后自动关闭。网页使用随机端口，可以同时在 8080 打开另一份游戏。大厅使用项目原有的监听设置，测试期间请留出 8082 端口。
+
+```powershell
+pnpm test:guozhan:online
+```
+
+已有本次版本的 `dist/web` 时，可跳过构建。两端默认在本机回环地址上运行。用 `--host` 可以指定本机局域网地址。若已自行启动 `pnpm dev:lan` 和 8082 大厅，第三条命令会复用现有服务，在该大厅中按房间号入座。
+
+```powershell
+node tests/guozhan/online.mjs
+node tests/guozhan/online.mjs --host 192.168.68.103
+node tests/guozhan/online.mjs --host 192.168.68.103 --existing
+```
+
+两个独立浏览器会话进入同一间八人国战房，使用汉晋应变、晋势力和已开放的普通分包。房主和客机分别开启托管，其他六席由电脑补齐。脚本核对房主收到的客机托管状态、实际出牌进度和双方结算。
+
+已有构建时，`node tests/guozhan/online-errors.mjs` 可单独验证事件最后一步抛错后的处理和缺省鏖战音乐，不用等随机对局触发鏖战。
+
+每局在 `test-results/online/<时间戳>/report.json` 中保存双端异常栈、事件链、最近事件、技能 ID、座位和耗时。联机由房主执行主要技能事件，客机通常只记录少量本地事件。异常后仍可推进时会继续收集到结算，最终以非零状态退出。断线、房主事件连续 90 秒无进展或整局超过 900 秒也会失败。可用 `--timeout 1200` 调整总时限。每次随机选将，按报告中的实际出场和技能记录判断覆盖范围。
+
 ## 2. 自动托管整局测试
 
 ### 常用指令
@@ -41,8 +65,10 @@ node tests/guozhan/auto.mjs
 # 跑 30 局，显示实时进度
 node tests/guozhan/auto.mjs 30 --verbose
 
-# 跑 100 局，每组并行 4 局
+# 跑 100 局，最多同时运行 4 局，空位立即补局
 node tests/guozhan/auto.mjs 100 --parallel 4 --verbose
+# 汉晋前 3 局开启应变，后 2 局关闭应变，共用 5 个并发位置
+node tests/guozhan/auto.mjs 5 --deck hanjin --parallel 5 --no-adaptation-games 2 --stack-frames 500 --verbose
 
 # 针对深层递归/栈溢出，保留 500 帧
 node tests/guozhan/auto.mjs 5 --deck hanjin --stack-frames 500 --verbose
@@ -55,7 +81,7 @@ pnpm test:guozhan:auto 30 --verbose
 | --- | --- |
 | 局数 | 正整数，默认 10 |
 | `--packs` | 指定分包 ID，以英文逗号分隔，不加空格 |
-| `--parallel` | 每组并行对局数，默认 1；按机器性能调节 |
+| `--parallel` | 同时运行的对局上限，默认 1，空位立即补局。报告按原局号排序 |
 | `--verbose` | 输出开局、选将、轮数、存活人数、异常和报告保存进度 |
 | `--stack-frames` | JS 异常与调试器堆栈最大帧数，默认 100，可设 1–500 |
 
@@ -158,7 +184,7 @@ Remove-Item Env:HARNESS_TRACE
 
 [武将 AI 回归](../../.github/workflows/guozhan-skill-ai.yml)在 PR 改动引擎 AI、国战 AI、武将定义、技能或场景测试框架时运行所有武将托管场景。纯文档或素材改动跳过。运行器递归读取 `tests/guozhan/skills/**/*.test.mjs` 导出的 `scenarios`，以场景的 `bots` 设置识别托管用例。`true` 让一号位以外的角色托管，`"all"` 让所有座位托管。新增场景时让被测武将由引擎决策，并断言实际选人、用牌或结算结果。脚本场景仍由全量回归覆盖。
 
-检查每批并发跑 3 个独立页面。没有匹配项或任一场景失败都会使检查失败。用日志里的场景名做单项复测，失败报告见 Actions 的 `guozhan-skill-ai-failures` 附件。
+CI 最多同时跑 5 个独立页面，场景结束就补下一个。本地默认并发 3 个页面，使用 `node tests/guozhan/run.mjs --skill-ai --parallel 5` 可复现 CI 的并发设置。进入国战后，每个武将技能 AI 场景最多等待 45 秒返回结果。没有匹配项或任一场景失败都会使检查失败。用日志里的场景名做单项复测，失败报告见 Actions 的 `guozhan-skill-ai-failures` 附件。
 
 其他专项测试：
 

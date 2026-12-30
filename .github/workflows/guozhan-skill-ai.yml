@@ -43,7 +43,7 @@ jobs:
       - run: pnpm build:web
       - run: google-chrome --version
       - name: 验证武将技能的目标选择、出牌与结算
-        run: node tests/guozhan/run.mjs --skill-ai
+        run: node tests/guozhan/run.mjs --skill-ai --parallel 5
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

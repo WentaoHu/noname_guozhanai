@@ -525,6 +525,12 @@ export function menu(connectMenu) {
 	// 其他
 	ui.create.otherMenu(connectMenu);
 
+	// 主屏只在牌桌及六页菜单都已挂载后打开旧版入口。
+	if (!connectMenu && _status.openGuozhanLegacyMenu) {
+		delete _status.openGuozhanLegacyMenu;
+		ui.click.legacyConfig();
+	}
+
 	if (menuTimeout) {
 		clearTimeout(menuTimeout);
 		delete window.resetExtension;
