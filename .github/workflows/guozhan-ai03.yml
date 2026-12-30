@@ -40,16 +40,16 @@ jobs:
       - run: google-chrome --version
       - if: ${{ !inputs.games_only }}
         name: 验证 AI 只能使用当前玩家可见的信息
-        run: node tests/guozhan/run.mjs AI-03 --parallel 3
+        run: node tests/guozhan/run.mjs AI-03 --parallel 5
       - if: ${{ !inputs.games_only && !cancelled() && steps.build.outcome == 'success' }}
         name: 验证不臣·下技能决策
-        run: node tests/guozhan/run.mjs BCXAI --parallel 3
+        run: node tests/guozhan/run.mjs BCXAI --parallel 5
       - if: ${{ !inputs.games_only && !cancelled() && steps.build.outcome == 'success' }}
         name: 验证分壁技能决策
-        run: node tests/guozhan/run.mjs '分壁AI' --parallel 3
+        run: node tests/guozhan/run.mjs '分壁AI' --parallel 5
       - if: ${{ !inputs.games_only && !cancelled() && steps.build.outcome == 'success' }}
         name: 模拟 10 局八人实战（标准、分壁、不臣·下，普通牌堆）
-        run: node tests/guozhan/auto.mjs 10 --packs guozhan_default,guozhan_han,guozhan_fenbi,guozhan_buchen_xia --deck normal --verbose --parallel 3
+        run: node tests/guozhan/auto.mjs 10 --packs guozhan_default,guozhan_han,guozhan_fenbi,guozhan_buchen_xia --deck normal --verbose --parallel 5
       - name: 固定种子模拟 10 局八人实战（并发 3）
         if: ${{ inputs.games_only && !cancelled() && steps.build.outcome == 'success' }}
         run: node tests/guozhan/auto.mjs 10 --packs guozhan_default,guozhan_han,guozhan_fenbi,guozhan_buchen_xia --deck normal --verbose --parallel 3 --seed 191

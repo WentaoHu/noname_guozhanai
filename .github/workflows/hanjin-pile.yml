@@ -31,12 +31,12 @@ jobs:
       - name: 验证浏览器错误堆栈（100 帧和 500 帧）
         run: node tests/guozhan/diagnostics-browser.mjs
       - name: 验证汉晋装备与牌堆规则
-        run: node tests/guozhan/run.mjs hanjin-deck --parallel 3
+        run: node tests/guozhan/run.mjs hanjin-deck --parallel 5
       - name: 验证博通技能场景
-        run: node tests/guozhan/run.mjs 博通 --parallel 3
+        run: node tests/guozhan/run.mjs 博通 --parallel 5
       - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         name: 模拟 5 局八人实战（汉晋牌堆，开启应变 3 局、关闭应变 2 局）
-        run: node tests/guozhan/auto.mjs 5 --parallel 3 --no-adaptation-games 2 --stack-frames 500 --deck hanjin --verbose --packs guozhan_default,guozhan_han
+        run: node tests/guozhan/auto.mjs 5 --parallel 5 --no-adaptation-games 2 --stack-frames 500 --deck hanjin --verbose --packs guozhan_default,guozhan_han
       - uses: actions/upload-artifact@v4
         if: always()
         with:

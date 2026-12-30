@@ -43,8 +43,8 @@ node tests/guozhan/auto.mjs 30 --verbose
 
 # 跑 100 局，最多同时运行 4 局，空位立即补局
 node tests/guozhan/auto.mjs 100 --parallel 4 --verbose
-# 汉晋前 3 局开启应变，后 2 局关闭应变，共用 3 个并发位置
-node tests/guozhan/auto.mjs 5 --deck hanjin --parallel 3 --no-adaptation-games 2 --stack-frames 500 --verbose
+# 汉晋前 3 局开启应变，后 2 局关闭应变，共用 5 个并发位置
+node tests/guozhan/auto.mjs 5 --deck hanjin --parallel 5 --no-adaptation-games 2 --stack-frames 500 --verbose
 
 # 针对深层递归/栈溢出，保留 500 帧
 node tests/guozhan/auto.mjs 5 --deck hanjin --stack-frames 500 --verbose

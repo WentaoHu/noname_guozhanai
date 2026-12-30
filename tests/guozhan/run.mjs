@@ -100,10 +100,10 @@ try {
 	const results = await runScenarios(concurrency);
 	if (pattern === "AI-02" && !process.exitCode) verifyGroup(results);
 	if (verifyAIRepro && !process.exitCode) {
-		const parallel = await runScenarios(4, scenarios.length);
+		const parallel = await runScenarios(5, scenarios.length);
 		assert.deepEqual(parallel, results, "AI-02 concurrent execution changed indexed results");
 		verifyGroup(parallel);
-		console.log("PASS AI-02 reproducibility (serial vs parallel=4)");
+		console.log("PASS AI-02 reproducibility (serial vs parallel=5)");
 	}
 } finally {
 	await browser.close();
