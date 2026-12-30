@@ -37,7 +37,7 @@ export function scoreTarget(goal, action) {
 	const certain = lethal && !defense && !uncertain && !action.fatalCounter;
 	const chance = !lethal || defense || action.fatalCounter ? 0 : certain ? 1 : 0.3;
 	const before = goal.ours - Math.max(goal.enemy, goal.rival);
-	const after = goal.ours + 0.55 * reward - Math.max(goal.enemy - (lethal ? goal.personal : 0.65), goal.rival);
+	const after = goal.ours + 0.55 * reward - Math.max(goal.enemy - (lethal ? goal.personal : 0.65 * (action.damage ?? 1)), goal.rival);
 	const swing = after - before;
 	const parts = {
 		// The engine stacks multipliers for low HP, empty hands and skill threat.

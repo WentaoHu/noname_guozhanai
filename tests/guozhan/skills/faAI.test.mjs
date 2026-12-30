@@ -171,11 +171,12 @@ export const scenarios = [
 	scene("内伐 混合锦囊手牌保留出牌自由", hand(yuan, duel, insight, sha), [wei, shu, wu], playTurn, {
 		skills: { gz_bq_neifa: 0 },
 		useTargets: [
-			["juedou", 4],
+			// 三号位先于四号位行动，也是唯一可达的敌方杀目标。
+			["juedou", 3],
 			["sha", 3],
 			["wuzhong", 2],
 		],
-	}),
+	}, 2, { expectSeats: { 3: { hp: 2 }, 4: { hp: 4 } } }),
 	scene("内伐 弃闪后连续出杀", hand(yuan, sha, sha, blackDodge), [wei, shu, wu], playTurn, {
 		skills: { gz_bq_neifa: 1 },
 		useTargets: [

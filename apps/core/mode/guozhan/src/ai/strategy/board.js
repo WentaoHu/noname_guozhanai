@@ -63,12 +63,19 @@ export function evaluate(viewer, target, { engine, card, source = viewer, cost, 
 	if (!goal || !Number.isFinite(goal.threat) || viewer === target || get.guozhanLikelyAlly(viewer, target)) return null;
 	if (engine != null && !(engine > 0)) return null;
 	const row = rows.get(target);
-	const lethal = row.life === 1 && (direct || card?.name === "sha");
+	// The engine already values fire damage. Consult the armor's actual filter
+	// only to decide whether the damage crosses the elimination threshold.
+	const slash = card?.name === "sha";
+	const fireBonus = slash && source === viewer && target.getEquip("tengjia") &&
+		!source.hasSkillTag("unequip_ai", false, { name: card.name, card, target }) &&
+		lib.skill.tengjia2.filter({ card, source, hasNature: nature => game.hasNature(card, nature) }, target);
+	const damage = direct || slash ? (fireBonus ? 2 : 1) : 0;
+	const lethal = row.life > 0 && row.life <= damage;
 	const has = skill => visibleSkill(viewer, target, skill);
 	const counter = has("gz_yiji") ? 2 : has("gz_fangzhu") || has("gz_ganglie") ? 1.5 : 0;
 	let defense = false, uncertain = false, support = 0;
 	if (lethal) {
-		defense = publicRevival(viewer, target) || (!direct && (target.getEquip(2) ||
+		defense = publicRevival(viewer, target) || (!direct && ((!fireBonus && target.getEquip(2)) ||
 			target.getKnownCards(viewer).some(c => get.name(c, target) === "shan")));
 		uncertain = !direct && (!!card.nature || target.isLinked());
 	}
@@ -87,7 +94,7 @@ export function evaluate(viewer, target, { engine, card, source = viewer, cost, 
 	const { win, reward } = lethal ? outcome(viewer, source, target) : { win: false, reward: 0 };
 	const urgent = !direct && source === viewer && source.hp === 1 && source.countCards("h") <= 1 &&
 		_status.currentPhase === source && (source.hasSkill("gz_paoxiao") || source.getEquip("zhuge"));
-	const action = { engine, slash: card?.name === "sha", lethal, defense: !!defense, uncertain, reward, win, urgent: !!urgent, cost,
+	const action = { engine, slash, damage, lethal, defense: !!defense, uncertain, reward, win, urgent: !!urgent, cost,
 		counter, support, fatalCounter: source.hp <= 1 && has("gz_ganglie") };
 	const result = scoreTarget(goal, action);
 	return Number.isFinite(result.score) ? { ...result, goal, action } : null;

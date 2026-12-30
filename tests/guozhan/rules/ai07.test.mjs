@@ -91,12 +91,34 @@ export async function assertStrategy(id) {
 		try {
 			check(get.rawAttitude(a, b) === get.realAttitude(a, b, 0, "wei") && get.rawAttitude(a, b) < 0, "态度重复计分");
 		} finally { get.effect = original; }
+		// tryResult assigns the winner before checkResult opens the game-over UI.
+		const finish = game.checkResult;
+		let winner;
+		game.checkResult = () => { winner = game.winner_id; };
+		try {
+			await attack(b);
+			check(b.isDead() && winner === a.playerid, "未按实际胜负规则结束");
+		} finally { game.checkResult = finish; }
 	} else if (id === "7") {
 		check(!focus(b).certain && focus(b).action.uncertain, "偷看手牌");
 		await c.addShownCards(c.getCards("h"), "visible_strategy");
 		check(focus(b).action.defense && !focus(b).certain, "忽略救援");
+		const query = get.guozhanVisibleRank;
+		try {
+			get.guozhanVisibleRank = () => { throw Error("injected unavailable rank"); };
+			check(get.guozhanFocusScore(a, b, { engine: 3, card }) === 3 && observed.at(-1).fallback, "未保留引擎原分");
+		} finally { get.guozhanVisibleRank = query; }
+		check(focus(b).action.defense, "异常后未恢复");
 	} else {
 		check(!focus(b).certain && focus(b).action.defense, "忽略八卦阵");
 		check(!focus(c).certain && focus(c).action.fatalCounter, "忽略刚烈");
+		await b.discard(b.getCards("e"));
+		await b.recover();
+		b.directequip([game.createCard2("tengjia", "club", 2)]);
+		const fire = { name: "sha", nature: "fire", isCard: true };
+		const hit = get.guozhanFocus(a, b, { card: fire });
+		check(b.hp === 2 && hit.action.lethal && !hit.action.defense && !focus(b).action.lethal, "藤甲火杀阈值");
+		a.directequip([game.createCard2("qinggang", "spade", 6)]);
+		check(!get.guozhanFocus(a, b, { card: fire }).action.lethal, "青釭剑无视藤甲");
 	}
 }
