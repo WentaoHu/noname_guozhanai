@@ -1,3 +1,4 @@
+import { runInSlots } from "./harness/slots.mjs";
 import { saveCoverage } from "./summary.mjs";
 import { installCoverage } from "./coverage.mjs";
 import { parseExperiment, gameExperiment, experimentBuild, summarizeExperiment } from "./ai-report.mjs";
@@ -11,7 +12,7 @@ import { stackFrameLimit, createDiagnostics, acceptPageError, installDiagnostics
 
 const { values, positionals } = parseArgs({
 	allowPositionals: true,
-	options: { packs: { type: "string" }, parallel: { type: "string", default: "1" }, verbose: { type: "boolean", default: false }, deck: { type: "string", default: "normal" }, "no-adaptation": { type: "boolean", default: false }, seed: { type: "string" }, strategy: { type: "string" }, compare: { type: "string" }, "trace-ai": { type: "boolean", default: false }, "stack-frames": { type: "string" } },
+	options: { packs: { type: "string" }, parallel: { type: "string", default: "1" }, verbose: { type: "boolean", default: false }, deck: { type: "string", default: "normal" }, "no-adaptation": { type: "boolean", default: false }, "no-adaptation-games": { type: "string" }, seed: { type: "string" }, strategy: { type: "string" }, compare: { type: "string" }, "trace-ai": { type: "boolean", default: false }, "stack-frames": { type: "string" } },
 });
 const stackFrames = stackFrameLimit(values["stack-frames"]);
 const count = Number(positionals[0] ?? 10);
@@ -27,6 +28,11 @@ const parallel = Number(values.parallel);
 if (!Number.isSafeInteger(parallel) || parallel < 1) throw Error("Invalid parallel count");
 const selected = values.packs?.split(",");
 const experiment = parseExperiment(values, count);
+const withoutAdaptation = Number(values["no-adaptation-games"] ?? 0);
+if (values["no-adaptation-games"] !== undefined && (
+	values.deck !== "hanjin" || values["no-adaptation"] || experiment ||
+	!Number.isSafeInteger(withoutAdaptation) || withoutAdaptation < 1 || withoutAdaptation >= count
+)) throw Error("--no-adaptation-games 仅用于汉晋混合测试，关闭应变的局数须大于 0 且小于总局数");
 const build = experiment ? await experimentBuild() : null;
 if (experiment) console.log("[AI experiment] seed=" + experiment.seed + " / " + experiment.strategy + (experiment.compare ? " vs " + experiment.compare : ""));
 
@@ -56,6 +62,8 @@ async function setupMatch({ selected, deck, adaptation, experiment }) {
 	};
 	lib.config.mode_config.guozhan.player_number = 8;
 	lib.config.mode_config.guozhan.guozhan_mode = deck;
+	// The settings menu can load after AI drafting has already started.
+	lib.config.mode_config.guozhan.zhulian ??= lib.mode.guozhan.config.zhulian.init;
 	lib.config.guozhan_pool.hanjinAdaptation = adaptation;
 	const closed = enabled.filter(key => !guozhanPackEnabled(lib.config.guozhan_pool, key));
 	if (closed.length) throw Error("该分包不能用于托管选将：" + closed.join("、"));
@@ -156,7 +164,7 @@ async function setupMatch({ selected, deck, adaptation, experiment }) {
 	return enabled;
 }
 
-async function play(browser, index) {
+async function play(browser, index, adaptation) {
 	const started = Date.now();
 	const page = await browser.newPage({ viewport: { width: 1280, height: 760 }, serviceWorkers: "block" });
 	const session = await page.context().newCDPSession(page);
@@ -209,7 +217,7 @@ async function play(browser, index) {
 		}
 		await page.addInitScript(() => localStorage.setItem("gplv3_noname_alerted", "true"));
 		await page.goto(origin + "/");
-		const enabled = await page.evaluate(setupMatch, { selected, deck: values.deck, adaptation: !values["no-adaptation"], experiment: experimentOptions });
+		const enabled = await page.evaluate(setupMatch, { selected, deck: values.deck, adaptation, experiment: experimentOptions });
 		await page.evaluate(installCoverage, enabled);
 		await page.locator('#splash > div[link="guozhan"]').click();
 		const ok = page.getByText("确定", { exact: true }).last();
@@ -303,17 +311,20 @@ async function play(browser, index) {
 	return report;
 }
 
-const results = [];
+let results;
 const started = Date.now();
 log("[Batch] Starting " + count + " games");
 const browser = await launchBrowser();
 const browserVersion = experiment ? browser.version() : null;
 try {
-	const run = async index => {
-		gameLog(index, "Starting...");
-		const report = await play(browser, index).catch(error => ({
+	results = await runInSlots(count, parallel, async offset => {
+		const index = offset + 1;
+		const adaptation = !values["no-adaptation"] && index <= count - withoutAdaptation;
+		gameLog(index, "Starting..." + (withoutAdaptation ? " adaptation=" + adaptation : ""));
+		const report = await play(browser, index, adaptation).catch(error => ({
 			index, reportId: randomUUID(), coverageVersion: 2, status: "failed", resourceErrors: 0, ...createDiagnostics(stackFrames), errors: [{ type: "runner", message: error.message, count: 1 }],
 		}));
+		if (withoutAdaptation) report.adaptation = adaptation;
 		const { experiment: _experiment, experimentErrors: _experimentErrors, ...legacyReport } = report;
 		await writeFile(join(output, "game-" + index + ".json"), JSON.stringify(legacyReport, null, 2));
 		if (report.exceptionStack) await writeFile(join(output, "game-" + index + "-stack.txt"), report.exceptionStack);
@@ -333,11 +344,8 @@ try {
 			if (state?.ending) details.push("Result " + state.ending.result);
 			gameLog(index, details.join(" | "));
 		}
-		results[index - 1] = report;
-	};
-	for (let first = 1; first <= count; first += parallel) {
-		await Promise.all(Array.from({ length: Math.min(parallel, count - first + 1) }, (_, offset) => run(first + offset)));
-	}
+		return report;
+	});
 } finally {
 	await browser.close();
 }
@@ -350,7 +358,7 @@ const summary = {
 	seconds: Math.round((Date.now() - started) / 1000),
 	resourceErrors: results.reduce((sum, r) => sum + r.resourceErrors, 0),
 	games: results.map(r => ({
-		index: r.index, status: r.status, seconds: r.seconds, rounds: r.state?.round,
+		index: r.index, ...(withoutAdaptation ? { adaptation: r.adaptation } : {}), status: r.status, seconds: r.seconds, rounds: r.state?.round,
 		turns: r.state?.phase, events: r.state?.events, result: r.state?.ending?.result,
 	})),
 	errors: failures.map(r => ({
