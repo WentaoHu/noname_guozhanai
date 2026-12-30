@@ -1,3 +1,4 @@
+import { attitudeOf } from "../../ai/queries.js";
 import { lib, game, ui, get, ai, _status } from "noname";
 import { jieyueCost, jieyueTarget, fengyingBenefit } from "./quanAI.js";
 
@@ -299,7 +300,7 @@ export default {
 			return;
 
 			function chooseJunlingCheck() {
-				if (get.attitude(target, player) > 0) {
+				if (attitudeOf(target, player) > 0) {
 					return get.junlingEffect(player, junling, target, junlingTargets, target) > 1 ? 0 : 1;
 				}
 				return get.junlingEffect(player, junling, target, junlingTargets, target) >= -1 ? 0 : 1;

@@ -1,3 +1,4 @@
+import { attitudeOf } from "../../ai/queries.js";
 import { game, get, lib, ui, _status } from "noname";
 import { voices } from "./bingqingVoices.js";
 import { followerSkills } from "./bingqingNuFollowers.js";
@@ -85,7 +86,7 @@ const skills = {
 				prompt: "州忧：交给其他角色三张牌（不足则全给）", position: "he", forced: true,
 				selectCard: Math.min(3, player.countCards("he")), filterCard: () => true,
 				filterTarget: lib.filter.notMe, ai1: c => 7 - get.value(c),
-				ai2: t => get.attitude(player, t) + aidNeed(player, t) * (ui.selected.cards.some(c => ["tao", "shan"].includes(get.name(c))) ? 2 : 1),
+				ai2: t => attitudeOf(player, t) + aidNeed(player, t) * (ui.selected.cards.some(c => ["tao", "shan"].includes(get.name(c))) ? 2 : 1),
 			}).forResult();
 			if (!targets?.length) return;
 			await player.give(cards, targets[0]);
@@ -339,7 +340,7 @@ const skills = {
 			const canDiscard = (p, t) => t !== p && t.countDiscardableCards(p, "he") > 0;
 			if (!game.hasPlayer(t => canDiscard(player, t))) return;
 			const { targets } = await player.chooseTarget("弃置其他角色一张牌", true, (_, p, t) => canDiscard(p, t))
-				.set("ai", t => discardGain(player, t) - get.attitude(player, t) * 0.1).forResult();
+				.set("ai", t => discardGain(player, t) - attitudeOf(player, t) * 0.1).forResult();
 			const target = targets?.[0];
 			if (target && canDiscard(player, target)) {
 				await player.discardPlayerCard(target, "he", true).set("ai", b => discardValue(target, b.link));
@@ -357,7 +358,7 @@ const skills = {
 			for (const current of game.filterPlayer(t => t.inRange(target)).sortBySeat()) {
 				if (!target.isIn()) break;
 				const choice = await current.chooseToDiscard("he", "弃置一张武器牌，否则令" + get.translation(target) + "摸一张牌", { subtype: "equip1" })
-					.set("ai", c => get.attitude(current, target) >= 0 ? 0 : 3 + (target.hp <= 1 ? 2 : 0) - get.value(c, current)).forResult();
+					.set("ai", c => attitudeOf(current, target) >= 0 ? 0 : 3 + (target.hp <= 1 ? 2 : 0) - get.value(c, current)).forResult();
 				if (!choice.bool) await target.draw();
 			}
 		},

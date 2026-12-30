@@ -1,3 +1,5 @@
+import { knownCards } from "../../ai/tactical.js";
+import { attitudeOf, isAlly, knownHandOf, ownCount, viewFor } from "../../ai/queries.js";
 import { canUseJiebing, jiebingButton, minzeCard, minzeTarget } from "./fenbiAI.js";
 import { game, get, lib, ui, _status } from "noname";
 
@@ -114,13 +116,9 @@ async function resolveMinsi(player, count) {
 
 function giftCost(card, player) {
 	const name = get.name(card, player);
-	if (name === "shan" && player.countCards("h", "shan") <= 1) return Infinity;
+	if (name === "shan" && ownCount(player, "shan") <= 1) return Infinity;
 	if (player.hp <= 2 && (name === "tao" || name === "jiu")) return Infinity;
 	return Math.max(0, get.value(card, player));
-}
-
-function knownHand(player, viewer) {
-	return player === viewer ? player.getCards("h") : player.getKnownCards(viewer);
 }
 
 function qiuyuanScore(player, target, use) {
@@ -136,8 +134,8 @@ function qiuyuanScore(player, target, use) {
 	const hasDodge = canDodge(player) && player.countCards("hs", card =>
 		get.name(card, player) === "shan" && lib.filter.cardEnabled(card, player, "forceEnable")
 	) >= ownRequired;
-	const attitude = get.attitude(player, target);
-	if (player.isFriendOf(target) || attitude > 0) {
+	const attitude = attitudeOf(player, target);
+	if (isAlly(player, target) || attitude > 0) {
 		const damage = (ownArgs?.baseDamage ?? defaults?.baseDamage ?? use.baseDamage ?? 1)
 			+ (ownArgs?.extraDamage ?? defaults?.extraDamage ?? 0);
 		const armor = attacker.hasSkillTag("jueqing", false, player) ? 0 : (player.hujia || 0);
@@ -149,17 +147,18 @@ function qiuyuanScore(player, target, use) {
 	}
 	if (attitude >= 0) return 0;
 	if (!hasDodge) return -attitude;
-	const priority = attacker.isFriendOf(target) ? 6 : target.isMajor() ? 4 : 2;
+	const priority = isAlly(attacker, target) ? 6 : target.isMajor() ? 4 : 2;
 	return priority + 1 - 1 / (1 + Math.max(0, get.threaten(target, player)));
 }
 
 function duelScore(viewer, actor, target, gift) {
 	const duel = { name: "juedou", isCard: true };
-	if (actor === target || get.attitude(viewer, target) >= 0 || !actor.canUse(duel, target)) return 0;
+	if (actor === target || attitudeOf(viewer, target) >= 0 || !actor.canUse(duel, target)) return 0;
 	const shaCount = current => {
-		const known = knownHand(current, viewer);
-		return known.filter(card => get.name(card, current) === "sha").length
-			+ (current.countCards("h") - known.length) * 0.25
+		const view = viewFor(viewer, current);
+		const known = knownCards(view, current.playerid);
+		return known.filter(card => card.name === "sha").length
+			+ view.unknownHandCount(current.playerid) * 0.25
 			+ (current === actor && gift && get.name(gift, viewer) === "sha" ? 1 : 0);
 	};
 	// A tie favors the user of Duel, since its target has to respond first.
@@ -176,10 +175,10 @@ function bestDuel(viewer, actor, gift) {
 function lianjiSupport(player, target, card) {
 	const name = get.name(card, player);
 	const subtype = get.subtype(card);
-	const canAttack = game.hasPlayer(enemy => get.attitude(target, enemy) < 0 && target.canUse({ name: "sha", isCard: true }, enemy));
+	const canAttack = game.hasPlayer(enemy => attitudeOf(target, enemy) < 0 && target.canUse({ name: "sha", isCard: true }, enemy));
 	if (name === "tao" && target.isDamaged() && target.hp <= 2) return 4;
-	if (name === "shan" && target.hp <= 2 && !knownHand(target, player).some(known => get.name(known, target) === "shan")) return 3;
-	if (name === "jiu" && (target.hp <= 1 || (canAttack && knownHand(target, player).some(known => get.name(known, target) === "sha")))) return 3;
+	if (name === "shan" && target.hp <= 2 && !knownHandOf(player, target).some(known => known.name === "shan")) return 3;
+	if (name === "jiu" && (target.hp <= 1 || (canAttack && knownHandOf(player, target).some(known => known.name === "sha")))) return 3;
 	if ((subtype === "equip1" || subtype === "equip4") && !target.getEquip(subtype) && target.canEquip(card)) return 3;
 	if (name === "sha" && canAttack && target.countCards("h") <= 2) return 3;
 	return 0;
@@ -187,7 +186,7 @@ function lianjiSupport(player, target, card) {
 
 function lianjiScore(player, target, card, duelReady) {
 	if (!card || !Number.isFinite(giftCost(card, player))) return 0;
-	const attitude = get.attitude(player, target);
+	const attitude = attitudeOf(player, target);
 	const name = get.name(card, player);
 	const cost = giftCost(card, player);
 	const opensDuel = !duelReady && player.name2 === "gz_han_wangyun" && !hadCardsThisTurn(target);
@@ -210,7 +209,7 @@ function lianjiDuelReady(player) {
 const nijuRankBonus = 3;
 
 function kannanShaTargets(player, card, enemy) {
-	return game.filterPlayer(target => (!enemy || target === enemy) && get.attitude(player, target) < 0
+	return game.filterPlayer(target => (!enemy || target === enemy) && attitudeOf(player, target) < 0
 		&& player.canUse(card, target, undefined, true) && get.effect(target, card, player, player) > 0);
 }
 
@@ -220,12 +219,16 @@ function kannanFollowUp(player, spent, enemy) {
 }
 
 function kannanRank(player, card) {
+	return adjustedRank(player, get.number(card, player));
+}
+
+function adjustedRank(player, number) {
 	const bonus = player.hasSkill("gz_han_niju_rank") ? nijuRankBonus : 0;
-	return Math.min(13, (get.number(card, player) || 0) + bonus);
+	return Math.min(13, (number || 0) + bonus);
 }
 
 function kannanCompareCardScore(player, target, card) {
-	const attitude = get.attitude(player, target);
+	const attitude = attitudeOf(player, target);
 	const ally = attitude > 0;
 	const cost = giftCost(card, player);
 	if (!attitude || !Number.isFinite(cost)) return -50;
@@ -233,10 +236,11 @@ function kannanCompareCardScore(player, target, card) {
 	if (!followUp.length) return -100;
 
 	const rank = kannanRank(player, card);
-	const known = knownHand(target, player);
-	const bestKnown = Math.max(0, ...known.map(card => kannanRank(target, card)));
-	const handCount = target.countCards("h");
-	const unknown = Math.max(0, handCount - known.length);
+	const view = viewFor(player, target);
+	const known = knownCards(view, target.playerid);
+	const bestKnown = Math.max(0, ...known.map(card => adjustedRank(target, card.number)));
+	const handCount = view.handCount(target.playerid);
+	const unknown = view.unknownHandCount(target.playerid);
 	const impact = Math.max(...followUp.map(enemy => get.damageEffect(enemy, player, player)));
 	if (ally) {
 		const winChance = bestKnown > rank ? 1 : 1 - (rank / 13) ** unknown;
@@ -255,20 +259,21 @@ function kannanCompareCardScore(player, target, card) {
 function kannanTargetScore(player, target) {
 	if (!target) return 0;
 	const attempted = get.event()?.getParent("phaseUse")?.hanKannanTargets || [];
-	if (attempted.length >= 2 || (get.attitude(player, target) > 0 && player.countMark("gz_han_kannan_damage"))) return 0;
+	if (attempted.length >= 2 || (attitudeOf(player, target) > 0 && player.countMark("gz_han_kannan_damage"))) return 0;
 	return Math.max(0, ...player.getCards("h").map(card => kannanCompareCardScore(player, target, card)));
 }
 
 function mizhaoScore(player, recipient, opponent, cards) {
-	const ally = get.attitude(player, recipient) > 0;
-	const enemy = current => get.attitude(player, current) < 0;
+	const ally = attitudeOf(player, recipient) > 0;
+	const enemy = current => attitudeOf(player, current) < 0;
 	if (!enemy(opponent) || opponent.countCards("h") === 0 || cards.some(card => !Number.isFinite(giftCost(card, player)))) return 0;
 	const rank = Math.max(0, ...cards.map(card => get.number(card, player) || 0));
 	const sha = { name: "sha", isCard: true };
 	if (ally) {
-		const known = knownHand(opponent, player);
-		const bestKnown = Math.max(0, ...known.map(card => get.number(card, opponent) || 0));
-		const odds = rank <= bestKnown ? 0.25 : Math.max(0.35, (rank - 1) / 13) ** Math.min(3, opponent.countCards("h") - known.length);
+		const view = viewFor(player, opponent);
+		const known = knownCards(view, opponent.playerid);
+		const bestKnown = Math.max(0, ...known.map(card => card.number || 0));
+		const odds = rank <= bestKnown ? 0.25 : Math.max(0.35, (rank - 1) / 13) ** Math.min(3, view.unknownHandCount(opponent.playerid));
 		const reward = recipient.canUse(sha, opponent, false) ? get.damageEffect(opponent, recipient, player) : 0;
 		const risk = opponent.canUse(sha, recipient, false) ? Math.max(0, -get.damageEffect(recipient, opponent, player)) : 0;
 		if (reward <= 0) return 0;
@@ -341,7 +346,7 @@ const skills = {
 			const cost = giftCost(card, player);
 			const rank = get.number(card, player) || 0;
 			const alreadyHigh = ui.selected.cards.some(card => get.number(card, player) >= 9);
-			const hasAlly = game.hasPlayer(current => current !== player && get.attitude(player, current) > 0);
+			const hasAlly = game.hasPlayer(current => current !== player && attitudeOf(player, current) > 0);
 			return 7 - cost + (hasAlly && !alreadyHigh ? rank * 0.3 : -rank * 0.18);
 		},
 		selectCard() {
@@ -360,7 +365,7 @@ const skills = {
 				.chooseTarget("选择与收牌者拼点的角色", true, (_card, player, target) => target !== player && get.event("recipient").canCompare(target))
 				.set("recipient", recipient)
 				.set("hanMizhaoScores", scores)
-				.set("ai", target => get.event("hanMizhaoScores")[target.playerid] || (get.attitude(get.player(), target) < 0 ? 0.1 : -10))
+				.set("ai", target => get.event("hanMizhaoScores")[target.playerid] || (attitudeOf(get.player(), target) < 0 ? 0.1 : -10))
 				.forResult();
 			if (!targets?.length) return;
 			const opponent = targets[0];
@@ -463,7 +468,7 @@ const skills = {
 				async cost(event, _trigger, player) {
 					event.result = await player
 						.chooseTarget("滔乱：选择至多三名角色，各展示并交给你一张手牌", [1, 3], (_card, player, target) => player.getStorage("gz_han_taoluan_used").includes(target) && target.countCards("h"))
-						.set("ai", target => -get.attitude(get.player(), target))
+						.set("ai", target => -attitudeOf(get.player(), target))
 						.forResult();
 				},
 				async content(event, _trigger, player) {
@@ -688,7 +693,7 @@ const skills = {
 		audio: "zhuikong",
 		trigger: { global: "phaseZhunbeiBegin" },
 		filter: (event, player) => event.player !== player && player.isDamaged() && player.canCompare(event.player),
-		check: (event, player) => !player.isFriendOf(event.player) && get.attitude(player, event.player) <= 0 && canRiskCompare(player),
+		check: (event, player) => !isAlly(player, event.player) && attitudeOf(player, event.player) <= 0 && canRiskCompare(player),
 		async content(_event, trigger, player) {
 			const target = trigger.player;
 			const { bool } = await player.chooseToCompare(target).forResult();
@@ -760,7 +765,7 @@ const skills = {
 			event.result = await player
 				.chooseTarget("谋溃：选择此【杀】的一名目标", (_card, _player, target) => get.event("shaTargets").includes(target))
 				.set("shaTargets", trigger.targets.slice())
-				.set("ai", target => -get.attitude(get.player(), target))
+				.set("ai", target => -attitudeOf(get.player(), target))
 				.forResult();
 		},
 		async content(event, trigger, player) {
@@ -796,7 +801,7 @@ const skills = {
 		async cost(event, _trigger, player) {
 			event.result = await player
 				.chooseTarget("承诏：选择一名角色拼点", (_card, player, target) => player.canCompare(target))
-				.set("ai", target => canRiskCompare(player) ? -get.attitude(player, target) : 0)
+				.set("ai", target => canRiskCompare(player) ? -attitudeOf(player, target) : 0)
 				.forResult();
 		},
 		async content(event, _trigger, player) {
@@ -827,7 +832,7 @@ const skills = {
 		filter: (event, player) => event.player !== player && event.player.isIn() && player.countCards("he") > 0,
 		async cost(event, trigger, player) {
 			const target = trigger.player;
-			const budget = get.attitude(player, target) > 0 ? aiwuBudget(player, target, player) : 0;
+			const budget = attitudeOf(player, target) > 0 ? aiwuBudget(player, target, player) : 0;
 			const own = player.getCards("he", card => lib.filter.cardDiscardable(card, player, "gz_han_aiwu"))
 				.map(card => aiwuCost(card, player)).sort((a, b) => a - b);
 			const needed = [2, 1, 3].find(count => {
@@ -848,7 +853,7 @@ const skills = {
 			const target = event.targets[0];
 			await player.discard(event.cards);
 			const needed = Math.max(0, 3 - event.cards.length);
-			const budget = get.attitude(target, player) > 0 ? aiwuBudget(player, target, target) : 0;
+			const budget = attitudeOf(target, player) > 0 ? aiwuBudget(player, target, target) : 0;
 			const prompt = needed ? `哀舞：唐姬已弃${event.cards.length}张，再弃${needed}张双方各回复1点体力` : "哀舞：合计已达三张，可直接取消或继续弃牌";
 			const { cards } = await target.chooseToDiscard("he", [1, Infinity], prompt)
 				.set("cardProgressTarget", needed)
@@ -873,7 +878,7 @@ const skills = {
 				.chooseTarget("诀别：选择一名与唐姬同势力的角色", (_card, dying, target) => target !== dying && target.isFriendOf(get.event("tangji")))
 				.set("tangji", player)
 				.set("forceDie", true)
-				.set("ai", target => get.attitude(get.player(), target))
+				.set("ai", target => attitudeOf(get.player(), target))
 				.forResult();
 			if (!player.isIn() || !targets?.length) return;
 			const target = targets[0];
@@ -966,7 +971,7 @@ const skills = {
 				async cost(event, _trigger, player) {
 					event.result = await player
 						.chooseTarget("博通：可以将材料交给另一名角色", lib.filter.notMe)
-						.set("ai", target => get.attitude(get.player(), target))
+						.set("ai", target => attitudeOf(get.player(), target))
 						.forResult();
 				},
 				async content(event, trigger) {
@@ -978,7 +983,7 @@ const skills = {
 		ai: {
 			order(_item, player) {
 				const owner = player || get.player();
-				return owner.isDamaged() && owner.countCards("h") > owner.getHandcardLimit() && !owner.countCards("h", "tao") ? 10 : 7;
+				return owner.isDamaged() && owner.countCards("h") > owner.getHandcardLimit() && !ownCount(owner, "tao") ? 10 : 7;
 			},
 			save: true,
 			noShan: true,
@@ -988,7 +993,7 @@ const skills = {
 					// 只在普通单伤、血线安全且留有整组材料和余牌时考虑承伤。
 					return attack.name === "sha" && attack.target === player && player.hp >= 3 && !player.isDamaged()
 						&& !player.isLinked() && !get.nature(attack.card) && attack.baseDamage + attack.extraDamage === 1
-						&& player.countCards("h") >= 5 && botongSet(player).length === 3 && !player.countCards("h", "tao");
+						&& player.countCards("h") >= 5 && botongSet(player).length === 3 && !ownCount(player, "tao");
 				}
 				if (tag === "save") return botongSet(player).length > 0 && lib.filter.cardSavable({ name: "tao" }, player, target);
 			},
@@ -1065,7 +1070,7 @@ const skills = {
 			order: 7,
 			result: {
 				player(player, target) {
-					if (!target || get.attitude(player, target) >= 0) return 0;
+					if (!target || attitudeOf(player, target) >= 0) return 0;
 					return Math.max(0, ...player.getCards("h").map(card => fenyueCardScore(player, target, card)));
 				},
 			},
@@ -1097,7 +1102,7 @@ const skills = {
 		async cost(event, _trigger, player) {
 			event.result = await player
 				.chooseTarget("威屯：跳过弃牌阶段，选择【桃园结义】和【五谷丰登】的目标", [1, Infinity])
-				.set("ai", target => get.attitude(get.player(), target))
+				.set("ai", target => attitudeOf(get.player(), target))
 				.forResult();
 		},
 		async content(event, trigger, player) {
@@ -1198,7 +1203,7 @@ const skills = {
 					const opponent = compare.compareTarget;
 					const score = lib.skill.gz_han_kannan.compareCardScore(actor, opponent, card);
 					const rank = get.number(card, actor) || 0;
-					const tieBreak = get.attitude(actor, opponent) > 0 ? -rank : rank;
+					const tieBreak = attitudeOf(actor, opponent) > 0 ? -rank : rank;
 					return score + (tieBreak - get.value(card, actor) * 0.5) / 1000;
 				}
 				return get.number(card, actor) - get.value(card, actor) * 0.5;
@@ -1207,9 +1212,9 @@ const skills = {
 			if (result.bool) player.addTempSkill("gz_han_kannan_won", phaseEnd);
 			const card = result.winner === player ? result.target : result.player;
 			const winner = result.winner;
-			const threatensWinner = game.hasPlayer(target => (target === winner || get.attitude(winner, target) > 0)
+			const threatensWinner = game.hasPlayer(target => (target === winner || attitudeOf(winner, target) > 0)
 				&& player.canUse({ name: "sha", isCard: true }, target, undefined, true));
-			const accepts = winner === player || get.attitude(winner, player) > 0
+			const accepts = winner === player || attitudeOf(winner, player) > 0
 				|| (!threatensWinner && card && get.value(card, winner) > 0);
 			if (await winner.chooseBool("戡难：是否获得对方的拼点牌，并使刘繇下张【杀】的伤害+1？", Boolean(accepts)).forResultBool()) {
 				if (card && ["o", "d"].includes(get.position(card, true))) await winner.gain(card, "gain2");
@@ -1275,7 +1280,7 @@ const skills = {
 		trigger: { player: "phaseDrawBegin2" },
 		filter: event => !event.numFixed,
 		check(_event, player) {
-			if (player.hp > 1 || player.countCards("h", "tao")) return true;
+			if (player.hp > 1 || ownCount(player, "tao")) return true;
 			const required = 1 + game.countPlayer(target => target !== player && target.isFriendOf(player));
 			const attacks = player.getCards("h", card => get.tag(card, "damage") && player.hasUseTarget(card));
 			const kills = attacks.filter(card => get.name(card, player) === "sha").length;

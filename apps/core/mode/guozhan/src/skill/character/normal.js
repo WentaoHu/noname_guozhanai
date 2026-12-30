@@ -1,3 +1,4 @@
+import { attitudeOf, isAlly, knownHandOf, ownCount } from "../../ai/queries.js";
 import { compareCard, shuishanTarget } from "./fenbiAI.js";
 import { lib, game, ui, get, ai, _status } from "noname";
 import { visibleSkill } from "./shiRescue.js";
@@ -80,7 +81,7 @@ export default {
 		 * @returns {boolean}
 		 */
 		check(event, player) {
-			return get.attitude(player, event.source) <= 0;
+			return attitudeOf(player, event.source) <= 0;
 		},
 		logTarget: "source",
 		preHidden: true,
@@ -134,7 +135,7 @@ export default {
 				filterTarget: lib.filter.notMe,
 				prompt: `持重：你可以将${excess}张手牌交给一名其他角色`,
 				ai1: card => 8 - get.value(card),
-				ai2: target => get.attitude(get.player(), target),
+				ai2: target => attitudeOf(get.player(), target),
 			}).setHiddenSkill("gz_chizhong").forResult();
 		},
 		async content(event, _trigger, player) {
@@ -175,7 +176,7 @@ export default {
 				[1, num],
 				(_card, player, target) => target.countCards("h") > 0 && player != target,
 				target => {
-					const att = get.attitude(_status.event?.player, target);
+					const att = attitudeOf(_status.event?.player, target);
 					if (target.hasSkill("tuntian")) {
 						return att / 10;
 					}
@@ -366,7 +367,7 @@ export default {
 					.chooseTarget("选择一名角色获得" + get.translation(result.links), true)
 					.set("ai", (/** @type {PlayerGuozhan} */ target) => {
 						const event = get.event();
-						const att = get.attitude(event.player, target);
+						const att = attitudeOf(event.player, target);
 						if (event.enemy) {
 							return -att;
 						} else if (att > 0) {
@@ -429,7 +430,7 @@ export default {
 						}
 
 						let num = 1;
-						if (get.attitude(player, target) > 0) {
+						if (attitudeOf(player, target) > 0) {
 							if (player.needsToDiscard()) {
 								num = 0.7;
 							} else {
@@ -560,7 +561,7 @@ export default {
 					for (i = 0; i < players.length; i++) {
 						// @ts-expect-error type be right
 						if (player != players[i] && players[i].countCards("h")) {
-							const att = get.attitude(player, players[i]);
+							const att = attitudeOf(player, players[i]);
 							if (att <= 0) {
 								num++;
 							}
@@ -577,7 +578,7 @@ export default {
 						check = false;
 					} else {
 						check = game.hasPlayer(current => {
-							return get.attitude(player, current) > 0 && current.countCards("j") > 0;
+							return attitudeOf(player, current) > 0 && current.countCards("j") > 0;
 						});
 						if (!check) {
 							if (player.countCards("h") > player.hp + 1) {
@@ -625,7 +626,7 @@ export default {
 						return target != player && target.countCards("h");
 					})
 					.set("ai", target => {
-						return 1 - get.attitude(get.player(), target);
+						return 1 - attitudeOf(get.player(), target);
 					})
 					.forResult();
 				if (!result.bool) {
@@ -707,7 +708,7 @@ export default {
 					return event.player !== player && event.player.isIn();
 				},
 				async cost(event, _trigger, player) {
-					event.result = await player.chooseTarget("断粮：是否选择一名角色摸一张牌？").set("manualConfirm", true).set("ai", target => get.attitude(get.player(), target)).forResult();
+					event.result = await player.chooseTarget("断粮：是否选择一名角色摸一张牌？").set("manualConfirm", true).set("ai", target => attitudeOf(get.player(), target)).forResult();
 				},
 				async content(event) {
 					await event.targets[0].draw();
@@ -891,7 +892,7 @@ export default {
 			order: 0.5,
 			result: {
 				target(player, target) {
-					const att = get.attitude(player, target);
+					const att = attitudeOf(player, target);
 					const oc = target.countCards("h") == 1;
 					if (att > 0 && oc) {
 						return 0;
@@ -924,7 +925,7 @@ export default {
 					let max = player.maxHp - hs.length;
 					const players = game.filterPlayer(lib.filter.all);
 					for (let i = 0; i < players.length; i++) {
-						if (get.attitude(player, players[i]) > 2) {
+						if (attitudeOf(player, players[i]) > 2) {
 							max = Math.max(Math.min(5, players[i].hp) - players[i].countCards("h"), max);
 						}
 					}
@@ -968,7 +969,7 @@ export default {
 			 */
 			function check(target) {
 				const player = get.player();
-				const att = get.attitude(player, target);
+				const att = attitudeOf(player, target);
 				if (att > 2) {
 					return Math.max(0, Math.min(5, target.maxHp) - target.countCards("h"));
 				}
@@ -996,7 +997,7 @@ export default {
 						let max = 0;
 						const players = game.filterPlayer(lib.filter.all);
 						for (let i = 0; i < players.length; i++) {
-							if (get.attitude(target, players[i]) > 0) {
+							if (attitudeOf(target, players[i]) > 0) {
 								max = Math.max(Math.min(5, players[i].hp) - players[i].countCards("h"), max);
 							}
 						}
@@ -1063,7 +1064,7 @@ export default {
 				}
 
 				const player = get.player();
-				const att = get.attitude(player, target);
+				const att = attitudeOf(player, target);
 
 				if (att == 0) {
 					return 0;
@@ -1116,15 +1117,15 @@ export default {
 						let turnfriend = false;
 						const players = game.filterPlayer(lib.filter.all);
 						for (let i = 0; i < players.length; i++) {
-							if (get.attitude(target, players[i]) < 0 && !players[i].isTurnedOver()) {
+							if (attitudeOf(target, players[i]) < 0 && !players[i].isTurnedOver()) {
 								hastarget = true;
 							}
-							if (get.attitude(target, players[i]) > 0 && players[i].isTurnedOver()) {
+							if (attitudeOf(target, players[i]) > 0 && players[i].isTurnedOver()) {
 								hastarget = true;
 								turnfriend = true;
 							}
 						}
-						if (get.attitude(player, target) > 0 && !hastarget) {
+						if (attitudeOf(player, target) > 0 && !hastarget) {
 							return;
 						}
 						if (turnfriend || target.hp == target.maxHp) {
@@ -1175,9 +1176,9 @@ export default {
 					const player = get.event().player,
 						target = get.event().getTrigger().player;
 					const effect = get.damageEffect(target, player, player);
-					if (get.name(card, player) === "tao" && player.countCards("h", "tao") <= 1 &&
+					if (get.name(card, player) === "tao" && ownCount(player, "tao") <= 1 &&
 						(target.hp + target.hujia > 1 || player.countCards("h", { type: "basic" }) <= target.countCards("e"))) return 0;
-					const cards = target.getCards("e", card => get.attitude(player, target) * get.value(card, target) < 0);
+					const cards = target.getCards("e", card => attitudeOf(player, target) * get.value(card, target) < 0);
 					if (effect <= 0 && !cards.length) {
 						return 0;
 					}
@@ -1212,7 +1213,7 @@ export default {
 			return event.source?.isIn() && event.source !== player && event.source.countGainableCards(player, "he") > 0;
 		},
 		check(event, player) {
-			return get.attitude(player, event.source) < 0 || event.source.hasCard(card => get.value(card, event.source) < 0, "e");
+			return attitudeOf(player, event.source) < 0 || event.source.hasCard(card => get.value(card, event.source) < 0, "e");
 		},
 		logTarget: "source",
 		async content(_event, trigger, player) {
@@ -1302,9 +1303,9 @@ export default {
 				player(player, target) {
 					if (player.hp <= 1) return 0;
 					const damage = get.damageEffect(target, player, player);
-					if (get.attitude(player, target) >= 0) {
+					if (attitudeOf(player, target) >= 0) {
 						// 只有已知能走杀分支且队友确实能从受伤获益时才配合。
-						const knownDodge = target.getKnownCards(player).some(card => get.name(card, target) === "shan");
+						const knownDodge = knownHandOf(player, target).some(card => card.name === "shan");
 						return knownDodge && target.hp > 1 && player.hp > 2 && damage > 0 ? 0.5 : 0;
 					}
 					return damage > 0 && (player.hp > 2 || target.hp <= 1) ? 1 + 1 / Math.max(1, target.countCards("h")) : 0;
@@ -1330,7 +1331,7 @@ export default {
 			return game.hasPlayer(current => current.isDamaged());
 		},
 		async cost(event, _trigger, player) {
-			event.result = await player.chooseTarget([1, Infinity], get.prompt("gz_lizhan"), "令任意名已受伤的角色各摸一张牌", (_card, _player, target) => target.isDamaged()).set("ai", target => (get.attitude(get.player(), target) > 0 ? 1 : 0)).forResult();
+			event.result = await player.chooseTarget([1, Infinity], get.prompt("gz_lizhan"), "令任意名已受伤的角色各摸一张牌", (_card, _player, target) => target.isDamaged()).set("ai", target => (attitudeOf(get.player(), target) > 0 ? 1 : 0)).forResult();
 		},
 		async content(event, _trigger, _player) {
 			for (const target of event.targets.sortBySeat()) await target.draw();
@@ -1376,7 +1377,7 @@ export default {
 			if (player.hp == player.maxHp || player.storage.rerende < 0 || player.countCards("h") <= 1) {
 				const players = game.filterPlayer(lib.filter.all);
 				for (let i = 0; i < players.length; i++) {
-					if (players[i].hasSkill("haoshi") && !players[i].isTurnedOver() && !players[i].hasJudge("lebu") && get.attitude(player, players[i]) >= 3 && get.attitude(players[i], player) >= 3) {
+					if (players[i].hasSkill("haoshi") && !players[i].isTurnedOver() && !players[i].hasJudge("lebu") && attitudeOf(player, players[i]) >= 3 && attitudeOf(players[i], player) >= 3) {
 						return 11 - get.value(card);
 					}
 				}
@@ -1458,7 +1459,7 @@ export default {
 						if (player.countCards("e", { subtype: get.subtype(card) })) {
 							if (
 								game.hasPlayer(function (current) {
-									return current != player && get.attitude(player, current) > 0;
+									return current != player && attitudeOf(player, current) > 0;
 								})
 							) {
 								return 0;
@@ -1806,7 +1807,7 @@ export default {
 			event.result = await player
 				.chooseTarget(get.prompt("gz_tuzhen"), "对另一名其他角色造成1点伤害", (_card, _player, target) => target !== player && target !== _status.event.offsetter)
 				.set("offsetter", offsetter)
-				.set("ai", target => -get.attitude(get.player(), target))
+				.set("ai", target => -attitudeOf(get.player(), target))
 				.forResult();
 		},
 		async content(event, _trigger, _player) {
@@ -1825,7 +1826,7 @@ export default {
 			player: "useCardToPlayered",
 		},
 		check(event, player) {
-			return get.attitude(player, event.target) < 0;
+			return attitudeOf(player, event.target) < 0;
 		},
 		filter(event) {
 			return event.card.name == "sha";
@@ -2404,7 +2405,7 @@ export default {
 		async cost(event, _trigger, player) {
 			const limit = get.discarded().filter(card => get.color(card) === "red").length;
 			event.result = await player.chooseTarget([1, limit], "再起：选择至多" + get.cnNumber(limit) + "名角色，各自选择摸一张牌或令你回复1点体力")
-				.set("manualConfirm", true).set("ai", target => get.attitude(get.player(), target)).forResult();
+				.set("manualConfirm", true).set("ai", target => attitudeOf(get.player(), target)).forResult();
 		},
 		async content(event, _trigger, player) {
 			const targets = event.targets.slice().sortBySeat();
@@ -2412,7 +2413,7 @@ export default {
 				if (!current.isIn()) continue;
 				const result = player.isHealthy()
 					? { index: 0 }
-					: await current.chooseControl().set("choiceList", ["摸一张牌", `令${get.translation(player)}回复1点体力`]).set("ai", () => (get.attitude(current, player) > 0 ? 1 : 0)).forResult();
+					: await current.chooseControl().set("choiceList", ["摸一张牌", `令${get.translation(player)}回复1点体力`]).set("ai", () => (attitudeOf(current, player) > 0 ? 1 : 0)).forResult();
 				if (result.index === 1) await player.recover(current);
 				else await current.draw();
 			}
@@ -2533,7 +2534,7 @@ export default {
 				filterTarget: (card, player, target) => target !== player,
 				prompt: "苦肉：你可以将一张牌交给一名其他角色",
 				ai1: card => 4 - get.value(card),
-				ai2: target => get.attitude(get.player(), target),
+				ai2: target => attitudeOf(get.player(), target),
 			}).forResult();
 			if (result.bool) await player.give(result.cards, result.targets[0]);
 		},
@@ -2682,7 +2683,7 @@ export default {
 						return 10 - get.value(card);
 					},
 					ai2(target) {
-						const att = get.attitude(get.player(), target);
+						const att = attitudeOf(get.player(), target);
 						const trigger = get.event().getTrigger();
 						let da = 0;
 						if (get.player().hp == 1) {
@@ -2825,7 +2826,7 @@ export default {
 				ai: {
 					directHit_ai: true,
 					skillTagFilter(player, tag, arg) {
-						if (!arg || !arg.card || !arg.target || arg.card.name != "sha" || arg.target.getKnownCards(player).filter(card => get.name(card, arg.target) === "shan").length > 1 || get.distance(player, arg.target) > 1) {
+						if (!arg || !arg.card || !arg.target || arg.card.name != "sha" || knownHandOf(player, arg.target).filter(card => card.name === "shan").length > 1 || get.distance(player, arg.target) > 1) {
 							return false;
 						}
 					},
@@ -2940,7 +2941,7 @@ export default {
 					await player.draw();
 				},
 				ai: {
-					order: () => game.hasPlayer(target => target.isFriendOf(get.player()) && target.hasJudge("lebu") && (target.countCards("h") >= 2 || target === get.player().getNext() || target.hp <= 2)) ? 10 : 7,
+					order: () => game.hasPlayer(target => isAlly(target, get.player()) && target.hasJudge("lebu") && (target.countCards("h") >= 2 || target === get.player().getNext() || target.hp <= 2)) ? 10 : 7,
 					result: { target: (_player, target) => target.hasJudge("lebu") ? 2 : 1 },
 				},
 			},
@@ -2983,7 +2984,7 @@ export default {
 			order: 6,
 			result: {
 				player(player, target) {
-					if (get.attitude(player, target) <= 0) return 0;
+					if (attitudeOf(player, target) <= 0) return 0;
 					const cards = player.getCards("he", card => lib.skill.gz_jieyin.canPay(card, player, target));
 					if (!cards.length) return 0;
 					const cost = Math.max(...cards.map(card => lib.skill.gz_jieyin.payment(card, player, target)));
@@ -3036,7 +3037,7 @@ export default {
 			return game.hasPlayer(current => current.storage.gz_fenji_empty);
 		},
 		async cost(event, _trigger, player) {
-			event.result = await player.chooseTarget(get.prompt("gz_fenji"), "令一名本回合曾失去全部手牌的角色摸两张牌，然后你失去1点体力", (_card, _player, target) => target.storage.gz_fenji_empty).set("ai", target => get.attitude(get.player(), target) > 1 && get.player().hp > 1 ? 1 : 0).forResult();
+			event.result = await player.chooseTarget(get.prompt("gz_fenji"), "令一名本回合曾失去全部手牌的角色摸两张牌，然后你失去1点体力", (_card, _player, target) => target.storage.gz_fenji_empty).set("ai", target => attitudeOf(get.player(), target) > 1 && get.player().hp > 1 ? 1 : 0).forResult();
 		},
 		async content(event, _trigger, player) {
 			await event.targets[0].draw(2);
@@ -3083,7 +3084,7 @@ export default {
 			const eligible = event.targets.filter((target, index) => target.isIn() && target.countCards("h") <= before[index]);
 			if (!eligible.length) return;
 			const go = await player.chooseBool("缔盟：是否发动纵横？", `令${get.translation(eligible)}获得纵横“好施”，直到各自下个回合结束`)
-				.set("ai", () => eligible.reduce((sum, target) => sum + get.attitude(player, target), 0) > 0).forResultBool();
+				.set("ai", () => eligible.reduce((sum, target) => sum + attitudeOf(player, target), 0) > 0).forResultBool();
 			if (!go) return;
 			player.logSkill("gz_dimeng", eligible);
 			for (const target of eligible) {
@@ -3457,7 +3458,7 @@ export default {
 							if (rank == 0) {
 								rank = Math.random() > 0.5 ? 1 : -1;
 							}
-							return rank * get.attitude(player, trigger.source) > 0 ? "副将" : "主将";
+							return rank * attitudeOf(player, trigger.source) > 0 ? "副将" : "主将";
 						})()
 					)
 					.forResult();

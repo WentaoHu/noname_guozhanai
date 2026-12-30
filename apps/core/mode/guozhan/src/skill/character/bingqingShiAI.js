@@ -1,3 +1,4 @@
+import { attitudeOf, ownCount } from "../../ai/queries.js";
 import { game, get, ui } from "noname";
 import { protectsLife, reservePeach } from "./bianAI.js";
 import { publicRevival } from "./shiRescue.js";
@@ -5,7 +6,7 @@ import { canSwap } from "../../generalSwap.js";
 
 export function leaveScore(target) {
 	const player = get.player();
-	const score = -get.attitude(player, target);
+	const score = -attitudeOf(player, target);
 	if (score <= 0) return 0;
 	// 拆掉防具后仍有杀可用时，先保留进攻窗口。
 	if (player.isPhaseUsing() && player.hasCard(card => get.name(card, player) === "sha"
@@ -14,7 +15,7 @@ export function leaveScore(target) {
 }
 
 function orderScore(player, receiver, victim) {
-	if (victim === receiver || get.attitude(player, victim) >= 0) return 0;
+	if (victim === receiver || attitudeOf(player, victim) >= 0) return 0;
 	const known = receiver.getKnownCards(player);
 	const black = known.some(card => get.color(card, receiver) === "black");
 	const gift = ui.selected.cards[0];
@@ -30,19 +31,19 @@ function orderScore(player, receiver, victim) {
 export function orderTarget(player, target) {
 	const receiver = ui.selected.targets[0];
 	if (receiver) return -orderScore(player, receiver, target);
-	if (get.attitude(player, target) <= 0) return 0;
+	if (attitudeOf(player, target) <= 0) return 0;
 	return Math.max(0, ...game.filterPlayer().map(other => orderScore(player, target, other)));
 }
 
 export function acceptOrder(receiver, victim) {
-	if (get.attitude(receiver, victim) >= 0) return false;
+	if (attitudeOf(receiver, victim) >= 0) return false;
 	return get.effect(victim, { name: "sha" }, receiver, receiver) > 0;
 }
 
 export function courageChoice(player, source, diff) {
 	if (!player.canRemoveCharacter()) return 0;
-	const enemy = source?.isIn() && get.attitude(player, source) < 0;
-	const urgent = player.hp === 1 && !player.countCards("h", "tao");
+	const enemy = source?.isIn() && attitudeOf(player, source) < 0;
+	const urgent = player.hp === 1 && !ownCount(player, "tao");
 	const cheap = get.guozhanRank(player.name2, player) <= 3;
 	if (!protectsLife(player, player.name2) && (urgent || (enemy && cheap && diff >= 3))) return diff > 0 ? 1 : 0;
 	return diff > 0 ? 0 : 1; // 可摸则摸，否则取消
@@ -70,10 +71,10 @@ export function rescueSwap(viewer, dying, donor) {
 }
 
 export function rankScore(player, target) {
-	if (get.attitude(player, target) >= 0) return 1;
+	if (attitudeOf(player, target) >= 0) return 1;
 	if (!target.countCards("he")) return 0;
 	const cost = ui.selected.cards[0];
-	if (cost && get.name(cost, player) === "shan" && player.hp <= 2 && player.countCards("h", "shan") === 1) return 0;
+	if (cost && get.name(cost, player) === "shan" && player.hp <= 2 && ownCount(player, "shan") === 1) return 0;
 	const armor = target.getEquip(2);
 	if (armor && get.equipValue(armor, target) > 4 && !target.countCards("h")) return -1.5;
 	return player.getStorage("gz_bq_pindi_targets").length && target.countCards("he") >= 2 ? -1 : 0;
@@ -84,7 +85,7 @@ export function assaultCost(card) {
 	if (get.name(card, player) === "tao" && (player.isDamaged() || reservePeach(player))) return 0;
 	const attack = player.hasCard(other => other !== card && get.tag(other, "damage")
 		&& player.hasUseTarget(other), "h");
-	const equipment = !attack && game.hasPlayer(other => other.identity !== "unknown" && get.attitude(player, other) < 0
+	const equipment = !attack && game.hasPlayer(other => other.identity !== "unknown" && attitudeOf(player, other) < 0
 		&& other.countDiscardableCards(player, "e"));
 	if (!attack && (!equipment || get.tag(card, "damage") || get.name(card, player) === "tao")) return 0;
 	return 6 - get.value(card, player);
@@ -92,13 +93,13 @@ export function assaultCost(card) {
 
 export function allowDiscard(target, attacker) {
 	if (!attacker.countCards("h") || target.countCards("he") <= 1) return false;
-	if (target.hp === 1 && target.countCards("h", "tao") && !target.countCards("h", "shan")) return false;
-	return target.countCards("h", "shan") > 0 || target.hp < 2;
+	if (target.hp === 1 && ownCount(target, "tao") && !ownCount(target, "shan")) return false;
+	return ownCount(target, "shan") > 0 || target.hp < 2;
 }
 
 export function listenScore(player, owner, card) {
 	const value = get.equipValue(card, player);
-	if (get.attitude(player, owner) > 0) {
+	if (attitudeOf(player, owner) > 0) {
 		const heal = card.name === "baiyin" && owner.isDamaged();
 		if (!heal && get.equipValue(card, owner) >= 0) return 0;
 	}
@@ -109,7 +110,7 @@ export function listenScore(player, owner, card) {
 export function provinceScore(player, recipient) {
 	const count = player.countCards("e");
 	const heal = Math.min(count, player.getDamagedHp());
-	const friend = get.attitude(player, recipient) > 0;
+	const friend = attitudeOf(player, recipient) > 0;
 	// 收到的装备进入手牌，不延长这一次的攻击范围。
 	const victims = game.filterPlayer(other => recipient.inRange(other)
 		&& get.damageEffect(other, recipient, recipient) > 0);

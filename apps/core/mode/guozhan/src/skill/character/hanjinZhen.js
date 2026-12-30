@@ -1,3 +1,4 @@
+import { attitudeOf, isAlly, knownHandOf, viewFor } from "../../ai/queries.js";
 import { beiwuCost, liuzhuPlan } from "./fenbiAI.js";
 import { lib, game, ui, get, _status } from "noname";
 
@@ -21,7 +22,7 @@ function transferNeed(target, handCount) {
 
 function transferScore(player, giver) {
 	const count = giver.countCards("h");
-	if (!count || player.isFriendOf(giver) || get.attitude(player, giver) >= 0) return 0;
+	if (!count || isAlly(player, giver) || attitudeOf(player, giver) >= 0) return 0;
 	const recipients = game.filterPlayer(target => pigongCanReceive(target, giver));
 	if (!recipients.length) return 0;
 	const priorities = recipients.map(target => transferNeed(target, target.countCards("h"))).sort((a, b) => a - b);
@@ -115,7 +116,7 @@ export default {
 				const available = player.countCards("hs", card =>
 					get.name(card, player) === "shan" && trigger.filterCard(card, player, trigger)
 				);
-				const spare = helper.hp > 1 && helper.getKnownCards(player, "shan").length > 1;
+				const spare = helper.hp > 1 && knownHandOf(player, helper).filter(card => card.name === "shan").length > 1;
 				const preserveLast = player.hp === 1 && available === 1 && spare;
 				if (available >= (trigger.shanRequired || 1) && !preserveLast) return;
 			}
@@ -146,12 +147,12 @@ export default {
 			order: 6,
 			result: {
 				target(player, target) {
-					if (player === target || player.isFriendOf(target) || !target.countCards("he")) return 0;
+					if (player === target || isAlly(player, target) || !target.countCards("he")) return 0;
 					const health = player.hp + (player.hujia || 0);
 					if (health <= 2) {
 						// 每个有手牌的目标都可能出杀。翼从等一次性响应不能重复计算。
 						const threats = [...ui.selected.targets, target].filter(current =>
-							!current.isAllCardsKnown(player) || current.getKnownCards(player, "sha").length
+							!current.isAllCardsKnown(player) || knownHandOf(player, current).some(card => card.name === "sha")
 						).length;
 						const dodges = player.countCards("hs", "shan") || Number(player.hasShan());
 						if (threats - dodges >= health) return 0;
@@ -230,7 +231,7 @@ export default {
 				prompt: "将装备区里一张非本回合置入的牌当【决斗】使用",
 				ai2(target) {
 					const player = get.player();
-					if (sameFaction(player, target) || get.attitude(player, target) >= 0) return -Infinity;
+					if (sameFaction(player, target) || attitudeOf(player, target) >= 0) return -Infinity;
 					return get.cacheEffectUse(target);
 				},
 			},
@@ -631,12 +632,12 @@ function lastCopyable(player) {
 }
 
 function shangyiGain(player, target) {
-	if (player.isFriendOf(target) || get.attitude(player, target) >= 0) return 0;
+	if (isAlly(player, target) || attitudeOf(player, target) >= 0) return 0;
 	const generals = target.isUnseen(2) && !player.storage.zhibi?.includes(target) ? 1 : 0;
 	const known = target.getKnownCards(player);
 	const unknown = target.countCards("h") - known.length;
 	const suits = new Set(known.map(card => get.suit(card, target)).filter(suit => suit === "club" || suit === "spade"));
-	const exposed = player.countCards("h") - player.getKnownCards(target).length;
+	const exposed = viewFor(target, player).unknownHandCount(player.playerid);
 	return Math.max(0, generals + suits.size + Math.min(3, unknown) - Math.min(2, exposed) * 0.4);
 }
 
