@@ -50,6 +50,19 @@ async function run(scenario, index) {
 	try {
 		// 五个页面同时托管时，长场景可能超过默认的 20 秒结算时限。
 		const report = await runPage(page, scenario, errors, diagnostics, skillAI ? 45_000 : undefined);
+		if (scenario.benchmark?.team) {
+			const { evaluate, validateWindow } = await import("./team-report.mjs");
+			const row = { ...scenario.benchmark, ...report.experimentCheck };
+			assert.equal(validateWindow(row), null);
+			const labels = evaluate(row);
+			assert.ok(labels.length && row.actionSequence.count);
+			if (scenario.controlHit != null) {
+				assert.ok(row.metrics[row.team.focus - 1].changed);
+				assert.equal(labels[0].hit, scenario.controlHit, JSON.stringify(row.actual));
+			}
+			console.log(scenario.name, labels.map(l => [l.kind, l.chosen, l.hit]));
+			return { labels, actionSequence: row.actionSequence };
+		}
 		if (scenario.benchmark) {
 			const { result, metrics, actionSequence } = report.experimentCheck;
 			assert.equal(result.id, scenario.benchmark.id);

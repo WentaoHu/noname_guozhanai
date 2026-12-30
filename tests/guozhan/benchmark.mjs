@@ -7,18 +7,23 @@ import { runPage } from "./harness/scenario-page.mjs";
 import { experimentBuild } from "./ai-report.mjs";
 import { fixtures, fixedReport, duelReport } from "./benchmark-report.mjs";
 
+import { teamReport, evaluate } from "./team-report.mjs";
+import { templates } from "./harness/team-cases.mjs";
+
 const string = { type: "string" };
 const { values } = parseArgs({ options: {
-	mode: string, games: string, seed: string, strategy: string, compare: string, only: string,
+	mode: string, games: string, seed: string, strategy: string, compare: string, only: string, offset: string,
 	aa: { type: "boolean" }, timeout: string,
 } });
 const strategy = values.strategy ?? "baseline";
+const multi = Object.hasOwn(templates, values.mode);
 const config = {
 	mode: values.mode ?? "fixed", games: values.games == null ? undefined : Number(values.games),
 	seed: Number(values.seed ?? 521), aa: Boolean(values.aa), strategy,
-	compare: values.compare ?? (values.aa ? strategy : "low-card"),
+	compare: values.compare ?? (values.aa ? strategy : multi ? "low-positive" : "low-card"),
 	only: values.only == null ? undefined : Number(values.only),
-	timeout: Number(values.timeout ?? 120000), deck: "normal", firstSeat: 1,
+	timeout: Number(values.timeout ?? 120000), deck: "normal", firstSeat: multi ? undefined : 1,
+	offset: values.offset == null ? undefined : Number(values.offset),
 };
 if (!Number.isSafeInteger(config.timeout) || config.timeout < 1) throw Error("Invalid timeout");
 const jobs = fixtures(config);
@@ -29,12 +34,12 @@ const build = await experimentBuild();
 const browser = await launchBrowser();
 const rows = [];
 async function run(input) {
-	const { options, expected, id, order } = input.benchmark;
+	const { options, expected, id, order, team } = input.benchmark;
 	const { seed, group, leg } = options;
-	const retry = id ? "--mode fixed --only " + id : "--mode 1v1 --games 4";
-	const rerun = "node tests/guozhan/benchmark.mjs " + retry + " --seed " + seed +
+	const retry = team ? "--mode " + team.mode + " --games 2 --offset " + ((config.offset ?? 0) + group - 1) : id ? "--mode fixed --only " + id : "--mode 1v1 --games 4";
+	const rerun = "node tests/guozhan/benchmark.mjs " + retry + " --seed " + (team ? config.seed : seed) +
 		" --strategy " + config.strategy + " --compare " + config.compare + (config.aa ? " --aa" : "") + " --timeout " + config.timeout;
-	const row = { id, group, leg, order, seed, expected, rerun };
+	const row = { id, group, leg, order, seed, expected, rerun, team };
 	const t = performance.now();
 	const errors = [];
 	let page;
@@ -43,6 +48,7 @@ async function run(input) {
 		const report = await runPage(page, input, errors, createDiagnostics(100), config.timeout);
 		if (!report.experimentCheck) throw Error("Missing experiment");
 		Object.assign(row, report.experimentCheck, { status: "ok" });
+		if (team) row.labels = evaluate(row);
 	} catch (error) {
 		row.status = error.name === "TimeoutError" ? "timeout" : "exception";
 		row.error = [error.message, ...errors].join("\n");
@@ -64,10 +70,10 @@ async function worker() {
 try {
 	await Promise.all(Array.from({ length: 3 }, worker));
 	const fixed = config.mode === "fixed";
-	const summary = fixed ? fixedReport(rows) : duelReport(rows, config);
+	const summary = fixed ? fixedReport(rows) : multi ? teamReport(rows, config) : duelReport(rows, config);
 	if (!fixed) {
 		for (const { group, reason } of summary.groups) {
-			if (reason) console.error("EXCLUDED", group, reason, rows[(group - 1) * 4].rerun);
+			if (reason) console.error("EXCLUDED", group, reason, rows[(group - 1) * (multi ? 2 : 4)].rerun);
 		}
 	}
 	const report = { config, build, browser: browser.version(), elapsedMs: Math.round(performance.now() - start), summary, rows };

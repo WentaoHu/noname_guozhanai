@@ -1,14 +1,20 @@
 import { benchmarkPolicies, questions, scenario } from "./harness/benchmark-cases.mjs";
 import { gameExperiment } from "./ai-report.mjs";
+import { ratio, openingValue } from "./benchmark-common.mjs";
+import { pairs } from "./team-report.mjs";
+import { teamPolicies, templates } from "./harness/team-cases.mjs";
 
-export function fixtures({ mode, games, seed, strategy, compare, aa, only }) {
-	const registry = benchmarkPolicies();
+export function fixtures(config) {
+	const { mode, games, seed, strategy, compare, aa, only } = config;
+	const registry = Object.hasOwn(templates, mode) ? teamPolicies() : benchmarkPolicies();
 	const policies = [strategy, compare].map(id => registry.resolvePolicy(id));
 	if (aa ? strategy !== compare : policies[0].decide === policies[1].decide || strategy === compare) {
 		throw Error("Use distinct adapters for A/B and the same adapter for --aa");
 	}
 	if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw Error("Invalid seed");
 	const base = { seed, strategy, compare: aa ? null : compare };
+	if (Object.hasOwn(templates, mode)) return pairs(config);
+	if (config.offset != null) throw Error("--offset requires a multi-player mode");
 	if (mode === "fixed") {
 		const selected = questions.filter(q => only == null || q.id === only);
 		if (!selected.length || games != null || aa) throw Error("Expected a fixed question ID and two policies");
@@ -27,7 +33,7 @@ export function fixtures({ mode, games, seed, strategy, compare, aa, only }) {
 	return rows;
 }
 
-export const ratio = (value, count) => count ? value / count : null;
+export { ratio } from "./benchmark-common.mjs";
 
 function summarize(rows) {
 	const sum = key => rows.reduce((total, row) => total + row[key], 0);
@@ -61,11 +67,6 @@ function invalid(row) {
 	if (row.id) return result?.id === row.id ? null : "missing-answer";
 	const outcomes = ending?.seats?.map(s => s.outcome).join("/");
 	return ["win/loss", "loss/win", "draw/draw"].includes(outcomes) ? null : "unknown";
-}
-
-function openingValue(row) {
-	const { seats, ...shared } = row.opening;
-	return JSON.stringify([shared, seats.map(({ strategy, ...seat }) => seat)]);
 }
 
 export function checkGroup(rows, aa) {

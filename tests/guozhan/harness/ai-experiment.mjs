@@ -74,7 +74,8 @@ export function pileDigest(cards, tags = []) {
 }
 
 export function strategyFor(options, seat, versions = strategies) {
-	const id = !options.compare || (seat + options.leg) % 2 === 0 ? options.strategy : options.compare;
+	const candidate = options.focus != null ? seat === options.focus && options.leg === 1 : (seat + options.leg) % 2 !== 0;
+	const id = candidate && options.compare ? options.compare : options.strategy;
 	if (!Object.hasOwn(versions, id)) throw Error("Unregistered policy: " + id);
 	return { id, version: versions[id] };
 }
@@ -220,7 +221,9 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 					let score = originalScore, fallback = null, effective = policy;
 					try {
 						if (typeof originalScore === "number" && !Number.isFinite(originalScore)) throw Error("non-finite engine score; preserve original");
-						const value = policy.decide(kind, originalScore);
+						const value = options.focus === seat && seat != null
+							? policy.decide(kind, originalScore, { ...describe(scoringArgs[0]), skill: event.skill })
+							: policy.decide(kind, originalScore);
 						if (Number.isFinite(originalScore) && !Number.isFinite(value)) throw Error("non-finite policy score");
 						score = value;
 					} catch (error) {
