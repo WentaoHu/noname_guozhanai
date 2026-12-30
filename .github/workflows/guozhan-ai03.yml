@@ -1,4 +1,4 @@
-name: Guozhan AI-03 regression
+name: 国战 AI 决策
 on:
   pull_request:
     paths:
@@ -14,6 +14,7 @@ permissions:
   contents: read
 jobs:
   pilot:
+    name: AI 选目标、弃牌与技能决策 + 模拟 10 局实战
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -26,16 +27,21 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm --filter . --filter noname... install --frozen-lockfile
-      - run: node --test tests/guozhan/ai03-context.test.mjs tests/guozhan/ai03-pilot.test.mjs
+      - name: 检查 AI 可见信息、目标选择与弃牌顺序
+        run: node --test tests/guozhan/ai03-context.test.mjs tests/guozhan/ai03-pilot.test.mjs
       - run: pnpm build:web
         id: build
       - run: google-chrome --version
-      - run: node tests/guozhan/run.mjs AI-03
+      - name: 验证 AI 只能使用当前玩家可见的信息
+        run: node tests/guozhan/run.mjs AI-03
       - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        name: 验证不臣·下技能决策
         run: node tests/guozhan/run.mjs BCXAI
       - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        name: 验证分壁技能决策
         run: node tests/guozhan/run.mjs '分壁AI'
       - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        name: 模拟 10 局八人实战（标准、分壁、不臣·下，普通牌堆）
         run: node tests/guozhan/auto.mjs 10 --packs guozhan_default,guozhan_han,guozhan_fenbi,guozhan_buchen_xia --deck normal --verbose --parallel 3
       - uses: actions/upload-artifact@v4
         if: always()
