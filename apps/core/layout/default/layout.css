@@ -2412,6 +2412,23 @@ div.select-all:not(.card):not(.player) {
 #window:not(.nopointer) #control {
 	cursor: pointer;
 }
+#arena.choose-character .button.character > .commander-badge {
+	position: absolute;
+	right: 4px;
+	bottom: 4px;
+	padding: 1px 5px;
+	border: 1px solid #d69959;
+	border-radius: 4px;
+	background: #853d27;
+	color: #ffedbe;
+	font: bold 12px/1.2 sans-serif;
+	white-space: nowrap;
+	pointer-events: none;
+}
+#arena.choose-character .button.character.newstyle > .commander-badge {
+	inset: 3px auto auto 50%;
+	transform: translateX(-50%);
+}
 #arena.guozhan-local-selection > #control {
 	visibility: hidden;
 }

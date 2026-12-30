@@ -28,11 +28,33 @@ try {
 	await splash.waitFor();
 	await page.evaluate(async () => {
 		const { lib } = await import("/noname.js");
+		lib.config.mode_config.guozhan.free_choose = true;
 		lib.config.mode_config.guozhan.change_card = "once";
 		lib.config.mode_config.guozhan.player_number = 8;
 	});
 	await splash.tap();
 	await page.locator(".dialog .button.character").first().waitFor();
+	const candidates = page.locator("#arena.choose-character .dialog:visible .button.character");
+	async function checkBadges() {
+		const cards = await candidates.evaluateAll(async nodes => {
+			const { get } = await import("/noname.js");
+			return nodes.map(node => ({
+				id: node.link,
+				commander: Boolean(get.guozhanCommanderInfo(node.link)),
+				badges: Array.from(node.querySelectorAll(".commander-badge"), badge => badge.textContent),
+			}));
+		});
+		assert.ok(cards.length);
+		for (const card of cards) assert.deepEqual(card.badges, card.commander ? ["统领"] : [], card.id);
+	}
+	await checkBadges();
+	await page.getByRole("button", { name: "自由选将" }).tap();
+	await page.getByRole("button", { name: "返回候选" }).waitFor();
+	await candidates.locator(".commander-badge").first().waitFor();
+	await checkBadges();
+	await page.getByRole("button", { name: "返回候选" }).tap();
+	await page.getByRole("button", { name: "自由选将" }).waitFor();
+	await checkBadges();
 	const menu = page.locator("#roundmenu");
 	const session = await page.context().newCDPSession(page);
 	async function checkPosition(width, height) {
