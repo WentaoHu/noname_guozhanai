@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { launchBrowser, origin, serveGuozhan } from "./harness/browser.mjs";
 import { readdir, mkdir, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
@@ -6,9 +7,11 @@ import { resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const testRoot = resolve(fileURLToPath(new URL(".", import.meta.url)));
-const { values, positionals } = parseArgs({ allowPositionals: true, options: { "stack-frames": { type: "string" } } });
+const { values, positionals } = parseArgs({ allowPositionals: true, options: { "stack-frames": { type: "string" }, "verify-ai-repro": { type: "boolean", default: false } } });
 if (positionals.length > 1) throw Error("请指定至多一个场景过滤关键词");
 const pattern = positionals[0] ?? "";
+const verifyAIRepro = values["verify-ai-repro"];
+if (verifyAIRepro && pattern !== "AI-02") throw Error("--verify-ai-repro requires the AI-02 scenario filter");
 const stackFrames = stackFrameLimit(values["stack-frames"]);
 const output = resolve("test-results", "guozhan", "scenarios-" + new Date().toISOString().replaceAll(":", "-"));
 const scenarios = [];
@@ -33,6 +36,9 @@ async function run(scenario, index) {
 		await installDiagnostics(page, diagnostics, message => errors.push(message));
 		await page.addInitScript(data => {
 			localStorage.setItem("gplv3_noname_alerted", "true");
+			// Scenario start is replaced by the harness; slow CI must not hit the app's
+			// 10s startup reset watchdog before the bounded scenario assertions finish.
+			localStorage.setItem("noname_0.9_loadtime", "60000");
 			window.scenario = data;
 			let state = data.seed;
 			Math.random = () => {
@@ -59,6 +65,7 @@ async function run(scenario, index) {
 		if (errors.length || diagnostics.exceptionCount) throw Error("浏览器执行异常");
 		console.log("PASS", scenario.name);
 		if (process.env.HARNESS_TRACE) console.log(await page.evaluate(() => window.trace));
+		return report.experimentCheck ?? null;
 	} catch (error) {
 		process.exitCode = 1;
 		const debug = await page.evaluate(() => ({ trace: window.trace?.slice(-50), actual: window.report?.state })).catch(() => null);
@@ -72,8 +79,29 @@ async function run(scenario, index) {
 	}
 }
 
+function verifyGroup(results) {
+	const groups = new Map();
+	for (const [i, scenario] of scenarios.entries()) {
+		if (!scenario.aiReproGroup) continue;
+		const group = scenario.aiReproGroup, result = results[i];
+		assert.ok(result, "Missing AI-02 scenario result: " + scenario.name);
+		if (groups.has(group)) assert.deepEqual(result, groups.get(group), "AI-02 repeated scenario/trace changed: " + scenario.name);
+		else groups.set(group, result);
+	}
+	const baseline = groups.get("baseline"), otherSeed = groups.get("other-seed");
+	if (baseline && otherSeed) assert.notDeepEqual(baseline.opening.pile, otherSeed.opening.pile, "AI-02 different seed must change shuffled deck");
+}
 try {
-	for (const [index, scenario] of scenarios.entries()) await run(scenario, index + 1);
+	const serial = [];
+	for (const [index, scenario] of scenarios.entries()) serial.push(await run(scenario, index + 1));
+	if (pattern === "AI-02" && !process.exitCode) verifyGroup(serial);
+	if (verifyAIRepro && !process.exitCode) {
+		const parallel = [];
+		for (let first = 0; first < scenarios.length; first += 4) parallel.push(...await Promise.all(scenarios.slice(first, first + 4).map((scenario, offset) => run(scenario, scenarios.length + first + offset + 1))));
+		assert.deepEqual(parallel, serial, "AI-02 concurrent execution changed indexed results");
+		verifyGroup(parallel);
+		console.log("PASS AI-02 reproducibility (serial vs parallel=4)");
+	}
 } finally {
 	await browser.close();
 }

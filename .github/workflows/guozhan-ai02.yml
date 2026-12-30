@@ -1,0 +1,81 @@
+name: Guozhan AI-02 reproducibility
+
+on:
+  pull_request:
+    paths:
+      - 'tests/guozhan/ai-report*'
+      - 'tests/guozhan/verify-ai-report.mjs'
+      - 'tests/guozhan/auto.mjs'
+      - 'tests/guozhan/run.mjs'
+      - 'tests/guozhan/harness/ai-experiment.mjs'
+      - 'tests/guozhan/harness/browser.mjs'
+      - 'tests/guozhan/harness/opening-hooks.mjs'
+      - 'tests/guozhan/harness/game.mjs'
+      - 'tests/guozhan/harness/phases.mjs'
+      - 'tests/guozhan/rules/ai-experiment.test.mjs'
+      - '.github/workflows/guozhan-ai02.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reproducibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 10.32.1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm --filter . --filter noname... install --frozen-lockfile
+      - run: node --test tests/guozhan/ai-report.test.mjs tests/guozhan/coverage.test.mjs tests/guozhan/summary.test.mjs tests/guozhan/hanjin-pile.test.mjs
+      - run: pnpm build:web
+      - run: google-chrome --version
+      - run: node tests/guozhan/run.mjs "AI-02" --verify-ai-repro
+      - run: node tests/guozhan/run.mjs hanjin-deck
+      - run: node tests/guozhan/auto.mjs 4 --packs guozhan_default,guozhan_han --deck normal --seed 521 --compare low-positive --parallel 3 --verbose
+      - run: node tests/guozhan/verify-ai-report.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai02-repro-results
+          path: test-results/guozhan
+          if-no-files-found: ignore
+
+  full-pool-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: normal
+            flags: '--deck normal'
+          - name: hanjin
+            flags: '--deck hanjin'
+          - name: hanjin-no-adaptation
+            flags: '--deck hanjin --no-adaptation'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 10.32.1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm --filter . --filter noname... install --frozen-lockfile
+      - run: pnpm build:web
+      - run: node tests/guozhan/auto.mjs 5 --packs guozhan_default,guozhan_han,guozhan_zhen,guozhan_shi,guozhan_bian,guozhan_quan,guozhan_fenbi,guozhan_bingqing_shi,guozhan_bingqing_nu,guozhan_bingqing_fa,guozhan_buchen_shang,guozhan_buchen_zhong,guozhan_buchen_xia ${{ matrix.flags }} --parallel 3 --verbose
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai02-regression-${{ matrix.name }}
+          path: test-results/guozhan
+          if-no-files-found: ignore
+

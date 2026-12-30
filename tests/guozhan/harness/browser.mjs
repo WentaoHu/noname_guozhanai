@@ -1,4 +1,5 @@
 import { chromium } from "playwright-core";
+import { scopeOpeningSource } from "./opening-hooks.mjs";
 import { readFile, stat } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,7 +17,7 @@ export const launchBrowser = () => chromium.launch({
 });
 
 // 只有场景测试替换 start 入口。整局托管按原样加载网页和资源。
-export async function serveGuozhan(page, entry) {
+export async function serveGuozhan(page, entry, experiment = false) {
 	const hooked = mode.replace(/^\s*start,\s*$/m, "\n\tstart: runScenario,");
 	if (entry && mode === hooked) throw Error("找不到国战 start 入口，请检查网页构建");
 	await page.route("**/*", async route => {
@@ -35,6 +36,10 @@ export async function serveGuozhan(page, entry) {
 		const file = resolve(base, test ? path.slice(7) : path.slice(1) || "index.html");
 		if (!file.startsWith(base + sep) || !(await stat(file).catch(() => null))?.isFile()) {
 			return route.fulfill({ status: 404 });
+		}
+		if (experiment && ["/mode/guozhan/src/main.js", "/mode/guozhan/src/patch/content.js"].includes(path)) {
+			const body = scopeOpeningSource(path, await readFile(file, "utf8"));
+			return route.fulfill({ contentType: "text/javascript", body });
 		}
 		return route.fulfill({ path: file });
 	});

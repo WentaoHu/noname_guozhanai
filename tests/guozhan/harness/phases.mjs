@@ -1,7 +1,7 @@
 import { game, get, lib, _status } from "noname";
 
 // 单阶段用于隔离技能。需要回合开始、历史重置和回合结束时用 turn。
-export async function execute({ type, player: seat, turn = seat, phases, roundStart = false, slots, plays, card, target, nature, allowed, amount = 1 }) {
+export async function execute({ type, player: seat, turn = seat, phases, roundStart = false, slots, plays, card, target, nature, allowed, extraRandom = false, amount = 1 }) {
 	const actor = game.players[seat - 1];
 	const current = game.players[turn - 1];
 	if (!actor || !current) throw Error("无效座位");
@@ -24,6 +24,14 @@ export async function execute({ type, player: seat, turn = seat, phases, roundSt
 		} finally {
 			if (roundStart) _status.isRoundFilter = oldRoundFilter;
 		}
+	} else if (type === "ai02ChooseTarget") {
+		const result = await actor.chooseTarget(true, (_card, player, candidate) => candidate !== player)
+			.set("ai", candidate => {
+				if (extraRandom) Math.random();
+				return (candidate.getSeatNum() === 3 ? 4 : 2) + Math.random() / 10;
+			}).forResult();
+		if (!result.bool || result.targets[0] !== game.players[target - 1]) throw Error("AI-02 unexpected AI target");
+		await actor.draw(1);
 	} else if (type === "useCards") {
 		for (const play of plays) {
 			await execute({ type: "useCard", player: seat, turn, card: play.card, target: play.target });
@@ -32,6 +40,9 @@ export async function execute({ type, player: seat, turn = seat, phases, roundSt
 		const material = actor.getCards("h").find(item => item.name === card);
 		if (!material || !lib.skill[slots[0]]) throw Error("武将牌上的牌无效");
 		await actor.addToExpansion(material, actor, "giveAuto").gaintag.add(slots[0]);
+	} else if (type === "ai03Context") {
+		const { checkAI03 } = await import("/tests/skills/ai03Context.test.mjs");
+		await checkAI03();
 	} else if (type === "getUseValue") {
 		const handCard = actor.getCards("h").find(item => item.name === card);
 		if (!handCard || !actor.hasUseTarget(handCard)) throw Error("缺少可用手牌 " + card);

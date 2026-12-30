@@ -32,9 +32,9 @@ jobs:
       - run: node tests/guozhan/run.mjs hanjin-deck
       - run: node tests/guozhan/run.mjs 博通
       - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: node tests/guozhan/auto.mjs 3 --parallel 2 --deck hanjin --verbose --packs guozhan_default,guozhan_han
+        run: node tests/guozhan/auto.mjs 3 --parallel 3 --deck hanjin --verbose --packs guozhan_default,guozhan_han
       - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: node tests/guozhan/auto.mjs 2 --parallel 2 --stack-frames 500 --deck hanjin --no-adaptation --verbose --packs guozhan_default,guozhan_han
+        run: node tests/guozhan/auto.mjs 2 --parallel 3 --stack-frames 500 --deck hanjin --no-adaptation --verbose --packs guozhan_default,guozhan_han
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -233,3 +233,18 @@ node tests/guozhan/summary.mjs test-results/guozhan/synthetic-coverage tests/guo
 5. 稳定版本需要长期覆盖率盘点时，再汇总同一版本的多个批次。
 
 进一步阅读：[整局托管与覆盖率详细说明](../../tests/guozhan/AUTO.md) · [技能场景测试框架](../TEST_HARNESS_DESIGN.md) · [武将维护范围](../../AGENTS.md)。
+
+## 8. AI-02：可复现实验与决策日志
+
+默认 `auto.mjs` 行为和旧 `summary.json` 消费方式不变。实验必须显式开启，例如：
+
+```powershell
+node tests/guozhan/auto.mjs 4 --packs guozhan_default,guozhan_han --deck normal --seed 521 --compare low-positive --parallel 3 --verbose
+node tests/guozhan/auto.mjs 1 --packs guozhan_default,guozhan_han --deck hanjin --seed 521 --strategy baseline --trace-ai --verbose
+node tests/guozhan/run.mjs "AI-02" --verify-ai-repro
+node --test tests/guozhan/ai-report.test.mjs
+```
+
+`--compare` 要求偶数局，配对共享开局种子，逐座交换两套测试策略；缺失策略或没有真实调用证据时实验失败。baseline 保留原评分，low-positive 只用于检验注册、路由和日志，不代表改进策略。`--trace-ai` 开启详细候选及评分记录；关闭仍记录轻量动作序列和摘要。每批额外生成 `ai-report.json`，含构建指纹、浏览器、配置、开局、座位/version/调用统计、未知胜负、首个分歧与耗时。日志不是完整跨版本重放；现阶段只支持同构建同输入重跑。旧游戏报告和覆盖率统计不依赖这份文件。
+
+验收时先执行 `pnpm build:web`，运行固定场景、旧覆盖率/汇总测试和三种牌堆各 5 局公开全池回归。使用新的结果目录执行 `node tests/guozhan/verify-ai-report.mjs <结果目录>` 验证两组换座实验。CI 对应 Guozhan AI-02 reproducibility。迁移核查与已知限制见 [AI-02 迁移影响报告](AI-02-migration.md)。

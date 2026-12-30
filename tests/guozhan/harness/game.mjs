@@ -1,9 +1,10 @@
-import { lib, game, ui, _status } from "noname";
+import { lib, game, ui, get, ai, _status } from "noname";
 import { createCard, snapshot } from "./cards.mjs";
 import { initPlayer } from "./player.mjs";
 import { execute } from "./phases.mjs";
 import { observe } from "./trace.mjs";
 import { assertState } from "./assertions.mjs";
+import { installAIExperiment } from "./ai-experiment.mjs";
 
 async function setup(event, scenario) {
 	_status.mode = "normal";
@@ -41,6 +42,21 @@ export async function runScenario(event) {
 	try {
 		if (!scenario.deck.length) throw Error("请为场景提供有序牌堆");
 		await setup(event, scenario);
+		const experiment = scenario.aiExperiment && installAIExperiment({ ai, game, ui, get, lib, _status, eventIndex: () => trace.length }, scenario.aiExperiment);
+		if (experiment) {
+			// For AI-02 use the real deck constructor with a tiny frozen list.
+			// Other scenarios still run their original fixed, ordered deck.
+			if (scenario.aiExperiment.shuffleDeck) {
+				ui.cardPile.replaceChildren();
+				lib.card.list = scenario.deck.map(spec => {
+					const [name, suit, number = 7, nature] = spec.split(":");
+					return [suit, Number(number), name, nature];
+				});
+				ui.create.cards();
+			}
+			experiment.captureOpening(game.players[0]);
+			experiment.captureHands(true);
+		}
 		player = game.players[(scenario.expectPlayer ?? scenario.action.player) - 1];
 		if (!player) throw Error("断言座位无效");
 		if (scenario.bots === "all") _status.auto = true;
@@ -60,8 +76,21 @@ export async function runScenario(event) {
 				throw Error(seat + "号位 " + error.message);
 			}
 		}
+		let experimentCheck;
+		if (experiment) {
+			const report = experiment.snapshot();
+			const decision = report.decisions.find(entry => entry.kind === "chooseTarget");
+			if (scenario.aiExperiment.trace && (!decision || !decision.candidates.length || decision.selected[0]?.seat !== scenario.action.target)) throw Error("AI-02 decision trace mismatch");
+			if (!scenario.aiExperiment.trace && report.decisions.length) throw Error("AI-02 tracing must be disabled");
+			const seat = scenario.action.player;
+			const policy = report.opening.seats[seat - 1].strategy;
+			if (!report.calls.some(call => call.seat === seat && call.policy.id === policy.id &&
+				call.policy.version === policy.version && call.kind === "chooseTarget" && call.effectiveCalls > 0)) throw Error("AI-02 policy adapter was not called");
+			if (actual.hand.length !== 1) throw Error("AI-02 must draw exactly one card");
+			experimentCheck = { opening: report.opening, actionSequence: report.actionSequence, calls: report.calls, hand: actual.hand, deck: actual.deck };
+		}
 		if (decisions.length) throw Error("未消费决策 " + JSON.stringify(decisions));
-		window.report = { state: actual };
+		window.report = { state: actual, ...(experimentCheck ? { experimentCheck } : {}) };
 	} catch (error) {
 		window.captureGuozhanException?.("scenario", error);
 		// A secondary snapshot failure must not obscure the original exception.
