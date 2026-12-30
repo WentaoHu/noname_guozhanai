@@ -223,7 +223,7 @@ try {
 	const deck = page.locator(".deck-panel");
 	const changeDeck = async (enabled) => {
 		await page.locator('#splash [aria-label="牌堆"]').click();
-		await deck.locator('input[value="hanjin"]').check();
+		await deck.getByRole("button", { name: "汉晋应变", exact: true }).click();
 		await deck.getByRole("checkbox", { name: "启用应变" }).setChecked(enabled);
 		await deck.getByRole("button", { name: "关闭" }).click();
 		await open();

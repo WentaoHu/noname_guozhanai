@@ -26,13 +26,15 @@ const holdout = [
 	["H1", [{ ...cao, hand: ["qinggang:spade"] }, { ...zhuge, equip: ["bagua:club"] }, enemy], end],
 	["H2", [{ ...cao, equip: ["bagua:club"] }, zhuge, lingtong], end],
 	["H3", [cao, zhuge, enemy], end],
+	// Post-pilot diagnostic only: same input as H1 without Cangji.
+	["H4", [{ ...cao, hand: ["qinggang:spade"] }, { ...zhuge, vice: "gz_zhangfei", equip: ["bagua:club"] }, enemy], end],
 ];
 
 export const cases = new Map([
 	...scenarios.map((s, i) => [known[i], s]),
 	...holdout.map(([name, players, action, deck]) => [name, {
 		name, players, action, deck: deck ?? questions[0].players.flatMap(p => p.hand ?? []),
-		seed: 802, decisions: [], bots: "all", expect: {},
+		seed: 802, decisions: [], bots: "all", expect: name === "G6" ? { hand: [], judge: [] } : { inGame: true },
 	}]),
 ]);
 export const skills = { Y: "yongjin", G: "gz_guanxing", H: "fake_huyuan" };
