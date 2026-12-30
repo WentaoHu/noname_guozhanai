@@ -1,3 +1,4 @@
+import { setKeepAwake } from "@/util/keepAwake.js";
 import { setMusicVolume } from "../../game/shortAudio.js";
 import { lib, game, get, _status, ai, ui } from "noname";
 import { menu } from "./menu/index.js";
@@ -2441,22 +2442,7 @@ export class Create {
 			document.body.classList.add("statusbar");
 		}
 		if (lib.config.keep_awake) {
-			if (window.plugins && window.plugins.insomnia) {
-				window.plugins.insomnia.keepAwake();
-			} else {
-				import("nosleep.js").then(function ({ default: NoSleep }) {
-					var noSleep = new NoSleep();
-					document.addEventListener(
-						lib.config.touchscreen ? "touchend" : "click",
-						function enableNoSleep() {
-							document.removeEventListener(lib.config.touchscreen ? "touchend" : "click", enableNoSleep, false);
-							noSleep.enable();
-							window.noSleep = noSleep;
-						},
-						false
-					);
-				});
-			}
+			setKeepAwake(true, lib.config.touchscreen);
 		}
 		lib.init.js(lib.assetURL + "game", "keyWords", function () {});
 
