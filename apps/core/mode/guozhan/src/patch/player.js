@@ -4,15 +4,19 @@ import { lib, game, ui, get, ai, _status } from "noname";
 
 const { mayHaveSha, mayHaveShan } = lib.element.Player.prototype;
 
-// The engine's own-hand queries also drive actual response prompts. Keep
-// those, selected-card exclusions and non-player calls on their native path.
+// Own-hand queries drive actual prompts. For another seat never fall back
+// to skillTagFilter: conversion callbacks there inspect the owner's hand.
 function estimateOther(target, viewer, name, type, ignore, format) {
-	if (!viewer?.playerid || viewer === target || ignore && ignore !== true) return;
-	const answer = response(viewer, target, name, { type });
-	if (!answer || answer.unknown) return;
-	if (format === "odds") return answer.pPlay;
-	if (format === "count") return answer.expected;
-	return answer.pPlay >= 0.5;
+	if (!viewer?.playerid) viewer = _status.event?.player;
+	if (viewer === target) return;
+	const selected = Array.isArray(ignore) ? ignore : get.itemtype(ignore) === "card" ? [ignore] : [];
+	const answer = viewer && response(viewer, target, name, { type, ignore: selected });
+	// Missing observer or adapter failure: neutral uncertainty for a nonempty
+	// hand. No claim that a card is known or the attacker has a direct hit.
+	const odds = answer?.pPlay ?? (target.countCards("h") ? 0.5 : 0);
+	if (format === "odds") return odds;
+	if (format === "count") return answer?.expected ?? odds;
+	return odds >= 0.5;
 }
 
 export class PlayerGuozhan extends lib.element.Player {

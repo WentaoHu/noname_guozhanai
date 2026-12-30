@@ -95,7 +95,7 @@ export function responseView(viewer) {
 	for (const p of game.players) {
 		const known = p === viewer ? p.getCards("h") : p.getKnownCards(viewer);
 		const equip = p.getCards("e");
-		hands.set(p, { known, equip, h: p.countCards("h") - known.length, has: skills(viewer, p) });
+		hands.set(p, { known, equip, h: p.countCards("h") - known.length });
 		for (const card of [...known, ...equip, ...p.getCards("j")]) expose(card);
 	}
 	for (const card of ui.discardPile.childNodes) expose(card);
@@ -118,6 +118,7 @@ export function responseView(viewer) {
 		estimate(target, name, window = {}) {
 			const hand = hands.get(target);
 			if (!hand) return null;
+			hand.has ??= skills(viewer, target);
 			return estimate(hand, target, name, window, remaining, n);
 		},
 	});
@@ -137,8 +138,9 @@ function estimate({ known, equip, h, has }, target, name, window, remaining, n) 
 	const red = attack && has("gz_wusheng") || name === "tao" && dying && has("gz_qun_jishi");
 	const black = dodge && has("qingguo") || name === "wuxie" && has("gz_kanpo");
 	const opposite = dodge && incomingColor && has("gz_bc_pianan");
-	const heal = name === "tao" && has("gz_bq_chunzhi") && target.isDamaged() &&
+	const restricted = (name === "tao" || attack && type === "use") && has("gz_bq_chunzhi") && target.isDamaged() &&
 		!target.hasHistory("useCard", e => e.card.name === "tao");
+	const heal = name === "tao" && restricted;
 	const convert = (key, suit, equipment) => {
 		const color = lib.color.red.includes(suit) ? "red" : "black";
 		return allow && ((!equipment && (pair === key || black && color === "black")) ||
@@ -148,7 +150,7 @@ function estimate({ known, equip, h, has }, target, name, window, remaining, n) 
 	let physical = 0, usable = 0, held = 0, ready = 0;
 	for (const card of remaining) {
 		if (card.name === name) physical += card.count;
-		if ((card.name === name && allow) || (wine && card.name === "jiu") || convert(card.name, card.suit)) usable += card.count;
+		if ((card.name === name && allow && !(attack && restricted)) || (wine && card.name === "jiu") || convert(card.name, card.suit)) usable += card.count;
 	}
 	for (const card of known) {
 		const key = get.name(card, target);
@@ -156,8 +158,11 @@ function estimate({ known, equip, h, has }, target, name, window, remaining, n) 
 		if (window.ignore?.includes(card)) continue;
 		if (((key === name || wine && key === "jiu") && enabled(card)) || convert(key, card.suit)) ready++;
 	}
-	for (const card of equip) if (convert(card.name, card.suit, true)) ready++;
-	const hand = known.length + h, total = hand + equip.length;
+	for (const card of equip) {
+		if (!window.ignore?.includes(card) && convert(card.name, card.suit, true)) ready++;
+	}
+	const available = cards => window.ignore?.length ? cards.filter(c => !window.ignore.includes(c)).length : cards.length;
+	const hand = available(known) + h, total = hand + available(equip);
 	let substitute = 0;
 	if (dodge && !ignoreArmor && (target.getEquip("bagua") || !target.getEquip(2) && has("bazhen"))) {
 		const redCards = remaining.reduce((sum, card) => sum + (lib.color.red.includes(card.suit) ? card.count : 0), 0);

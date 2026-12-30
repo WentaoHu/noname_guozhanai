@@ -1,4 +1,4 @@
-import { response } from "../../ai/knowledge/index.js";
+import { response, responseView } from "../../ai/knowledge/index.js";
 import { knownCards } from "../../ai/tactical.js";
 import { isEnemy, attitudeOf, isAlly, ownCount, viewFor } from "../../ai/queries.js";
 import { canUseJiebing, jiebingButton, minzeCard, minzeTarget } from "./fenbiAI.js";
@@ -152,11 +152,11 @@ function qiuyuanScore(player, target, use) {
 	return priority + Math.min(3, get.guozhanThreat(player, target) / 8);
 }
 
-function duelScore(viewer, actor, target, gift) {
+function duelScore(viewer, actor, target, gift, view = responseView(viewer)) {
 	const duel = { name: "juedou", isCard: true };
 	if (actor === target || attitudeOf(viewer, target) >= 0 || !actor.canUse(duel, target)) return 0;
 	const shaCount = current => {
-		return (response(viewer, current, "sha", { type: "respond" })?.expected ?? 0)
+		return (view.estimate(current, "sha", { type: "respond" })?.expected ?? 0)
 			+ (current === actor && gift && get.name(gift, viewer) === "sha" ? 1 : 0);
 	};
 	// A tie favors the user of Duel, since its target has to respond first.
@@ -167,7 +167,8 @@ function duelScore(viewer, actor, target, gift) {
 }
 
 function bestDuel(viewer, actor, gift) {
-	return Math.max(0, ...game.filterPlayer().map(target => duelScore(viewer, actor, target, gift)));
+	const view = responseView(viewer);
+	return Math.max(0, ...game.filterPlayer().map(target => duelScore(viewer, actor, target, gift, view)));
 }
 
 function lianjiSupport(player, target, card) {
