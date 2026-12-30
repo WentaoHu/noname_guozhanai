@@ -42,7 +42,7 @@ async function loadGet() {
 
 test("公开名单逐 ID、技能、基准和发布数据一致", async () => {
 	assert.deepEqual(publicPacks.map(pack => roster.filter(r => r.pack === pack).length), [60,15,15,10,10,10,10,5,10,10,5,15,15,15]);
-	assert.equal(reviews.length, 205);
+	assert.equal(reviews.length, 214);
 	assert.equal(new Set(benchmarks).size, 30);
 	validate(reviews, roster);
 	const source = await readFile(new URL("info/baseRatings.generated.js", mode), "utf8");

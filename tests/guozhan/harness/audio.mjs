@@ -77,7 +77,7 @@ async function collectAudio() {
 	const rosterSkills = Object.assign({}, ...Object.values(lib.imported.character || {}).map(pack => pack.skill), lib.skill, mode.skill);
 	const sort = mode.characterSort.mode_guozhan;
 	const players = new Set(packs.flatMap(pack => sort[pack]));
-	let expected = 193;
+	let expected = 195;
 	for (const [pack, count, archived] of [["guozhan_buchen_zhong", 21, 2], ["guozhan_buchen_xia", 22, 10]]) {
 		if (sort[pack].length === archived) continue;
 		if (sort[pack].length !== count) throw Error(pack + " 人数异常");

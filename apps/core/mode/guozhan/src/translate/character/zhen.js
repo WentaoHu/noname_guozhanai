@@ -1,4 +1,5 @@
 export default {
+	gz_duyu: "杜预",
 	gz_feiyi: "费祎",
 	gz_jiangwan: "蒋琬",
 };

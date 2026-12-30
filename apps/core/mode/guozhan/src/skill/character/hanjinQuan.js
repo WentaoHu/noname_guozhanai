@@ -1,3 +1,4 @@
+import { rescueSlot } from "./hanjinFormationAI.js";
 import { attitudeOf } from "../../ai/queries.js";
 import { yajunCard, yajunTarget } from "./fenbiAI.js";
 import { game, get, lib, ui, _status } from "noname";
@@ -422,7 +423,7 @@ export default {
 	gz_hj_chengxi: {
 		trigger: { player: "phaseZhunbeiBegin" },
 		async content(_event, _trigger, player) {
-			const result = await player.chooseTarget("乘隙：令一名角色视为使用【以逸待劳】").forResult();
+			const result = await player.chooseTarget("乘隙：令一名角色视为使用【以逸待劳】").set("ai", target => attitudeOf(player, target)).forResult();
 			const target = result.targets?.[0];
 			if (!target) return;
 			await target.chooseUseTarget({ name: "yiyi", isCard: true }, true);
@@ -432,12 +433,13 @@ export default {
 		round: 1,
 		trigger: { global: "damageBegin4" },
 		filter: event => event.player.hp <= event.num,
+		check: (event, player) => attitudeOf(player, event.player) !== 0,
 		async content(_event, trigger, player) {
 			const { junling, targets } = await player.chooseJunlingFor(trigger.player).forResult();
 			const { index } = await trigger.player.chooseJunlingControl(player, junling, targets).set("choiceList", ["执行军令，卫瓘可以防止此伤害", "拒绝军令，此伤害翻倍"]).forResult();
 			if (index === 0) {
 				await trigger.player.carryOutJunling(player, junling, targets);
-				const prevent = await player.chooseBool("追诛：是否防止此伤害？").forResult("bool");
+				const prevent = await player.chooseBool("追诛：是否防止此伤害？").set("ai", () => attitudeOf(player, trigger.player) > 0).forResult("bool");
 				if (prevent) trigger.cancel();
 			} else trigger.num *= 2;
 		},
@@ -445,6 +447,7 @@ export default {
 	gz_hj_shangbai: {
 		trigger: { source: "damageEnd" },
 		filter: event => event.player !== event.source,
+		check: (event, player) => attitudeOf(player, event.player) < 0,
 		async content(_event, trigger, player) {
 			for (const position of ["h", "e", "j"]) {
 				if (trigger.player.countCards(position)) await player.discardPlayerCard(trigger.player, position, true);
@@ -454,11 +457,12 @@ export default {
 	gz_hj_feilu: {
 		trigger: { global: "dying" },
 		filter: (event, player) => !player.getStorage("gz_hj_feilu_used").includes(event.player),
+		check: (event, player) => event.player.hp === 0 && attitudeOf(player, event.player) > 0 && event.player.canRemoveCharacter(),
 		async content(_event, trigger, player) {
 			player.markAuto("gz_hj_feilu_used", [trigger.player]);
-			const control = trigger.player.canRemoveCharacter() && await trigger.player.chooseControl("移除武将", "失去废戮").set("prompt", "废戮：移除一个武将并回复1点体力，或令贾南风失去此技能并且你死亡").forResult("control");
+			const control = trigger.player.canRemoveCharacter() && await trigger.player.chooseControl("移除武将", "失去废戮").set("prompt", "废戮：移除一个武将并回复1点体力，或令贾南风失去此技能并且你死亡").set("ai", () => 0).forResult("control");
 			if (control === "移除武将" && trigger.player.canRemoveCharacter()) {
-				const slot = trigger.player.name2 ? await player.chooseControl("主将", "副将").forResult("index") : 0;
+				const slot = trigger.player.name2 ? await player.chooseControl("主将", "副将").set("ai", () => rescueSlot(player, trigger.player)).forResult("index") : 0;
 				await trigger.player.removeCharacter(slot);
 				await trigger.player.recover();
 			} else {

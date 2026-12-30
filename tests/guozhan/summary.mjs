@@ -1,10 +1,13 @@
+import { maintainedJin } from "../../apps/core/mode/guozhan/src/jinRoster.js";
 import { mkdir, readFile, readdir, realpath, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { loadPublicRoster } from "./public-roster.mjs";
 
 const unique = values => [...new Set(values)];
-const visible = row => !row.excluded && (row.group !== "jin" || row.id.startsWith("gz_hanjin_jin_")) && !row.doubleGroup?.includes("jin");
+const visible = row => !row.excluded && (
+	(row.group !== "jin" && !row.doubleGroup?.includes("jin")) || maintainedJin(row.id)
+);
 const number = value => Number.isFinite(value) && value >= 0;
 const sum = (values, key) => values.reduce((total, value) => total + (value[key] ?? 0), 0);
 
