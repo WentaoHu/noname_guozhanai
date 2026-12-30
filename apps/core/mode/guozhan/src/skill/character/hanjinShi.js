@@ -1,6 +1,8 @@
-import { attitudeOf, isAlly, knownHandOf } from "../../ai/queries.js";
+import { recruitmentGain } from "../../commanders.js";
+import { evaluateFollower, generalLoss } from "../../ai/commander.js";
+import { attitudeOf, isAlly } from "../../ai/queries.js";
 import { game, get, lib, ui, _status } from "noname";
-import { publicRevival, rescueEstimate, visibleSkill } from "./shiRescue.js";
+import { publicRevival, rescueEstimate } from "./shiRescue.js";
 import { guozhanPackEnabled } from "../../pool.js";
 
 const limitedFollowers = new Set(["gz_shibing_mushun", "gz_shibing_zhoucang", "gz_shibing_qua", "gz_shibing_niujin"]);
@@ -55,36 +57,17 @@ function gainFollower(player, name) {
 }
 
 // 穿心只比较本次亮出的翼从。原副将的暗将信息仅用于本人决定是否换将。
-function deputyCost(viewer, defender) {
-	if (viewer !== defender && defender.isUnseen(1)) return 5;
-	const { active } = get.guozhanView(defender, viewer)[1];
-	let cost = get.guozhanRemovalCost(defender, 1, viewer);
-	if (active.some(key => lib.skill[key]?.zhenfa || lib.skill[key]?.limited)) cost += 2;
-	if (active.includes("gz_yiji") && defender.hp > 2) cost += 1;
-	return cost;
+function grantedValue(viewer, recipient, name) {
+	return evaluateFollower(viewer, recipient, get.guozhanView(recipient, viewer), { skills: followerSkills(name) }, {});
 }
 
-function followerValue(name, owner, viewer) {
-	const skills = followerSkills(name);
-	const known = knownHandOf(viewer, owner);
-	const attacks = known.some(card => card.name === "sha");
-	let value = 0;
-	for (const key of skills) {
-		if (visibleSkill(viewer, owner, key) || owner.awakenedSkills.includes(key)) continue;
-		// 只估公开资源。张任评估敌人时不会读取对方的暗牌。
-		if (key === "gz_wudang" || key === "gz_xiliang" || key === "gz_xiangbing") value += attacks ? 5 : 3;
-		else if (key === "gz_baima") value += known.some(card => card.name === "shan") ? 4 : 2;
-		else if (key === "gz_huche") value += game.hasPlayer(other => other !== owner && !isAlly(owner, other) && other.countCards("e") && owner.inRange(other) && other.inRange(owner)) ? 4 : 1;
-		else if (key === "gz_lujiang") value += owner.countCards("e") > owner.countCards("h") ? 4 : 1;
-		else if (key === "gz_jinfan") value += owner.countCards("h") ? 3 : 1;
-		else if (key === "gz_feixiong") value += game.hasPlayer(other => other !== owner && !isAlly(owner, other) && other.hp === owner.hp) ? 4 : 1;
-		else if (key === "gz_qingzhou" || key === "gz_bazhen") value += 4;
-		else value += 2;
-	}
-	return value;
+function replacement(viewer, target, name) {
+	const [main, deputy] = get.guozhanView(target, viewer);
+	const benefit = evaluateFollower(viewer, target, [main], { skills: followerSkills(name) }, { removed: deputy });
+	return { benefit, cost: generalLoss(viewer, target, 1, deputy) };
 }
 
-function swapFollower(viewer, damage, name) {
+function swapFollower(viewer, damage, name, change = replacement(viewer, damage.player, name)) {
 	const target = damage.player;
 	if (target === viewer && !target.canRemoveCharacter()) return false;
 	const afterSwap = target.hp + (target.hujia || 0) - damage.num;
@@ -97,22 +80,22 @@ function swapFollower(viewer, damage, name) {
 		if (margin <= 1) return margin === 1;
 	}
 	if (afterSwap <= 0) return false;
-	const benefit = followerValue(name, target, viewer);
-	const cost = deputyCost(viewer, target);
+	const { benefit, cost } = change;
 	return benefit > 0 && benefit + (afterSwap === 1 ? 1 : 0) > cost;
 }
 
 function chuanxinScore(player, damage, name) {
 	const target = damage.player;
-	const benefit = followerValue(name, player, player);
+	const benefit = grantedValue(player, player, name);
 	const shared = player.hasSkill("gz_hj_longfei") && player.inline() ? game.filterPlayer(mate => mate !== player && player.inline(mate))
-		.reduce((total, mate) => total + followerValue(name, mate, player) / 2, 0) : 0;
+		.reduce((total, mate) => total + grantedValue(player, mate, name) / 2, 0) : 0;
 	// 拒绝时的额外伤害在能击穿护甲、迫使对手求桃时更值钱。
 	const lethal = target.hp + (target.hujia || 0) === damage.num + 1;
 	const refuse = (lethal ? 5 : 3) + benefit + shared;
-	const accept = deputyCost(player, target) - followerValue(name, target, player);
+	const change = replacement(player, target, name);
+	const accept = change.cost - change.benefit;
 	// 选牌时尚不知道对方是否接受。隐藏副将按普通副将估值。
-	return swapFollower(player, damage, name) ? 0.8 * accept + 0.2 * refuse : 0.2 * accept + 0.8 * refuse;
+	return swapFollower(player, damage, name, change) ? 0.8 * accept + 0.2 * refuse : 0.2 * accept + 0.8 * refuse;
 }
 
 async function placeGuanxing(player, cards, bottomCount) {
@@ -292,7 +275,10 @@ export default {
 					// 满体力优先保留结束阶段的摸牌，除非能救急或立即获得用杀收益。
 					const urgent = target.hp <= 1;
 					const attack = target === player && player.hasCard(card => get.name(card, player) === "sha" && player.getUseValue(card) > 0, "hs");
-					if (!player.isDamaged() && !urgent && !attack) return 0;
+					if (!player.isDamaged() && !urgent && !attack) {
+						const slot = get.guozhanView(player, player).findIndex(general => general?.active.includes("gz_hj_yongjue"));
+						if (slot < 0 || recruitmentGain(player, slot) <= generalLoss(player, player, slot)) return 0;
+					}
 					return (urgent ? 3 : 1) + (attack ? 1 : 0);
 				},
 			},

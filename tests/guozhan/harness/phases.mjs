@@ -6,7 +6,27 @@ export async function execute({ type, player: seat, turn = seat, phases, roundSt
 	const current = game.players[turn - 1];
 	if (!actor || !current) throw Error("无效座位");
 	_status.currentPhase = current;
-	if (type === "valuation") {
+	if (type === "observeChuanxin") {
+		const defender = game.players[target - 1];
+		const view = get.guozhanView;
+		let seen = 0;
+		get.guozhanView = function (owner, viewer) {
+			const event = get.event();
+			if (event?.name === "chooseButton" && event.player === actor && owner === defender) {
+				if (viewer !== actor) throw Error("穿心选牌借用了受伤者视图");
+				seen++;
+			}
+			return view.call(this, owner, viewer);
+		};
+		try {
+			await execute({ type: "useCard", player: seat, target, card });
+		} finally {
+			get.guozhanView = view;
+		}
+		if (!seen) throw Error("没有经过穿心候选估值");
+	} else if (type === "commanderCheck") {
+		if (lib.skill._gz_commander.hiddenCard(actor, "shan")) throw Error("已有士兵时不能印闪");
+	} else if (type === "valuation") {
 		const { assertValuation } = await import("../rules/ai04.test.mjs");
 		await assertValuation(card);
 	} else if (type === "draftSelection") {
