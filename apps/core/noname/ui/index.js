@@ -599,13 +599,17 @@ export class UI {
 	}
 	isGuozhanPortrait() {
 		const { offsetWidth: width, offsetHeight: height } = document.documentElement;
-		return game.layout === "long2" && get.mode() === "guozhan" && width > 0 && width <= 600 && height > width;
+		return width > 0 && width <= 600 && height > width && get.mode() === "guozhan" && ["mobile", "newlayout", "long", "long2", "nova"].includes(game.layout);
 	}
 	updated() {
 		const { offsetWidth: width, offsetHeight: height } = document.documentElement;
 		const seats = Number(ui.arena?.dataset.number);
 		const portrait = !!seats && ui.isGuozhanPortrait();
-		ui.window?.classList.toggle("guozhan-portrait", portrait);
+		if (ui.window) {
+			ui.window.classList.toggle("guozhan-portrait", portrait);
+			if (portrait) ui.window.dataset.portraitLayout = game.layout;
+			else delete ui.window.dataset.portraitLayout;
+		}
 		if (portrait) {
 			// 三排武将、操作区和手牌需至少 560 × 1100 的逻辑桌面。沿用原触摸和指示线坐标系。
 			game.deviceZoom = Math.floor(100 * Math.min(width / 560, height / 1100, 1)) / 100;
