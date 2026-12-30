@@ -1,3 +1,4 @@
+import * as jinAI from "./jinDefianceAI.js";
 import { keepBasic } from "../../ai/tactical.js";
 import { attitudeOf, viewFor } from "../../ai/queries.js";
 import { game, get, lib, ui, _status } from "noname";
@@ -185,7 +186,7 @@ const skills = {
 				const num = trigger.targets?.length;
 				const card = { name: "diaohulishan", isCard: true };
 				if (!num || game.countPlayer(t => t !== player && player.canUse(card, t)) < num) return;
-				const { targets } = await player.chooseTarget(num, true, "跃渊：选择调虎离山的目标", (c, p, t) => t !== p && p.canUse({ name: "diaohulishan", isCard: true }, t)).forResult();
+				const { targets } = await player.chooseTarget(num, true, "跃渊：选择调虎离山的目标", (c, p, t) => t !== p && p.canUse({ name: "diaohulishan", isCard: true }, t)).set("ai", target => jinAI.hostile(get.player(), target)).forResult();
 				if (targets?.length) await player.useCard(card, targets);
 			});
 		},
@@ -260,7 +261,7 @@ const skills = {
 		async cost(event, trigger, player) {
 			event.result = await player.chooseTarget("奇制：弃置非目标角色的一张牌，然后其摸一张牌",
 				(c, p, t) => !get.event().excluded.includes(t) && t.countDiscardableCards(p, "he"))
-				.set("excluded", trigger.targets).set("ai", t => t === get.player() ? 1 : -get.attitude(get.player(), t)).forResult();
+				.set("excluded", trigger.targets).set("ai", t => t === get.player() ? 1 : jinAI.hostile(get.player(), t) * (t.countCards("e") ? 2 : 0.2)).forResult();
 		},
 		async content(event, trigger, player) {
 			const t = event.targets[0];
@@ -268,6 +269,7 @@ const skills = {
 		},
 	},
 	jinqu: {
+		check: (_event, player) => player.countCards("h") <= player.maxHp + 2 || player.countCards("h", c => get.value(c, player) < 5) >= player.countCards("h") - player.maxHp,
 		trigger: { player: "phaseZhunbeiBegin" }, frequent: true,
 		async content(event, trigger, player) {
 			await player.draw(2);
@@ -338,6 +340,7 @@ const skills = {
 		},
 	},
 	jiguo: {
+		check: (event, player) => jinAI.saveFaction(player, event.source),
 		limited: true, skillAnimation: true, trigger: { global: "dieAfter" },
 		async content(event, trigger, player) {
 			player.awakenSkill(event.name);
@@ -384,7 +387,7 @@ const skills = {
 		trigger: { global: "damageBegin4" },
 		filter: (e, p) => ally(p, e.player) && p.countDiscardableCards(p, "he") > 0,
 		async cost(event, trigger, player) {
-			event.result = await player.chooseToDiscard("he", "屏江：弃置一张牌，令" + get.translation(trigger.player) + "横置并防止此伤害").forResult();
+			event.result = await player.chooseToDiscard("he", "屏江：弃置一张牌，令" + get.translation(trigger.player) + "横置并防止此伤害").set("benefit", jinAI.prevent(player, trigger.player, trigger.num)).set("ai", card => get.event().benefit - get.value(card)).forResult();
 		},
 		async content(event, trigger) {
 			await trigger.player.link(true);
@@ -392,6 +395,7 @@ const skills = {
 		},
 	},
 	huilan: {
+		ai: { order: 6, result: { target: jinAI.volley } },
 		...limited,
 		filterTarget: (c, p, t) => ally(p, t) && t.isLinked(),
 		async content(event, trigger, player) {
@@ -407,7 +411,7 @@ const skills = {
 				if (used.length > 1) use.set("oncard", () => { get.event().baseDamage++; });
 				await use;
 				if (!t.hasHistory("sourceDamage", e => e.getParent("chooseUseTarget") === use) || !player.isIn()) break;
-				const result = await player.chooseTarget("回澜：继续重置一名同势力角色，令其使用伤害+1的杀", (c, p, target) => target.isLinked() && p.isFriendOf(target) && !get.event().used.includes(target)).set("used", used).forResult();
+				const result = await player.chooseTarget("回澜：继续重置一名同势力角色，令其使用伤害+1的杀", (c, p, target) => target.isLinked() && p.isFriendOf(target) && !get.event().used.includes(target)).set("used", used).set("ai", t => jinAI.volley(get.player(), t)).forResult();
 				t = result.targets?.[0];
 			}
 		},
@@ -443,6 +447,7 @@ const skills = {
 		},
 	},
 	youhua: {
+		check: jinAI.pickMaterial,
 		...limited, position: "he", selectCard: 4, filterCard: distinctSuits, complexCard: true,
 		filterTarget: (c, p, t) => t.isDamaged(),
 		async content(event, trigger, player) {
@@ -651,7 +656,7 @@ const skills = {
 			}
 			if (player.identity === faction && _status.currentPhase) {
 				player.when({ global: "phaseEnd" }).then(async (event, trigger, player) => {
-					const { targets } = await player.chooseTarget("还朝：令一名角色获得额外回合", true).set("ai", t => get.attitude(get.player(), t)).forResult();
+					const { targets } = await player.chooseTarget("还朝：令一名角色获得额外回合", true).set("ai", t => attitudeOf(get.player(), t) + Math.min(4, t.countCards("h")) / 4).forResult();
 					if (targets?.length) targets[0].insertPhase();
 				});
 			}

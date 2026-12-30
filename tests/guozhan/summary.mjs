@@ -17,7 +17,9 @@ const retiredJin = new Set([
 	"gz_xuangongzhu", "gz_xinchang", "gz_yangzhi", "gz_jin_jiachong",
 	"gz_jin_yanghu", "gz_dengai",
 ]);
-const visible = row => !row.excluded && !retiredJin.has(row.id) && ((row.group !== "jin" && !row.doubleGroup?.includes("jin")) || maintainedJin(row.id));
+const visible = row => !row.excluded && !retiredJin.has(row.id) && (
+	(row.group !== "jin" && !row.doubleGroup?.includes("jin")) || maintainedJin(row.id)
+);
 const number = value => Number.isFinite(value) && value >= 0;
 const sum = (values, key) => values.reduce((total, value) => total + (value[key] ?? 0), 0);
 

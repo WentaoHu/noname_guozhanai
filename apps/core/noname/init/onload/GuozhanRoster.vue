@@ -134,7 +134,7 @@ import { game, get, lib } from "noname";
 import { renderGuozhanMuseum } from "../../../mode/guozhan/src/museum.js";
 import {
   guozhanCharacterFactions, guozhanCharacterEnabled, guozhanCommandersEnabled, guozhanExpansionSwitches, guozhanFactionEnabled, guozhanPackEnabled,
-  guozhanCategories, guozhanCategoryPacks, guozhanFactions, guozhanPackMembership,
+  guozhanCategories, guozhanCategoryPacks, rosterFactions, rosterFactionOrder, guozhanPackMembership,
   canEnableJin, guozhanPoolConfigKey, guozhanRosterCharacterVisible, readGuozhanPoolSettings,
 } from "../../../mode/guozhan/src/pool.js";
 
@@ -160,7 +160,10 @@ const settings = shallowRef(readGuozhanPoolSettings(false));
 const deckMode = ref("normal");
 const jinLocked = computed(() => !canEnableJin(settings.value, deckMode.value));
 function blocked(key: string) {
-  return jinLocked.value && (key === "jin" || key.startsWith("gz_hanjin_jin_"));
+  if (!jinLocked.value) return false;
+  if (key === "jin") return true;
+  const info = roster.value?.characters[key];
+  return !!info && guozhanCharacterFactions(info).includes("jin");
 }
 const category = shallowRef<Category>(guozhanCategories[0]);
 const selected = ref<string | null>(null);
@@ -181,10 +184,10 @@ const sections = computed(() => {
     if (!guozhanRosterCharacterVisible(info, id)) return false;
     if (current.followers) return id.startsWith("gz_shibing_");
     return !info.isUnseen && !id.startsWith("gz_shibing");
-  });
+  }).sort((a, b) => rosterFactionOrder(characters[a]) - rosterFactionOrder(characters[b]));
   if (current.followers) return [{ label: current.label, ids }];
   if (current.standard || current.byFaction) {
-    return guozhanFactions.map(label => ({
+    return rosterFactions.map(label => ({
       label,
       ids: ids.filter(id => current.packs?.includes(membership[id]) && characters[id].group === label),
     })).filter(section => section.ids.length);
@@ -198,7 +201,7 @@ const sections = computed(() => {
 const controls = computed(() => {
   const config = settings.value;
   return [
-    { label: "势力", field: "factions", items: guozhanFactions.map(key => ({
+    { label: "势力", field: "factions", items: rosterFactions.map(key => ({
       key, label: translate(key), enabled: guozhanFactionEnabled(config, key, deckMode.value),
     })) },
     { label: "分包", field: "packs", items: guozhanExpansionSwitches.map(([label, key]) => ({

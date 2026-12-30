@@ -3,7 +3,7 @@ import { ui, game, get, ai, lib, _status } from "noname";
 import { renderGuozhanMuseum } from "../../../../../mode/guozhan/src/museum.js";
 
 import {
-	guozhanCategories, guozhanExpansionSwitches, guozhanFactions, guozhanPoolConfigKey, readGuozhanPoolSettings, guozhanFactionEnabled,
+	guozhanCategories, guozhanExpansionSwitches, rosterFactions, rosterFactionOrder, guozhanPoolConfigKey, readGuozhanPoolSettings, guozhanFactionEnabled,
 	guozhanPackEnabled, guozhanPackMembership, guozhanCharacterEnabled, guozhanCommandersEnabled,
 	guozhanCategoryPacks, guozhanRosterCharacterVisible,
 } from "../../../../../mode/guozhan/src/pool.js";
@@ -242,7 +242,7 @@ export const characterPackMenu = function (connectMenu) {
 		const title = text => ui.create.div(".guozhan-section-title", text, page);
 		ui.create.div(".guozhan-pool-note", "开关在下一局生效。启用超过四个势力时，每局随机保留四个。", page);
 		title("按势力");
-		for (const faction of guozhanFactions) {
+		for (const faction of rosterFactions) {
 			addPoolToggle(page, mode, get.translation(faction),
 				settings => guozhanFactionEnabled(settings, faction, guozhanDeckMode(mode)),
 				(settings, enabled) => { settings.factions = { ...settings.factions, [faction]: enabled }; }
@@ -300,7 +300,8 @@ export const characterPackMenu = function (connectMenu) {
 					settings.commanders = enabled;
 				});
 				ui.create.div(".guozhan-pool-note", "开关在下一局生效。关闭后，统领不能升级士兵或让同势力角色印牌。", page);
-				const ids = Object.keys(_info).filter(id => id.startsWith("gz_shibing_") && guozhanRosterCharacterVisible(_info[id]));
+				const ids = Object.keys(_info).filter(id => id.startsWith("gz_shibing_") && guozhanRosterCharacterVisible(_info[id], id));
+				ids.sort((a, b) => rosterFactionOrder(_info[a]) - rosterFactionOrder(_info[b]));
 				const grid = ui.create.div(".guozhan-card-grid", page);
 				for (const button of ui.create.buttons(ids, "character", grid)) {
 					button.classList.add("noclick");
@@ -328,7 +329,8 @@ export const characterPackMenu = function (connectMenu) {
 				//	game.saveConfig("forbidai_user", lib.config.forbidai_user);
 				// }
 			}
-			list.sort(lib.sort.character);
+			if (category) list.sort((a, b) => rosterFactionOrder(_info[a]) - rosterFactionOrder(_info[b]));
+			else list.sort(lib.sort.character);
 			var list2 = list.slice(0);
 			const createPackToggle = () => createConfig({
 				name: "开启",
@@ -441,7 +443,7 @@ export const characterPackMenu = function (connectMenu) {
 			const heading = label => ui.create.div(".guozhan-section-title", label, page);
 			if (category) {
 				if (category.standard || category.byFaction) {
-					const factions = guozhanFactions;
+					const factions = rosterFactions;
 					for (const group of factions) {
 						const ids = list2.filter(id => category.packs.includes(membership[id]) && _info[id].group === group);
 						if (!ids.length) continue;

@@ -42,12 +42,18 @@ export function readGuozhanPoolSettings(online) {
 	return lib.config[guozhanPoolConfigKey(online)] || {};
 }
 
-// 仅开放标准包晋将，旧晋包及含晋的多势力武将继续归档。
+// 将池排序独立于对局抽取势力的顺序。双势力按设计稿的第一势力排列。
+export const rosterFactions = ["han", "wei", "shu", "wu", "qun", "jin"];
+
+export function rosterFactionOrder(info) {
+	const index = rosterFactions.indexOf(guozhanCharacterFactions(info)[0]);
+	return index < 0 ? rosterFactions.length : index;
+}
+
+// 目录决定哪些版本受维护，实际选将还要核对本局的牌堆、分包和晋势力。
 export function guozhanRosterCharacterVisible(info, id) {
-	if (info.group === "jin" && !info.doubleGroup?.length) {
-		return maintainedJin(id) || id === "gz_shibing_fuxin_sishi" || id === "gz_shibing_wenhu";
-	}
-	return info.group !== "jin" && !info.doubleGroup?.includes("jin");
+	if (!guozhanCharacterFactions(info).includes("jin")) return true;
+	return maintainedJin(id) || id === "gz_shibing_fuxin_sishi" || id === "gz_shibing_wenhu";
 }
 
 export function guozhanCommandersEnabled(settings) {
@@ -98,5 +104,7 @@ export function guozhanCharacterEnabled(settings, name, info, pack, mode) {
 	// 单独按 ID 查询时也要执行标准包开关。
 	if (!pack && name.startsWith("gz_hanjin_jin_")) pack = "guozhan_hanjin_jin";
 	if (pack && !guozhanPackEnabled(settings, pack)) return false;
+	// 含晋的双势力将也须先解锁晋，另一侧不能绕过牌堆与分包开关。
+	if (guozhanCharacterFactions(info).includes("jin") && !guozhanFactionEnabled(settings, "jin", mode)) return false;
 	return guozhanCharacterFactions(info).some(group => !guozhanFactions.includes(group) || guozhanFactionEnabled(settings, group, mode));
 }
