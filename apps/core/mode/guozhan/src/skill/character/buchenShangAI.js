@@ -6,6 +6,15 @@ import { publicRevival, rescueEstimate } from "./shiRescue.js";
 const cardsPerHp = 2;
 const friend = (p, t) => p === t || p.isFriendOf(t);
 
+// 雉盗选人后只能对自己和该角色用牌。距离会变为一，优先选手中杀能打到并夺牌的敌人。
+export function focusTarget(player, target) {
+	const hostility = -get.attitude(player, target);
+	if (hostility <= 0) return hostility;
+	const canHit = player.getCards("h", "sha").some(card => player.canUse(card, target, false)
+		&& get.effect(target, card, player, player) > 0);
+	return hostility + (canHit ? 2 + Number(target.countGainableCards(player, "e") > 0) : 0);
+}
+
 export function xingwu(event, player) {
 	const target = event.player;
 	if (get.attitude(player, target) <= 2 || player.countCards("h") > 3) return false;

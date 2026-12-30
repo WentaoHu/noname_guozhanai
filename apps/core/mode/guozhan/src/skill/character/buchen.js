@@ -593,7 +593,7 @@ const skills = {
 		trigger: { player: "phaseUseBegin" }, forced: true,
 		filter: () => game.countPlayer() > 1,
 		async content(event, trigger, player) {
-			const { targets } = await player.chooseTarget("雉盗：选择本回合的目标", true, lib.filter.notMe).set("ai", t => -get.attitude(get.player(), t)).forResult();
+			const { targets } = await player.chooseTarget("雉盗：选择本回合的目标", true, lib.filter.notMe).set("ai", t => shangAI.focusTarget(get.player(), t)).forResult();
 			if (!targets?.length) return;
 			player.addTempSkill("gz_bc_zhidao_focus");
 			player.storage.gz_bc_zhidao_focus = targets[0];
