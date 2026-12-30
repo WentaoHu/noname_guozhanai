@@ -20,6 +20,21 @@ function addNote(list, titleText, bodyText) {
 	return title;
 }
 
+function addCharacterNote(list, name, advice, original) {
+	const heading = addNote(list, get.translation(name), advice || original);
+	if (advice && original) {
+		const details = document.createElement("details");
+		details.className = "author-tips";
+		const summary = document.createElement("summary");
+		summary.textContent = "原作者点评";
+		const body = document.createElement("p");
+		body.textContent = original;
+		details.append(summary, body);
+		heading.parentElement.append(details);
+	}
+	return heading;
+}
+
 export function createRuleNotes(ids, suffix = "rule_notes") {
 	const notes = createNoteList();
 	for (const id of new Set(ids)) {
@@ -48,8 +63,11 @@ export function createGuozhanPlayerPanels(player, skillIds) {
 	for (const name of tipNames) {
 		const text = lib.translate[name + "_combo_notes"];
 		const follower = get.guozhanCommanderInfo?.(name)?.follower;
-		if (text && follower && text === lib.translate[follower + "_combo_notes"]) continue;
-		addNote(tips, get.translation(name), text || "暂无作者技巧");
+		const advice = lib.translate[name + "_play_notes"];
+		const shared = text && follower && text === lib.translate[follower + "_combo_notes"];
+		if (shared && !advice) continue;
+		if (!advice && !text) addNote(tips, get.translation(name), "暂无作者技巧");
+		else addCharacterNote(tips, name, advice, shared ? undefined : text);
 	}
 	if (!tips.childElementCount) addNote(tips, "武将技巧", "暂无可查看的武将技巧");
 	for (const id of new Set(skillIds)) {
@@ -105,8 +123,9 @@ export function createCharacterReaderPanels(ids) {
 		const rating = get.guozhanRating?.(id);
 		const text = lib.translate[id + "_combo_notes"];
 		const note = seen.has(text) ? undefined : text;
-		if (!rating && !note) continue;
-		const heading = addNote(tips, get.translation(id), note);
+		const advice = lib.translate[id + "_play_notes"];
+		if (!rating && !note && !advice) continue;
+		const heading = addCharacterNote(tips, id, advice, note);
 		if (rating) addRating(heading, rating);
 		if (note) seen.add(note);
 	}
