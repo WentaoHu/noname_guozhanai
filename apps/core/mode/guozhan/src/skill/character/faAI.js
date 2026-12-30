@@ -133,7 +133,7 @@ export function inverseCard(player, target, card) {
 
 export function inverseAttack(player, target) {
 	if (friend(player, target) || !isEnemy(player, target)) return 0;
-	return Math.max(0, get.effect(target, sha, player, player));
+	return Math.max(0, get.guozhanAttackScore(player, target, sha));
 }
 
 export function drawReplacement(actor, target, count) {

@@ -223,8 +223,11 @@ try {
 	const deck = page.locator(".deck-panel");
 	const changeDeck = async (enabled) => {
 		await page.locator('#splash [aria-label="牌堆"]').click();
-		await deck.getByRole("button", { name: "汉晋应变", exact: true }).click();
-		await deck.getByRole("checkbox", { name: "启用应变" }).setChecked(enabled);
+		const name = enabled == null ? "汉晋势备" : "汉晋应变";
+		await deck.getByRole("button", { name, exact: true }).click();
+		const adaptation = deck.getByRole("checkbox", { name: "启用应变" });
+		if (enabled == null) assert.equal(await adaptation.count(), 0);
+		else await adaptation.setChecked(enabled);
 		await deck.getByRole("button", { name: "关闭" }).click();
 		await open();
 		await button("将池设置").click();
@@ -247,7 +250,7 @@ try {
 			guozhanCharacterEnabled(standardOff, "gz_han_liuchong", { group: "han" }, "guozhan_han", "hanjin")) {
 			throw Error("国战标准开关影响了势力偏好或遗漏汉晋标准武将");
 		}
-		return [["normal", true], ["old", true], ["yingbian", true], ["hanjin", false], ["hanjin", true]].map(([mode, enabled]) => {
+		return [["normal", true], ["hanjin_shibei", true], ["old", true], ["yingbian", true], ["hanjin", false], ["hanjin", true]].map(([mode, enabled]) => {
 			const settings = { hanjinAdaptation: enabled, packs: { guozhan_default: true, [pack]: false }, factions: { jin: true }, showUnmaintained: true };
 			return [
 				guozhanFactionEnabled(settings, "jin", mode),
@@ -259,7 +262,10 @@ try {
 			];
 		});
 	});
-	assert.deepEqual(matrix, [false, false, false, false, true].map(open => [open, open, open, true, false, false]));
+	assert.deepEqual(matrix, [false, false, false, false, false, true].map(open => [open, open, open, true, false, false]));
+	await changeDeck(null);
+	assert.equal(await toggle("晋").isDisabled(), true);
+	await button("关闭").click();
 	await changeDeck(false);
 	assert.equal(await toggle("晋").isDisabled(), true);
 	await button("关闭").click();

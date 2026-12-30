@@ -110,6 +110,12 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 	let omitted = 0, initial = null, pile = null, ending = null, activeDecision = null;
 	let actionHash = 2166136261, actionCount = 0, currentDecision = 0, lastDecision = null;
 	const seatOf = player => seats.get(player) ?? (game.players.includes(player) ? game.players.indexOf(player) + 1 : null);
+	// Keep only the acting seat's public projection during the actual callback.
+	if (options.trace) get.guozhanRecordFocus = (from, target, result) => {
+		if (activeDecision?.subject === target && activeDecision.seat === seatOf(from)) {
+			activeDecision.focus = { version: "AI-07", ...result };
+		}
+	};
 	const assigned = seat => initial && seat ? strategyFor(options, seat, versions) : { id: "baseline", version: versions.baseline };
 	const engineVersion = lib.version ?? null;
 	const tags = () => Object.keys(_status.cardtag || {});
@@ -217,6 +223,10 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 				const describe = item => ({ id: identify(item), ...candidateName(kind, item, actor, get, seatOf) });
 				const wrapped = typeof check !== "function" ? check : function (...scoringArgs) {
 					// Run the existing engine callback exactly once, even on fallback.
+					if (entry && kind === "chooseTarget") {
+						context.subject = scoringArgs[0];
+						context.focus = null;
+					}
 					const originalScore = check.apply(this, scoringArgs);
 					let score = originalScore, fallback = null, effective = policy;
 					try {
@@ -237,7 +247,8 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 					identify(scoringArgs[0]);
 					if (entry) meter(entry, () => entry.candidates.push({
 						...describe(scoringArgs[0]), pass: scoringArgs.length > 1 ? "rank" : "check",
-						components: { engineTotal: scoreValue(originalScore), policyTotal: scoreValue(score) },
+						components: { engineTotal: scoreValue(originalScore), policyTotal: scoreValue(score),
+							...(context.focus ? { focus: context.focus } : {}) },
 						effectivePolicy: { id: effective.id, version: effective.version }, fallback,
 					}));
 					return score;
@@ -251,6 +262,11 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 					const selected = meter(entry, () => Array.from(ui.selected[key] ?? [], describe));
 					finish(metadata, accepted, selected);
 					if (entry) {
+						if (entry.candidates.some(c => c.components.focus)) {
+							entry.scoreComponents = "engine-and-focus";
+							entry.ranking = entry.candidates.filter(c => c.pass === "rank" && c.components.policyTotal != null)
+								.sort((a, b) => b.components.policyTotal - a.components.policyTotal).map(c => c.seat);
+						}
 						entry.accepted = accepted;
 						entry.selected = selected;
 						entry.elapsedMs = performance.now() - started;

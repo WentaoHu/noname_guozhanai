@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 
 const stub = "data:text/javascript," + encodeURIComponent(
-	"export class Game {} export const get={}, game={}, lib={filter:{},element:{Player:class{}}}, ui={selected:{cards:[],targets:[]}}, _status={}, ai={}");
+	"export class Game {} export const get={}, game={}, lib={filter:{},element:{Player:class{},Character:class{constructor(info){Object.assign(this,info)}}}}, ui={selected:{cards:[],targets:[]}}, _status={}, ai={}");
 const hooks = registerHooks({
 	resolve(specifier, context, next) {
 		return specifier === "noname" ? { url: stub, shortCircuit: true } : next(specifier, context);
@@ -37,6 +37,7 @@ function seat(playerid, identity, hp, hand = []) {
 }
 Object.assign(get, {
 	player: () => game.players[0],
+	guozhanPublicGroup: (_viewer, target) => target.identity,
 	name: c => c.name,
 	number: c => c.number,
 	suit: c => c.suit,
@@ -54,6 +55,7 @@ const ally = seat("2", "wei", 1, []);
 const stranger = seat("3", "unknown", 3, []);
 game.players = [p, ally, stranger];
 get.effect = () => 3;
+get.guozhanAttackScore = (actor, target) => get.effect(target, { name: "sha" }, actor, actor);
 get.damageEffect = () => 2;
 
 p.isPhaseUsing = () => false;
@@ -86,12 +88,14 @@ test("正负态度分别影响移牌、援助和恢复的分值", () => {
 	assert.deepEqual([ally, stranger].map(t => launch.recoveryTarget(p, t)), [12, 0]);
 });
 
-test("公开队友与负态度暗将走各自的原分支", () => {
+test("区分公开队友、未知暗将与公开敌人", () => {
 	assert.equal(upper.mijiaoTarget(p, ally), 2);
 	assert.equal(middle.attack(p, ally), -1);
-	assert.equal(middle.attack(p, stranger), 3);
-	stranger.identity = "wei";
+	assert.equal(middle.attack(p, stranger), -1);
 	try {
+		stranger.identity = "shu";
+		assert.equal(middle.attack(p, stranger), 3);
+		stranger.identity = "wei";
 		assert.equal(middle.attack(p, stranger), -1);
 	} finally {
 		stranger.identity = "unknown";
@@ -132,9 +136,12 @@ test("双方按各自视角计数，响应时按伤害来源判断", () => {
 		assert.equal(score(p, stranger), -(1 + 1 - 2 * 0.4));
 		p.hand[0].viewer = stranger.playerid;
 		assert.equal(score(p, stranger), -(1 + 1 - 0.4));
+		assert.equal(canRespond({ player: stranger }, p), false);
+		stranger.identity = "shu";
 		assert.equal(canRespond({ player: stranger }, p), true);
 		assert.equal(canRespond({ player: ally }, p), false);
 	} finally {
+		stranger.identity = "unknown";
 		delete p.hand[0].viewer;
 		stranger.hand = [];
 	}

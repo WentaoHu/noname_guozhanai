@@ -175,7 +175,7 @@ export default {
 			const { targets } = await player
 				.chooseTarget("双刃：可为此【杀】选择另一个目标", (_card, player, target) => target !== get.event("qunOpponent") && player.canUse({ name: "sha", isCard: true }, target, false))
 				.set("qunOpponent", opponent)
-				.set("ai", target => get.effect(target, { name: "sha" }, get.player(), get.player()))
+				.set("ai", target => get.guozhanAttackScore(get.player(), target))
 				.forResult();
 			await player.useCard({ ...sha }, [opponent, ...(targets || [])], false);
 		},

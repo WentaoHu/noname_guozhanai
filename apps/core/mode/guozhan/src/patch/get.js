@@ -1,6 +1,7 @@
 // @ts-nocheck
 
 import { lib, game, ui, get, Get, ai, _status } from "noname";
+import { board, evaluate } from "../ai/strategy/board.js";
 import { belief, hasEvidence, rememberGroup, viewedGroup } from "../ai/strategy/identity.js";
 import { guozhanBaseScore, guozhanRating } from "../info/baseRank.js";
 import { getCommanderInfo } from "../commanders.js";
@@ -12,6 +13,8 @@ import {
 	guozhanFactions, readGuozhanPoolSettings, guozhanFactionEnabled, guozhanPackMembership,
 	guozhanCharacterFactions, guozhanCharacterEnabled, guozhanRosterCharacterVisible,
 } from "../pool.js";
+
+let assessing = false;
 
 export class GetGuozhan extends Get {
 	guozhanRating(id) {
@@ -476,81 +479,55 @@ export class GetGuozhan extends Get {
 		return group !== "unknown" && group !== "ye" && group === get.guozhanPublicGroup(viewer, viewer);
 	}
 
-	/**
-	 * 获取公开阵营威胁，野心家按三人阵营处理。
-	 *
-	 * @param {Player} from
-	 * @param {string} group
-	 * @returns {number}
-	 */
 	guozhanCampThreat(from, group) {
-		if (!group || group == "unknown") {
-			return 0;
+		if (group === "ye") {
+			const { rows, camps } = board(from);
+			return Math.max(0, ...game.players.filter(p => p.identity === "ye").map(p => camps.get(rows.get(p).side)?.power ?? 0));
 		}
-		let members = 0,
-			cards = 0;
-		game.countPlayer(current => {
-			if (get.guozhanPublicGroup(from, current) != group) {
-				return false;
-			}
-			members += group == "ye" ? 3 : 1;
-			cards += current.countCards("he");
-			return false;
-		});
-		return members + cards;
+		return board(from).camps.get(group)?.power ?? 0;
 	}
 
-	/**
-	 * 获取公开信息下的单体威胁。
-	 *
-	 * @param {Player} from
-	 * @param {Player} target
-	 * @returns {number}
-	 */
 	guozhanThreat(from, target) {
-		if (!target || target == from) {
-			return 0;
-		}
-		const group = get.guozhanPublicGroup(from, target);
-		let threat = target.countCards("h") + get.guozhanCampThreat(from, group) + get.guozhanVisibleRank(target);
-		if (group == "ye") {
-			threat += 2;
-		}
-		if (target.isUnseen()) {
-			threat = target.countCards("h") + Math.max(0, (target.ai?.shown || 0) * 2);
-			if (group != "unknown") {
-				threat += get.guozhanCampThreat(from, group) * 0.5;
-			}
-		}
-		return threat;
+		if (!target || target === from) return 0;
+		return board(from, target).goal?.threat ?? 0;
 	}
 
-	/**
-	 * 获取集火优先级。
-	 *
-	 * @param {Player} from
-	 * @param {Player} target
-	 * @returns {number}
-	 */
-	guozhanFocusScore(from, target) {
-		if (!target || target == from) {
-			return 0;
+	guozhanFocus(from, target, action = {}) {
+		if (!target || from === target || assessing) return null;
+		assessing = true;
+		try {
+			const result = evaluate(from, target, action);
+			if (result) get.guozhanRecordFocus?.(from, target, result);
+			return result;
+		} catch (error) {
+			get.guozhanRecordFocus?.(from, target, { fallback: String(error) });
+			return null;
+		} finally {
+			assessing = false;
 		}
-		let score = get.guozhanThreat(from, target);
-		if (from.canUse && from.canUse("sha", target, false)) {
-			score += 2;
-		}
-		game.countPlayer(current => {
-			if (current == from || current == target || get.guozhanPublicGroup(from, current) != get.guozhanPublicGroup(from, from)) {
-				return false;
-			}
-			if (current.canUse && current.canUse("sha", target, false)) {
-				score += 1;
-			}
-			return false;
-		});
-		score += Math.max(0, 5 - target.countCards("h")) * 0.2;
-		return score;
+	}
+
+	guozhanFocusScore(from, target, action = {}) {
+		return get.guozhanFocus(from, target, action)?.score ?? action.engine ?? 0;
+	}
+
+	// Skill callbacks with an explicit, already legal Sha (including virtual
+	// attacks with their own range rules). Never turn a veto into a bonus.
+	guozhanAttackScore(from, target, card = { name: "sha", isCard: true }) {
+		const engine = get.effect(target, card, from, from);
+		return engine > 0 ? get.guozhanFocusScore(from, target, { card, engine }) : engine;
+	}
+
+	// Default chooseToUse target callback. Ranking calls pass the candidates
+	// array as argument two. Keep explicit effect queries and linked damage intact.
+	cacheEffectUse(target, card, player, viewer, link) {
+		const engine = super.cacheEffectUse(target, card, player, viewer, link);
+		if (!(engine > 0) || !target || link || player || viewer || (card && !Array.isArray(card))) return engine;
+		const event = _status.event;
+		if (event?.name !== "chooseToUse" || (event.skill && !get.info(event.skill)?.viewAs)) return engine;
+		const attack = get.card();
+		if (attack?.name !== "sha") return engine;
+		return get.guozhanFocusScore(event.player, target, { engine, card: attack });
 	}
 
 	guozhanLegalPairs(list) {
@@ -618,91 +595,11 @@ export class GetGuozhan extends Get {
 	 * @returns
 	 */
 	realAttitude(from, to, difficulty, toidentity) {
-		var getIdentity = function (player) {
-			return get.guozhanPublicGroup(from, player);
-		};
-		var fid = getIdentity(from);
-		if (toidentity == "unknown") {
-			return 0;
-		}
-		if (fid == toidentity && toidentity != "ye") {
-			return 4 + difficulty;
-		}
-		if (from.identity == "unknown" && fid == toidentity) {
-			if (from.wontYe()) {
-				return 4 + difficulty;
-			}
-		}
-		var groups = [];
-		var map = {},
-			sides = [],
-			pmap = _status.connectMode ? lib.playerOL : game.playerMap,
-			player;
-		for (var i of game.players) {
-			const identity = getIdentity(i);
-			if (identity == "unknown") {
-				continue;
-			}
-			var added = false;
-			for (var j of sides) {
-				if ((identity == getIdentity(pmap[j]) && identity != "ye") || (!i.isUnseen() && !pmap[j].isUnseen() && i.isFriendOf(pmap[j]))) {
-					added = true;
-					map[j].push(i);
-					if (i == this) {
-						player = j;
-					}
-					break;
-				}
-			}
-			if (!added) {
-				map[i.playerid] = [i];
-				sides.push(i.playerid);
-				if (i == this) {
-					player = i.playerid;
-				}
-			}
-		}
-		for (var i in map) {
-			var num = map[i].length;
-			groups.push(num);
-		}
-		var max = Math.max.apply(this, groups);
-		if (max <= 1) {
-			return -3;
-		}
-		var from_p;
-		if (fid == "unknown") {
-			from_p = 0;
-		} else if (fid == "ye") {
-			from_p = 3;
-		} else {
-			from_p = game.countPlayer(function (current) {
-				return getIdentity(current) == fid;
-			}, true);
-		}
-		var to_p = game.countPlayer(function (current) {
-			return getIdentity(current) == toidentity;
-		}, true);
-		if (toidentity == "ye") {
-			to_p += 2;
-		}
-
-		if (to_p >= max) {
-			return -5;
-		}
-		if (from_p >= max) {
-			return -2 - to_p;
-		}
-		if (max >= game.players.length / 2) {
-			if (to_p <= from_p) {
-				return 0.5;
-			}
-			return 0;
-		}
-		if (to_p < max - 1) {
-			return 0;
-		}
-		return -0.5;
+		if (toidentity === "unknown") return 0;
+		const own = get.guozhanPublicGroup(from, from);
+		if ((own === toidentity && own !== "ye") || (!to.isUnseen() && from.isFriendOf(to))) return 4 + difficulty;
+		const goal = board(from, to).goal;
+		return Number.isFinite(goal?.hostility) ? -goal.hostility : -3;
 	}
 
 	/**
@@ -731,8 +628,7 @@ export class GetGuozhan extends Get {
 			return Math.min(0, -0.18 + shift) + difficulty;
 		}
 		if (fid !== "ye" && fid === tid) return (5 + difficulty) * (estimate?.confidence ?? 1);
-		let att = get.realAttitude(from, to, difficulty, tid);
-		if (att < 0) att -= Math.min(3, get.guozhanFocusScore(from, to) / 10);
+		const att = get.realAttitude(from, to, difficulty, tid);
 		if (privateInfo) return att;
 		if (estimate) return att * estimate.confidence;
 		if (to.ai.shown >= 0.5) return att * to.ai.shown;

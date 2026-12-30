@@ -21,7 +21,7 @@ function fudiScore(target, player) {
 	const effect = get.damageEffect(target, player, player);
 	if (attitudeOf(player, target) >= 0 || effect <= 0) return Math.min(0, effect);
 	// 只在合法、伤害有利的敌人之间比较威胁度。
-	return Math.max(1, get.guozhanThreat(player, target));
+	return get.guozhanFocusScore(player, target, { engine: effect, direct: true });
 }
 
 /** @type {Record<string, Skill>} */

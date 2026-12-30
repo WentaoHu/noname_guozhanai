@@ -631,7 +631,7 @@ const skills = {
 			}
 			if (fired(x)) {
 				const [target] = await p.chooseTarget("腹心死士：视为使用杀", (_, p, y) => get.event().actor.inRange(y) && p.canUse({ name: "sha" }, y, false))
-					.set("actor", x).set("ai", y => get.effect(y, { name: "sha" }, p, p)).forResultTargets() || [];
+					.set("actor", x).set("ai", y => get.guozhanAttackScore(p, y)).forResultTargets() || [];
 				if (target) await p.useCard({ name: "sha", isCard: true }, target, false);
 			}
 		},
