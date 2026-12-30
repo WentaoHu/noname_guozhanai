@@ -1,5 +1,5 @@
 import { cycleTarget, equipmentSwap, keepDefense } from "./hanjinFormationAI.js";
-import { attitudeOf, isAlly, knownHandOf, viewFor } from "../../ai/queries.js";
+import { isEnemy, attitudeOf, isAlly, knownHandOf, viewFor } from "../../ai/queries.js";
 import { beiwuCost, liuzhuPlan } from "./fenbiAI.js";
 import { lib, game, ui, get, _status } from "noname";
 
@@ -23,7 +23,7 @@ function transferNeed(target, handCount) {
 
 function transferScore(player, giver) {
 	const count = giver.countCards("h");
-	if (!count || isAlly(player, giver) || attitudeOf(player, giver) >= 0) return 0;
+	if (!count || !isEnemy(player, giver)) return 0;
 	const recipients = game.filterPlayer(target => pigongCanReceive(target, giver));
 	if (!recipients.length) return 0;
 	const priorities = recipients.map(target => transferNeed(target, target.countCards("h"))).sort((a, b) => a - b);
@@ -232,7 +232,7 @@ export default {
 				prompt: "将装备区里一张非本回合置入的牌当【决斗】使用",
 				ai2(target) {
 					const player = get.player();
-					if (sameFaction(player, target) || attitudeOf(player, target) >= 0) return -Infinity;
+					if (!isEnemy(player, target)) return -Infinity;
 					return get.cacheEffectUse(target);
 				},
 			},
@@ -634,7 +634,8 @@ function lastCopyable(player) {
 }
 
 function shangyiGain(player, target) {
-	if (isAlly(player, target) || attitudeOf(player, target) >= 0) return 0;
+	// 尚义本身能取得情报。允许试探未判明的角色，避免必须先知情才能查看。
+	if (!isEnemy(player, target) && (get.guozhanPublicGroup(player, target) !== "unknown" || attitudeOf(player, target) >= 0)) return 0;
 	const generals = target.isUnseen(2) && !player.storage.zhibi?.includes(target) ? 1 : 0;
 	const known = target.getKnownCards(player);
 	const unknown = target.countCards("h") - known.length;

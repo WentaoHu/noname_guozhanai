@@ -1,5 +1,5 @@
 import { knownCards } from "../../ai/tactical.js";
-import { attitudeOf, isAlly, knownHandOf, ownCount, viewFor } from "../../ai/queries.js";
+import { isEnemy, attitudeOf, isAlly, knownHandOf, ownCount, viewFor } from "../../ai/queries.js";
 import { canUseJiebing, jiebingButton, minzeCard, minzeTarget } from "./fenbiAI.js";
 import { game, get, lib, ui, _status } from "noname";
 
@@ -265,8 +265,7 @@ function kannanTargetScore(player, target) {
 
 function mizhaoScore(player, recipient, opponent, cards) {
 	const ally = attitudeOf(player, recipient) > 0;
-	const enemy = current => attitudeOf(player, current) < 0;
-	if (!enemy(opponent) || opponent.countCards("h") === 0 || cards.some(card => !Number.isFinite(giftCost(card, player)))) return 0;
+	if (!isEnemy(player, opponent) || opponent.countCards("h") === 0 || cards.some(card => !Number.isFinite(giftCost(card, player)))) return 0;
 	const rank = Math.max(0, ...cards.map(card => get.number(card, player) || 0));
 	const sha = { name: "sha", isCard: true };
 	if (ally) {
@@ -280,7 +279,7 @@ function mizhaoScore(player, recipient, opponent, cards) {
 		const cost = cards.reduce((sum, card) => sum + giftCost(card, player), 0);
 		return 1 + 2 * (odds * reward - (1 - odds) * risk) - cost * 0.15;
 	}
-	if (!enemy(recipient) || recipient.countCards("h") > 0 || cards.length > 2 || rank > 6) return 0;
+	if (!isEnemy(player, recipient) || recipient.countCards("h") > 0 || cards.length > 2 || rank > 6) return 0;
 	if (cards.some(card => ["shan", "tao", "jiu"].includes(get.name(card, player)))) return 0;
 	const reward = opponent.canUse(sha, recipient, false) ? get.damageEffect(recipient, opponent, player) : 0;
 	return 2 * reward * (1 - rank / 13) - cards.length * 0.4;

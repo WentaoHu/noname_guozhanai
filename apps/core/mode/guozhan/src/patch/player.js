@@ -1,3 +1,4 @@
+import { forgetIdentity } from "../ai/strategy/identity.js";
 import { lib, game, ui, get, ai, _status } from "noname";
 
 export class PlayerGuozhan extends lib.element.Player {
@@ -396,6 +397,7 @@ export class PlayerGuozhan extends lib.element.Player {
 				game.log(player, "观看了", target, "的主将和副将");
 			}
 			// @ts-expect-error 类型就是这么写的
+			get.guozhanRecordView(player, target, content[1][0], event.num === 1);
 			player.chooseControl("ok").set("dialog", content);
 		});
 	}
@@ -593,6 +595,8 @@ export class PlayerGuozhan extends lib.element.Player {
 	}
 	// 保留主副将槽位，只用明置的武将代表组合，避免泄露暗将。
 	updateSoldierName() {
+		// Reinitialization, swapping and reveal/hide all refresh this seat.
+		forgetIdentity(this);
 		if (!this.name1 || !this.name2) return;
 		const mainSoldier = this.name1.startsWith("gz_shibing");
 		const viceSoldier = this.name2.startsWith("gz_shibing");

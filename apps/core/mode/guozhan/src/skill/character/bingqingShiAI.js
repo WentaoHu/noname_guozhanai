@@ -1,5 +1,5 @@
 import { recruitmentGain } from "../../commanders.js";
-import { attitudeOf, ownCount } from "../../ai/queries.js";
+import { isEnemy, attitudeOf, ownCount } from "../../ai/queries.js";
 import { game, get, ui } from "noname";
 import { protectsLife, reservePeach } from "./bianAI.js";
 import { publicRevival } from "./shiRescue.js";
@@ -43,7 +43,7 @@ export function acceptOrder(receiver, victim) {
 
 export function courageChoice(player, source, diff) {
 	if (!player.canRemoveCharacter()) return 0;
-	const enemy = source?.isIn() && attitudeOf(player, source) < 0;
+	const enemy = source?.isIn() && isEnemy(player, source);
 	const urgent = player.hp === 1 && !ownCount(player, "tao");
 	const cheap = get.guozhanRemovalCost(player, 1, player) - recruitmentGain(player, 1) < 3.5;
 	if (!protectsLife(player, player.name2) && (urgent || (enemy && cheap && diff >= 3))) return diff > 0 ? 1 : 0;
@@ -85,7 +85,7 @@ export function assaultCost(card) {
 	if (get.name(card, player) === "tao" && (player.isDamaged() || reservePeach(player))) return 0;
 	const attack = player.hasCard(other => other !== card && get.tag(other, "damage")
 		&& player.hasUseTarget(other), "h");
-	const equipment = !attack && game.hasPlayer(other => other.identity !== "unknown" && attitudeOf(player, other) < 0
+	const equipment = !attack && game.hasPlayer(other => isEnemy(player, other)
 		&& other.countDiscardableCards(player, "e"));
 	if (!attack && (!equipment || get.tag(card, "damage") || get.name(card, player) === "tao")) return 0;
 	return 6 - get.value(card, player);

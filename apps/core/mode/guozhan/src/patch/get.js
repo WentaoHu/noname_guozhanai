@@ -1,6 +1,7 @@
 // @ts-nocheck
 
 import { lib, game, ui, get, Get, ai, _status } from "noname";
+import { belief, hasEvidence, rememberGroup, viewedGroup } from "../ai/strategy/identity.js";
 import { guozhanBaseScore, guozhanRating } from "../info/baseRank.js";
 import { getCommanderInfo } from "../commanders.js";
 import { continuousRank, currentStrength, general, pairValue, removalCost } from "../ai/draft/value.js";
@@ -432,39 +433,40 @@ export class GetGuozhan extends Get {
 		return currentStrength(get.guozhanView(player));
 	}
 
-	/**
-	 * 在不透视暗将的前提下获取公开/推测势力。
-	 *
-	 * @param {Player} from
-	 * @param {Player} target
-	 * @returns {string}
-	 */
+	// Store only a faction implied by the cards actually shown in the dialog.
+	// Seeing a hand, a multi-faction card or a possible wild deputy is ambiguous.
+	guozhanRecordView(viewer, target, names, deputy) {
+		if (_status.separatism || !target.isUnseen()) return;
+		const active = get.guozhanActiveFactions();
+		if (deputy && get.guozhanPoolSettings().wild) return;
+		let choices = active;
+		for (const name of names) {
+			const info = lib.character[name];
+			if (!info || info.group === "ye") return;
+			const options = guozhanCharacterFactions(info);
+			if (!lib.selectGroup.includes(info.group)) choices = choices.filter(group => options.includes(group));
+		}
+		if (choices.length === 1) rememberGroup(viewer, target, choices[0]);
+	}
+
+	guozhanKnownGroup(from, target) {
+		if (!target) return "unknown";
+		if (from === target) return target.identity !== "unknown" ? target.identity : target.getGuozhanGroup(2);
+		if (!target.isUnseen()) return target.identity;
+		const group = viewedGroup(from, target);
+		return group && get.guozhanActiveFactions().includes(group) && target.wontYe(group) ? group : "unknown";
+	}
+
+	guozhanBelief(from, target) {
+		const groups = get.guozhanActiveFactions();
+		return belief(from, target, get.guozhanPoolSettings().wild ? [...groups, "ye"] : groups,
+			game.phaseNumber, get.guozhanKnownGroup(from, target));
+	}
+
 	guozhanPublicGroup(from, target) {
-		if (!target) {
-			return "unknown";
-		}
-		if (from == target) {
-			return target.identity != "unknown" ? target.identity : target.getGuozhanGroup(2);
-		}
-		if (!target.isUnseen()) {
-			return target.identity;
-		}
-		const hint = target.ai?.guozhanGroupHint;
-		if (hint) {
-			let best = "unknown",
-				bestScore = 0;
-			for (const group of ["wei", "shu", "wu", "qun", "jin", "han", "ye"]) {
-				const score = hint[group] || 0;
-				if (score > bestScore) {
-					best = group;
-					bestScore = score;
-				}
-			}
-			if (bestScore >= 2) {
-				return best;
-			}
-		}
-		return "unknown";
+		const known = get.guozhanKnownGroup(from, target);
+		if (known !== "unknown" || !hasEvidence(from, target)) return known;
+		return get.guozhanBelief(from, target).group;
 	}
 
 	/**
@@ -509,8 +511,7 @@ export class GetGuozhan extends Get {
 		}
 		if (target.isUnseen()) {
 			threat = target.countCards("h") + Math.max(0, (target.ai?.shown || 0) * 2);
-			const hint = target.ai?.guozhanGroupHint?.[group] || 0;
-			if (group != "unknown" && hint >= 2) {
+			if (group != "unknown") {
 				threat += get.guozhanCampThreat(from, group) * 0.5;
 			}
 		}
@@ -705,71 +706,42 @@ export class GetGuozhan extends Get {
 	 * @returns
 	 */
 	rawAttitude(from, to) {
-		var getIdentity = function (player) {
-			return get.guozhanPublicGroup(from, player);
-		};
-		var fid = getIdentity(from),
-			tid = getIdentity(to);
-		if (to.identity == "unknown" && game.players.length == 2) {
-			return -5;
+		const hidden = to.isUnseen();
+		if (hidden && game.players.length === 2) return -5;
+		const privateInfo = hidden && from !== to && get.guozhanKnownGroup(from, to) !== "unknown";
+		if (_status.currentPhase === from && from.ai.tempIgnore?.includes(to) && hidden && !privateInfo) return 0;
+		const difficulty = to === game.me ? (2 - get.difficulty()) * 1.5 : 0;
+		if (from === to || (!hidden && from.isFriendOf(to))) return 5 + difficulty;
+		const fid = get.guozhanPublicGroup(from, from);
+		const estimate = hidden && !privateInfo && hasEvidence(from, to) ? get.guozhanBelief(from, to) : null;
+		const tid = estimate?.group ?? get.guozhanKnownGroup(from, to);
+		if (tid === "unknown") {
+			// E[min(0, U - 0.6)] = -0.18. Weak evidence may soften suspicion
+			// but cannot make a stranger an ally.
+			const probabilities = estimate?.probabilities;
+			const shift = fid !== "ye" && probabilities?.[fid] != null
+				? probabilities[fid] - 1 / Object.keys(probabilities).length : 0;
+			return Math.min(0, -0.18 + shift) + difficulty;
 		}
-		if (_status.currentPhase == from && from.ai.tempIgnore && from.ai.tempIgnore.includes(to) && to.identity == "unknown" && (!from.storage.zhibi || !from.storage.zhibi.includes(to))) {
-			return 0;
-		}
-		var difficulty = 0;
-		if (to == game.me) {
-			difficulty = (2 - get.difficulty()) * 1.5;
-		}
-		if (from == to) {
-			return 5 + difficulty;
-		}
-		if (!to.isUnseen() && from.isFriendOf(to)) {
-			return 5 + difficulty;
-		}
-		if (fid != "unknown" && fid == tid && fid != "ye") {
-			return 5 + difficulty;
-		}
-		var att = get.realAttitude(from, to, difficulty, tid);
-		if (att < 0) {
-			att -= Math.min(3, get.guozhanFocusScore(from, to) / 10);
-		}
-		if (from.storage.zhibi && from.storage.zhibi.includes(to)) {
-			return att;
-		}
-		if (tid == "unknown") {
-			return Math.min(0, Math.random() - 0.6) + difficulty;
-		}
-		if (to.ai.shown >= 0.5) {
-			return att * to.ai.shown;
-		}
+		if (fid !== "ye" && fid === tid) return (5 + difficulty) * (estimate?.confidence ?? 1);
+		let att = get.realAttitude(from, to, difficulty, tid);
+		if (att < 0) att -= Math.min(3, get.guozhanFocusScore(from, to) / 10);
+		if (privateInfo) return att;
+		if (estimate) return att * estimate.confidence;
+		if (to.ai.shown >= 0.5) return att * to.ai.shown;
 
-		var nshown = 0;
-		for (var i = 0; i < game.players.length; i++) {
-			if (game.players[i] != from && game.players[i].identity == "unknown") {
-				nshown++;
-			}
-		}
-		if (to.ai.shown == 0) {
-			if (nshown >= game.players.length / 2 && att >= 0) {
-				return 0;
-			}
-			return Math.min(0, Math.random() - 0.5) + difficulty;
+		// Keep the original low-exposure branches, replacing random draws by
+		// their expectations. Re-evaluate immediately when the board changes.
+		if (to.ai.shown === 0) {
+			const unseen = game.players.filter(p => p !== from && p.isUnseen()).length;
+			if (unseen >= game.players.length / 2 && att >= 0) return 0;
+			return -0.125 + difficulty;
 		}
 		if (to.ai.shown >= 0.2) {
-			if (att > 2) {
-				return Math.max(0, Math.random() - 0.5) + difficulty;
-			}
-			if (att >= 0) {
-				return 0;
-			}
-			return Math.min(0, Math.random() - 0.7) + difficulty;
+			if (att > 2) return 0.125 + difficulty;
+			return att >= 0 ? 0 : -0.245 + difficulty;
 		}
-		if (att > 2) {
-			return Math.max(0, Math.random() - 0.7) + difficulty;
-		}
-		if (att >= 0) {
-			return Math.min(0, Math.random() - 0.3) + difficulty;
-		}
-		return Math.min(0, Math.random() - 0.5) + difficulty;
+		if (att > 2) return 0.045 + difficulty;
+		return (att >= 0 ? -0.045 : -0.125) + difficulty;
 	}
 }

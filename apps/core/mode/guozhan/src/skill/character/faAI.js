@@ -1,5 +1,5 @@
 import { knownCards } from "../../ai/tactical.js";
-import { attitudeOf, ownCount, viewFor } from "../../ai/queries.js";
+import { isEnemy, attitudeOf, ownCount, viewFor } from "../../ai/queries.js";
 import { game, get } from "noname";
 
 const friend = (p, t) => p === t || p.sameIdentityAs(t);
@@ -100,7 +100,7 @@ function visibleRemovals(player, target) {
 
 export function inverseChoice(player, target, others) {
 	if (target === player) return 0;
-	const hostile = attitudeOf(player, target) < 0;
+	const hostile = isEnemy(player, target);
 	const options = visibleRemovals(player, target);
 	if (!options.length) return 0;
 	const risk = player.hp <= 1 && !player.hasShan() && !player.countCards("hs", rescue);
@@ -132,7 +132,7 @@ export function inverseCard(player, target, card) {
 }
 
 export function inverseAttack(player, target) {
-	if (friend(player, target) || attitudeOf(player, target) >= 0) return 0;
+	if (friend(player, target) || !isEnemy(player, target)) return 0;
 	return Math.max(0, get.effect(target, sha, player, player));
 }
 
