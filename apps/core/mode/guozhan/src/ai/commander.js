@@ -1,0 +1,64 @@
+import { game, get, lib } from "noname";
+import { knownHandOf } from "./queries.js";
+import { visibleSkill } from "../skill/character/shiRescue.js";
+import { followerGain } from "./commanderValue.js";
+
+// Build one snapshot per decision. Never ask a recipient to evaluate another
+// seat on the observer's behalf (in particular, during Zhang Ren's offer).
+export function followerView(viewer, recipient) {
+	const cards = knownHandOf(viewer, recipient);
+	const count = name => cards.filter(card => card.name === name).length;
+	const enemies = game.filterPlayer(other => other !== recipient && !other.isUnseen() && other.identity !== "unknown" &&
+		(recipient.identity === "ye" || other.identity !== recipient.identity));
+	const targets = enemies.filter(other => recipient.inRange(other));
+	const allies = game.filterPlayer(other => other !== recipient && !other.isUnseen() && other.identity === recipient.identity &&
+		recipient.identity !== "ye" && recipient.identity !== "unknown");
+	const hand = recipient.countCards("h");
+	const equipment = recipient.countCards("e");
+	const hands = new Map();
+	function known(other, name) {
+		if (!hands.has(other)) hands.set(other, knownHandOf(viewer, other));
+		return hands.get(other).some(card => card.name === name);
+	}
+	return {
+		hand, equipment, hp: recipient.hp,
+		attacks: count("sha"), dodges: count("shan"),
+		fuel: equipment || count("tao") || count("jiu"),
+		wounded: [recipient, ...allies].some(current => current.hp < current.maxHp),
+		allies: allies.length,
+		enemyHand: enemies.some(other => other.countCards("h")),
+		equipmentOnTable: game.hasPlayer(other => other.countCards("e") > 0),
+		reachable: targets.length > 0,
+		healing: targets.some(other => other.hp <= 2 || known(other, "tao")),
+		loot: targets.some(other => other.countCards("e") && other.inRange(recipient)),
+		sameHp: enemies.some(other => other.hp === recipient.hp),
+		threat: enemies.some(other => other.inRange(recipient) && other.countCards("he") &&
+			(other.countCards("h") >= 2 || known(other, "sha"))),
+	};
+}
+
+// A slot being replaced cannot supply a duplicate. Direct grants (穿心拒绝、龙飞)
+// keep both generals, and never spend the recruitment quota.
+export function evaluateFollower(viewer, recipient, remaining, entry, mode) {
+	const skills = entry.skills.filter(key => {
+		if (recipient.awakenedSkills.includes(key)) return false;
+		if (viewer === recipient && recipient.disabledSkills?.[key]?.length) return false;
+		if (remaining.some(general => general?.active.includes(key))) return false;
+		if (!mode.removed?.active.includes(key)) return !visibleSkill(viewer, recipient, key);
+		return true;
+	});
+	if (!skills.length) return 0;
+	return followerGain(skills, mode.view ?? followerView(viewer, recipient)) - (mode.reserve ?? 0);
+}
+
+// Preserve AI-04's unknown-slot prior. Do not fetch an unseen general by ID.
+export function generalLoss(viewer, recipient, slot, general = get.guozhanView(recipient, viewer)[slot]) {
+	let loss = get.guozhanRemovalCost(recipient, slot, viewer);
+	if (!general) return loss;
+	const { active } = general;
+	if (active.some(skill => lib.skill[skill]?.limited || lib.skill[skill]?.zhenfa)) loss += 2;
+	if (active.includes("gz_yiji") && recipient.hp > 2) loss++;
+	if (active.some(key => (key === "gz_niepan" && !recipient.storage.gz_niepan) ||
+		key === "gz_buqu" || (key === "gz_han_xinji" && recipient.maxHp > 1))) loss += 10;
+	return loss;
+}

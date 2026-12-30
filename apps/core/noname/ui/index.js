@@ -365,17 +365,17 @@ export class UI {
 	}
 	updatex() {
 		ui.update.apply(this, arguments);
-		ui.updatehl();
+		const guozhan = get.mode() === "guozhan";
+		if (!guozhan) ui.updatehl();
 		for (var i = 0; i < lib.onresize.length; i++) {
 			lib.onresize[i]();
 		}
-		const wasPortrait = ui.window?.classList.contains("guozhan-portrait");
 		var cfg = game.documentZoom / game.deviceZoom;
 		ui.updated();
 		game.documentZoom = cfg * game.deviceZoom;
 		ui.updatez();
-		// 旋转屏幕改变了国战的逻辑桌面宽度，按新宽度重新叠放手牌与操作按钮。
-		if (wasPortrait || ui.window?.classList.contains("guozhan-portrait")) {
+		// 国战切换布局或旋转后，先应用新的逻辑宽度，再计算手牌间距与操作区位置。
+		if (guozhan) {
 			ui.updatehl();
 			ui.updatec();
 		}
@@ -602,18 +602,22 @@ export class UI {
 		return game.layout === "long2" && get.mode() === "guozhan" && width > 0 && width <= 600 && height > width;
 	}
 	updated() {
-		const portrait = !!ui.arena?.dataset.number && ui.isGuozhanPortrait();
+		const { offsetWidth: width, offsetHeight: height } = document.documentElement;
+		const seats = Number(ui.arena?.dataset.number);
+		const portrait = !!seats && ui.isGuozhanPortrait();
 		ui.window?.classList.toggle("guozhan-portrait", portrait);
 		if (portrait) {
 			// 三排武将、操作区和手牌需至少 560 × 1100 的逻辑桌面。沿用原触摸和指示线坐标系。
-			const { offsetWidth: width, offsetHeight: height } = document.documentElement;
 			game.deviceZoom = Math.floor(100 * Math.min(width / 560, height / 1100, 1)) / 100;
 			return;
 		}
-		if (document.documentElement.offsetWidth < 900 || document.documentElement.offsetHeight < 500) {
-			game.deviceZoom = Math.min(Math.round(document.documentElement.offsetWidth / 98) / 10, Math.round(document.documentElement.offsetHeight / 50) / 10);
-		} else {
-			game.deviceZoom = 1;
+		game.deviceZoom = width < 900 || height < 500 ? Math.min(Math.round(width / 98) / 10, Math.round(height / 50) / 10) : 1;
+		if ((seats === 7 || seats === 8) && get.mode() === "guozhan") {
+			// 两侧叠座时，按布局需要的逻辑高度限制缩放。共用游戏坐标系，避免触摸和指示线偏移。
+			// 新版左侧有三张纵排武将牌，额外半张牌的高度留给上下边距与牌间距。
+			const frame = { short: 180, default: 196, long: 210 }[ui.arena.dataset.player_height_nova] ?? 196;
+			const minHeight = { nova: 3.5 * frame, newlayout: 600, mobile: 570 }[game.layout];
+			if (minHeight) game.deviceZoom = Math.min(game.deviceZoom, Math.floor(100 * height / minHeight) / 100);
 		}
 	}
 	updatez() {
@@ -630,6 +634,9 @@ export class UI {
 			document.body.style.width = width + "px";
 			document.body.style.height = height + "px";
 			document.body.style.transform = "";
+		}
+		if (ui.connectStartBar?.isConnected && ui.connectStartButton?.isConnected) {
+			ui.updateConnectPlayerPositions();
 		}
 	}
 	update() {
@@ -742,12 +749,19 @@ export class UI {
 		temporaryPlayer.remove();
 		const halfNumberOfPlayers = Math.round(numberOfPlayers / 2);
 		const upperPercentage = 100 / (halfNumberOfPlayers + 1);
-		const scale = 10 / numberOfPlayers;
+		// 两行座位只使用房间栏和操作按钮之间的可见空间，横屏时优先缩小座位。
+		const frame = ui.window.getBoundingClientRect();
+		const top = ui.connectStartBar.getBoundingClientRect().bottom - frame.top;
+		const bottom = ui.connectStartButton.getBoundingClientRect().top - frame.top;
+		const rowHeight = (bottom - top) / 2;
+		const firstRow = top + rowHeight / 2;
+		const uiScale = frame.height / ui.window.offsetHeight;
+		const scale = Math.min(1, 10 / numberOfPlayers, (rowHeight - 8) / (2 * halfHeight * uiScale));
 		for (let ordinal = 0; ordinal < halfNumberOfPlayers; ordinal++) {
 			const selector = `#window>.player.connect[data-position='${ordinal}']`;
 			const css = {
 				left: `calc(${upperPercentage * (ordinal + 1)}% - ${halfWidth}px)`,
-				top: `calc(${100 / 3}% - ${halfHeight}px)`,
+				top: `${firstRow / uiScale - halfHeight}px`,
 			};
 			if (scale < 1) {
 				css["transform"] = `scale(${scale})`;
@@ -761,7 +775,7 @@ export class UI {
 			const selector = `#window>.player.connect[data-position='${ordinal}']`;
 			const css = {
 				left: `calc(${lowerPercentage * (ordinal - halfNumberOfPlayers + 1)}% - ${halfWidth}px)`,
-				top: `calc(${(100 * 2) / 3}% - ${halfHeight}px)`,
+				top: `${(firstRow + rowHeight) / uiScale - halfHeight}px`,
 			};
 			if (scale < 1) {
 				css["transform"] = `scale(${scale})`;

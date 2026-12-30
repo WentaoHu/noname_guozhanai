@@ -1950,6 +1950,10 @@ export class Game {
 		}
 		game.reload();
 	}
+	returnToSplash() {
+		sessionStorage.setItem(lib.configprefix + "returnToSplash", "true");
+		game.exitOnlineRoom();
+	}
 	exitOnlineRoom() {
 		if (_status.connectMode) {
 			game.saveConfig("tmp_owner_roomId");
@@ -9190,6 +9194,9 @@ ${e instanceof Error ? e.stack : String(e)}`);
 		game.me = null;
 	}
 	clearConnect() {
+		ui.connectPanel?.remove();
+		delete ui.connectPanel;
+		delete ui.lobbyActions;
 		if (ui.ipnode) {
 			ui.ipnode.remove();
 			delete ui.ipnode;
