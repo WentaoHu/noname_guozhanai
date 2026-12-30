@@ -9012,7 +9012,7 @@ const skills = {
 				}
 			});
 		},
-		// 暗将的态度可能随询问变化。只按公开装备和空栏规划，选人和选牌共用同一步。
+		// 保护已知或倾向同势力的暗将。只向确认的队友送装备。
 		planMoves(player, moved = [], limit = 3) {
 			const friends = game.filterPlayer(target => {
 				if (target.isMin()) return false;
@@ -9020,7 +9020,7 @@ const skills = {
 			});
 			const moves = [];
 			for (const from of game.filterPlayer()) {
-				if (from === player || player.isFriendOf(from)) continue;
+				if (get.guozhanLikelyAlly(player, from)) continue;
 				const unknown = get.guozhanPublicGroup(player, from) === "unknown";
 				for (const card of from.getCards("e")) {
 					if (moved.includes(card) || get.value(card, from) <= 0) continue;

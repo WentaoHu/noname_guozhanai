@@ -33,11 +33,18 @@ export const scenarios = [
 		bots: false, decisions: [0, 0].map(result => ({ type: "chooseControl", skill: "zhibi", player: 2, result })),
 	},
 	probe("6d", "双势力主将不猜副将", [dark({ main: "gz_bc_luzhi", vice: "gz_caoren" }, []), wei, wu, jin], { identity: "unknown" }, true),
+	probe("6f", "勇进不搬已查看的暗队友装备", [
+		{ ...dark(wu, []), equip: ["dilu:club"] },
+		{ main: "gz_xusheng", vice: "gz_lingtong", identity: "wu" }, wei, shu,
+	], { identity: "unknown", equip: ["dilu:club"] }),
+	probe("6g", "观星给已查看的暗队友保留好牌", [
+		{ main: "gz_zhugeliang", vice: "gz_huangyueying", identity: "shu" }, dark(shu, []), wu, wei,
+	], { identity: "shu" }),
 	probe("6e", "两席残局保留敌对", [dark(darkWei, []), wu], { identity: "unknown" }),
 ];
 
 export async function assertIdentity(which) {
-	const { game, get, _status } = await import("noname");
+	const { game, get, lib, _status } = await import("noname");
 	const [a, b, c, d] = game.players;
 	const check = (ok, message) => { if (!ok) throw Error("AI-06-" + which + " " + message); };
 	const read = (viewer = c, actor = a) => get.guozhanBelief(viewer, actor);
@@ -47,6 +54,25 @@ export async function assertIdentity(which) {
 		await player.useCard(card, target);
 	};
 	_status.guozhanActiveFactions = which === "5" ? ["han", "shu", "wu", "jin"] : ["wei", "shu", "wu", "han"];
+	if (which === "6f" || which === "6g") {
+		const [viewer, target] = which === "6f" ? [b, a] : [a, b];
+		if (which === "6f") check(lib.skill.yongjin.planMoves(viewer).length === 1, "未查看时应能移装");
+		viewer.viewCharacter(target, 0);
+		await get.event().next.find(event => event.name === "viewCharacter");
+		check(!viewer.isFriendOf(target) && get.guozhanLikelyAlly(viewer, target), "私人情报与规则混淆");
+		if (which === "6f") check(!lib.skill.yongjin.planMoves(viewer).length, "移走了暗队友的马");
+		else {
+			const cards = ["tao", "tao", "sha", "tao"].map(name => game.createCard2(name, "heart", 7));
+			const decision = game.createEvent("identityGuanxing");
+			decision.player = viewer;
+			decision.setContent(async () => {
+				const [top] = lib.skill.gz_guanxing.arrange([[null, cards]]);
+				check(top[2]?.name === "tao", "把已知队友当成敌方下家");
+			});
+			await decision;
+		}
+		return;
+	}
 	if (which === "6e") {
 		check(get.rawAttitude(b, a) === -5, "残局态度");
 		return;

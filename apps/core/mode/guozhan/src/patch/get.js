@@ -469,6 +469,13 @@ export class GetGuozhan extends Get {
 		return get.guozhanBelief(from, target).group;
 	}
 
+	// AI only. Hidden partners cannot satisfy a rule's isFriendOf check.
+	guozhanLikelyAlly(viewer, target) {
+		if (viewer === target || (!target.isUnseen() && viewer.isFriendOf(target))) return true;
+		const group = get.guozhanPublicGroup(viewer, target);
+		return group !== "unknown" && group !== "ye" && group === get.guozhanPublicGroup(viewer, viewer);
+	}
+
 	/**
 	 * 获取公开阵营威胁，野心家按三人阵营处理。
 	 *
