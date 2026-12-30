@@ -1,3 +1,4 @@
+import { attitudeOf, isAlly, knownHandOf, ownCount } from "../../ai/queries.js";
 import { game, get, lib } from "noname";
 import { publicRevival, visibleSkill } from "./shiRescue.js";
 
@@ -15,12 +16,12 @@ export function shouldReplaceVice(player) {
 	if (protectsLife(player, player.name2)) return false;
 	const skills = get.character(player.name2).skills;
 	if (skills.some(key => lib.skill[key]?.limited && !player.awakenedSkills.includes(key))) return false;
-	return get.guozhanRank(player.name2, player) <= 3;
+	return get.guozhanRemovalCost(player, 1, player) < 3.5;
 }
 
 export function reservePeach(player) {
-	return player.countCards("h", "tao") === 1 && game.hasPlayer(current =>
-		current.hp === 1 && current.isFriendOf(player) && !publicRevival(player, current));
+	return ownCount(player, "tao") === 1 && game.hasPlayer(current =>
+		current.hp === 1 && isAlly(current, player) && !publicRevival(player, current));
 }
 
 export function lethal(player, target, amount) {
@@ -38,9 +39,9 @@ export function copyTrick(event, player) {
 	if (max === -1 && targets.length !== available.length) return false;
 	if (card.name === "huogong" && !player.hasCard(item => lib.filter.cardDiscardable(item, player, "huogong"), "h")) return false;
 	const good = available.filter(target => {
-		if (target !== player && get.attitude(player, target) < 0) {
-			const known = target.getKnownCards(player);
-			if (known.some(item => get.name(item, target) === "wuxie")) return false;
+		if (target !== player && attitudeOf(player, target) < 0) {
+			const known = knownHandOf(player, target);
+			if (known.some(item => item.name === "wuxie")) return false;
 			if (card.name === "huogong" && target.hp === 1 && lib.skill._gz_commander.hiddenCard(target, "wuxie")) return false;
 		}
 		if (info.changeTarget) {
@@ -66,7 +67,7 @@ export function equipmentPlan(player, owner, card) {
 	const loss = Math.max(0, get.value(card, owner)) + (armor && owner.hp === 1 && !healing ? 8 : 0);
 	const take = owner === player ? -1 : 1;
 	const move = target => {
-		if (target === owner || !target.isFriendOf(player) || !target.canEquip(card, true)) return 0;
+		if (target === owner || !isAlly(target, player) || !target.canEquip(card, true)) return 0;
 		const old = target.getEquip(get.subtype(card));
 		const replacement = old ? Math.max(0, get.value(old, target)) : 0;
 		const need = armor && target.hp === 1 ? 6 : 0;

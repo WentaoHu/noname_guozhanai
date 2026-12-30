@@ -1,3 +1,5 @@
+import { keepBasic } from "../../ai/tactical.js";
+import { attitudeOf, viewFor } from "../../ai/queries.js";
 import { game, get, lib, ui, _status } from "noname";
 import * as shangAI from "./buchenShangAI.js";
 import { keepCost } from "./quanAI.js";
@@ -73,7 +75,7 @@ const skills = {
 				.set("ai", card => {
 					// 优先以红牌施压，濒危时保留救命牌和最后一张闪。
 					const name = get.name(card, player);
-					if (name === "tao" || (player.hp <= 2 && name === "shan" && player.countCards("h", "shan") <= 1)) return -1;
+					if (keepBasic(viewFor(player), name, { atMostOneDodge: true })) return -1;
 					const bonus = canPressure && get.color(card, player) === "red" ? 3 : 0;
 					return 5 + bonus - get.value(card, player);
 				}).forResult();
@@ -86,7 +88,7 @@ const skills = {
 			const discarded = source.countDiscardableCards(source, "he") >= n &&
 				await source.chooseToDiscard("he", n, "烈节：弃置" + n + "张牌，或取消令" + get.translation(player) + "摸" + n + "张牌")
 					.set("manualConfirm", true)
-					.set("ai", card => get.attitude(source, player) < 0 ? 5 - get.value(card, source) : -1)
+					.set("ai", card => attitudeOf(source, player) < 0 ? 5 - get.value(card, source) : -1)
 					.forResultBool();
 			if (!discarded) await player.draw(n);
 		},
@@ -227,7 +229,7 @@ const skills = {
 				if (cards?.length && t.isIn() && await player.chooseBool("米教：是否对其造成1点雷电伤害？").set("choice", get.damageEffect(t, player, player, "thunder") > 0).set("ai", () => get.event().choice).forResultBool()) await t.damage("thunder", player);
 			} else if (diff < 0) {
 				const { bool } = await t.chooseToDiscard("h", -diff, true).forResult();
-				if (bool && t.isDamaged() && await player.chooseBool("米教：是否令其回复1点体力？").set("choice", get.attitude(player, t) > 0).set("ai", () => get.event().choice).forResultBool()) await t.recover();
+				if (bool && t.isDamaged() && await player.chooseBool("米教：是否令其回复1点体力？").set("choice", attitudeOf(player, t) > 0).set("ai", () => get.event().choice).forResultBool()) await t.recover();
 			}
 		},
 		ai: { order: 5, result: { target: shangAI.mijiaoTarget } },
@@ -241,7 +243,7 @@ const skills = {
 			player.storage.gz_bc_guian = value;
 			if (!value || value === previous || !player.isIn()) return;
 			const { targets } = await player.chooseTarget("归安：令一至两名势力大小与你相同的角色各摸一张牌", [1, 2],
-				(c, p, t) => t.identity !== "unknown" && size(t) === size(p)).set("ai", t => get.attitude(get.player(), t)).forResult();
+				(c, p, t) => t.identity !== "unknown" && size(t) === size(p)).set("ai", t => attitudeOf(get.player(), t)).forResult();
 			if (targets?.length) {
 				player.logSkill(event.name, targets);
 				await game.asyncDraw(targets);
@@ -495,7 +497,7 @@ const skills = {
 			const n = Math.min(5, Math.max(...game.players.map(t => t.countCards("h"))));
 			if (!game.hasPlayer(t => t.countCards("h") < n)) return;
 			const result = await player.chooseTarget(true, "扶霄：令一名角色摸至" + n + "张", (c, p, t) => t.countCards("h") < get.event().limit)
-				.set("limit", n).set("ai", t => get.attitude(get.player(), t) * (get.event().limit - t.countCards("h"))).forResult();
+				.set("limit", n).set("ai", t => attitudeOf(get.player(), t) * (get.event().limit - t.countCards("h"))).forResult();
 			if (result.targets?.length) await result.targets[0].drawTo(n);
 		},
 		ai: { order: 6, result: { player: 1 } },
@@ -551,7 +553,7 @@ const skills = {
 		init(p, skill) { if (p.checkViceSkill(skill) && !p.viceChanged) p.removeMaxHp(); },
 		trigger: { global: "damageBegin4" },
 		filter: (e, p) => e.player !== p && ally(p, e.player) && e.num >= e.player.hp && p.checkViceSkill("gz_bc_xibie", false),
-		check: (e, p) => get.attitude(p, e.player) > 0,
+		check: (e, p) => attitudeOf(p, e.player) > 0,
 		async content(event, trigger, player) {
 			trigger.cancel();
 			await player.changeVice();
@@ -593,7 +595,7 @@ const skills = {
 		trigger: { player: "phaseUseBegin" }, forced: true,
 		filter: () => game.countPlayer() > 1,
 		async content(event, trigger, player) {
-			const { targets } = await player.chooseTarget("雉盗：选择本回合的目标", true, lib.filter.notMe).set("ai", t => -get.attitude(get.player(), t)).forResult();
+			const { targets } = await player.chooseTarget("雉盗：选择本回合的目标", true, lib.filter.notMe).set("ai", t => shangAI.focusTarget(get.player(), t)).forResult();
 			if (!targets?.length) return;
 			player.addTempSkill("gz_bc_zhidao_focus");
 			player.storage.gz_bc_zhidao_focus = targets[0];

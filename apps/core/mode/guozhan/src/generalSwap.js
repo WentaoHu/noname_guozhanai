@@ -1,3 +1,4 @@
+import { attitudeOf } from "./ai/queries.js";
 import { game, get, lib, _status } from "noname";
 
 export function replayGeneralSwap(player, { other, slots, generals }) {
@@ -36,7 +37,7 @@ export async function chooseSlot(chooser, owner, prompt, fixed, slots = generalS
 export async function offerSwap(chooser, a, b, reason, { first, second, forced = false, plan } = {}) {
 	if (!a.isIn() || !b.isIn() || !generalSlots(a).length || !generalSlots(b).length) return false;
 	if ((first != null && !generalSlots(a).includes(first)) || (second != null && !generalSlots(b).includes(second))) return false;
-	if (!forced && !(await chooser.chooseBool(reason + "：是否交换武将？").set("ai", () => plan === undefined ? get.attitude(chooser, a) > 0 : !!plan).forResultBool())) return false;
+	if (!forced && !(await chooser.chooseBool(reason + "：是否交换武将？").set("ai", () => plan === undefined ? attitudeOf(chooser, a) > 0 : !!plan).forResultBool())) return false;
 	const options = generalSlots(b).filter(y => second == null || y === second);
 	const available = generalSlots(a).filter(x => options.some(y => canSwap(a, x, b, y)));
 	const x = await chooseSlot(chooser, a, reason, first, available, plan?.first);

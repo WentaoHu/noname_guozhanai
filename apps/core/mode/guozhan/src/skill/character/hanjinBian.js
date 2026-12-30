@@ -1,3 +1,4 @@
+import { attitudeOf, isAlly, ownCount } from "../../ai/queries.js";
 import { sidaoScore } from "./fenbiAI.js";
 import { equipmentPlan, firstEquip, lethal, reservePeach, shouldReplaceVice, copyTrick } from "./bianAI.js";
 import { game, get, lib, _status } from "noname";
@@ -65,7 +66,7 @@ export default {
 				})
 				.set("mover", mover).set("discardMove", discard).set("original", player === target ? cards : [])
 				.set("ai", card => {
-					if (get.name(card, player) === "tao" && player.countCards("h", "tao") === 1) return 0;
+					if (get.name(card, player) === "tao" && ownCount(player, "tao") === 1) return 0;
 					return saved + (target !== player && target.hp === 1 ? 2 : 0) - get.value(card, player);
 				});
 			event.result = await choice.forResult();
@@ -137,8 +138,8 @@ export default {
 		selectCard: 1,
 		check(card) {
 			const player = get.player();
-			if (get.name(card, player) === "tao" && player.countCards("h", "tao") === 1) {
-				const enemies = game.filterPlayer(target => get.attitude(player, target) < 0
+			if (get.name(card, player) === "tao" && ownCount(player, "tao") === 1) {
+				const enemies = game.filterPlayer(target => attitudeOf(player, target) < 0
 					&& lib.skill.gz_hj_sanyao.filterTarget(card, player, target));
 				if (enemies.some(target => lethal(player, target, 1))) return 1;
 				if (reservePeach(player) || !enemies.some(target => target.getCards("e").some(item => get.value(item, target) >= 6))) return 0;
@@ -186,7 +187,7 @@ export default {
 		audio: "diaodu",
 		trigger: { player: "phaseZhunbeiBegin" },
 		filter: (_event, player) => game.hasPlayer(owner => sameFaction(owner, player) && owner.countCards("e")),
-		check: (_event, player) => game.hasPlayer(owner => sameFaction(owner, player)
+		check: (_event, player) => game.hasPlayer(owner => isAlly(owner, player)
 			&& owner.getCards("e").some(card => equipmentPlan(player, owner, card).score > 0)),
 		group: "gz_hj_diaodu_draw",
 		subSkill: {
@@ -259,12 +260,12 @@ export default {
 			const choices = player.hasViceCharacter() ? ["移去一张", "变更副将"] : ["移去一张"];
 			const control = choices.length === 1 ? choices[0] : await player.chooseControl(choices)
 				.set("prompt", "化形")
-				.set("choice", shouldReplaceVice(player) && souls.some(name => get.guozhanRank(name) > get.guozhanRank(player.name2, player)) ? 1 : 0)
+				.set("choice", shouldReplaceVice(player) && souls.some(name => get.guozhanReplacementValue(player, 1, name, player) > get.guozhanRemovalCost(player, 1, player)) ? 1 : 0)
 				.forResult("control");
 			let name = souls[0];
 			if (souls.length > 1) {
 				const { links } = await player.chooseButton(true, [`化形：${control}，请选择一张“魂”`, [souls, "character"]])
-					.set("ai", button => control === "变更副将" ? get.guozhanRank(button.link) : 10 - get.guozhanRank(button.link)).forResult();
+					.set("ai", button => control === "变更副将" ? get.guozhanReplacementValue(player, 1, button.link, player) : 10 - get.guozhanBaseRank(button.link)).forResult();
 				name = links?.[0];
 			}
 			if (!name) return;

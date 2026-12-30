@@ -6,7 +6,10 @@ export async function execute({ type, player: seat, turn = seat, phases, roundSt
 	const current = game.players[turn - 1];
 	if (!actor || !current) throw Error("无效座位");
 	_status.currentPhase = current;
-	if (type === "draftSelection") {
+	if (type === "valuation") {
+		const { assertValuation } = await import("../rules/ai04.test.mjs");
+		await assertValuation(card);
+	} else if (type === "draftSelection") {
 		const { assertDraftSelection } = await import("../rules/draft-selection.test.mjs");
 		await assertDraftSelection();
 	} else if (type === "sequence") {

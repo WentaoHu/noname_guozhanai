@@ -1,3 +1,5 @@
+import { knownCards } from "../../ai/tactical.js";
+import { attitudeOf, ownCount, viewFor } from "../../ai/queries.js";
 import { game, get } from "noname";
 
 const friend = (p, t) => p === t || p.sameIdentityAs(t);
@@ -11,7 +13,7 @@ function lastSave(player, card) {
 // 只将本次已看过、替换后的点数传给下一次决策，不读取未观看一方的拼点牌。
 export function compareSwap(player, participant, point, seen, card) {
 	if (lastSave(player, card)) return 0;
-	const side = Math.sign(get.attitude(player, participant));
+	const side = Math.sign(attitudeOf(player, participant));
 	const next = get.number(card, player);
 	const change = side * (next - point);
 	if (change <= 0) return 0;
@@ -25,12 +27,13 @@ export function compareSwap(player, participant, point, seen, card) {
 }
 
 export function comparePartner(player, source, target, damage) {
-	const attitude = get.attitude(player, target);
-	if (attitude <= 0 || get.attitude(player, source) >= 0) return 0;
-	const hand = target.countCards("h");
-	const known = target === player ? player.getCards("h") : target.getKnownCards(player);
-	const high = Math.max(0, ...known.map(c => get.number(c, target)));
-	const onlySave = hand === 1 && known.some(rescue);
+	const attitude = attitudeOf(player, target);
+	if (attitude <= 0 || attitudeOf(player, source) >= 0) return 0;
+	const view = viewFor(player, target);
+	const hand = view.handCount(target.playerid);
+	const known = knownCards(view, target.playerid);
+	const high = Math.max(0, ...known.map(c => c.number));
+	const onlySave = hand === 1 && known.some(c => ["tao", "jiu"].includes(c.name));
 	const use = damage.getParent();
 	const incoming = (use.baseDamage || 1) + (use.customArgs?.[player.playerid]?.extraDamage || 0);
 	if (target === player && player.hp <= incoming && player.countCards("h", rescue) === 1) {
@@ -40,7 +43,7 @@ export function comparePartner(player, source, target, damage) {
 	}
 	if (target.hp <= 1 && hand === 1 && (onlySave || !high)) return 0;
 	// 未知牌按 1~13 点均匀分布近似估计最大点数。明牌则直接用其点数。
-	const hidden = Math.max(0, hand - known.length);
+	const hidden = view.unknownHandCount(target.playerid);
 	const estimate = Math.max(high, 13 * hidden / (hidden + 1));
 	const cost = (hand === 1 ? 2 : 0) + (onlySave ? 6 : 0);
 	return estimate + Math.min(3, source.countCards("he")) - cost;
@@ -53,7 +56,7 @@ export function safeLink(player, inviter, viewer = player) {
 	const atRisk = group.filter(t => friend(player, t) && t.hp <= 1);
 	if (!atRisk.length) return true;
 	const fireThreat = game.hasPlayer(t => {
-		if (get.attitude(viewer, t) >= 0) return false;
+		if (attitudeOf(viewer, t) >= 0) return false;
 		return t.getKnownCards(viewer).some(c => {
 			if (get.name(c) === "sha" && get.natureList(c).length) return group.some(v => t.inRange(v));
 			return get.name(c) === "huogong" && group.some(v => v.countCards("h"));
@@ -97,7 +100,7 @@ function visibleRemovals(player, target) {
 
 export function inverseChoice(player, target, others) {
 	if (target === player) return 0;
-	const hostile = get.attitude(player, target) < 0;
+	const hostile = attitudeOf(player, target) < 0;
 	const options = visibleRemovals(player, target);
 	if (!options.length) return 0;
 	const risk = player.hp <= 1 && !player.hasShan() && !player.countCards("hs", rescue);
@@ -129,13 +132,13 @@ export function inverseCard(player, target, card) {
 }
 
 export function inverseAttack(player, target) {
-	if (friend(player, target) || get.attitude(player, target) >= 0) return 0;
+	if (friend(player, target) || attitudeOf(player, target) >= 0) return 0;
 	return Math.max(0, get.effect(target, sha, player, player));
 }
 
 export function drawReplacement(actor, target, count) {
 	const help = friend(actor, target);
-	if (!help && get.attitude(actor, target) >= 0) return 0;
+	if (!help && attitudeOf(actor, target) >= 0) return 0;
 	const visible = target.getGainableCards(actor, "ej");
 	const hand = target.countGainableCards(actor, "h");
 	const scores = visible.map(c => {
@@ -163,7 +166,7 @@ export function acceptDraw(actor, owner, count) {
 		if (cures) return drawReplacement(actor, owner, count) > 0;
 		return count === 1 && actor.hp === 1 && owner.hp > 2 && owner.countGainableCards(actor, "h") >= 2;
 	}
-	if (get.attitude(actor, owner) >= 0) return false;
+	if (attitudeOf(actor, owner) >= 0) return false;
 	// 空手者共用一次机会，普通的一张摸牌先留给后续角色。
 	if (count === 1 && actor.hp > 1 && owner.hp > 1 && !owner.countCards("e")) return false;
 	return drawReplacement(actor, owner, count) > 0;
@@ -194,7 +197,7 @@ export function startNeifa(player) {
 export function neifaDiscard(player, card) {
 	const takeBasic = get.type(card) === "basic";
 	const remaining = player.getCards("h", c => c !== card && (get.type(c) === "basic") === takeBasic);
-	const urgent = player.hp === 1 && player.countCards("h", "tao") && player.hasUseTarget("tao");
+	const urgent = player.hp === 1 && ownCount(player, "tao") && player.hasUseTarget("tao");
 	if (urgent && !remaining.some(c => get.name(c, player) === "tao")) return -20 - get.value(card, player);
 	let value = 0, attacks = 0, heals = 0, equipment = 0;
 	for (const current of remaining) {

@@ -144,6 +144,10 @@ pnpm test:guozhan:built "程昱"
 node tests/guozhan/run.mjs "涉猎"
 node tests/guozhan/run.mjs "涉猎" --stack-frames 500
 
+# 武将 AI 回归。相关 PR 自动跑全部场景，本地可按关键词单独复测
+node tests/guozhan/run.mjs --skill-ai
+node tests/guozhan/run.mjs --skill-ai "除奸"
+
 # 打印通过场景的事件追踪（PowerShell）
 $env:HARNESS_TRACE = "1"
 node tests/guozhan/run.mjs "程昱"
@@ -151,6 +155,10 @@ Remove-Item Env:HARNESS_TRACE
 ```
 
 场景用例见 `tests/guozhan/skills/` 和 `tests/guozhan/rules/`。名称筛选是子字符串匹配，不是武将 ID。
+
+[武将 AI 回归](../../.github/workflows/guozhan-skill-ai.yml)在 PR 改动引擎 AI、国战 AI、武将定义、技能或场景测试框架时运行所有武将托管场景。纯文档或素材改动跳过。运行器递归读取 `tests/guozhan/skills/**/*.test.mjs` 导出的 `scenarios`，以场景的 `bots` 设置识别托管用例。`true` 让一号位以外的角色托管，`"all"` 让所有座位托管。新增场景时让被测武将由引擎决策，并断言实际选人、用牌或结算结果。脚本场景仍由全量回归覆盖。
+
+检查每批并发跑 3 个独立页面。没有匹配项或任一场景失败都会使检查失败。用日志里的场景名做单项复测，失败报告见 Actions 的 `guozhan-skill-ai-failures` 附件。
 
 其他专项测试：
 
@@ -248,3 +256,26 @@ node --test tests/guozhan/ai-report.test.mjs
 `--compare` 要求偶数局，配对共享开局种子，逐座交换两套测试策略；缺失策略或没有真实调用证据时实验失败。baseline 保留原评分，low-positive 只用于检验注册、路由和日志，不代表改进策略。`--trace-ai` 开启详细候选及评分记录；关闭仍记录轻量动作序列和摘要。每批额外生成 `ai-report.json`，含构建指纹、浏览器、配置、开局、座位/version/调用统计、未知胜负、首个分歧与耗时。日志不是完整跨版本重放；现阶段只支持同构建同输入重跑。旧游戏报告和覆盖率统计不依赖这份文件。
 
 验收时先执行 `pnpm build:web`，运行固定场景、旧覆盖率/汇总测试和三种牌堆各 5 局公开全池回归。使用新的结果目录执行 `node tests/guozhan/verify-ai-report.mjs <结果目录>` 验证两组换座实验。CI 对应 Guozhan AI-02 reproducibility。迁移核查与已知限制见 [AI-02 迁移影响报告](AI-02-migration.md)。
+
+## 9. AI-02B 固定题与双人残局
+
+在仓库根目录运行。首次使用先执行第 1 节的安装和网页构建。每局使用独立浏览器页面，默认并发 3。结果存放在 `test-results/guozhan/benchmark-时间戳/benchmark.json`。
+
+```powershell
+node tests/guozhan/run.mjs "AI-02B"
+node --test tests/guozhan/ai02b.test.mjs tests/guozhan/ai-report.test.mjs
+node tests/guozhan/benchmark.mjs --mode fixed --seed 521
+node tests/guozhan/benchmark.mjs --mode fixed --seed 521 --only 3
+node tests/guozhan/benchmark.mjs --mode 1v1 --games 4 --seed 521 --aa
+node tests/guozhan/benchmark.mjs --mode 1v1 --games 20 --seed 521
+```
+
+默认 `--strategy baseline --compare low-card`。baseline@1 沿用引擎评分。low-card@1 是独立注册的负对照，将选牌正分 s 映射到 1/(1+s)，检验能否发现漏杀。可显式指定 AI-02 的 low-positive@1 反排正分目标，单挑时可能只有一个目标。仅 `--aa` 允许两侧同策略。策略接收决策种类和引擎分值。布尔、控制选择沿用 AI-02 的原生回调，其计数单列。未注册策略直接报错。
+
+**固定题** 每题由 A、B 分别控制第一席，各执行一次真实出牌阶段。按引擎用牌历史、死亡和留牌结果评分。第 1 至 6 题依次考酒杀、保留藤甲酒火杀、关张两杀、保留最后一闪、藤甲火杀和一血击杀。第 3 题接受普通杀和武圣转换杀的任一顺序。第 4 题自己一血，敌方四血且公开一张杀。判据为当前阶段结束时保留唯一的闪。开局用普通牌堆，移出预置手牌与装备对应的实体牌。固定题的敌方手牌观测只含张数和已公开牌。报告的两份初手摘要供离线配对。每个题号附可接受序列、实际动作、漏杀、失败原因、双方版本与 `rerun`。策略失分计入分母，测试框架失败时退出码为 1。
+
+**双人残局** 使用普通国战明置敌对残局，固定 X 关羽张飞、Y 曹操郭嘉、1 号位先手，真实发牌每席四张，进入原生回合循环与结算。跳过八人选将。记录敌对态度、鏖战配置与最终状态。使用引擎配置，允许原生鏖战判定在回合开始前生效。两腿共用种子、将序和初手，每组按 XY 的 B/A、A/B，再按 YX 的 B/A、A/B 排列。报告按组内索引排列。总局数必须为正四倍数。单组复跑使用该组 seed 和 4 局，比较 `opening`、`actionSequence` 与 `ending`，计时独立。A/A 另要求同方向两腿动作摘要一致。任一腿异常、未知或摘要不符，整组剔除并返回非零。默认等待引擎结果 120000 毫秒，可用 `--timeout` 修改。
+
+**统计口径** 每条记录含构建指纹、浏览器、分组、版本、分座生效次数、改分数、初手及牌序摘要和耗时。胜率按胜局除以有效席次，积分率按平局半分。先后手和 X/Y 各自给分母。A/A 同策略两席各记一次。伤害只计本人对敌造成的实际伤害。回合数按到达结束时机的个人回合计，消耗按使用和响应失去的实体材料计，每次按实体去重，另列弃置、杀被抵消和生存。零分母写 null。决策耗时包含测试记录开销。小样本用于核对实验流程。
+
+选将和旧公式对照沿用冻结的独立输入，运行 `node --test tests/guozhan/draft-selection.test.mjs tests/guozhan/ai03-context.test.mjs tests/guozhan/ai03-pilot.test.mjs`。迁移与验收证据见 [AI-02B 迁移影响报告](AI-02B-migration.md)。

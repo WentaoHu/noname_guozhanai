@@ -1,8 +1,9 @@
 // @ts-nocheck
 
 import { lib, game, ui, get, Get, ai, _status } from "noname";
-import { guozhanBaseScore } from "../info/baseRank.js";
+import { guozhanBaseScore, guozhanRating } from "../info/baseRank.js";
 import { getCommanderInfo } from "../commanders.js";
+import { continuousRank, currentStrength, general, pairValue, removalCost } from "../ai/draft/value.js";
 import { draftHealth, isDraftChoice, scoreDraftPairs, selectDraftPair } from "../ai/draft/selection.js";
 import { showYexingsContent, chooseCharacterContent, chooseCharacterOLContent } from "./content.js";
 
@@ -12,6 +13,10 @@ import {
 } from "../pool.js";
 
 export class GetGuozhan extends Get {
+	guozhanRating(id) {
+		return guozhanRating(id);
+	}
+
 	guozhanCommanderInfo(name) {
 		return getCommanderInfo(name);
 	}
@@ -180,13 +185,11 @@ export class GetGuozhan extends Get {
 		if (name.indexOf("gz_jun_") == 0) {
 			return 7;
 		}
-		if (player && lib.character[name]?.[3]) {
-			var skills = lib.character[name][3].slice(0);
-			for (var i = 0; i < skills.length; i++) {
-				if (lib.skill[skills[i]].limited && player.awakenedSkills.includes(skills[i])) {
-					return skills.length - 1;
-				}
-			}
+		if (player && lib.character[name]?.[3]?.some(skill => lib.skill?.[skill]?.limited && player.awakenedSkills?.includes(skill))) {
+			// Legacy callers lack a viewer. Only use the supplied ID and spent abilities.
+			const skills = lib.character[name][3];
+			const spent = skills.filter(skill => lib.skill?.[skill]?.limited && player.awakenedSkills.includes(skill));
+			return Math.round(get.guozhanRank(name) * (skills.length - spent.length) / skills.length);
 		}
 		if (_status._aozhan) {
 			for (var i in lib.aozhanRank) {
@@ -258,48 +261,56 @@ export class GetGuozhan extends Get {
 		return [mainx, vicex];
 	}
 
-	/**
-	 * 获取国战武将组合的技能联动加分。
-	 *
-	 * @param {string} name1
-	 * @param {string} name2
-	 * @returns {number}
-	 */
+	// Ordinary estimates use AI-01B directly. Special tables keep their
+	// priority, including explicit zero for an unknown edition.
+	guozhanBaseRank(id) {
+		const score = get.guozhanBaseScore(id);
+		if (id.startsWith("gz_shibing")) return lib.character[id]?.[3]?.length ? 2 : 0;
+		const special = _status._aozhan && Object.keys(lib.aozhanRank ?? {}).find(rank => lib.aozhanRank[rank].includes(id));
+		return special ? Number(special) : score == null ? get.guozhanRank(id) : continuousRank(score);
+	}
+
+	guozhanGeneral(id, slot, player, base = get.guozhanBaseRank(id)) {
+		const info = lib.character[id];
+		const skills = info?.skills ?? info?.[3] ?? [];
+		return general(id, skills, base, slot, player ? skill =>
+			!!player.disabledSkills?.[skill]?.length ||
+			(lib.skill?.[skill]?.limited && player.awakenedSkills?.includes(skill)) ||
+			(Array.isArray(player.skills) && !player.skills.includes(skill) && !player.isUnseen(slot))
+			: undefined);
+	}
+
+	guozhanView(player, viewer) {
+		return [0, 1].map(slot => {
+			if (!player || (viewer !== player && player.isUnseen(slot))) return null;
+			const id = player["name" + (slot + 1)];
+			return id ? get.guozhanGeneral(id, slot, player) : null;
+		});
+	}
+
+	guozhanRemovalCost(player, slot, viewer) {
+		const view = get.guozhanView(player, viewer);
+		// Fixed prior only for a forced decision about an unknown slot.
+		return view[slot] ? removalCost(view, slot) : 5;
+	}
+
+	guozhanReplacementValue(player, slot, id, viewer) {
+		const view = get.guozhanView(player, viewer);
+		view[slot] = get.guozhanGeneral(id, slot);
+		return removalCost(view, slot);
+	}
+
 	guozhanPairSynergy(name1, name2) {
+		if (get.guozhanBaseScore(name1) != null && get.guozhanBaseScore(name2) != null) {
+			return pairValue([get.guozhanGeneral(name1, 0), get.guozhanGeneral(name2, 1)]);
+		}
+		// Archived pairs only.
 		const pair = [name1, name2].sort().join("|");
 		const synergy = {
-			// 鬼才黑牌改判配合洛神获得黑色判定牌，能把改判成本转化为过牌收益。
-			["gz_simayi|gz_zhenji"]: 5,
-			// 天妒可回收洛神停止时的红色判定牌，降低洛神判定损耗。
-			["gz_guojia|gz_zhenji"]: 4,
-			// 咆哮需要稳定杀来源，武圣能把红牌大量转化为杀。
-			["gz_guanyu|gz_zhangfei"]: 7,
-			// 龙胆把闪转为杀，补足咆哮的杀来源。
-			["gz_zhangfei|gz_zhaoyun"]: 5,
-			// 纳蛮回收打出的杀，咆哮能把杀资源转化为爆发。
-			["gz_maliang|gz_zhangfei"]: 4,
-			// 枭姬和旋略都吃失去装备，勇进能主动制造装备流转。
-			["gz_lingtong|gz_sunshangxiang"]: 5,
-			// 调度推动装备使用和转移，枭姬吃装备离区收益。
-			["gz_lvfan|gz_sunshangxiang"]: 5,
-			// 甘露交换装备可以主动触发枭姬过牌。
-			["gz_sunshangxiang|gz_wuguotai"]: 4,
-			// 甘露制造装备离区，旋略转化为拆牌控制。
-			["gz_lingtong|gz_wuguotai"]: 3,
-			// 双卖血收益，受伤后兼具拿伤害牌和遗计分牌。
-			["gz_caocao|gz_guojia"]: 4,
-			// 奸雄配节命，受伤后既能回收资源又能补手牌上限。
-			["gz_caocao|gz_xunyu"]: 4,
-			// 放逐和遗计都吃受伤触发，兼具过牌和翻面节奏。
-			["gz_caopi|gz_guojia"]: 4,
-			// 放逐配节命，受伤后能补手牌并控制敌方节奏。
-			["gz_caopi|gz_xunyu"]: 4,
 			// 鬼才可辅助屯田判定，提升攒田稳定性。
 			["gz_dengai|gz_simayi"]: 3,
-			// 鬼才可控制刚烈判定，按局面选择伤害或弃牌。
-			["gz_simayi|gz_xiahoudun"]: 3,
-			// 观星提升锦囊牌质量，集智把普通锦囊转为过牌。
-			["gz_huangyueying|gz_zhugeliang"]: 3,
+			// 纳蛮回收打出的杀，咆哮能把杀资源转化为爆发。
+			["gz_maliang|gz_zhangfei"]: 4,
 			// 屯江/兴祚类过牌配合晋势力的高资源转化。
 			["gz_jin_simayi|gz_jin_zhangchunhua"]: 3,
 			// 族父母子组合，递牌和爆发窗口更稳定。
@@ -428,24 +439,7 @@ export class GetGuozhan extends Get {
 	 * @returns {number}
 	 */
 	guozhanVisibleRank(player) {
-		if (!player) {
-			return 0;
-		}
-		let rank = 0,
-			name1,
-			name2;
-		if (!player.isUnseen(0)) {
-			name1 = player.name1;
-			rank += get.guozhanRank(name1, player);
-		}
-		if (!player.isUnseen(1)) {
-			name2 = player.name2;
-			rank += get.guozhanRank(name2, player);
-		}
-		if (name1 && name2) {
-			rank += get.guozhanPairSynergy(name1, name2);
-		}
-		return rank;
+		return currentStrength(get.guozhanView(player));
 	}
 
 	/**
@@ -588,7 +582,8 @@ export class GetGuozhan extends Get {
 			},
 			canChoose: (main, deputy) => get.guozhanCanChoosePair(main, deputy),
 			preferredOrder: (a, b) => get.guozhanGetOrderedPair(a, b),
-			rank: name => get.guozhanRank(name),
+			rank: name => get.guozhanBaseRank(name),
+			general: (id, slot, base) => get.guozhanGeneral(id, slot, null, base),
 			synergy: (a, b) => get.guozhanPairSynergy(a, b),
 			health: (main, deputy) => draftHealth(lib.character[main], lib.character[deputy],
 				_status.connectMode ? "pingjun" : get.config("double_hp"),

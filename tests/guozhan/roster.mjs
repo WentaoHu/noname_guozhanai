@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { loadPublicRoster } from "./public-roster.mjs";
 import { launchBrowser, origin, serveGuozhan } from "./harness/browser.mjs";
 
 const assets = JSON.parse(await readFile("dist/web/game/asset.json", "utf8"));
@@ -46,6 +47,25 @@ try {
 	await button("返回列表").click();
 	await dialog.locator('[data-character="gz_caocao"]').click();
 	assert.equal(await dialog.locator(".retinue").count(), 0);
+	const readRating = panel => panel.evaluate(element => ({
+		score: element.querySelector("strong").textContent,
+		dimensions: Array.from(element.querySelectorAll("meter"), meter => [meter.getAttribute("aria-label"), meter.value]),
+	}));
+	const caoRating = await readRating(dialog.locator(".rating"));
+	assert.equal(caoRating.score, "45");
+	assert.deepEqual(caoRating.dimensions.map(([label]) => label), ["资源获取", "输出", "控制", "生存", "团队贡献", "发动机会"]);
+	const checkExplanation = async panel => {
+		const info = panel.locator(".rating-info");
+		const summary = info.locator("summary");
+		const explanation = info.locator("p");
+		assert.equal(await explanation.isVisible(), false);
+		await summary.click();
+		await explanation.waitFor();
+		assert.match(await explanation.innerText(), /暗将、势力分布和座次/);
+		await summary.click();
+		assert.equal(await explanation.isVisible(), false);
+	};
+	await checkExplanation(dialog.locator(".rating"));
 	await button("返回列表").click();
 	await button("不臣").click();
 	const rows = await page.evaluate(async () => {
@@ -137,8 +157,56 @@ try {
 	assert.match(await mengda.locator("img").getAttribute("src"), /gz_mengda.jpg$/);
 	await button("关闭").click();
 	await page.setViewportSize({ width: 1280, height: 800 });
+	// 首次启动的更新日志会暂停选将。
+	await page.evaluate(async () => {
+		const { game, lib } = await import("/noname.js");
+		game.saveConfig("version", lib.version);
+	});
 	await page.locator('#splash > div[link="guozhan"]').click();
 	await page.waitForFunction(async () => (await import("/noname.js"))._status.guozhanActiveFactions);
+	await page.locator(".dialog .button.character").first().waitFor({ timeout: 20000 });
+	await page.evaluate(async () => {
+		const { ui } = await import("/noname.js");
+		const button = document.createElement("div");
+		button.className = "button character";
+		button.link = "gz_caocao";
+		document.createDocumentFragment().append(button);
+		ui.click.intro.call(button, new MouseEvent("contextmenu"));
+	});
+	const reader = page.locator(".player-skill-reader");
+	await reader.getByRole("button", { name: "武将点评" }).click();
+	assert.deepEqual(await readRating(reader.locator(".skill-reader-rules:visible")), caoRating);
+	await checkExplanation(reader.locator(".skill-reader-rules:visible"));
+	const panel = reader.locator(".skill-reader-rules:visible");
+	const original = panel.locator(".author-tips");
+	assert.match(await panel.innerText(), /奸雄先摸再弃/);
+	assert.equal(await original.locator("p").isVisible(), false);
+	await original.locator("summary").click();
+	assert.match(await original.locator("p").innerText(), /弃一才捡牌/);
+	await original.locator("summary").click();
+	assert.equal(await original.locator("p").isVisible(), false);
+	const ids = (await loadPublicRoster()).map(row => row.id);
+	const missing = await page.evaluate(async ids => {
+		const { lib } = await import("/noname.js");
+		const { createCharacterReaderPanels } = await import("/noname/ui/ruleNotes.js");
+		return ids.filter(id => {
+			const notes = createCharacterReaderPanels([id]).find(([label]) => label === "武将点评")?.[1];
+			const text = lib.translate[id + "_play_notes"];
+			return !text || notes?.querySelector("section > p")?.textContent !== text;
+		});
+	}, ids);
+	assert.deepEqual(missing, []);
+	const publicNotes = await page.evaluate(async () => {
+		const { createGuozhanPlayerPanels } = await import("/noname/ui/ruleNotes.js");
+		const other = { name1: "gz_han_jianshuo", name2: "gz_han_zhangrang", isUnseen: slot => slot === 1 };
+		return createGuozhanPlayerPanels(other, [])[0][1].textContent;
+	});
+	assert.match(publicNotes, /集兵前/);
+	assert.equal(publicNotes.split("西园军人少").length - 1, 1);
+	assert.doesNotMatch(publicNotes, /张让|滔乱/);
+	await reader.getByRole("button", { name: "技能说明" }).click();
+	assert.equal(await reader.locator("meter:visible").count(), 0);
+	await reader.locator(".skill-reader-close").click();
 	const result = await page.evaluate(async () => {
 		const { get, lib, _status } = await import("/noname.js");
 		const ids = get.guozhanPrepareChoicePool(get.guozhanEnabledCharacters());

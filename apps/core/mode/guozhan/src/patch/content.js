@@ -404,6 +404,11 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 
 	function addChoiceHint(dialog) {
 		const hints = get.guozhanChoiceHint();
+		if (lib.config.touchscreen && lib.config.longpress_info) {
+			hints.push("长按武将查看详情");
+		} else if (!lib.config.touchscreen && lib.config.right_info) {
+			hints.push("右键点击武将查看详情");
+		}
 		if (!hints.length) {
 			return;
 		}
@@ -1390,7 +1395,7 @@ export const changeVice = [
 			} else {
 				player.chooseButton(true, ["选择要变更的武将牌", [event.tochange, "character"]]).ai = function (button) {
 					// @ts-expect-error 类型就是这么写的
-					return get.guozhanRank(button.link);
+					return get.guozhanReplacementValue(player, 1, button.link, player);
 				};
 			}
 		}
@@ -1442,7 +1447,7 @@ export const mayChangeVice = async (event, _trigger, player) => {
 		.set("ai", function () {
 			const player = get.player();
 			// @ts-expect-error 祖宗之法就是这么写的
-			return get.guozhanRank(player.name2, player) <= 3;
+			return get.guozhanRemovalCost(player, 1, player) < 3.5;
 		})
 		.forResult();
 	if (result.bool) {

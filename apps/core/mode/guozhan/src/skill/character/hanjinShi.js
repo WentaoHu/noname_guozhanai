@@ -1,3 +1,4 @@
+import { attitudeOf, isAlly, knownHandOf } from "../../ai/queries.js";
 import { game, get, lib, ui, _status } from "noname";
 import { publicRevival, rescueEstimate, visibleSkill } from "./shiRescue.js";
 import { guozhanPackEnabled } from "../../pool.js";
@@ -56,12 +57,8 @@ function gainFollower(player, name) {
 // 穿心只比较本次亮出的翼从。原副将的暗将信息仅用于本人决定是否换将。
 function deputyCost(viewer, defender) {
 	if (viewer !== defender && defender.isUnseen(1)) return 5;
-	const deputy = defender.name2;
-	const skills = followerSkills(deputy);
-	const active = skills.filter(skill => !defender.awakenedSkills.includes(skill));
-	if (!active.length) return 0;
-	let cost = Math.max(1, get.guozhanRank(deputy));
-	if (viewer === defender || !defender.isUnseen(0)) cost += get.guozhanPairSynergy(defender.name1, deputy);
+	const { active } = get.guozhanView(defender, viewer)[1];
+	let cost = get.guozhanRemovalCost(defender, 1, viewer);
 	if (active.some(key => lib.skill[key]?.zhenfa || lib.skill[key]?.limited)) cost += 2;
 	if (active.includes("gz_yiji") && defender.hp > 2) cost += 1;
 	return cost;
@@ -69,18 +66,18 @@ function deputyCost(viewer, defender) {
 
 function followerValue(name, owner, viewer) {
 	const skills = followerSkills(name);
-	const known = owner.getKnownCards(viewer);
-	const attacks = known.some(card => get.name(card, owner) === "sha");
+	const known = knownHandOf(viewer, owner);
+	const attacks = known.some(card => card.name === "sha");
 	let value = 0;
 	for (const key of skills) {
 		if (visibleSkill(viewer, owner, key) || owner.awakenedSkills.includes(key)) continue;
 		// 只估公开资源。张任评估敌人时不会读取对方的暗牌。
 		if (key === "gz_wudang" || key === "gz_xiliang" || key === "gz_xiangbing") value += attacks ? 5 : 3;
-		else if (key === "gz_baima") value += known.some(card => get.name(card, owner) === "shan") ? 4 : 2;
-		else if (key === "gz_huche") value += game.hasPlayer(other => other !== owner && !owner.isFriendOf(other) && other.countCards("e") && owner.inRange(other) && other.inRange(owner)) ? 4 : 1;
+		else if (key === "gz_baima") value += known.some(card => card.name === "shan") ? 4 : 2;
+		else if (key === "gz_huche") value += game.hasPlayer(other => other !== owner && !isAlly(owner, other) && other.countCards("e") && owner.inRange(other) && other.inRange(owner)) ? 4 : 1;
 		else if (key === "gz_lujiang") value += owner.countCards("e") > owner.countCards("h") ? 4 : 1;
 		else if (key === "gz_jinfan") value += owner.countCards("h") ? 3 : 1;
-		else if (key === "gz_feixiong") value += game.hasPlayer(other => other !== owner && !owner.isFriendOf(other) && other.hp === owner.hp) ? 4 : 1;
+		else if (key === "gz_feixiong") value += game.hasPlayer(other => other !== owner && !isAlly(owner, other) && other.hp === owner.hp) ? 4 : 1;
 		else if (key === "gz_qingzhou" || key === "gz_bazhen") value += 4;
 		else value += 2;
 	}
@@ -154,13 +151,13 @@ function fenmingCardCost(target) {
 function fenmingDiscardScore(player) {
 	return game.filterPlayer(target => target.isLinked() && target.countCards("he")).reduce((sum, target) => {
 		const value = fenmingCardCost(target);
-		if (target === player || player.isFriendOf(target)) return sum - value;
-		return get.attitude(player, target) < 0 ? sum + value : sum;
+		if (target === player || isAlly(player, target)) return sum - value;
+		return attitudeOf(player, target) < 0 ? sum + value : sum;
 	}, 0);
 }
 
 function fenmingLinkScore(player, target) {
-	if (target.isLinked() || target === player || player.isFriendOf(target) || get.attitude(player, target) >= 0) return 0;
+	if (target.isLinked() || target === player || isAlly(player, target) || attitudeOf(player, target) >= 0) return 0;
 	return fenmingCardCost(target);
 }
 
@@ -180,8 +177,8 @@ async function yinghunEffect(player) {
 	const num = player.getDamagedHp();
 	const chosen = await player.chooseTarget("英魂：选择一名其他角色", (_card, source, target) => source !== target)
 		.set("ai", target => {
-			const attitude = get.attitude(player, target);
-			if (player.isFriendOf(target)) return 5 * num;
+			const attitude = attitudeOf(player, target);
+			if (isAlly(player, target)) return 5 * num;
 			if (attitude > 0) return attitude * num;
 			// 敌人先摸一张，只有还能多弃牌时才有收益。
 			return -attitude * Math.min(num - 1, target.countCards("he"));
@@ -192,7 +189,7 @@ async function yinghunEffect(player) {
 	if (!drawMany) {
 		const drawThenDiscard = `摸${get.cnNumber(num)}张并弃置一张`;
 		const discardMany = `摸一张并弃置${get.cnNumber(num)}张`;
-		const control = await player.chooseControl(drawThenDiscard, discardMany).set("prompt", "英魂：选择一项").set("ai", () => (player.isFriendOf(target) || get.attitude(player, target) > 0 ? drawThenDiscard : discardMany)).forResult("control");
+		const control = await player.chooseControl(drawThenDiscard, discardMany).set("prompt", "英魂：选择一项").set("ai", () => (isAlly(player, target) || attitudeOf(player, target) > 0 ? drawThenDiscard : discardMany)).forResult("control");
 		drawMany = control === drawThenDiscard;
 	}
 	if (drawMany) {
@@ -233,8 +230,8 @@ export default {
 			if (!card) return;
 			const result = await player.chooseTarget("潜袭：令距离1的角色不能使用或打出该颜色的手牌", (_card, source, target) => get.distance(source, target) === 1)
 				.set("ai", target => {
-					if (player.isFriendOf(target) || !target.countCards("h")) return 0;
-					const attitude = get.attitude(player, target);
+					if (isAlly(player, target) || !target.countCards("h")) return 0;
+					const attitude = attitudeOf(player, target);
 					if (attitude >= 0) return 0;
 					const pressure = player.hasSha() && player.canUse("sha", target) ? 2 : 1;
 					return -attitude * pressure * Math.min(3, target.countCards("h"));
@@ -290,7 +287,7 @@ export default {
 			order: 8,
 			result: {
 				target(player, target) {
-					if (target !== player && !player.isFriendOf(target)) return 0;
+					if (target !== player && !isAlly(player, target)) return 0;
 					if (target.hasSkill("gz_hj_cunsi")) return 0;
 					// 满体力优先保留结束阶段的摸牌，除非能救急或立即获得用杀收益。
 					const urgent = target.hp <= 1;
@@ -414,7 +411,7 @@ export default {
 		},
 		check(event, player) {
 			const target = event.player;
-			return target !== player && !player.isFriendOf(target) && get.attitude(player, target) < 0;
+			return target !== player && !isAlly(player, target) && attitudeOf(player, target) < 0;
 		},
 		async content(_event, trigger, player) {
 			const shown = followerPool().randomSort().slice(0, 3);

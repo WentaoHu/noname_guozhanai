@@ -1,3 +1,4 @@
+import { attitudeOf } from "../../ai/queries.js";
 import { game, get } from "noname";
 
 const seal = "gz_xiyuanjun_sealed";
@@ -26,7 +27,7 @@ export default {
 				.chooseTarget("西园军：选择一名角色，背面选定其一张手牌", (_card, _player, target) => target.countCards("h") > 0)
 				.set("ai", target => {
 					const player = get.player();
-					return -get.attitude(player, target) * (target.hp <= 2 ? 1.5 : 1);
+					return -attitudeOf(player, target) * (target.hp <= 2 ? 1.5 : 1);
 				})
 				.forResult();
 		},

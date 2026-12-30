@@ -1,3 +1,5 @@
+import { knownCards } from "./ai/tactical.js";
+import { attitudeOf, isAlly, knownHandOf, viewFor } from "./ai/queries.js";
 import { protectsLife } from "./skill/character/bianAI.js";
 import { visibleSkill } from "./skill/character/shiRescue.js";
 import { game, get, lib, ui, _status } from "noname";
@@ -496,7 +498,7 @@ async function payPrintCost(event, player) {
 }
 
 function removalCost(player, name) {
-	return get.guozhanRank(name, player) + (protectsLife(player, name) ? 10 : 0);
+	return get.guozhanRemovalCost(player, name === player.name1 ? 0 : 1, player) + (protectsLife(player, name) ? 10 : 0);
 }
 
 // 仅用自己手中可实际救援的牌。不要调用 canSave，它也包含统领自身的虚拟牌。
@@ -509,12 +511,12 @@ function wantsToPrint(event, player, name, extra) {
 	const card = Object.assign({ name, isCard: true }, extra);
 	if (event.dying) {
 		if (player.countCards("hs", c => lib.filter.cardSavable(c, player, event.dying))) return false;
-		return player.isFriendOf(event.dying) && get.tag(card, "recover");
+		return isAlly(player, event.dying) && get.tag(card, "recover");
 	}
 	if (name === "wuxie" && event.info_map?.state > 0) {
 		const { target, targets, multitargets, card: incoming, player: source } = event.info_map;
 		return get.tag(incoming, "damage") && (multitargets ? targets : [target]).some(ally => {
-			if (!ally || !player.isFriendOf(ally)) return false;
+			if (!ally || !isAlly(player, ally)) return false;
 			const saves = ally === player ? unspentSaves(player) : 0;
 			return ally.hp + (ally.hujia || 0) + saves <= 1 && get.effect(ally, incoming, source, player) < 0;
 		});
@@ -532,25 +534,25 @@ function wantsToPrint(event, player, name, extra) {
 			}
 			return true;
 		}
-		return player.isLinked() && get.nature(attack?.card || {}) && game.hasPlayer(target => target !== player && target.isLinked() && player.isFriendOf(target) && target.hp + (target.hujia || 0) <= damage);
+		return player.isLinked() && get.nature(attack?.card || {}) && game.hasPlayer(target => target !== player && target.isLinked() && isAlly(player, target) && target.hp + (target.hujia || 0) <= damage);
 	}
 	// 主动进攻不按翼从的名义价值抵扣损失。借队友的统领时，只考虑可低成本移除的武将。
 	const affordable = printOptions(player, name).some(({ general, owner }) =>
-		removableSlots(player, general).some(slot => removalCost(player, names(player)[slot]) <= (owner === player ? 5 : 3)));
+		removableSlots(player, general).some(slot => removalCost(player, names(player)[slot]) < (owner === player ? 5.5 : 3.5)));
 	if (!affordable) return false;
 	if (name === "huogong") {
 		const suits = new Set(player.getCards("h").filter(card => lib.filter.cardDiscardable(card, player, "huogong"))
 			.map(card => get.suit(card, player)));
 		const cheapSlot = printOptions(player, name).some(({ general }) => removableSlots(player, general)
-			.some(slot => !protectsLife(player, names(player)[slot]) && get.guozhanRank(names(player)[slot], player) <= 3));
+			.some(slot => removalCost(player, names(player)[slot]) < 3.5));
 		if (suits.size < (cheapSlot ? 2 : 3)) return false;
-		return game.hasPlayer(target => get.attitude(player, target) < 0 && target.hp + (target.hujia || 0) <= 1
+		return game.hasPlayer(target => attitudeOf(player, target) < 0 && target.hp + (target.hujia || 0) <= 1
 			&& player.canUse(card, target) && get.effect(target, card, player, player) > 0
-			&& !target.getKnownCards(player).some(item => ["tao", "jiu", "wuxie"].includes(get.name(item, target)))
+			&& !knownHandOf(player, target).some(item => ["tao", "jiu", "wuxie"].includes(item.name))
 			&& !printOptions(target, "wuxie").length);
 	}
-	if (name === "jiu") return player.hasSha() && game.hasPlayer(target => !player.isFriendOf(target) && get.attitude(player, target) < 0 && target.hp + (target.hujia || 0) <= 2 && player.canUse({ name: "sha", isCard: true }, target) && get.effect(target, { name: "sha" }, player, player) > 0);
-	return get.tag(card, "damage") && game.hasPlayer(target => get.attitude(player, target) < 0 && target.hp + (target.hujia || 0) <= 1 && player.canUse(card, target) && get.effect(target, card, player, player) > 0);
+	if (name === "jiu") return player.hasSha() && game.hasPlayer(target => !isAlly(player, target) && attitudeOf(player, target) < 0 && target.hp + (target.hujia || 0) <= 2 && player.canUse({ name: "sha", isCard: true }, target) && get.effect(target, { name: "sha" }, player, player) > 0);
+	return get.tag(card, "damage") && game.hasPlayer(target => attitudeOf(player, target) < 0 && target.hp + (target.hujia || 0) <= 1 && player.canUse(card, target) && get.effect(target, card, player, player) > 0);
 }
 
 function mushunDiscarded(event, player) {
@@ -715,7 +717,7 @@ export const commanderSkills = {
 			const chosen = await player
 				.chooseTarget("将" + get.translation(card) + "交给一名其他角色", (_card, _source, target) => !_status.event.blocked?.has(target))
 				.set("blocked", blocked)
-				.set("ai", target => get.attitude(get.player(), target))
+				.set("ai", target => attitudeOf(get.player(), target))
 				.forResult();
 			if (!chosen.bool) return;
 			const receiver = chosen.targets[0];
@@ -739,7 +741,7 @@ export const commanderSkills = {
 		},
 		check(event, player) {
 			const source = event.respondTo[0];
-			return get.attitude(player, source) < 0 || source.hasCard(card => get.value(card, source) < 0, "e");
+			return attitudeOf(player, source) < 0 || source.hasCard(card => get.value(card, source) < 0, "e");
 		},
 		async content(event, trigger, player) {
 			const other = trigger.respondTo[0];
@@ -765,7 +767,7 @@ export const commanderSkills = {
 		async cost(event, trigger, player) {
 			event.result = await player.chooseToDiscard("h", get.prompt2(event.skill, trigger.player))
 				.set("target", trigger.player)
-				.set("ai", card => get.attitude(get.player(), get.event("target")) < 0 ? 6 - get.value(card) : 0)
+				.set("ai", card => attitudeOf(get.player(), get.event("target")) < 0 ? 6 - get.value(card) : 0)
 				.forResult();
 		},
 		async content(_event, trigger, player) {
@@ -793,7 +795,7 @@ export const commanderSkills = {
 				});
 				return;
 			}
-			const go = await player.chooseBool(get.prompt("gz_xiliang", trigger.target), "令其弃置一张牌").set("ai", () => get.attitude(get.player(), get.event().getTrigger().target) < 0).forResult();
+			const go = await player.chooseBool(get.prompt("gz_xiliang", trigger.target), "令其弃置一张牌").set("ai", () => attitudeOf(get.player(), get.event().getTrigger().target) < 0).forResult();
 			if (!go.bool) return;
 			player.logSkill("gz_xiliang", trigger.target);
 			await trigger.target.chooseToDiscard("he", true, "西凉精骑：弃置一张牌");
@@ -834,12 +836,12 @@ export const commanderSkills = {
 			order: 6,
 			result: {
 				player(player, target) {
-					if (get.attitude(player, target) >= 0 || !target.canUse({ name: "juedou", isCard: true }, player, false)) return 0;
+					if (attitudeOf(player, target) >= 0 || !target.canUse({ name: "juedou", isCard: true }, player, false)) return 0;
 					// 发动者先出杀。按修正牌名计入突袭，只读取对方公开手牌和手牌数。
 					const attacks = player.countCards("hs", card => get.name(card, player) === "sha" && lib.filter.cardRespondable(card, player));
-					const known = target.getKnownCards(player);
-					const certain = known.filter(card => get.name(card, target) === "sha").length;
-					const replies = certain + Math.ceil((target.countCards("h") - known.length) / 3);
+					const view = viewFor(player, target);
+					const certain = knownCards(view, target.playerid).filter(card => card.name === "sha").length;
+					const replies = certain + Math.ceil(view.unknownHandCount(target.playerid) / 3);
 					const rounds = Math.floor(attacks / (visibleSkill(player, target, "wushuang") ? 2 : 1));
 					const pressure = player.hasSkill("wushuang") ? 2 : 1;
 					if (rounds * pressure <= certain) return 0;

@@ -1,14 +1,15 @@
+import { keepBasic } from "../../ai/tactical.js";
+import { attitudeOf, isAlly, knownHandOf, ownCount, viewFor } from "../../ai/queries.js";
 import { game, get, lib, ui } from "noname";
 import { lethal, reservePeach } from "./bianAI.js";
 import { publicRevival, rescueEstimate } from "./shiRescue.js";
 
-const friendly = (player, target) => player === target || player.isFriendOf(target);
-const hostile = (player, target) => !friendly(player, target) && get.attitude(player, target) < 0;
+const hostile = (player, target) => !isAlly(player, target) && attitudeOf(player, target) < 0;
 
 export function keepCost(card, player) {
 	const name = get.name(card, player);
 	if (name === "tao" && (player.hp <= 1 || reservePeach(player))) return 20;
-	if (name === "shan" && player.hp <= 2 && player.countCards("h", "shan") <= 1) return 10;
+	if (name === "shan" && keepBasic(viewFor(player), name, { atMostOneDodge: true })) return 10;
 	return get.value(card, player);
 }
 
@@ -76,7 +77,7 @@ export function jieyueCost(card) {
 
 export function jieyueTarget(target, card = ui.selected.cards[0], player = get.player()) {
 	if (!card || !target) return 0;
-	const friend = player.isFriendOf(target);
+	const friend = isAlly(player, target);
 	const draw = player.hasJudge("bingliang") || player.hasSkillTag("skipDraw") ? 0 : 2;
 	const benefit = 4 + draw + (friend ? 2 : 0);
 	const name = get.name(card, player);
@@ -94,7 +95,7 @@ export function xuanhuDiscard(target) {
 }
 
 export function xuanhuTarget(player, target) {
-	if (!friendly(player, target) && get.attitude(player, target) <= 0) return 0;
+	if (!isAlly(player, target) && attitudeOf(player, target) <= 0) return 0;
 	const difference = Math.abs(target.countCards("h") - target.hp);
 	const heal = target.isDamaged() && difference === 1;
 	return (heal ? 6 : 1) + (heal && target.hp === 1 ? 4 : 0) + 1 / (1 + target.countCards("h"));
@@ -102,7 +103,7 @@ export function xuanhuTarget(player, target) {
 
 export function shouxiCost(hand) {
 	const { player, hanOwner: owner, hanEquipment: equip, hanMover: mover } = get.event();
-	if (friendly(player, mover)) return 0;
+	if (isAlly(player, mover)) return 0;
 	const value = get.value(equip, owner);
 	if (value <= 0) return 0;
 	const protect = get.subtype(equip) === "equip2" && owner.hp <= 2 ? 4 : 0;
@@ -115,7 +116,7 @@ export function fengyingBenefit(player) {
 	// 转化为锦囊后，毛玠本人已空手，摸牌前还要留出额外回合的弃牌成本。
 	const cost = original.reduce((sum, card) => sum + Math.max(0, keepCost(card, player)), 0);
 	let refill = player.maxHp;
-	for (const ally of game.filterPlayer(target => target !== player && player.isFriendOf(target))) {
+	for (const ally of game.filterPlayer(target => target !== player && isAlly(player, target))) {
 		refill += Math.max(0, ally.maxHp - ally.countCards("h"));
 	}
 	return 4 * refill - cost + (player.hp <= 1 ? 4 : 0) - 3;
@@ -152,7 +153,7 @@ function dingjunScore(player, recipient, victim, nature) {
 	if (!recipient.canUse(attack, victim, false)) return 0;
 	const effect = get.effect(victim, attack, recipient, player);
 	if (effect <= 0) return 0;
-	const kill = lethal(player, victim, 1) && !victim.getKnownCards(player, "shan").length;
+	const kill = lethal(player, victim, 1) && !knownHandOf(player, victim).some(card => card.name === "shan");
 	return effect + (kill ? 10 : 0) + (victim.countCards("h") === 0 ? 2 : 0);
 }
 
@@ -162,7 +163,7 @@ export function dingjunVictim(player, recipient, victim) {
 }
 
 export function dingjunRecipient(player, recipient) {
-	if (recipient === player || !friendly(player, recipient)) return 0;
+	if (recipient === player || !isAlly(player, recipient)) return 0;
 	return Math.max(...game.filterPlayer().map(victim => dingjunVictim(player, recipient, victim)));
 }
 
@@ -175,7 +176,7 @@ export function dingjunButton(button) {
 	if (!hostile(recipient, target)) return 0;
 	if (effect <= 0) return effect;
 	// 对方已明示有闪时，回交廉价牌还能触发恩怨。
-	const knownDodge = target.getKnownCards(recipient, "shan").length > 0;
+	const knownDodge = knownHandOf(recipient, target).some(card => card.name === "shan");
 	const spare = recipient.countCards("he", card => keepCost(card, recipient) <= 5);
 	if (knownDodge && spare >= 2 && !recipient.hasSkillTag("directHit_ai", false, { card, target })) return 0;
 	// 空手残敌可能当场出局，优先于回交两牌让法正摸一张。
@@ -190,7 +191,7 @@ function iceSurvival(player, cost) {
 	if (dodge || !lethal(player, player, 1)) return true;
 	if (player.hasSkill("gz_hj_keshou") && others.length >= 2 && lib.filter.cardEnabled({ name: "shan" }, player, "forceEnable")) return true;
 	if (heal && !player.hasSkillTag("noSave")) return true;
-	return game.hasPlayer(mate => mate !== player && player.isFriendOf(mate)
+	return game.hasPlayer(mate => mate !== player && isAlly(player, mate)
 		&& mate.getKnownCards(player).some(card => get.name(card, mate) === "tao" && mate.canSaveCard(card, player)));
 }
 
@@ -211,7 +212,7 @@ export function jueyanSource(target) {
 	const card = ui.selected.buttons[0]?.link;
 	if (!card || !iceSurvival(player, card)) return 0;
 	// 有队友可配合时优先队友；敌方可以选择拆牌，不主动把高价值装备送入风险中。
-	if (player.isFriendOf(target)) return 5;
+	if (isAlly(player, target)) return 5;
 	// 候选角色是冰杀的使用者，陆抗是受击者。无双等标签按这次出杀判断。
 	const attack = { name: "sha", nature: "ice", isCard: true, cards: [card] };
 	if (target.hasSkillTag("unequip", false, { name: attack.name, card: attack, target: player })
@@ -226,6 +227,6 @@ export function keshouCard(card) {
 	const damage = (attack?.baseDamage || 1) + (attack?.extraDamage || 0);
 	const name = get.name(card, player);
 	if (attack && !lethal(player, player, damage) && damage === 1 && name === "tao"
-		&& player.countCards("h", "tao") >= 2 && !player.hasSkillTag("noRecover")) return -1;
+		&& ownCount(player, "tao") >= 2 && !player.hasSkillTag("noRecover")) return -1;
 	return 12 - get.value(card, player);
 }

@@ -28,13 +28,15 @@ const { GetGuozhan } = await import(new URL("patch/get.js", mode));
 const { PlayerGuozhan } = await import(new URL("patch/player.js", mode));
 const { GameGuozhan } = await import(new URL("patch/game.js", mode));
 const { chooseCharacterOLContent } = await import(new URL("patch/content.js", mode));
+const { default: quan } = await import(new URL("character/quan.js", mode));
+const { default: bian } = await import(new URL("character/bian.js", mode));
 const { default: normal } = await import(new URL("character/normal.js", mode));
 const { guozhan } = await import(new URL("info/rank.js", mode));
 const { default: buchen } = await import(new URL("character/buchen.js", mode));
 hook.deregister();
 for (const name of Object.getOwnPropertyNames(GetGuozhan.prototype).filter(name => name !== "constructor")) get[name] = GetGuozhan.prototype[name];
 lib.element.player = PlayerGuozhan.prototype;
-lib.character = { ...normal, gz_mengda: buchen.gz_mengda, gz_test_dual: new lib.element.Character({ group: "shu", doubleGroup: ["wei", "shu"], hp: 4, maxHp: 4 }) };
+lib.character = { ...normal, gz_lukang: quan.gz_lukang, gz_lingtong: bian.gz_lingtong, gz_mengda: buchen.gz_mengda, gz_test_dual: new lib.element.Character({ group: "shu", doubleGroup: ["wei", "shu"], hp: 4, maxHp: 4 }) };
 lib.guozhanRank = guozhan;
 const guan = "gz_guanyu", zhang = "gz_zhangfei", huang = "gz_huangzhong", liu = "gz_liubei";
 const list = [guan, zhang, huang];
@@ -45,7 +47,7 @@ test("AI-01 actual rank, synergy and perfect-pair score; no doubled odds", () =>
 	assert.equal(options.length, 3);
 	const strong = options.find(option => key(option.pair) === key([guan, zhang]));
 	assert.equal(strong.synergy, 7);
-	assert.equal(strong.mainRank + strong.deputyRank, get.guozhanRank(guan) + get.guozhanRank(zhang));
+	assert.equal(strong.mainRank + strong.deputyRank, get.guozhanBaseRank(guan) + get.guozhanBaseRank(zhang));
 	assert.equal(strong.perfectPair, 1.25);
 	assert.equal(new Set(strong.parts.map(part => part.effectKey)).size, strong.parts.length);
 	assert.equal(strong.total, strong.mainRank + strong.deputyRank + strong.synergy + strong.healthScore + strong.perfectPair);
@@ -273,4 +275,66 @@ test("AI-01 brawl-specific picker retains priority and may explicitly delegate",
 		check(player, list);
 		assert.deepEqual(chosen, [guan, zhang]);
 	} finally { _status.brawl = previous; Math.random = previousRandom; }
+});
+
+// Frozen before AI-04. Each row offers two legal combinations, with the
+// preferred one first. Ties are misses. No score-derived acceptance threshold.
+test("AI-04 paired choices and removal order", () => {
+	const pairs = [
+		// Attack supply, active equipment loss, retrial, extra draws for a discard.
+		[[guan, zhang], [huang, zhang]],
+		[["gz_lingtong", "gz_sunshangxiang"], ["gz_lingtong", "gz_lvmeng"]],
+		[["gz_simayi", "gz_zhenji"], ["gz_guojia", "gz_zhenji"]],
+		[["gz_zhouyu", "gz_sunshangxiang"], ["gz_zhouyu", "gz_xiaoqiao"]],
+		// Preserve the draw phase for Tuxi. Avoid competing for red cards.
+		[["gz_zhangliao", "gz_xuhuang"], ["gz_zhangliao", "gz_zhanghe"]],
+		[["gz_machao", "gz_sp_zhugeliang"], [guan, "gz_sp_zhugeliang"]],
+		// Put the main-only skill in the correct slot.
+		[["gz_zhouyu", "gz_ganning"], ["gz_ganning", "gz_zhouyu"]],
+		[["gz_zhugeliang", "gz_zhaoyun"], ["gz_zhaoyun", "gz_zhugeliang"]],
+	];
+	const rules = get.guozhanDraftRules();
+	const score = pair => {
+		assert.ok(rules.canChoose(...pair));
+		return scoreDraftPairs(pair, { ...rules, canChoose: (a, b) => a === pair[0] && b === pair[1] })[0].total;
+	};
+	lib.skill = { gz_niepan: { limited: true } };
+	const cost = (name1, name2, awakenedSkills = [], disabledSkills = {}) => {
+		for (const id of [name1, name2]) for (const skill of lib.character[id].skills) lib.skill[skill] ??= {};
+		const p = { name1, name2, awakenedSkills, disabledSkills, isUnseen: () => false };
+		return get.guozhanRemovalCost ? get.guozhanRemovalCost(p, 1, p) : get.guozhanRank(name2, p);
+	};
+	const pt = "gz_pangtong", spent = ["gz_niepan"];
+	const removal = [
+		[cost(liu, pt), cost(liu, pt, spent)],
+		[cost(liu, pt, spent), cost(liu, pt, spent, { gz_lianhuan: ["disabled"] })],
+		[cost(guan, zhang), cost(huang, zhang)],
+		[cost("gz_simayi", "gz_zhenji"), cost("gz_guojia", "gz_zhenji")],
+		[cost("gz_lingtong", "gz_sunshangxiang"), cost("gz_lvmeng", "gz_sunshangxiang")],
+	];
+	const draft = pairs.map(row => row.map(score));
+	console.log("AI-04 paired scores:", JSON.stringify({ draft, removal }));
+	assert.ok([...draft, ...removal].flat().every(Number.isFinite));
+	assert.ok(removal.every(([preferred, alternative]) => preferred > alternative));
+	assert.ok(draft.every(([preferred, alternative]) => preferred > alternative));
+});
+
+test("AI-04 same-faction 61 and 69 with equal health, position, synergy and reveal reward", () => {
+	const [a, b] = ["gz_zhoutai", "gz_lukang"].map(id => get.guozhanDraftOptions([id, "gz_ganning"])[0]);
+	assert.equal(get.guozhanRank("gz_zhoutai"), get.guozhanRank("gz_lukang"));
+	assert.equal(get.guozhanBaseScore("gz_zhoutai"), 61);
+	assert.equal(get.guozhanBaseScore("gz_lukang"), 69);
+	for (const key of ["healthScore", "position", "synergy", "perfectPair"]) assert.equal(a[key], b[key]);
+	assert.ok(b.total > a.total);
+});
+
+test("AI-04 a public estimate must not even read the hidden ID", () => {
+	const target = {
+		name1: guan, isUnseen: i => i === 1,
+		get name2() { throw Error("hidden ID accessed"); },
+	};
+	assert.equal(get.guozhanVisibleRank(target), 4.4);
+	assert.equal(get.guozhanRemovalCost(target, 0, {}), 4.4);
+	assert.equal(get.guozhanRemovalCost(target, 1, {}), 5);
+	assert.equal(get.guozhanReplacementValue(target, 0, huang, {}), get.guozhanBaseRank(huang));
 });

@@ -122,5 +122,6 @@ scene("血路低血保唯一闪", [qun, low(hand(bao, dismantle, dodge, sha), 2)
 	{ 2: { hand: [dodge] }, 3: { equip: [] } });
 scene("勘镇不向空手敌人送闪", [qun, hand(liu, dodge), wei, shu], use,
 	{ 2: { hand: [dodge], ...skill("kanzhen", 0) }, 4: { hand: [] } });
+// 庞统涅槃后是否再掉一点体力取决于军令。验证他确实自救，且诸葛恪承担了一次反噬。
 scene("黩武二血可承担反噬", [wei, low(ke, 2), low(unit("pangtong", "shu", "zhaoyun", 3)), zhou], use,
-	{ 2: { hp: 1, skills: { gzduwu_count: 1 } }, 3: { hp: 2 } }, { seed: 802 });
+	{ 2: { hp: 1, skills: { gzduwu_count: 1 } }, 3: { inGame: true, awakened: ["gz_niepan"] } }, { seed: 802 });

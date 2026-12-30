@@ -39,7 +39,7 @@ export const scenarios = [
 		action: { type: "phaseUse", player: 2 },
 		expect: { vice: "gz_sunquan", skills: { gz_diancai: 1, mayChangeVice: 1 } },
 	},
-	decision("shu", "gz_guanyu", "gz_zhangfei", 49, ["gz_zhurong", "gz_liubei"], "gz_liubei"),
+	decision("shu", "gz_guanyu", "gz_zhangfei", 49, ["gz_zhurong", "gz_liubei"], "gz_zhangfei"),
 	decision("han", "gz_han_wangyun", "gz_han_jianshuo", 50, ["gz_han_zhangrang"], "gz_han_jianshuo"),
 	decision("wei", "gz_zhangliao", "gz_caocao", 45, ["gz_xuzhu", "gz_xunyu"], "gz_xunyu"),
 	decision("wei", "gz_zhangliao", "gz_yuejin", 61, ["gz_xunyu"], "gz_yuejin"),
