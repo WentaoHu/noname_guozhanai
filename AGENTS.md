@@ -14,7 +14,7 @@
 
 ## 分包清单
 
-查原图归属、双势力组合和项目分包时，见[汉晋武将分组](docs/skill_source/hanjin-groups.md)和[可筛选清单](docs/skill_source/hanjin-groups.csv)。
+按分包和势力查名单，见[汉晋武将分组](docs/skill_source/hanjin-groups.md)。
 
 新增功能、技能修复、配音映射、AI 调整和批量回归先按下表选包，再按上述规则核对晋势力的开放范围。按设计文档标题编号核对全部主势力，例如 WEI&SHU079 孟达为魏、蜀双势力。本局禁用某一势力只限制配将和身份声明，保留原始势力信息。
 
