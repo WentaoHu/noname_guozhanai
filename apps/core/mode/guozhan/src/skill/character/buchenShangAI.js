@@ -1,18 +1,18 @@
+import { attitudeOf, isAlly } from "../../ai/queries.js";
 import { game, get, lib } from "noname";
 import { keepCost, orderValue } from "./quanAI.js";
 import { publicRevival, rescueEstimate } from "./shiRescue.js";
 
 // 国战交换基准：一点体力约值两张普通牌。濒死、救命牌和无效伤害另算。
 const cardsPerHp = 2;
-const friend = (p, t) => p === t || p.isFriendOf(t);
 
 export function xingwu(event, player) {
 	const target = event.player;
-	if (get.attitude(player, target) <= 2 || player.countCards("h") > 3) return false;
+	if (attitudeOf(player, target) <= 2 || player.countCards("h") > 3) return false;
 	if (player.hp > 1 || !player.countCards("h", card => ["tao", "shan", "jiu"].includes(get.name(card, player)))) return true;
 	// 只能用自己能交给队友的牌和已知手牌判断，不能看队友的暗牌。
 	return player.getCards("h").concat(target.getKnownCards(player)).some(card =>
-		get.tag(card, "damage") && game.hasPlayer(t => get.attitude(player, t) < 0 && target.canUse(card, t)));
+		get.tag(card, "damage") && game.hasPlayer(t => attitudeOf(player, t) < 0 && target.canUse(card, t)));
 }
 
 export function yixieCard(button) {
@@ -26,7 +26,7 @@ export function yixieCard(button) {
 export function mijiaoTarget(player, target) {
 	const diff = player.countCards("h") - target.countCards("h");
 	if (!diff) return 0;
-	if (friend(player, target)) {
+	if (isAlly(player, target)) {
 		if (diff > 0) return diff;
 		if (!target.isDamaged() || -diff >= cardsPerHp || get.recoverEffect(target, player, player) <= 0) return 0;
 		const known = target.getKnownCards(player);
@@ -35,7 +35,7 @@ export function mijiaoTarget(player, target) {
 			["tao", "jiu"].includes(get.name(card, target)) || get.value(card, target) >= 7)) return 0;
 		return cardsPerHp + diff;
 	}
-	if (get.attitude(player, target) >= 0) return 0;
+	if (attitudeOf(player, target) >= 0) return 0;
 	if (diff < 0) return diff;
 	if (get.damageEffect(target, player, player, "thunder") <= 0) return 0;
 	return -Math.max(0, cardsPerHp - diff);
@@ -43,7 +43,7 @@ export function mijiaoTarget(player, target) {
 
 export function wenjiTarget(target) {
 	const player = get.player();
-	const hostility = -get.attitude(player, target);
+	const hostility = -attitudeOf(player, target);
 	if (hostility <= 0 || !player.countCards("he")) return hostility;
 	const cards = player.getCards("he");
 	const cost = Math.min(...cards.map(c => keepCost(c, player)));
@@ -59,7 +59,7 @@ export function lixiaCard(button) {
 }
 
 export function yichiTarget(player, target) {
-	if (get.attitude(player, target) >= 0) return 0;
+	if (attitudeOf(player, target) >= 0) return 0;
 	const known = target.getKnownCards(player);
 	const high = Math.max(0, ...known.map(card => get.number(card, target)));
 	const unknown = target.countCards("h") - known.length;
@@ -77,8 +77,8 @@ export function fuxiaoChoice() {
 	const order = get.event().getParent();
 	const { source, player } = order;
 	const limit = Math.min(5, Math.max(...game.players.map(t => t.countCards("h"))));
-	const refill = Math.max(0, ...game.players.filter(t => friend(source, t)).map(t => limit - t.countCards("h")));
-	return orderValue(order) >= (friend(player, source) ? refill : -refill) ? 0 : 1;
+	const refill = Math.max(0, ...game.players.filter(t => isAlly(source, t)).map(t => limit - t.countCards("h")));
+	return orderValue(order) >= (isAlly(player, source) ? refill : -refill) ? 0 : 1;
 }
 
 export function daoyunTarget(player, target) {

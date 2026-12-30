@@ -1,3 +1,4 @@
+import { attitudeOf, isAlly } from "../../ai/queries.js";
 import { lib, game, ui, get, ai, _status } from "noname";
 import { buyiChoice } from "./quanAI.js";
 import { duwuRisk } from "./buchenXiaAI.js";
@@ -9987,6 +9988,17 @@ export default {
 		selectCard: [0, 1],
 		multitarget: true,
 		multiline: true,
+		// StepCompiler rebuilds content without module bindings. Keep this callback
+		// beside chooseOrder so it can resolve the decision adapter at response time.
+		respondOrder() {
+			const evt = _status.event.getParent(2);
+			const junlingEff = get.junlingEffect(evt.player, evt.junling, evt.current, evt.targets, evt.current);
+			const damageEff = get.damageEffect(evt.current, evt.player, evt.current);
+			const attitudeSelf = attitudeOf(evt.current, evt.current);
+			const drawEff = get.effect(evt.player, { name: "draw" }, evt.player, evt.current);
+
+			return junlingEff > damageEff / attitudeSelf + drawEff ? 0 : 1;
+		},
 		content() {
 			"step 0";
 			player.awakenSkill("gzduwu");
@@ -10011,15 +10023,7 @@ export default {
 					.chooseJunlingControl(player, event.junling, targets)
 					.set("prompt", "黩武")
 					.set("choiceList", ["执行该军令", "不执行该军令并受到1点伤害"])
-					.set("ai", function () {
-						var evt = _status.event.getParent(2);
-						var junlingEff = get.junlingEffect(evt.player, evt.junling, evt.current, evt.targets, evt.current);
-						var damageEff = get.damageEffect(evt.current, evt.player, evt.current);
-						var attitudeSelf = get.attitude(evt.current, evt.current);
-						var drawEff = get.effect(evt.player, { name: "draw" }, evt.player, evt.current);
-
-						return junlingEff > damageEff / attitudeSelf + drawEff ? 0 : 1;
-					});
+					.set("ai", lib.skill.gzduwu.respondOrder);
 			} else {
 				event.goto(4);
 			}
@@ -10052,7 +10056,7 @@ export default {
 				player(player) {
 					if (
 						game.countPlayer(function (current) {
-							return !current.isFriendOf(player) && !player.inRange(current);
+							return !isAlly(current, player) && !player.inRange(current);
 						}) <= Math.min(2, Math.max(0, game.roundNumber - 1))
 					) {
 						return 1;
@@ -13025,7 +13029,7 @@ export default {
 			return event.player.isFriendOf(player) && event.reason && event.reason.name == "damage";
 		},
 		check(event, player) {
-			return get.attitude(player, event.player) > 0;
+			return attitudeOf(player, event.player) > 0;
 		},
 		logTarget: "source",
 		preHidden: true,
