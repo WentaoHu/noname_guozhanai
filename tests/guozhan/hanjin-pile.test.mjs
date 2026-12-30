@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildHanjinPile, hanjinBasePile, hanjinLordEquipment } from "../../apps/core/mode/guozhan/src/info/hanjinPile.js";
+import { buildHanjinPile, buildHanjinShibeiPile, hanjinBasePile, hanjinLordEquipment } from "../../apps/core/mode/guozhan/src/info/hanjinPile.js";
 const all=["wei","shu","wu","qun","han","jin"];
 test("印刷槽位、应变牌与君主装备数量",()=>{
  assert.equal(hanjinBasePile.length,162);
@@ -49,4 +49,28 @@ test("关闭应变只删除铜雀与应变标签，合纵保留",()=>{
  assert.ok(!b.some(c=>c[2]==="tongque"||c[4].some(t=>t.startsWith("yingbian_"))));
  assert.equal(a.filter(c=>c[4].includes("lianheng")).length,b.filter(c=>c[4].includes("lianheng")).length);
  b[0][4].push("tamper");assert.ok(!buildHanjinPile(all,true)[0][4].includes("tamper"));
+});
+
+import { resolveHanjinCardArt } from "../../apps/core/mode/guozhan/src/info/hanjinCardArt.js";
+import { existsSync } from "node:fs";
+test("汉晋势备始终关闭应变、替换晋装备且保留合纵",()=>{
+ for(let mask=0;mask<64;mask++){
+  const active=all.filter((_,i)=>mask&(1<<i));
+  for(const wild of [false,true]){
+   const settings={hanjinAdaptation:true,hanjinLordDisabled:{gz_hj_dragon_phoenix:true}};
+   const actual=buildHanjinShibeiPile(active,wild,settings);
+   assert.deepEqual(actual,buildHanjinPile(active.filter(f=>f!=="jin"),wild,{...settings,hanjinAdaptation:false}));
+   assert.ok(actual.every(c=>c[2]!=="tongque"&&!c[4].some(t=>t.startsWith("yingbian_"))));
+  }
+ }
+});
+test("两套汉晋牌堆每种实际牌面均有 FreeKill 原图",()=>{
+ const cards=[...hanjinBasePile,...buildHanjinPile([],false)];
+ for(const [, , name,nature,tags] of cards){
+  const path=resolveHanjinCardArt(name,nature,tags);
+  assert.ok(path,name);
+  assert.ok(existsSync(new URL("../../apps/core/"+path,import.meta.url)),path);
+ }
+ assert.notEqual(resolveHanjinCardArt("wuxie",null,["guo"]),resolveHanjinCardArt("wuxie"));
+ for(const nature of ["fire","ice","thunder"])assert.notEqual(resolveHanjinCardArt("sha",nature),resolveHanjinCardArt("sha"));
 });

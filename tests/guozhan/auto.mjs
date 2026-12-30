@@ -17,7 +17,7 @@ const { values, positionals } = parseArgs({
 const stackFrames = stackFrameLimit(values["stack-frames"]);
 const count = Number(positionals[0] ?? 10);
 if (positionals.length > 1 || !Number.isSafeInteger(count) || count < 1) throw Error("请指定正整数局数");
-if (!["normal","hanjin"].includes(values.deck)) throw Error("deck 只能为 normal 或 hanjin");
+if (!["normal","hanjin_shibei","hanjin"].includes(values.deck)) throw Error("deck 只能为 normal、hanjin_shibei 或 hanjin");
 const verbose = values.verbose;
 const log = message => { if (verbose) console.log(message); };
 const gameLog = (index, message) => log("[Game " + index + "/" + count + "] " + message);
@@ -123,13 +123,13 @@ async function setupMatch({ selected, deck, adaptation, experiment }) {
  const originalCards=ui.create.cards;
  ui.create.cards=function(...args){
   const r=originalCards.apply(this,args);
-  if(deck==="hanjin"){
+  if(deck==="hanjin" || deck==="hanjin_shibei"){
    const declared=lib.card.list.map(c=>c.slice(0,5));
    const tags=[...new Set([...declared.flatMap(c=>c[4]||[]),...Object.keys(_status.cardtag||{}).filter(tag=>tag.startsWith("yingbian_")||tag==="lianheng"||tag==="guo")])];
    const actual=Array.from(ui.cardPile.childNodes).map(c=>[c.suit,c.number,c.name,c.nature??null,tags.filter(tag=>c.hasTag(tag))]);
    const key=c=>JSON.stringify([c[0],c[1],c[2],c[3]||null,[...(c[4]||[])].sort()]);
    const expected=declared.map(key).sort(), realized=actual.map(key).sort();
-   deckAudit={declared:declared.length,actual:actual.length,exact:JSON.stringify(expected)===JSON.stringify(realized),active:[...get.guozhanActiveFactions()],adaptation};
+   deckAudit={declared:declared.length,actual:actual.length,exact:JSON.stringify(expected)===JSON.stringify(realized),active:[...get.guozhanActiveFactions()],adaptation: deck==="hanjin" && adaptation};
    if(!deckAudit.exact)throw Error("汉晋实际牌堆与定义不一致 "+JSON.stringify(deckAudit));
   }
   return r;
@@ -237,7 +237,7 @@ async function play(browser, index, adaptation) {
 		}
 		if (!report.seats) throw Error("选将超时");
 		report.deck = await page.evaluate(() => window.readDeck());
-		if (values.deck==="hanjin" && !report.deck?.exact) throw Error("缺少实际牌堆验收");
+		if (["hanjin","hanjin_shibei"].includes(values.deck) && !report.deck?.exact) throw Error("缺少实际牌堆验收");
 		gameLog(index, report.seats.length + " players initialized, deck " + values.deck + " / " + (report.deck?.actual ?? "legacy") + " cards");
 		if (experimentOptions) collectExperiment(await page.evaluate(since => window.readAIExperiment(since), report.experiment?.decisions.length ?? 0));
 		report.roster = await page.evaluate(() => window.coverageRoster());

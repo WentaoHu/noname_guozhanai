@@ -67,7 +67,7 @@ export const hanjinSkills={
  gz_hj_linxiao_yuyu_skill:lord({}),
  _gz_hj_linxiao_moves:{
   ruleSkill:true,charlotte:true,forced:true,popup:false,trigger:{global:["equipAfter","loseAfter","gainAfter","loseAsyncAfter","addJudgeAfter","addToExpansionAfter"]},
-  filter(e){return _status.mode==="hanjin"&&_status.currentPhase?.isIn()&&((e.name==="equip"&&e.vcards?.some(c=>c.name===id("linxiao_yuyu")))||game.hasPlayer(p=>e.getl?.(p)?.es?.some(c=>c.name===id("linxiao_yuyu"))));},
+  filter(e){return ["hanjin","hanjin_shibei"].includes(_status.mode)&&_status.currentPhase?.isIn()&&((e.name==="equip"&&e.vcards?.some(c=>c.name===id("linxiao_yuyu")))||game.hasPlayer(p=>e.getl?.(p)?.es?.some(c=>c.name===id("linxiao_yuyu"))));},
   async content(e,t){const p=_status.currentPhase,swapped=t.swapEquip===true||t.swapped===true;if(swapped)await p.recover();else await p.draw();}
  },
  gz_hj_jinxiu_zhengpao_skill:lord({
@@ -148,7 +148,7 @@ export function installHanjinAdaptation(){
 
 // Extend the existing action, not a second independently usable skill.
 export function withHanjinLianheng(base){
- const transferable=(card,player)=>_status.mode==="hanjin"&&get.position(card,true)==="e"&&card.name===id("shenshou_sizhao")&&!player.hasSkill("gz_hj_shenshou_active");
+ const transferable=(card,player)=>["hanjin","hanjin_shibei"].includes(_status.mode)&&get.position(card,true)==="e"&&card.name===id("shenshou_sizhao")&&!player.hasSkill("gz_hj_shenshou_active");
  return {...base,position:"he",filter(event,player){return base.filter(event,player)||player.getCards("e").some(card=>transferable(card,player));},
  filterCard(card,player){return get.position(card,true)==="h"?base.filterCard(card,player):transferable(card,player);}};
 }

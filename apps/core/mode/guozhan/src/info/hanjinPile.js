@@ -213,3 +213,17 @@ export function buildHanjinPile(activeFactions, wild = false, settings = {}) {
 		return [card];
 	});
 }
+
+// Independent HanJin Shibei mode uses the same fixed slots, without adaptation.
+// Jin cannot enter this mode even if a stale configuration lists it.
+export function buildHanjinShibeiPile(activeFactions, wild = false, settings = {}) {
+	return buildHanjinPile(activeFactions.filter(faction => faction !== "jin"), wild, {...settings, hanjinAdaptation: false});
+}
+
+export function isHanjinDeck(mode) {
+	return mode === "hanjin" || mode === "hanjin_shibei";
+}
+
+export function buildGuozhanHanjinDeck(mode, activeFactions, wild = false, settings = {}) {
+	return mode === "hanjin_shibei" ? buildHanjinShibeiPile(activeFactions, wild, settings) : buildHanjinPile(activeFactions, wild, settings);
+}

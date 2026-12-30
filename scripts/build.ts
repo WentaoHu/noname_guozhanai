@@ -98,7 +98,10 @@ if (staticWeb) {
 	const manifest = path.join(output, "game", "asset.json");
 	const assets: string[] = JSON.parse(await fs.readFile(manifest, "utf8"));
 	const files = new Set(Object.entries(directories).flatMap(([dir, [, names]]) => names.map(name => path.posix.join(dir, name))));
-	const published = assets.filter(file => files.has(file));
+	const published = [...new Set([
+		...assets.filter(file => files.has(file)),
+		...[...files].filter(file => file.startsWith("image/guozhan/card/") && file.endsWith(".png")),
+	])];
 	await fs.writeFile(manifest, JSON.stringify(published, null, "\t"));
 	await fs.writeFile(path.join(output, "web-files.json"), JSON.stringify(directories));
 }

@@ -8,6 +8,8 @@ try {
 	await serveGuozhan(page);
 	await page.addInitScript(() => localStorage.setItem("gplv3_noname_alerted", "true"));
 	await page.goto(origin + "/");
+	const manifest = await page.evaluate(async () => (await fetch("/game/asset.json")).json());
+	assert.equal(manifest.filter(path => path.startsWith("image/guozhan/card/")).length, 82);
 	const dialog = page.locator(".deck-panel");
 	const gallery = dialog.locator(".card-gallery");
 	const cards = () => gallery.locator(".card");
@@ -61,6 +63,16 @@ try {
 	await gallery.getByRole("button", {name: "赤霄剑 ♥9"}).click();
 	assert.match(await dialog.locator(".deck-detail").innerText(), /赤霄剑/);
 
+	await button("汉晋势备").click();
+	const shibeiCount = await page.evaluate(async () => {
+		const { buildHanjinShibeiPile } = await import("/mode/guozhan/src/info/hanjinPile.js");
+		return buildHanjinShibeiPile(["wei","shu","wu","qun","han"],false).length;
+	});
+	assert.equal(await cards().count(), shibeiCount);
+	assert.equal(await equipment("tongque").count(), 0);
+	assert.equal(await dialog.getByRole("checkbox", {name:"启用应变"}).count(), 0);
+	assert.equal(await gallery.locator(".card:not(.complete-face)").count(), 0);
+	assert.equal(await gallery.locator(".card > .image").evaluateAll(nodes => nodes.every(node => getComputedStyle(node).backgroundImage.includes("/image/guozhan/card/"))), true);
 	await button("汉晋应变").click();
 	await equipment("gz_hj_dragon_phoenix").waitFor();
 	const hanjinCount = await page.evaluate(async () => {
@@ -68,6 +80,8 @@ try {
 		return buildHanjinPile(["wei","shu","wu","qun","han"], false).length;
 	});
 	assert.equal(await cards().count(), hanjinCount);
+	assert.equal(await gallery.locator(".card:not(.complete-face)").count(), 0);
+	assert.equal(await gallery.locator(".card > .image").evaluateAll(nodes => nodes.every(node => getComputedStyle(node).backgroundImage.includes("/image/guozhan/card/"))), true);
 	assert.equal(await equipment("gz_hj_zouyu_fan").count(), 0);
 	assert.equal(await equipment("huxinjing").count(), 1);
 	assert.equal(await equipment("tongque").count(), 1);
