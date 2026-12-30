@@ -3453,7 +3453,7 @@ export default {
 					.set(
 						"choice",
 						(() => {
-							let rank = get.guozhanRank(trigger.source.name1, trigger.source) - get.guozhanRank(trigger.source.name2, trigger.source);
+							let rank = get.guozhanRemovalCost(trigger.source, 0, player) - get.guozhanRemovalCost(trigger.source, 1, player);
 							if (rank == 0) {
 								rank = Math.random() > 0.5 ? 1 : -1;
 							}

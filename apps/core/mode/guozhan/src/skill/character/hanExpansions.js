@@ -412,7 +412,7 @@ const skills = {
 				await target.link(true);
 			} else {
 				const slot = await player.chooseControl(["主将", "副将"]).set("prompt", "鬻爵：选择暗置哪张武将牌")
-					.set("ai", () => get.guozhanRank(target.name2, target) > get.guozhanRank(target.name1, target) ? 1 : 0).forResult("index");
+					.set("ai", () => get.guozhanRemovalCost(target, 1, player) > get.guozhanRemovalCost(target, 0, player) ? 1 : 0).forResult("index");
 				await target.hideCharacter(slot);
 				target.addTempSkill("gz_han_yujue_hidden", phaseAfter);
 				target.markAuto("gz_han_yujue_hidden", [slot === 0 ? target.name1 : target.name2]);

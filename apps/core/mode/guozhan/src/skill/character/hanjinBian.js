@@ -259,12 +259,12 @@ export default {
 			const choices = player.hasViceCharacter() ? ["移去一张", "变更副将"] : ["移去一张"];
 			const control = choices.length === 1 ? choices[0] : await player.chooseControl(choices)
 				.set("prompt", "化形")
-				.set("choice", shouldReplaceVice(player) && souls.some(name => get.guozhanRank(name) > get.guozhanRank(player.name2, player)) ? 1 : 0)
+				.set("choice", shouldReplaceVice(player) && souls.some(name => get.guozhanReplacementValue(player, 1, name, player) > get.guozhanRemovalCost(player, 1, player)) ? 1 : 0)
 				.forResult("control");
 			let name = souls[0];
 			if (souls.length > 1) {
 				const { links } = await player.chooseButton(true, [`化形：${control}，请选择一张“魂”`, [souls, "character"]])
-					.set("ai", button => control === "变更副将" ? get.guozhanRank(button.link) : 10 - get.guozhanRank(button.link)).forResult();
+					.set("ai", button => control === "变更副将" ? get.guozhanReplacementValue(player, 1, button.link, player) : 10 - get.guozhanBaseRank(button.link)).forResult();
 				name = links?.[0];
 			}
 			if (!name) return;

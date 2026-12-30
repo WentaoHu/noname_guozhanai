@@ -334,7 +334,7 @@ const skills = {
 					.filter(id => groupOf(id).includes(p.identity) && !id.startsWith("gz_jun_"))
 					.randomGets(3);
 				if (options.length)
-					await replace(p, i, (await p.chooseButton(["谏疏：变更主将", [options, "character"]], true).set("ai", b => get.guozhanRank(b.link)).forResult()).links[0]);
+					await replace(p, i, (await p.chooseButton(["谏疏：变更主将", [options, "character"]], true).set("ai", b => get.guozhanReplacementValue(p, i, b.link, p)).forResult()).links[0]);
 			}
 		},
 	},
@@ -729,7 +729,7 @@ const skills = {
 				pool = p.getStorage("gz_bc_jianji").filter(id => groupOf(id).includes(o.identity));
 			if (pool.length && !get.is.jun(o.name1)) {
 				const id = (await o.chooseButton(["摄诏：更换主将，否则失去体力", [pool, "character"]])
-					.set("ai", b => get.guozhanRank(b.link) - ai.slotValue(o, 0) + (o.hp <= 1 ? 20 : 1)).forResult()).links?.[0];
+					.set("ai", b => get.guozhanReplacementValue(o, 0, b.link, o) - ai.slotValue(o, 0, o) + (o.hp <= 1 ? 20 : 1)).forResult()).links?.[0];
 				if (id) {
 					p.unmarkAuto("gz_bc_jianji", [id]);
 					await replace(o, 0, id);
