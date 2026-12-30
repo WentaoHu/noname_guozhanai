@@ -1,3 +1,4 @@
+import { runInSlots } from "./harness/slots.mjs";
 import { runPage } from "./harness/scenario-page.mjs";
 import assert from "node:assert/strict";
 import { launchBrowser } from "./harness/browser.mjs";
@@ -20,10 +21,10 @@ const { values, positionals } = parseArgs({
 if (positionals.length > 1) throw Error("请指定至多一个场景过滤关键词");
 const pattern = positionals[0] ?? "";
 const skillAI = values["skill-ai"];
-if (values.parallel !== undefined && !skillAI) throw Error("--parallel 仅用于 --skill-ai");
-const skillAIConcurrency = Number(values.parallel ?? 3);
-if (!Number.isSafeInteger(skillAIConcurrency) || skillAIConcurrency < 1) throw Error("请指定正整数并发数");
+const concurrency = Number(values.parallel ?? (skillAI ? 3 : 1));
+if (!Number.isSafeInteger(concurrency) || concurrency < 1) throw Error("请指定正整数并发数");
 const verifyAIRepro = values["verify-ai-repro"];
+if (verifyAIRepro && concurrency !== 1) throw Error("AI 复现检查必须先串行运行");
 if (verifyAIRepro && skillAI) throw Error("--skill-ai 与 --verify-ai-repro 不能同时使用");
 if (verifyAIRepro && pattern !== "AI-02") throw Error("--verify-ai-repro requires the AI-02 scenario filter");
 const stackFrames = stackFrameLimit(values["stack-frames"]);
@@ -90,18 +91,13 @@ function verifyGroup(results) {
 	if (baseline && otherSeed) assert.notDeepEqual(baseline.opening.pile, otherSeed.opening.pile, "AI-02 different seed must change shuffled deck");
 }
 
-async function runScenarios(concurrency, offset = 0) {
-	const results = [];
-	for (let start = 0; start < scenarios.length; start += concurrency) {
-		const batch = scenarios.slice(start, start + concurrency);
-		results.push(...await Promise.all(batch.map((scenario, i) => run(scenario, offset + start + i + 1))));
-	}
-	return results;
+function runScenarios(limit, offset = 0) {
+	return runInSlots(scenarios.length, limit, i => run(scenarios[i], offset + i + 1));
 }
 
 try {
-	if (skillAI) console.log("武将 AI 固定场景数", scenarios.length, "每批最多并发", skillAIConcurrency);
-	const results = await runScenarios(skillAI ? skillAIConcurrency : 1);
+	console.log("固定场景数", scenarios.length, "并发上限", concurrency);
+	const results = await runScenarios(concurrency);
 	if (pattern === "AI-02" && !process.exitCode) verifyGroup(results);
 	if (verifyAIRepro && !process.exitCode) {
 		const parallel = await runScenarios(4, scenarios.length);

@@ -41,8 +41,10 @@ node tests/guozhan/auto.mjs
 # 跑 30 局，显示实时进度
 node tests/guozhan/auto.mjs 30 --verbose
 
-# 跑 100 局，每组并行 4 局
+# 跑 100 局，最多同时运行 4 局，空位立即补局
 node tests/guozhan/auto.mjs 100 --parallel 4 --verbose
+# 汉晋前 3 局开启应变，后 2 局关闭应变，共用 3 个并发位置
+node tests/guozhan/auto.mjs 5 --deck hanjin --parallel 3 --no-adaptation-games 2 --stack-frames 500 --verbose
 
 # 针对深层递归/栈溢出，保留 500 帧
 node tests/guozhan/auto.mjs 5 --deck hanjin --stack-frames 500 --verbose
@@ -55,7 +57,7 @@ pnpm test:guozhan:auto 30 --verbose
 | --- | --- |
 | 局数 | 正整数，默认 10 |
 | `--packs` | 指定分包 ID，以英文逗号分隔，不加空格 |
-| `--parallel` | 每组并行对局数，默认 1；按机器性能调节 |
+| `--parallel` | 同时运行的对局上限，默认 1，空位立即补局。报告按原局号排序 |
 | `--verbose` | 输出开局、选将、轮数、存活人数、异常和报告保存进度 |
 | `--stack-frames` | JS 异常与调试器堆栈最大帧数，默认 100，可设 1–500 |
 
@@ -158,7 +160,7 @@ Remove-Item Env:HARNESS_TRACE
 
 [武将 AI 回归](../../.github/workflows/guozhan-skill-ai.yml)在 PR 改动引擎 AI、国战 AI、武将定义、技能或场景测试框架时运行所有武将托管场景。纯文档或素材改动跳过。运行器递归读取 `tests/guozhan/skills/**/*.test.mjs` 导出的 `scenarios`，以场景的 `bots` 设置识别托管用例。`true` 让一号位以外的角色托管，`"all"` 让所有座位托管。新增场景时让被测武将由引擎决策，并断言实际选人、用牌或结算结果。脚本场景仍由全量回归覆盖。
 
-CI 每批最多并发跑 5 个独立页面。本地默认并发 3 个页面，使用 `node tests/guozhan/run.mjs --skill-ai --parallel 5` 可复现 CI 的并发设置。没有匹配项或任一场景失败都会使检查失败。用日志里的场景名做单项复测，失败报告见 Actions 的 `guozhan-skill-ai-failures` 附件。
+CI 最多同时跑 5 个独立页面，场景结束就补下一个。本地默认并发 3 个页面，使用 `node tests/guozhan/run.mjs --skill-ai --parallel 5` 可复现 CI 的并发设置。没有匹配项或任一场景失败都会使检查失败。用日志里的场景名做单项复测，失败报告见 Actions 的 `guozhan-skill-ai-failures` 附件。
 
 其他专项测试：
 

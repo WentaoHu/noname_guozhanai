@@ -5,6 +5,8 @@ on:
     paths:
       - 'tests/guozhan/ai-report*'
       - 'tests/guozhan/verify-ai-report.mjs'
+      - 'tests/guozhan/harness/slots.mjs'
+      - 'tests/guozhan/slots.test.mjs'
       - 'tests/guozhan/auto.mjs'
       - 'tests/guozhan/run.mjs'
       - 'tests/guozhan/harness/ai-experiment.mjs'
@@ -35,13 +37,13 @@ jobs:
           cache: pnpm
       - run: pnpm --filter . --filter noname... install --frozen-lockfile
       - name: 检查对战报告、覆盖统计与牌堆
-        run: node --test tests/guozhan/ai-report.test.mjs tests/guozhan/coverage.test.mjs tests/guozhan/summary.test.mjs tests/guozhan/hanjin-pile.test.mjs
+        run: node --test tests/guozhan/slots.test.mjs tests/guozhan/ai-report.test.mjs tests/guozhan/coverage.test.mjs tests/guozhan/summary.test.mjs tests/guozhan/hanjin-pile.test.mjs
       - run: pnpm build:web
       - run: google-chrome --version
       - name: 对照固定场景的串行与并行结果
         run: node tests/guozhan/run.mjs "AI-02" --verify-ai-repro
       - name: 验证汉晋装备与牌堆规则
-        run: node tests/guozhan/run.mjs hanjin-deck
+        run: node tests/guozhan/run.mjs hanjin-deck --parallel 3
       - name: 模拟 4 局八人实战（固定种子，两组 AI 策略对照）
         run: node tests/guozhan/auto.mjs 4 --packs guozhan_default,guozhan_han --deck normal --seed 521 --compare low-positive --parallel 3 --verbose
       - name: 核对 AI 对战报告

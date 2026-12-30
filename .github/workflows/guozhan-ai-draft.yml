@@ -34,7 +34,7 @@ jobs:
         id: build
       - run: google-chrome --version
       - name: 验证 AI 选将与更换副将
-        run: node tests/guozhan/run.mjs AI-01
+        run: node tests/guozhan/run.mjs AI-01 --parallel 3
       - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         name: 模拟 10 局八人实战（标准将池，普通牌堆）
         run: node tests/guozhan/auto.mjs 10 --packs guozhan_default,guozhan_han --deck normal --parallel 3 --verbose
