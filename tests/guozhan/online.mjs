@@ -52,6 +52,9 @@ async function startServices() {
 async function connect(origin, report) {
 	const { name } = report;
 	const page = await browser.newPage();
+	page.on("framenavigated", frame => {
+		if (frame === page.mainFrame()) report.loads = (report.loads ?? 0) + 1;
+	});
 	page.setDefaultTimeout(30000);
 
 	await installDiagnostics(page, report, message => console.error(name, message.slice(0, 400)));
@@ -141,8 +144,16 @@ async function play(origin) {
 	const pages = await Promise.all(reports.map(report => connect(origin, report)));
 	const [host, guest] = pages;
 	await host.evaluate(() => match.ui.createRoomButton.click());
-	await host.locator(".menu-start-button:visible").last().dispatchEvent("click");
-	await host.waitForSelector(".connectbutton1");
+	// 两个菜单都保留启动按钮，必须点大厅刚刚打开的联机菜单。
+	await host.waitForFunction(() => {
+		const menu = match.ui.connectMenuContainer;
+		const button = menu?.querySelector(".menu-start-button");
+		return match._status.creatingroom && menu && !menu.classList.contains("hidden") &&
+			button && !button.animating && !button.classList.contains("dim");
+	});
+	await host.evaluate(() => match.ui.connectMenuContainer.querySelector(".menu-start-button").click());
+	console.log("房主已申请建房");
+	await host.waitForSelector(".connectbutton1", { timeout: 45000 });
 	await host.evaluate(observe, { name: "房主", lobby });
 	await host.waitForFunction(() => !!match.ui.connectStartButton);
 	result.room = await host.evaluate(() => {
@@ -159,7 +170,8 @@ async function play(origin) {
 	assert.ok(key, "缺少房间号");
 	await guest.waitForFunction(key => match.ui.rooms?.some(r => r.key === key), key);
 	await guest.evaluate(key => match.ui.rooms.find(r => r.key === key).click(), key);
-	await guest.waitForSelector(".connectbutton1");
+	console.log("客机已申请入房");
+	await guest.waitForSelector(".connectbutton1", { timeout: 45000 });
 	await guest.evaluate(observe, { name: "客机", lobby });
 	await host.waitForFunction(() => match.game.connectPlayers.filter(p => p.nickname).length === 2);
 	console.log("两人入座");
