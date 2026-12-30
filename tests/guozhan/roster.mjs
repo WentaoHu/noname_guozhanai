@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { loadPublicRoster } from "./public-roster.mjs";
 import { launchBrowser, origin, serveGuozhan } from "./harness/browser.mjs";
 
 const assets = JSON.parse(await readFile("dist/web/game/asset.json", "utf8"));
@@ -140,6 +141,33 @@ try {
 	await reader.getByRole("button", { name: "武将点评" }).click();
 	assert.deepEqual(await readRating(reader.locator(".skill-reader-rules:visible")), caoRating);
 	await checkExplanation(reader.locator(".skill-reader-rules:visible"));
+	const panel = reader.locator(".skill-reader-rules:visible");
+	const original = panel.locator(".author-tips");
+	assert.match(await panel.innerText(), /奸雄先摸再弃/);
+	assert.equal(await original.locator("p").isVisible(), false);
+	await original.locator("summary").click();
+	assert.match(await original.locator("p").innerText(), /弃一才捡牌/);
+	await original.locator("summary").click();
+	assert.equal(await original.locator("p").isVisible(), false);
+	const ids = (await loadPublicRoster()).map(row => row.id);
+	const missing = await page.evaluate(async ids => {
+		const { lib } = await import("/noname.js");
+		const { createCharacterReaderPanels } = await import("/noname/ui/ruleNotes.js");
+		return ids.filter(id => {
+			const notes = createCharacterReaderPanels([id]).find(([label]) => label === "武将点评")?.[1];
+			const text = lib.translate[id + "_play_notes"];
+			return !text || notes?.querySelector("section > p")?.textContent !== text;
+		});
+	}, ids);
+	assert.deepEqual(missing, []);
+	const publicNotes = await page.evaluate(async () => {
+		const { createGuozhanPlayerPanels } = await import("/noname/ui/ruleNotes.js");
+		const other = { name1: "gz_han_jianshuo", name2: "gz_han_zhangrang", isUnseen: slot => slot === 1 };
+		return createGuozhanPlayerPanels(other, [])[0][1].textContent;
+	});
+	assert.match(publicNotes, /集兵前/);
+	assert.equal(publicNotes.split("西园军人少").length - 1, 1);
+	assert.doesNotMatch(publicNotes, /张让|滔乱/);
 	await reader.getByRole("button", { name: "技能说明" }).click();
 	assert.equal(await reader.locator("meter:visible").count(), 0);
 	await reader.locator(".skill-reader-close").click();

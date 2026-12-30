@@ -1952,6 +1952,16 @@ div.select-all:not(.card):not(.player) {
 	font-weight: normal;
 	white-space: nowrap;
 }
+.rule-notes-list .author-tips {
+	margin-top: 10px;
+}
+.rule-notes-list .author-tips summary {
+	color: #dfc597;
+	cursor: pointer;
+}
+.rule-notes-list .author-tips[open] summary {
+	margin-bottom: 6px;
+}
 .rule-notes-list .rating-info summary {
 	display: block;
 	cursor: pointer;
