@@ -96,6 +96,6 @@ export const scenarios = [
 		sequence({ type: "damage", player: 1, target: 3, amount: 2, nature: "fire" }, turn), skill("yibian", 0)),
 	test("异变三点火伤后攻击敌人", [unit("gz_bc_zhangbaozhangliang"), { ...shu, hp: 5, maxHp: 5 }],
 		sequence({ type: "damage", player: 1, target: 3, amount: 3, nature: "fire" }, turn), { hp: 1, ...skill("yibian", 1) }, 2),
-	test("异变不攻击队友", [unit("gz_bc_zhangbaozhangliang"), { ...partner, main: "gz_dengai", hp: 5, maxHp: 5 }, ...others.map(o => ({ ...o, identity: "wei" }))],
+	test("异变不攻击队友", [unit("gz_bc_zhangbaozhangliang"), { ...partner, main: "gz_caoren", hp: 5, maxHp: 5 }, ...others.map(o => ({ ...o, identity: "wei" }))],
 		sequence({ type: "damage", player: 1, target: 3, amount: 3, nature: "fire" }, turn), { hp: 2, ...skill("yibian", 0) }, 2),
 ];

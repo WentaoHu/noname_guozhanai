@@ -7,8 +7,8 @@ export const generalDeathAudio = {
 	"gz_bq_mengguan": ["gz_bq_mengguan.mp3"],
 	"gz_bq_lixiu": ["gz_bq_lixiu.mp3"],
 	"gz_bq_simazhong": ["gz_bq_simazhong.mp3"],
-	"gz_duyu": ["gz_duyu.mp3"],
-	"gz_malong": ["gz_malong.mp3"],
+	"gz_hj_duyu": ["gz_hj_duyu.mp3"],
+	"gz_hj_malong": ["gz_hj_malong.mp3"],
 	"gz_qianhong": ["gz_qianhong.mp3"],
 	"gz_wanghun": ["gz_wanghun.mp3"],
 	"gz_xunxu": ["gz_xunxu.mp3"],
@@ -604,6 +604,7 @@ export const generalDeathAudio = {
 };
 
 export const generalSkillAudio = {
+	"gz_bc_yidu": ["skill/gz_bc_yidu1.mp3", "skill/gz_bc_yidu2.mp3"],
 	"gz_hj_lierong": ["skill/gz_hj_lierong1.mp3", "skill/gz_hj_lierong2.mp3"],
 	"gz_hj_qinbian": ["skill/gz_hj_qinbian1.mp3", "skill/gz_hj_qinbian2.mp3"],
 	"gz_hj_yingzheng": ["skill/gz_hj_yingzheng1.mp3", "skill/gz_hj_yingzheng2.mp3"],

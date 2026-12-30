@@ -103,3 +103,11 @@ test("离线 CLI 跨包合并、重复目录防重、完整公开分母及 HTML"
 		assert.match(await readFile(join(dir, "summary.html"), "utf8"), /非真实跑局结果/);
 	} finally { await rm(dir, { recursive: true, force: true }); }
 });
+
+test("归档晋将无势力快照也不得进入历史分母，同名不回填", () => {
+	const old = character("gz_jin_simayi", "guozhan_jin", ["fakequanbian"]);
+	const recent = character("gz_hanjin_jin_simayi", "guozhan_hanjin_jin", ["gz_hanjin_jin_quanbian"], { group: "jin" });
+	const result = summarizeCoverage([{ coverageVersion: 2, roster: [old, recent], seats: [[old.id]], skills: {} }]);
+	assert.equal(result.eligible, 1);
+	assert.equal(result.played, 0);
+});

@@ -47,8 +47,8 @@ test("公开名单逐 ID、技能、基准和发布数据一致", async () => {
 	validate(reviews, roster);
 	const source = await readFile(new URL("info/baseRatings.generated.js", mode), "utf8");
 	assert.equal(source.replaceAll("\r\n", "\n"), projection(reviews));
-	assert.equal(new Set(Object.values(guozhan).flat()).size, 310);
-	assert.equal(Object.values(guozhan).flat().length, 310);
+	assert.equal(new Set(Object.values(guozhan).flat()).size, 271);
+	assert.equal(Object.values(guozhan).flat().length, 271);
 	const { get } = await loadGet();
 	for (const row of reviews) {
 		assert.equal(get.guozhanBaseScore(row.id), row.baseScore, row.id);
@@ -143,4 +143,31 @@ test("虚拟新增和共享凶算修订后，重新发布仅改变受影响 ID",
 		}
 	}
 	assert.equal(baseRatings.fixture, undefined);
+});
+
+test("晋版本隔离：登记版本的技能均在本扩展定义，不从旧版加载", async () => {
+	const root = new URL("../../apps/core/mode/guozhan/src/", import.meta.url);
+	const { readdir } = await import("node:fs/promises");
+	const { maintainedJin } = await import(new URL("jinRoster.js", root));
+	const legacy = ["gz_jin_simayi", "gz_new_jin_simayi", "gz_jin_simashi", "gz_jin_guohuai", "gz_duyu", "gz_malong", "gz_yangjun"];
+	for (const id of legacy) {
+		assert.equal(maintainedJin(id), false);
+		assert.equal(baseRatings[id], undefined, id);
+		assert.equal(roster.some(row => row.id === id), false, id);
+	}
+	const ids = roster.filter(row => maintainedJin(row.id));
+	assert.equal(ids.length, 29);
+	const scripts = new URL("skill/character/", root);
+	for (const file of await readdir(scripts)) {
+		if (!file.endsWith(".js")) continue;
+		const source = await readFile(new URL(file, scripts), "utf8");
+		assert.doesNotMatch(source, /(?:legacy-jin|\bgz_(?:yidu|zhefu|sanchen|pozhu|zhejin|beiluan|jiantong)\b)/u, file);
+	}
+	for (const { id, skills } of ids) {
+		assert.ok(skills.length, id);
+		for (const s of skills) {
+			assert.match(s.id, /^gz_(?:hanjin_jin|hj|bq|bc)_/u, id + " " + s.id);
+			assert.ok(s.name && s.name !== s.id, id + " " + s.id);
+		}
+	}
 });

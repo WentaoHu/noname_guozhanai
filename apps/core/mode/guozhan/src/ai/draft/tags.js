@@ -65,8 +65,8 @@ export const tags = {
 	gz_hanjin_jin_shibao: { gz_hanjin_jin_qianqu: { demand: "sha" } },
 	gz_hanjin_jin_zhanghua: { gz_hanjin_jin_fuli: { supply: "cards" }, gz_hanjin_jin_fengwu: { demand: "cards" } },
 	// 阵势变权及分壁
-	gz_duyu: { gz_hj_sanchen: { supply: "cards" }, gz_hj_pozhu: { slot: 0, demand: "cards" }, gz_hj_wuku: { slot: 1, demand: "equipment" } },
-	gz_malong: { gz_hj_fengxie: { supply: "lose-equip" } },
+	gz_hj_duyu: { gz_hj_sanchen: { supply: "cards" }, gz_hj_pozhu: { slot: 0, demand: "cards" }, gz_hj_wuku: { slot: 1, demand: "equipment" } },
+	gz_hj_malong: { gz_hj_fengxie: { supply: "lose-equip" } },
 	gz_qianhong: { gz_hj_lierong: { supply: "elemental-sha" }, gz_hj_qinbian: { demand: "cards" } },
 	gz_wanghun: { gz_hj_zongrong: { demand: "chain" } },
 	gz_xunxu: { gz_hj_yingzheng: { supply: "cards" }, gz_hj_bolv: { demand: "cards" } },

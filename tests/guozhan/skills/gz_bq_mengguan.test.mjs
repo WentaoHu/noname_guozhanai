@@ -5,7 +5,7 @@ export const scenarios = [
 		players: [
 			{
 				main: "gz_bq_mengguan",
-				vice: "gz_jin_simayi",
+				vice: "gz_hanjin_jin_simayi",
 				hp: 3,
 				maxHp: 4,
 				judge: ["lebu:spade", "bingliang:club"]

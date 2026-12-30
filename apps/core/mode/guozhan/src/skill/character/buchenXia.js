@@ -902,10 +902,42 @@ const skills = {
 				await x.damage(p);
 		},
 	},
+	yidu: {
+		trigger: { player: "useCardAfter" },
+		filter(event) {
+			return get.tag(event.card, "damage") && event.targets?.some(target => unhurtTarget(event, target));
+		},
+		async cost(event, trigger, player) {
+			event.result = await player.chooseTarget(
+				"遗毒：展示一名未受此牌伤害的目标的一至两张手牌",
+				(_card, _player, target) => unhurtTarget(get.event().yiduUse, target)
+			).set("yiduUse", trigger).set("ai", target => -get.attitude(get.player(), target)).forResult();
+		},
+		async content(event, trigger, player) {
+			const [target] = event.targets;
+			if (!unhurtTarget(trigger, target)) return;
+			const { cards } = await player.choosePlayerCard(target, "h", [1, 2], true)
+				.set("prompt", "遗毒：选择要展示的手牌")
+				.set("ai", () => ui.selected.buttons.length ? 0 : 1).forResult();
+			if (!cards?.length) return;
+			await target.showCards(cards, get.translation(player) + "发动了【遗毒】");
+			const color = get.color(cards[0], target);
+			if (cards.every(card => get.color(card, target) === color)) {
+				const held = cards.filter(card => target.getCards("h").includes(card));
+				if (held.length && target.isIn()) await target.discard(held, player);
+			}
+		},
+	},
 };
 function diamonds(e) {
 	if (e.type !== "discard" || e.getlx === false) return [];
 	return (e.cards2 || e.cards || []).filterInD("d").filter(c => get.suit(c) === "diamond");
+}
+
+// 按使用事件区分同名牌、转化牌和追加目标。伤害源变化不改变本次用牌的归属。
+function unhurtTarget(use, target) {
+	return use.targets.includes(target) && target.isIn() && target.countCards("h") > 0 &&
+		!target.getHistory("damage", damage => damage.getParent("useCard") === use).length;
 }
 
 const voices = {

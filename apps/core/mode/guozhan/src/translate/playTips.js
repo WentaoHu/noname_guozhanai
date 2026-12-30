@@ -1,7 +1,7 @@
 // 实战建议按公开国战 ID 编写。作者原文保留在 tips.js，搭档建议也计入每将三条上限。
 export default {
-	gz_duyu_play_notes: "☆ 三陈帮队友把手牌调成不同类别，给破竹多争取一次机会。",
-	gz_malong_play_notes: "☆ 锋械把敌方好装备换给己方前，先看失去原装备会触发谁的技能。",
+	gz_hj_duyu_play_notes: "☆ 三陈帮队友把手牌调成不同类别，给破竹多争取一次机会。",
+	gz_hj_malong_play_notes: "☆ 锋械把敌方好装备换给己方前，先看失去原装备会触发谁的技能。",
 	gz_qianhong_play_notes: "☆ 烈戎先算失去体力后能不能打到目标，只有一点体力时保住性命。",
 	gz_wanghun_play_notes: "☆ 总戎想靠横置连出多张杀，先看手中还有多少张，遄征会永久失去副将。",
 	gz_xunxu_play_notes: "☆ 应政回收队友打出的应变牌，拨律优先拿难用的手牌重铸。",
