@@ -1,5 +1,25 @@
+/* global document, localStorage */
+import { log } from "node:console";
 import assert from "node:assert/strict";
 import { launchBrowser, origin, serveGuozhan } from "./harness/browser.mjs";
+
+// 无论菜单内容有多长，按钮都要在打开时可见并能直接点到。
+async function checkQuickMenu(panel) {
+	const layout = await panel.evaluate(dialog => {
+		const controls = [...dialog.querySelectorAll("button, label")];
+		const rects = controls.map(el => el.getBoundingClientRect());
+		const inaccessible = controls.filter((el, index) => {
+			const r = rects[index];
+			const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+			return !el.contains(hit) || rects.slice(index + 1).some(other =>
+				other.left < r.right && other.right > r.left && other.top < r.bottom && other.bottom > r.top
+			);
+		});
+		const main = dialog.querySelector("main");
+		return [main.scrollHeight - main.clientHeight, main.scrollWidth - main.clientWidth, inaccessible.map(el => el.innerText)];
+	});
+	assert.deepEqual(layout, [0, 0, []]);
+}
 
 const browser = await launchBrowser();
 try {
@@ -25,12 +45,34 @@ try {
 		await new Promise(resolve => game.saveConfig("touchscreen", true, false, resolve));
 	});
 	await page.reload();
+	// 启动页窄卡与宽卡使用不同排版，切换后等标题完成过渡再测量。
+	await splash.waitFor();
+	for (const style of ["style1", "style2"]) {
+		await splash.evaluate(async (card, style) => {
+			card.parentElement.dataset.splash_style = style;
+			await Promise.all(card.getAnimations({ subtree: true }).map(animation => animation.finished));
+		}, style);
+		assert.equal(await splash.evaluate(card => {
+			const title = card.querySelector(".splashtext").getBoundingClientRect();
+			const rules = card.querySelector(".adjust").getBoundingClientRect();
+			return rules.left < title.right && rules.right > title.left && rules.top < title.bottom && rules.bottom > title.top;
+		}), false, style);
+	}
 	await page.locator(".adjust").tap();
 	await panel.locator("select").first().selectOption("6");
 	await tap("完成");
 	await page.locator(".home-settings").tap();
 	await tap("显示与操作");
-	await panel.locator("select").first().selectOption("fast");
+	await panel.locator("label").filter({ hasText: "游戏速度" }).locator("select").selectOption("fast");
+	await tap("背景");
+	const [background] = await panel.locator("select").first().selectOption({ index: 1 });
+	await tap("卡牌");
+	await panel.locator("select").first().selectOption("wood");
+	const [back] = await panel.locator("select").nth(1).selectOption({ index: 0 });
+	await tap("武将");
+	await panel.locator("select").first().selectOption("wood");
+	await panel.locator("select").nth(1).selectOption("gold");
+
 	await tap("完成");
 	await page.getByRole("button", { name: "牌堆", exact: true }).tap();
 	await page.locator('input[name="deck"]').last().check();
@@ -47,11 +89,37 @@ try {
 		return [game.players.length, lib.config.game_speed];
 	}), [6, "fast"]);
 
+	assert.deepEqual(await page.evaluate(async () => {
+		const { lib, ui } = await import("/noname.js");
+		return [lib.config.image_background, lib.config.card_style, lib.config.cardback_style,
+			lib.config.player_style, lib.config.border_style, ui.css.player_stylesheet.sheet.cssRules[0].style.backgroundImage.includes("wood.jpg")];
+	}), [background, "wood", back, "wood", "gold", true]);
+
 	const menu = page.locator("#roundmenu");
 	await menu.tap();
+	for (const [width, height] of [[844, 390], [1004, 443], [667, 375], [568, 320], [390, 844], [360, 740], [320, 568], [1024, 768], [1440, 900]]) {
+		await page.setViewportSize({ width, height });
+		await checkQuickMenu(panel);
+	}
+	await page.setViewportSize({ width: 844, height: 390 });
+	await tap("显示与操作");
+	await tap("卡牌");
+	await panel.locator("select").first().selectOption("music");
+	await page.waitForFunction(async () => {
+		const { ui } = await import("/noname.js");
+		return ui.css.card_style.href.endsWith("/card/music.css") && !!ui.css.card_style.sheet;
+	});
+	await tap("返回");
 	await panel.locator('input[type="range"]').first().fill("3");
 	await tap("国战规则");
+	assert.ok(await panel.locator("article > div").evaluateAll(titles =>
+		titles.length > 0 && titles.every(title => title.getBoundingClientRect().bottom <= title.nextElementSibling.getBoundingClientRect().top)
+	));
 	assert.ok((await panel.locator("article").innerText()).length > 50);
+	assert.equal(await panel.locator("main").evaluate(main => {
+		main.scrollTop = main.scrollHeight;
+		return main.scrollTop > 0 && main.scrollWidth <= main.clientWidth;
+	}), true);
 	await tap("返回");
 	await tap("继续游戏");
 	await panel.waitFor({ state: "hidden" });
@@ -89,7 +157,7 @@ try {
 	await desktop.locator(".gz-settings[open]").getByText("返回主屏", { exact: true }).click();
 	await start.waitFor();
 	assert.deepEqual(errors, []);
-	console.log("主屏规则、牌堆与速度保存、触屏开局、快捷菜单、继续选将和旧版菜单通过");
+	log("国战双卡面、九种视口快捷菜单、外观切换与保存、规则排版及旧版菜单通过");
 } finally {
 	await browser.close();
 }

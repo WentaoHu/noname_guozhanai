@@ -7,22 +7,24 @@
       <h2 id="settings-title">{{ titles[page] }}</h2>
       <button @click="close">{{ playing ? "继续游戏" : "完成" }}</button>
     </header>
-    <main :key="page">
+    <nav v-if="page === 'display'" class="categories" aria-label="显示与操作分类">
+      <button v-for="name in categoryNames" :key="name" :aria-pressed="category === name"
+        @click="category = name">{{ name }}</button>
+    </nav>
+    <main :key="page === 'display' ? category : page" :class="page">
       <template v-if="page === 'quick'">
-        <div class="actions">
+        <section class="actions">
           <button @click="run(ui.click.auto)" :disabled="ui.auto?.classList.contains('hidden')">{{ _status.auto ? "取消托管" : "托管" }}</button>
           <button @click="run(ui.click.pause)">记录</button>
-        </div>
-        <SettingRows :fields="volume" />
+        </section>
+        <section class="volume">
+          <SettingRows :fields="volume" />
+        </section>
         <nav class="quick-links">
           <button class="link" @click="page = 'display'">显示与操作</button>
           <button class="link" @click="page = 'help'">国战规则</button>
           <button class="link" @click="page = 'advanced'">高级设置</button>
         </nav>
-        <div class="actions end">
-          <button @click="leave(false)">重新开始</button>
-          <button @click="leave(true)">返回主屏</button>
-        </div>
       </template>
       <template v-else-if="page === 'home'">
         <button class="link" @click="page = 'rules'">对局规则</button>
@@ -38,8 +40,10 @@
         </details>
       </template>
       <template v-else-if="page === 'display'">
-        <SettingRows :fields="display" />
-        <label>界面缩放
+        <SettingRows :fields="categories[category]" />
+        <p v-if="category === '卡牌'" class="note">隐藏卡牌背景后，重开对局即可看到纯文字牌面。</p>
+        <p v-if="category === '武将'" class="note">选将样式在下次选将时生效。</p>
+        <label v-if="category === '操作'">界面缩放
           <select :value="zoom" @change="changeZoom">
             <option v-for="size in sizes" :key="size">{{ size }}</option>
           </select>
@@ -52,19 +56,26 @@
       </template>
       <article v-else-if="page === 'help'" v-html="lib.help['国战模式']"></article>
     </main>
+    <footer v-if="page === 'quick'" class="actions end">
+      <button @click="leave(false)">重新开始</button>
+      <button @click="leave(true)">返回主屏</button>
+    </footer>
   </dialog>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from "vue";
 import { game, lib, ui, _status } from "noname";
-import { volume, display, sound } from "./guozhanSettings.js";
+import { volume, display, sound, table, cards, generals } from "./guozhanSettings.js";
 import SettingRows from "./SettingRows.vue";
 
 const props = defineProps<{ playing?: boolean }>();
 const emit = defineEmits(["close", "legacy"]);
 const panel = ref<HTMLDialogElement>();
 const titles = { home: "设置", rules: "对局规则", quick: "快捷菜单", display: "显示与操作", advanced: "高级设置", help: "国战规则" };
+const categories = { 操作: display, 背景: table, 卡牌: cards, 武将: generals };
+const categoryNames = Object.keys(categories) as (keyof typeof categories)[];
+const category = ref<keyof typeof categories>("操作");
 const root = props.playing ? "quick" : "home";
 const page = ref<keyof typeof titles>(root);
 const rules = ["player_number", "choice_num", "initshow_draw", "aozhan"];
@@ -120,15 +131,16 @@ defineExpose({ open });
 
 .gz-settings {
   box-sizing: border-box;
-  width: min(420px, 94vw);
-  max-height: 92vh;
+  width: min(540px, 95vw);
+  max-height: 94dvh;
+  overflow: hidden;
   padding: 0;
   margin: auto;
   border: 1px solid #928263;
   border-radius: 14px;
   background: #212421;
   color: #f5efe3;
-  font: 16px/1.45 system-ui, sans-serif;
+  font: 17px/1.45 system-ui, sans-serif;
   text-align: left;
   white-space: normal;
   color-scheme: dark;
@@ -137,9 +149,9 @@ defineExpose({ open });
 .gz-settings[open] { display: flex; flex-direction: column; }
 .gz-settings::backdrop { background: #080a0bb0; }
 header,.actions,:deep(label) { display: flex; align-items: center; gap: 10px; }
-header { padding: 12px 16px; border-bottom: 1px solid #ffffff29; }
-h2 { flex: 1; font-size: 19px; margin: 0; }
-main { padding: 8px 16px 14px; overflow: auto; touch-action: pan-y; }
+header { flex: none; padding: 12px 18px; border-bottom: 1px solid #ffffff29; }
+h2 { flex: 1; font-size: 21px; margin: 0; }
+main { min-height: 0; padding: 8px 18px 14px; overflow: auto; touch-action: pan-y; }
 button,:deep(select) {
   color: inherit;
   font: inherit;
@@ -149,26 +161,62 @@ button,:deep(select) {
   padding: 7px 12px;
   cursor: pointer;
 }
+button { min-height: 44px; font-weight: 600; }
 button:hover,summary:hover { color: #ffdb94; }
 button:disabled { opacity: .5; }
 header button:last-child { background: #665237; }
 .actions { margin: 6px 0; }
 .actions button { flex: 1; }
-.end { margin-top: 16px; }
-.end button { color: #efc6aa; background: transparent; }
+footer.end { flex: none; margin: 0; padding: 12px 18px; border-top: 1px solid #ffffff29; background: #191c19; }
+.end button { min-height: 48px; font-size: 18px; }
+.end button:first-child { color: #ffd8bf; background: #47362c; border-color: #b78665; }
+.end button:last-child { color: #2a2012; background: #ebc98e; border-color: #ffdc9e; }
 :deep(label),.link,summary { min-height: 46px; border-bottom: 1px solid #ffffff1c; }
 :deep(label) { justify-content: space-between; }
+:deep(select) { max-width: 56%; min-width: min(145px, 44vw); text-overflow: ellipsis; }
 .link { display: block; width: 100%; text-align: left; padding: 0; border-width: 0 0 1px; background: transparent; border-radius: 0; }
 .link::after { content: "›" / ""; float: right; font-size: 21px; color: #d7b97e; }
 summary { line-height: 46px; cursor: pointer; color: #e4c694; }
-article { line-height: 1.7; }
+.categories { flex: none; display: flex; margin: 10px 14px 0; gap: 6px; }
+.categories button { flex: 1; padding-inline: 4px; }
+.categories [aria-pressed=true] { background: #ebc98e; color: #2a2012; }
+.note { font-size: 14px; color: #d9c6a3; margin: 12px 0 4px; }
+article { line-height: 1.7; overflow-wrap: anywhere; }
+article :deep(div) { position: static; display: block; font-size: 18px; font-weight: 650; color: #e4c694; }
 article :deep(ul) { padding-left: 22px; }
-@media (max-height: 480px) and (min-width: 540px) {
-  .gz-settings { width: min(580px, 94vw); }
-  header { padding: 7px 14px; }
+/* 宽屏时让常用操作与音量各占一列。底部操作不参与内容滚动。 */
+.quick-links { display: grid; gap: 8px; margin-top: 10px; }
+.quick-links .link { padding: 0 12px; background: #ffffff0a; border: 1px solid #ffffff29; border-radius: 7px; }
+@media (min-width: 560px) {
+  .gz-settings { width: min(640px, 94vw); }
+  main.quick {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    column-gap: 22px;
+  }
+  .quick-links { grid-column: 1 / -1; grid-template-columns: 1.3fr 1fr 1fr; }
+  .quick .actions button { min-height: 58px; font-size: 18px; }
+  .volume :deep(input[type=range]) { width: min(19vw, 152px); }
+}
+@media (min-width: 760px) and (min-height: 560px) {
+  .gz-settings { width: min(680px, 92vw); font-size: 18px; }
+  .quick { padding: 16px 22px 22px; }
+  .quick-links { gap: 12px; margin-top: 16px; }
+  .quick-links button,:deep(label) { min-height: 54px; }
+  .quick .actions button { min-height: 68px; }
+  footer.end { padding: 16px 22px; }
+  .end button { min-height: 54px; font-size: 19px; }
+}
+@media (max-height: 480px) {
+  header,footer.end { padding: 7px 14px; }
   main { padding: 4px 14px 10px; }
-  .quick-links { display: flex; gap: 12px; }
-  .quick-links button { flex: 1; }
-  .end { margin-top: 10px; }
+  .quick-links { margin-top: 6px; }
+  .categories { margin-top: 6px; }
+}
+@media (max-width: 375px) {
+  header,footer.end { padding-inline: 10px; }
+  h2 { font-size: 18px; }
+  button,:deep(select) { padding-inline: 8px; }
 }
 </style>

@@ -351,7 +351,7 @@ export const optionsMenu = function (connectMenu) {
 				if (sharedSettings.has(j)) {
 					menuUpdates.push(() => {
 						const { config, choosing } = cfgnode._link;
-						const value = lib.config[config._name];
+						const value = lib.config[config._name] ?? config.init;
 						if (choosing) {
 							cfgnode._link.current = value;
 							choosing.textContent = config.item[value];

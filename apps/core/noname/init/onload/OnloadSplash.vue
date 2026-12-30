@@ -168,7 +168,15 @@ onMounted(() => {
 .home-settings::before { content: "⚙" / ""; margin-right: 5px; }
 .adjust { bottom: 6px; left: 5px; width: calc(100% - 10px); padding: 6px 0; }
 .adjust span { display: block; white-space: normal; color: #f7f4ed; font-size: 13px; }
-#splash > div[link="guozhan"] > .splashtext { bottom: 68px; }
+/* 窄卡上下排，宽卡左下保留规则入口，右侧留给竖排标题。 */
+#splash > div[link="guozhan"] > .splashtext { bottom: 80px; }
+#splash[data-splash_style="style2"] .adjust {
+  left: 10px;
+  bottom: 10px;
+  width: calc(100% - 110px);
+  padding: 8px 0;
+}
+#splash[data-splash_style="style2"] > div[link="guozhan"] > .splashtext { bottom: 10px; }
 
 .build-version {
   position: fixed;
@@ -211,5 +219,8 @@ onMounted(() => {
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+@media (max-height: 480px) {
+  .build-version p { display: none; }
 }
 </style>
