@@ -59,12 +59,17 @@ export function guozhanCommandersEnabled(settings) {
 	return settings.commanders !== false;
 }
 
-export function guozhanFactionEnabled(settings, faction) {
-	if (faction === "jin" && !guozhanPackEnabled(settings, "guozhan_hanjin_jin")) return false;
+export function canEnableJin(settings, mode) {
+	return mode === "hanjin" && settings.hanjinAdaptation !== false;
+}
+
+export function guozhanFactionEnabled(settings, faction, mode) {
+	if (faction === "jin" && !guozhanPackEnabled(settings, "guozhan_hanjin_jin", mode)) return false;
 	return settings.factions?.[faction] ?? true;
 }
 
-export function guozhanPackEnabled(settings, pack) {
+export function guozhanPackEnabled(settings, pack, mode) {
+	if (pack === "guozhan_hanjin_jin" && !canEnableJin(settings, mode)) return false;
 	// The Han roster is one section of the standard pack.
 	const key = pack === "guozhan_han" ? "guozhan_default" : pack;
 	if (key === "guozhan_buchen_xia") return settings.packs?.[key] ?? settings.packs?.guozhan_single ?? false;
@@ -91,10 +96,10 @@ export function guozhanCharacterFactions(info) {
 	return info.doubleGroup?.length ? info.doubleGroup : [info.group];
 }
 
-export function guozhanCharacterEnabled(settings, name, info, pack) {
+export function guozhanCharacterEnabled(settings, name, info, pack, mode) {
 	if (!guozhanRosterCharacterVisible(info, name)) return false;
 	if (name.startsWith("gz_jun_") && settings.jun !== true) return false;
 	if (info.group === "ye" && settings.wild !== true) return false;
-	if (pack && !guozhanPackEnabled(settings, pack)) return false;
-	return guozhanCharacterFactions(info).some(group => !guozhanFactions.includes(group) || guozhanFactionEnabled(settings, group));
+	if (pack && !guozhanPackEnabled(settings, pack, mode)) return false;
+	return guozhanCharacterFactions(info).some(group => !guozhanFactions.includes(group) || guozhanFactionEnabled(settings, group, mode));
 }

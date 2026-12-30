@@ -356,14 +356,14 @@ export class GetGuozhan extends Get {
 			const memberPacks = packs.get(name);
 			if (memberPacks) {
 				return memberPacks.some(pack => available.has(pack) && guozhanCharacterEnabled(settings, name, info,
-					pack === core ? membership[name] || "guozhan_other" : pack));
+					pack === core ? membership[name] || "guozhan_other" : pack, _status.mode));
 			}
-			return !online && get.config("onlyguozhan") === false && guozhanCharacterEnabled(settings, name, info);
+			return !online && get.config("onlyguozhan") === false && guozhanCharacterEnabled(settings, name, info, undefined, _status.mode);
 		});
 	}
 
 	guozhanActiveFactions() {
-		return _status.guozhanActiveFactions || guozhanFactions.filter(group => guozhanFactionEnabled(get.guozhanPoolSettings(), group));
+		return _status.guozhanActiveFactions || guozhanFactions.filter(group => guozhanFactionEnabled(get.guozhanPoolSettings(), group, _status.mode));
 	}
 
 	guozhanYexinjiaPool() {

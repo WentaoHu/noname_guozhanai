@@ -740,7 +740,13 @@ export class PlayerGuozhan extends lib.element.Player {
 			}
 			// @ts-expect-error 类型就是这么写的
 			this.hiddenSkills.remove(skills[i]);
-			// @ts-expect-error 类型就是这么写的
+			const lost = this.storage.gz_hanjin_jin_lost;
+			if (lost) {
+				const sources = [this.name1, this.name2].filter((id, index) =>
+					id && !this.isUnseen(index) && get.character(id, 3)?.includes(skills[i])
+				);
+				if (sources.length && sources.every(id => lost[id]?.includes(skills[i]))) continue;
+			}
 			this.addSkill(skills[i]);
 		}
 		this.checkConflict();

@@ -7,10 +7,10 @@ export function createCard(spec) {
 	}
 	const card = game.createCard2(name, suit, Number(number), nature || undefined);
 	if (tag) {
-		const entry = lib.guozhanPile.find(([color, rank, key]) => color === suit && rank === Number(number) && key === name);
+		const entry = (_status.mode === "hanjin" ? lib.card.list : lib.guozhanPile).find(([color, rank, key]) => color === suit && rank === Number(number) && key === name);
 		if (!entry?.[4]?.includes(tag)) throw Error("牌堆不含该标记 " + spec);
 		_status.cardtag ??= {};
-		(_status.cardtag[tag] ??= []).push(card.cardid);
+		for (const label of _status.mode === "hanjin" ? entry[4] : [tag]) (_status.cardtag[label] ??= []).push(card.cardid);
 	}
 	return card;
 }

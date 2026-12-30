@@ -30,7 +30,6 @@ export const scenarios = [
 		{ hp: 4 }, [
 			{ player: 1, skill: "gz_hanjin_jin_tairan", type: "chooseBool", result: true },
 			{ player: 1, skill: "gz_hanjin_jin_tairan", type: "chooseControl", result: 1 },
-			{ player: 1, skill: "gz_hanjin_jin_tairan", type: "chooseToDiscard", result: false },
 			{ player: 1, skill: "phaseUse", type: "chooseToUse", result: false },
 		]),
 	scene("司马师：夷灭只能翻倍一次", "simashi", { type: "sequence", player: 1, plays: [

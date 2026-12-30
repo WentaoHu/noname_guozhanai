@@ -1,15 +1,28 @@
 import { lib, game, get, ui, _status } from "noname";
 
 const same = (a, b) => a === b || (!!b && a.isFriendOf(b));
-const shown = p => Number(!p.isUnseen(0)) + Number(!p.isUnseen(1));
+const shown = p => [p.name1, p.name2].filter((id, i) =>
+	id && !p.isUnseen(i) && !id.startsWith("gz_shibing")
+).length;
 const prefix = "gz_hanjin_jin_";
 const limited = { limited: true, skillAnimation: true, animationColor: "thunder" };
 const active = { enable: "phaseUse", usable: 1, ai: { order: 7, result: { player: 1 } } };
 const record = { charlotte: true, onremove: true };
-const damageBy = (p, use) => p.getHistory("sourceDamage", d => d.card === use.card && d.getParent("useCard") === use);
+function damageBy(use) {
+	// changeHp 中是体力变动事件。按本次使用查找实际受伤者，包含死亡者并排除嵌套用牌。
+	return game.filterPlayer2().flatMap(x => x.getHistory("damage", d =>
+		d.num > 0 && d.card === use.card && d.getParent("useCard") === use
+	));
+}
+
 const moveable = (c, p) => p.canEquip(c, false);
 const suit = c => get.suit(c, false);
+const canDiscardHand = p => p.countCards("h") > 0 && p.countDiscardableCards(p, "h") === p.countCards("h");
 const suits = ["heart", "spade", "club", "diamond"];
+
+function canIceSlash(p, target) {
+	return target.countCards("h") > p.countCards("h") && p.countCards("h") > 0 && p.canUse({ name: "sha", nature: "ice" }, target, false);
+}
 
 async function give(p, target, n) {
 	if (p === target || !target.isIn() || n < 1 || !p.countCards("he")) return;
@@ -17,8 +30,8 @@ async function give(p, target, n) {
 	if (cards?.length) await p.give(cards, target);
 }
 
-async function drawOrDiscard(p) {
-	const targets = await p.chooseTarget("选择其他角色弃置其一张牌，或取消摸一张牌", (_, p, t) => p !== t && t.countDiscardableCards(p, "he")).set("ai", t => -get.attitude(get.player(), t)).forResultTargets();
+async function drawOrDiscard(p, value) {
+	const targets = await p.chooseTarget(get.translation(value) + "：选择其他角色弃置其一张牌，或取消摸一张牌", (_, p, t) => p !== t && t.countDiscardableCards(p, "he")).set("ai", t => -get.attitude(get.player(), t)).forResultTargets();
 	if (targets?.length) await p.discardPlayerCard(targets[0], "he", true);
 	else await p.draw();
 }
@@ -28,7 +41,70 @@ function restrictSuit(p, key, value, end) {
 	p.markAuto(key, [value]);
 }
 
+// 普通自弃没有 discarder，只有明确的 discard 父事件可以回退给本人。
+// discardMultiple 的各张 lose 不单独计数，统一在 loseAsyncAfter 取整批。
+function discardActor(event) {
+	if (event.type !== "discard" || event.getlx === false) return;
+	if (event.discarder) return event.discarder;
+	const parent = event.getParent();
+	if (parent?.name === "discard" && !parent.notBySelf) return parent.player;
+}
+
+function duelZones(p) {
+	return ["h", "e", "j"].filter(pos => p.countCards(pos) && p.countCards(pos) === p.countDiscardableCards(p, pos));
+}
+
+function sacrificialSkills(player) {
+	// 第二个参数排除装备栏技能。临时授予的武将技能可以支付，规则/记录技能不能支付。
+	return player.getSkills(null, false).filter(key => {
+		const info = lib.skill[key];
+		return info && key !== "gz_hanjin_jin_ejue" && !info.charlotte && !info.ruleSkill && !info.equipSkill;
+	});
+}
+
+// 实体牌表每张牌只有一个印刷条目。首项沿用原生应变，附加项逐一重查条件，
+// 避免将所有条件和所有效果混入同一组 cardtags。
+function appendAdaptation(use, condition, effect, label) {
+	if (!get.is.yingbian(use.card)) {
+		use.card.cardtags = [...(use.card.cardtags || []), "yingbian_" + condition, "yingbian_" + effect];
+		return;
+	}
+	use.jinAdaptations ??= [];
+	use.jinAdaptations.push({ condition, effect, label });
+}
+
+function naturalCondition(use, condition) {
+	return lib.yingbian.condition.simple.get(condition)?.(use) || false;
+}
+
+async function grantAdaptation(use) {
+	const pending = (use.jinAdaptations || []).filter(item => !item.paid && !naturalCondition(use, item.condition));
+	const original = !use.forceYingbian && !get.simpleYingbianConditions(use.card).some(key => naturalCondition(use, key));
+	if (original) pending.unshift({ label: "原牌应变" });
+	if (!pending.length) return;
+	const index = pending.length === 1 ? 0 : (await use.player.chooseControl(pending.map(item => item.label))
+		.set("prompt", "通法：选择本次无视条件的应变效果").forResult()).index;
+	const selected = pending[index];
+	if (selected?.condition) selected.paid = true;
+	else if (selected) use.forceYingbian = true;
+}
+
 const skills = {
+	_hanjin_jin_adaptation: {
+		ruleSkill: true, charlotte: true, forced: true, popup: false,
+		trigger: { player: "useCard2" }, firstDo: true,
+		filter: e => e.jinAdaptations?.length,
+		async content(e, t) {
+			for (const item of t.jinAdaptations) {
+				const assist = lib.yingbian.condition.complex.get(item.condition);
+				let ok = item.paid || naturalCondition(t, item.condition);
+				if (!ok && assist) ok = (await assist(t).forResult())?.bool;
+				if (!ok) continue;
+				t.card.yingbian = true;
+				await game.yingbianEffect(t, lib.yingbian.effect.get(item.effect));
+			}
+		},
+	},
 	_hanjin_thunder: {
 		ruleSkill: true, charlotte: true, forced: true, popup: false,
 		trigger: { global: "damageBegin1" },
@@ -40,7 +116,7 @@ const skills = {
 		filter: (e, p) => e.player !== p && e.player.hasCard(c => moveable(c, p), "e"),
 		async content(e, t, p) {
 			const [card] = await p.choosePlayerCard(t.player, "e", true).set("filterButton", b => get.player().canEquip(b.link, false)).forResultCards() || [];
-			if (card) await p.equip(card);
+			if (card && t.player.getCards("e").includes(card) && moveable(card, p)) await p.equip(card);
 		},
 	},
 	xingtu: {
@@ -50,7 +126,10 @@ const skills = {
 			const result = await p.chooseCardTarget({
 				prompt: "兴图：将装备牌当桃使用，或取消摸一张牌",
 				position: "hes", filterCard: c => get.type(c) === "equip",
-				filterTarget: (c, p, x) => x.isDamaged() && p.canUse({ name: "tao" }, x),
+				filterTarget: (c, p, x) => {
+					const peach = get.autoViewAs({ name: "tao" }, [c]);
+					return x.isDamaged() && lib.filter.cardEnabled(peach, p) && lib.filter.targetEnabled2(peach, p, x);
+				},
 				ai1: c => 5 - get.value(c), ai2: x => get.attitude(get.player(), x),
 			}).forResult();
 			if (result.bool) await p.useCard({ name: "tao" }, result.cards, result.targets);
@@ -65,12 +144,15 @@ const skills = {
 			if (loss > 0) await p.loseHp(loss);
 			if (!p.isIn()) return;
 			const n = p.getDamagedHp();
-			const cards = n ? await p.chooseToDiscard("he", [1, n], "泰然：可弃置至多" + n + "张牌").forResultCards() : [];
+			const cards = n && p.countDiscardableCards(p, "he") ? await p.chooseToDiscard("he", [1, n], "泰然：可弃置至多" + n + "张牌").forResultCards() : [];
 			const count = cards?.length || 0;
 			if (!count && !loss) return;
-			p.when("phaseEnd").step(async () => {
+			// 一次发动保留一条记录。中断整个回合时不挪到下一个回合补结算。
+			const turn = t.getParent("phase");
+			p.when(["phaseEnd", "phaseAfter"]).filter(u => u === turn).step(async (event, trigger) => {
+				if (event.triggername === "phaseAfter") return;
 				if (loss) await p.recover(loss);
-				if (count) await p.draw(count);
+				if (count && p.isIn()) await p.draw(count);
 			});
 		},
 	},
@@ -87,23 +169,27 @@ const skills = {
 	zhaoran: {
 		trigger: { player: "phaseUseBegin" },
 		async content(e, t, p) {
-			p.addTempSkill("gz_hanjin_jin_open", "phaseUseAfter");
+			p.addTempSkill("gz_hanjin_jin_open", { player: "phaseUseAfter", global: "phaseAfter" });
 			if (p.countCards("h")) await p.showHandcards();
 		},
 	},
 	open: {
 		...record,
 		ai: { viewedHandcard: true },
+		mod: { aiViewHandcard() { return true; } },
 		trigger: { player: ["loseAfter", "gainAfter"], global: ["equipAfter", "addJudgeAfter", "loseAsyncAfter", "addToExpansionAfter"] },
 		forced: true, popup: false,
 		filter: (e, p) => e.getl(p)?.hs.length || e.getg?.(p)?.length,
 		async content(e, t, p) {
 			const gained = t.getg?.(p)?.filter(c => p.getCards("h").includes(c));
 			if (gained?.length) await p.showCards(gained);
-			for (const value of new Set(t.getl(p)?.hs.map(suit) || [])) {
-				if (p.getStorage("gz_hanjin_jin_open").includes(value) || p.countCards("h", { suit: value })) continue;
-				p.markAuto("gz_hanjin_jin_open", [value]);
-				await drawOrDiscard(p);
+			// 一次移动只取一个花色快照。结算第一项时摸回的牌不能取消同批的后续机会。
+			const lost = new Set(t.getl(p)?.hs.map(suit) || []);
+			const values = [...lost].filter(value => suits.includes(value) &&
+				!p.getStorage("gz_hanjin_jin_open").includes(value) && !p.countCards("h", { suit: value }));
+			if (values.length) p.markAuto("gz_hanjin_jin_open", values);
+			for (const value of values) {
+				if (p.isIn()) await drawOrDiscard(p, value);
 			}
 		},
 	},
@@ -137,7 +223,7 @@ const skills = {
 				: await x.chooseToGive(p, "he", "通法：交给贾充一张牌并无视条件应变").forResultBool();
 			if (ok) {
 				p.logSkill(e.name);
-				t.forceYingbian = true;
+				await grantAdaptation(t);
 			}
 		},
 	},
@@ -154,8 +240,11 @@ const skills = {
 			if (cards.length) await p.gain(cards, "gain2");
 			p.addTempSkill("gz_hanjin_jin_range");
 			const next = p.chooseToUse({ prompt: "悖弑：可以使用一张无距离限制的牌" });
-			await next;
-			p.removeSkill("gz_hanjin_jin_range");
+			try {
+				await next;
+			} finally {
+				p.removeSkill("gz_hanjin_jin_range");
+			}
 			if (!p.hasHistory("sourceDamage", d => d.player === t.player && d.getParent("chooseToUse") === next)) await p.loseHp();
 		},
 	},
@@ -169,7 +258,7 @@ const skills = {
 			t.card = new lib.element.VCard(t.card, t.cards);
 			game.setNature(t.card, "ice");
 			p.when({ global: "useCardAfter" }).filter(u => u === t).step(async () => {
-				if (!damageBy(t.player, t).length) {
+				if (!damageBy(t).length) {
 					const targets = await p.chooseTarget("柔克：横置或重置至多两名角色", [1, 2]).set("ai", x => (x.isLinked() ? 1 : -1) * get.attitude(p, x)).forResultTargets();
 					for (const x of targets || []) await x.link();
 				}
@@ -193,11 +282,12 @@ const skills = {
 	shiren: {
 		trigger: { player: "phaseZhunbeiBegin" }, direct: true,
 		async content(e, t, p) {
-			const targets = await p.chooseTarget("识人：选择至多三名其他势力角色", [1, 3], (_, p, x) => !same(p, x) && x.identity !== "unknown" && x.countCards("h")).set("ai", x => -get.attitude(p, x)).forResultTargets();
+			const targets = await p.chooseTarget("识人：选择至多三名其他势力角色", [1, 3], (_, p, x) => x !== p && (p.identity === "unknown" || x.identity === "unknown" || !same(p, x)) && x.countCards("h")).set("ai", x => -get.attitude(p, x)).forResultTargets();
 			if (!targets?.length) return;
 			p.logSkill(e.name, targets);
 			const chosen = [];
 			for (const x of targets.sortBySeat()) {
+				if (!x.isIn() || !x.countCards("h")) continue;
 				const [c] = await p.choosePlayerCard(x, "h", true).forResultCards() || [];
 				if (c) chosen.push({ x, c });
 			}
@@ -211,7 +301,9 @@ const skills = {
 			if (!chosen.length) return;
 			const [button] = await p.chooseButton(["识人：选择一张牌", [chosen.map(({ x, name }, i) => [i, get.translation(x) + "：" + get.translation(name)]), "textbutton"]], true).forResultLinks();
 			const item = chosen[button];
+			if (!item.x.getCards("h").includes(item.c)) return;
 			await p.showCards([item.c]);
+			if (!item.x.getCards("h").includes(item.c)) return;
 			await p.gain(item.c, item.x, "give");
 			if (get.name(item.c, false) !== item.name) {
 				for (const { x, c } of chosen) if (x.getCards("h").includes(c)) await p.gain(c, x, "giveAuto");
@@ -230,16 +322,21 @@ const skills = {
 	},
 	yishi: {
 		trigger: { global: ["loseAfter", "loseAsyncAfter"] }, usable: 1,
-		filter: (e, p) => e.type === "discard" && e.discarder && same(p, e.discarder) && e.getd().some(c => get.position(c) === "d"),
+		filter(e, p) {
+			const actor = discardActor(e);
+			return actor?.isIn() && same(p, actor) && e.getd().some(c => get.position(c) === "d");
+		},
 		async content(e, t, p) {
+			const actor = discardActor(t);
 			const cards = t.getd().filter(c => get.position(c) === "d");
 			if (!cards.length) return;
 			const [first] = await p.chooseButton(["宜室：交给弃牌者", cards], true).forResultLinks();
-			await t.discarder.gain(first, "gain2");
+			if (!actor.isIn() || get.position(first) !== "d") return;
+			await actor.gain(first, "gain2");
 			const rest = cards.filter(c => c !== first && get.position(c) === "d");
-			if (rest.length) {
+			if (p.isIn() && rest.length) {
 				const [second] = await p.chooseButton(["宜室：获得一张牌", rest], true).forResultLinks();
-				await p.gain(second, "gain2");
+				if (get.position(second) === "d") await p.gain(second, "gain2");
 			}
 		},
 	},
@@ -250,7 +347,7 @@ const skills = {
 			if ((await p.chooseToCompare(x).forResult()).bool) {
 				if (x.countCards("h")) await p.gain(x.getCards("h"), x, "giveAuto");
 				const n = Math.floor(p.countCards("h") / 2);
-				if (n) await p.chooseToGive(x, "h", n, true);
+				if (n && x.isIn()) await p.chooseToGive(x, "h", n, true);
 			}
 		},
 	},
@@ -260,11 +357,11 @@ const skills = {
 			const phase = e.getParent("phaseUse");
 			const value = get.suit(e.card);
 			return phase?.player === p && suits.includes(value) && p.getHistory("useCard", u =>
-				u.getParent("phaseUse") === phase && get.suit(u.card) === value && p.hasHistory("lose", l => l.getParent() === u && l.hs.length)
+				u.getParent("phaseUse") === phase && get.suit(u.card) === value && p.hasHistory("lose", l => l.getParent() === u && l.hs.some(c => u.cards.includes(c)))
 			)[0] === e;
 		},
 		async content(e, t, p) {
-			restrictSuit(p, "gz_hanjin_jin_quanbian_ban", get.suit(t.card), "phaseUseAfter");
+			restrictSuit(p, "gz_hanjin_jin_quanbian_ban", get.suit(t.card), { player: "phaseUseAfter", global: "phaseAfter" });
 			await p.chooseToGuanxing(3);
 			await p.draw();
 		},
@@ -274,7 +371,8 @@ const skills = {
 		mod: {
 			cardEnabled2(c, p) {
 				const current = get.event();
-				if (current.name === "chooseToRespond" || current.getParent("chooseToRespond")) return;
+				const attempt = current.getParent(evt => evt.name === "chooseToRespond" || evt.name === "chooseToUse", true, true);
+				if (attempt?.name === "chooseToRespond") return;
 				if (get.position(c) === "h" && p.getStorage("gz_hanjin_jin_quanbian_ban").includes(get.suit(c, p))) return false;
 			},
 		},
@@ -283,7 +381,8 @@ const skills = {
 		...active, ...limited,
 		async content(e, t, p) {
 			p.awakenSkill(e.name);
-			for (let n = 0; n < game.countPlayer() && p.isIn(); n++) {
+			const limit = game.countPlayer();
+			for (let n = 0; n < limit && p.isIn(); n++) {
 				const [c] = get.cards(1);
 				if (!c) break;
 				await game.cardsGotoOrdering([c]);
@@ -296,10 +395,10 @@ const skills = {
 	yingqi: { locked: true },
 	shangshi: {
 		trigger: { global: "phaseJieshuBegin" },
-		filter: (e, p) => p.getDamagedHp() > p.countCards("h") || (p.countCards("h") && e.player.countCards("h") > p.countCards("h") && p.canUse({ name: "sha", nature: "ice" }, e.player, false)),
+		filter: (e, p) => p.getDamagedHp() > p.countCards("h") || canIceSlash(p, e.player),
 		async content(e, t, p) {
 			const draw = p.getDamagedHp() - p.countCards("h");
-			if (t.player.countCards("h") > p.countCards("h") && p.countCards("h") && p.canUse({ name: "sha", nature: "ice" }, t.player, false)) {
+			if (canIceSlash(p, t.player)) {
 				const cards = await p.chooseCard("伤逝：将手牌当冰杀使用", "h", [1, Infinity], draw <= 0).set("ai", c => draw > 0 ? -1 : 6 - get.value(c)).forResultCards();
 				if (cards?.length) {
 					await p.useCard({ name: "sha", nature: "ice" }, cards, t.player, false);
@@ -311,12 +410,19 @@ const skills = {
 	},
 	ejue: {
 		trigger: { source: "damageBegin1" },
-		filter: (e, p) => !p.countCards("h") && p.getSkills().some(k => k !== "gz_hanjin_jin_ejue" && !lib.skill[k]?.charlotte),
+		filter: (e, p) => !p.countCards("h") && sacrificialSkills(p).length > 0,
 		async content(e, t, p) {
-			const list = p.getSkills().filter(k => k !== e.name && !lib.skill[k]?.charlotte);
+			const list = sacrificialSkills(p);
 			const key = await p.chooseControl(list).set("prompt", "扼绝：失去一项技能").forResultControl();
+			const general = [p.name1, p.name2].find(id => id && get.character(id, 3)?.includes(key));
+			if (general) {
+				p.storage.gz_hanjin_jin_lost ??= {};
+				p.storage.gz_hanjin_jin_lost[general] ??= [];
+				p.storage.gz_hanjin_jin_lost[general].add(key);
+				p.syncStorage("gz_hanjin_jin_lost");
+			}
 			await p.removeSkills(key);
-			t.num++;
+			if (!p.hasSkill(key)) t.num++;
 		},
 	},
 	guoyi: {
@@ -327,6 +433,7 @@ const skills = {
 		async content(e, t, p) {
 			const choices = new Set();
 			for (const x of e.targets.sortBySeat()) {
+				if (!x.isIn()) continue;
 				const options = [];
 				if (x.countDiscardableCards(p, "e")) options.push("弃装备");
 				if (x.countGainableCards(p, "h")) options.push("给手牌");
@@ -343,8 +450,10 @@ const skills = {
 		},
 	},
 	ciwei: {
+		// useCard2 已完成应变增减目标。留在 useCard 统一写入 excluded，不取消原目标。
 		trigger: { global: "useCard" }, direct: true,
-		filter: (e, p) => e.player !== p && e.player === _status.currentPhase && e.player.getHistory("useCard")[1] === e && p.countCards("he"),
+		filter: (e, p) => e.player !== p && e.player === _status.currentPhase &&
+			e.player.getHistory("useCard")[1] === e && p.countDiscardableCards(p, "he"),
 		async content(e, t, p) {
 			if (!await p.chooseToDiscard("慈威：弃置一张牌", "he").forResultBool()) return;
 			p.logSkill(e.name);
@@ -370,20 +479,20 @@ const skills = {
 	chengliu: {
 		trigger: { player: "useCard1" },
 		priority: 5,
-		filter: e => get.tag(e.card, "damage") && get.guozhanPoolSettings().hanjinAdaptation !== false,
+		filter: e => ["basic", "trick"].includes(get.type(e.card)) && get.tag(e.card, "damage"),
 		forced: true,
 		async content(e, t, p) {
 			// 应变只属于本次使用，不能把标签写回实体牌。
 			t.card = new lib.element.VCard(t.card, t.cards);
-			t.card.cardtags = [...(t.card.cardtags || []), "yingbian_fujia", "yingbian_hanjin_thunder"];
+			appendAdaptation(t, "fujia", "hanjin_thunder", "乘流·富甲改雷");
 		},
 		group: "gz_hanjin_jin_chengliu_link",
 		subSkill: {
 			link: {
 				trigger: { player: "useCardAfter" }, direct: true,
-				filter: (e, p) => get.tag(e.card, "damage") && damageBy(p, e).some(d => d.player.isIn() && !d.player.isLinked()),
+				filter: (e, p) => get.tag(e.card, "damage") && damageBy(e).some(d => d.player.isIn() && !d.player.isLinked()),
 				async content(e, t, p) {
-					const list = damageBy(p, t).map(d => d.player);
+					const list = damageBy(t).map(d => d.player);
 					const targets = await p.chooseTarget("乘流：横置受到伤害的角色", [1, Infinity], (c, p, x) => get.event().list.includes(x) && !x.isLinked())
 						.set("list", list).set("ai", x => -get.attitude(p, x)).forResultTargets();
 					if (!targets?.length) return;
@@ -396,30 +505,33 @@ const skills = {
 	keqing: {
 		...active, filterTarget: (_, p, x) => p !== x && x.isLinked(),
 		async content(e, t, p) {
-			p.storage[e.name] = e.target;
-			p.markSkill(e.name);
+			// 牌面技能只负责指定目标，结算已建立的关系由独立技能维护。
+			const key = "gz_hanjin_jin_keqing_discard";
+			p.storage[key] = e.target;
+			p.syncStorage(key);
+			p.addTempSkill(key, { player: "die" });
+			p.markSkill(key);
 		},
-		onremove: true,
-		intro: { content: "player" },
-		group: "gz_hanjin_jin_keqing_discard",
 		subSkill: {
 			discard: {
+				...record,
+				intro: { content: "player" },
 				trigger: { global: ["useCard", "respond"] }, forced: true,
-				filter: (e, p) => p.storage.gz_hanjin_jin_keqing === e.player && e.player.isLinked() && e.player.countCards("he"),
+				filter: (e, p) => p.isIn() && p.storage.gz_hanjin_jin_keqing_discard === e.player && e.player.isLinked() && e.player.countDiscardableCards(e.player, "he"),
 				async content(e, t) { await t.player.chooseToDiscard("he", true); },
 			},
 		},
 	},
 	lvli: {
 		trigger: { source: "damageSource" }, usable: 1,
-		filter: (e, p) => p.countCards("h") > 0 || p.hp > 0,
+		filter: (e, p) => p.countCards("h") < p.hp || canDiscardHand(p),
 		async content(e, t, p) {
 			const n = p.countCards("h");
-			if (n < p.hp && (!n || await p.chooseBool("膂力：摸至体力值？取消则弃置全部手牌").set("choice", true).forResultBool())) {
+			if (n < p.hp && (!canDiscardHand(p) || await p.chooseBool("膂力：摸至体力值？取消则弃置全部手牌").set("choice", true).forResultBool())) {
 				await p.draw(p.hp - n);
 			} else {
 				const cards = await p.chooseToDiscard("h", n, true).forResultCards();
-				if (cards?.length > p.hp) await p.recover(cards.length - p.hp);
+				if (cards?.length === n && n > p.hp) await p.recover(n - p.hp);
 			}
 		},
 	},
@@ -433,23 +545,26 @@ const skills = {
 	},
 	qianqu: {
 		trigger: { global: "phaseZhunbeiBegin" }, direct: true,
-		filter: (e, p) => same(p, e.player) && p.countCards("hs", { name: "sha" }),
+		filter: (e, p) => same(p, e.player),
 		async content(e, t, p) {
-			const result = await p.chooseCardTarget({
-				prompt: "前驱：使用无距离限制的杀", position: "hs", filterCard: { name: "sha" },
-				filterTarget: (c, p, x) => p.canUse(c, x, false),
-				ai1: c => 6 - get.value(c), ai2: x => get.effect(x, { name: "sha" }, p, p),
-			}).forResult();
-			if (!result.bool) return;
-			p.logSkill(e.name);
-			const [c] = result.cards;
-			const card = { name: "sha", nature: get.nature(c), cards: [c], cardtags: ["yingbian_zhuzhan", "yingbian_hanjin_strip"] };
-			const use = p.useCard(card, result.cards, result.targets, false);
-			await use;
-			if (damageBy(p, use).length && get.position(c) === "d" && t.player.isIn()) {
-				await t.player.gain(c, "gain2");
-				await t.player.draw();
-			}
+			// 走原生用牌流程，保留转化技能与素材。应变条目只写到本次用牌上。
+			let use;
+			await p.chooseToUse({
+				prompt: "前驱：使用无距离限制的杀",
+				filterCard: (c, actor, event) => get.name(c, actor) === "sha" && lib.filter.cardEnabled(c, actor, event),
+				filterTarget: (c, actor, target) => actor.canUse(c, target, false),
+				addCount: false,
+				logSkill: e.name,
+				oncard(card) {
+					use = this;
+					this.card = new lib.element.VCard(card, this.cards);
+					appendAdaptation(this, "zhuzhan", "hanjin_strip", "前驱·助战弃装备");
+				},
+			});
+			if (!use || !damageBy(use).length || !t.player.isIn()) return;
+			const cards = use.cards.filterInD("d");
+			if (cards.length) await t.player.gain(cards, "gain2");
+			if (t.player.isIn()) await t.player.draw();
 		},
 	},
 	fuli: {
@@ -463,9 +578,12 @@ const skills = {
 			x.when("phaseDrawEnd").filter(u => u === t).step(async () => {
 				if (!x.isIn() || !x.countCards("h")) return;
 				const [c] = await x.chooseCard("复礼：展示一张手牌", "h", true).forResultCards();
+				if (!x.getCards("h").includes(c)) return;
+				const value = get.suit(c, x);
 				await x.showCards([c]);
-				restrictSuit(x, "gz_hanjin_jin_fuli_ban", get.suit(c, x), { global: "phaseAfter" });
-				if (p !== x && p.isIn()) await x.give(c, p);
+				if (!x.isIn()) return;
+				restrictSuit(x, "gz_hanjin_jin_fuli_ban", value, { global: "phaseAfter" });
+				if (p !== x && p.isIn() && x.getCards("h").includes(c)) await x.give(c, p);
 			});
 		},
 	},
@@ -480,7 +598,12 @@ const skills = {
 		...active, selectTarget: [1, 3], filterTarget: true, multitarget: true, multiline: true,
 		async content(e, t, p) {
 			for (const x of e.targets.sortBySeat()) {
-				if (x.isIn()) await x.chooseToUse({ prompt: "风物：可以使用一张牌" });
+				if (!x.isIn()) continue;
+				await x.chooseToUse({
+					prompt: "风物：可以使用一张牌",
+					filterCard: (c, actor, event) => lib.filter.cardEnabled(c, actor, event) && lib.filter.cardUsable(c, actor, event),
+					filterTarget: lib.filter.filterTarget,
+				});
 			}
 			if (suits.every(value => game.hasPlayer2(x => x.hasHistory("useCard", u => get.suit(u.card) === value)))) {
 				await p.draw(2);
@@ -505,17 +628,21 @@ const skills = {
 		},
 	},
 	weizhan: {
-		...active, filter: (e, p) => p.countCards("hej"),
+		...active, filter: (e, p) => duelZones(p).length > 0,
 		async content(e, t, p) {
-			const zones = ["h", "e", "j"].filter(pos => p.countCards(pos) && p.countCards(pos) === p.countDiscardableCards(p, pos));
+			const zones = duelZones(p);
 			if (!zones.length) return;
 			const labels = { h: "手牌区", e: "装备区", j: "判定区" };
 			const picked = await p.chooseButton(["唯瞻父兄：弃置所选区域所有牌", [zones.map(k => [k, labels[k]]), "textbutton"]], [1, zones.length], true).forResultLinks();
 			if (!picked?.length) return;
 			const cards = p.getCards(picked.join(""));
-			await p.discard(cards);
+			const cost = p.discard(cards);
+			await cost;
+			const paid = cost.done?.cards2 || [];
+			const count = picked.filter(pos => cost.done?.[pos + "s"]?.some(c => paid.includes(c))).length;
+			if (!count) return;
 			const duel = { name: "juedou", isCard: true };
-			if (p.hasUseTarget(duel)) await p.chooseUseTarget(duel, true).set("selectTarget", [1, picked.length]);
+			if (p.hasUseTarget(duel)) await p.chooseUseTarget(duel, true).set("selectTarget", [1, count]);
 		},
 	},
 };

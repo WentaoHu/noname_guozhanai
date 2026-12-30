@@ -1,7 +1,7 @@
 import { game, get, lib, _status } from "noname";
 
 // 单阶段用于隔离技能。需要回合开始、历史重置和回合结束时用 turn。
-export async function execute({ type, player: seat, turn = seat, phases, roundStart = false, slots, plays, card, target, nature, amount = 1 }) {
+export async function execute({ type, player: seat, turn = seat, phases, roundStart = false, slots, plays, card, target, nature, allowed, amount = 1 }) {
 	const actor = game.players[seat - 1];
 	const current = game.players[turn - 1];
 	if (!actor || !current) throw Error("无效座位");
@@ -86,6 +86,25 @@ export async function execute({ type, player: seat, turn = seat, phases, roundSt
 		if (!chosen) throw Error("缺少预设移动的牌 " + card);
 		if (type === "gainFrom") await actor.gain(chosen, owner, "giveAuto");
 		else await owner.discard(chosen).set("discarder", actor);
+	} else if (type === "checkCardPermission") {
+		const sample = actor.getCards("h").find(c => c.name === card);
+		if (!sample) throw Error("缺少要检查的手牌 " + card);
+		for (const mod of ["cardEnabled", "cardRespondable"]) {
+			const enabled = game.checkMod(sample, actor, "unchanged", mod, actor) !== false;
+			if (enabled !== allowed) throw Error(card + " 的 " + mod + " 与预期不同");
+		}
+	} else if (type === "discardBatch") {
+		const lose_list = plays.map(({ player, card }) => {
+			const owner = game.players[player - 1];
+			const material = owner.getCards("he").find(c => c.name === card);
+			if (!material || !lib.filter.canBeDiscarded(material, actor, owner)) throw Error("非法批量弃牌 " + card);
+			return [owner, [material]];
+		});
+		await game.loseAsync({ lose_list, discarder: actor }).setContent("discardMultiple");
+	} else if (type === "respond") {
+		const material = actor.getCards("h").find(c => c.name === card);
+		if (!material) throw Error("缺少打出牌 " + card);
+		await actor.respond(material);
 	} else if (type === "discardEquip") {
 		await actor.discard(actor.getCards("e"));
 	} else if (type === "recover") {
@@ -110,6 +129,8 @@ export async function execute({ type, player: seat, turn = seat, phases, roundSt
 		if (get.distance(actor, recipient) !== amount) throw Error("距离异常 " + get.distance(actor, recipient));
 	} else if (type === "phaseEnd") {
 		await _status.event.trigger("phaseEnd");
+	} else if (type === "die") {
+		await actor.die();
 	} else if (type === "loseHp") {
 		await actor.loseHp(amount);
 	} else if (type === "damage") {

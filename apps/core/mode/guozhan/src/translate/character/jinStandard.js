@@ -63,6 +63,8 @@ export default {
 	gz_hanjin_jin_chengliu: "乘流",
 	gz_hanjin_jin_chengliu_info: "你的伤害牌具有〈富甲→改为雷电伤害〉，且结算后你可以横置任意名受到此牌伤害的角色。",
 	gz_hanjin_jin_keqing: "克清",
+	gz_hanjin_jin_keqing_discard: "克清",
+	gz_hanjin_jin_keqing_discard_info: "被指定角色横置时，每次使用或打出牌须弃置一张牌。此效果持续至来源再次发动或死亡。",
 	gz_hanjin_jin_keqing_info: "出牌阶段限一次，你可以选择一名已横置的其他角色，直到你再次发动该技能或死亡：当其使用或打出牌时，若其横置，其弃置一张牌。",
 	gz_hanjin_jin_wenyang: "文鸯",
 	gz_hanjin_jin_lvli: "膂力",

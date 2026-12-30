@@ -89,6 +89,41 @@ try {
 	await button("将池设置").click();
 	assert.equal(await toggle("晋").count(), 1);
 	assert.equal(await toggle("双势力旧将").count(), 0);
+	for (const name of ["晋", "晋标准"]) {
+		assert.equal(await toggle(name).isDisabled(), true);
+		assert.equal(await toggle(name).getAttribute("aria-checked"), "false");
+	}
+	await button("关闭").click();
+	const deck = page.locator(".deck-panel");
+	const changeDeck = async (enabled) => {
+		await page.locator('#splash [aria-label="牌堆"]').click();
+		await deck.locator('input[value="hanjin"]').check();
+		await deck.getByRole("checkbox", { name: "启用应变" }).setChecked(enabled);
+		await deck.getByRole("button", { name: "关闭" }).click();
+		await open();
+		await button("将池设置").click();
+	};
+	// 联机房间取实际模式，即便历史配置显式开启晋将，原版与关闭应变的牌堆也必须拦截。
+	const matrix = await page.evaluate(async () => {
+		const { guozhanCharacterEnabled, guozhanFactionEnabled } = await import("/mode/guozhan/src/pool.js");
+		const pack = "guozhan_hanjin_jin";
+		return [["normal", true], ["old", true], ["yingbian", true], ["hanjin", false], ["hanjin", true]].map(([mode, enabled]) => {
+			const settings = { hanjinAdaptation: enabled, packs: { [pack]: true }, factions: { jin: true }, showUnmaintained: true };
+			return [
+				guozhanFactionEnabled(settings, "jin", mode),
+				guozhanCharacterEnabled(settings, "gz_hanjin_jin_simayan", { group: "jin" }, pack, mode),
+				guozhanCharacterEnabled(settings, "gz_hanjin_jin_simayan", { group: "jin" }, undefined, mode),
+				guozhanCharacterEnabled(settings, "gz_caocao", { group: "wei" }, "guozhan_default", mode),
+			];
+		});
+	});
+	assert.deepEqual(matrix, [false, false, false, false, true].map(open => [open, open, open, true]));
+	await changeDeck(false);
+	assert.equal(await toggle("晋标准").isDisabled(), true);
+	await button("关闭").click();
+	await changeDeck(true);
+	assert.equal(await toggle("晋标准").isEnabled(), true);
+	assert.equal(await toggle("晋").getAttribute("aria-checked"), "true");
 	await toggle("魏").click();
 	await toggle("群").click();
 	await toggle("不臣·上").click();

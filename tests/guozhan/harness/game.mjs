@@ -12,7 +12,11 @@ async function setup(event, scenario) {
 	lib.config.ignore_error = false;
 	lib.config.background_speak = false;
 	lib.config.game_speed = "vvfast";
-	lib.card.list = lib.guozhanPile.slice();
+	if (scenario.hanjin) {
+		const { buildHanjinPile } = await import("/mode/guozhan/src/info/hanjinPile.js");
+		_status.mode = "hanjin";
+		lib.card.list = buildHanjinPile(["wei", "shu", "wu", "qun", "han", "jin"], false);
+	} else lib.card.list = lib.guozhanPile.slice();
 	if (scenario.inpile) lib.inpile = [...new Set(lib.card.list.map(card => card[2]).filter(name => lib.card[name]))].sort(lib.sort.card);
 	if (scenario.commanders != null) _status.guozhanPoolSettings = { commanders: scenario.commanders };
 	game.fixedPile = true;
