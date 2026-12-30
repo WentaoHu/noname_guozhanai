@@ -414,8 +414,11 @@ export default {
 			const target = event.player;
 			return target !== player && !isAlly(player, target) && attitudeOf(player, target) < 0;
 		},
+		drawFollowers(pool) {
+			return pool.randomSort().slice(0, 3);
+		},
 		async content(_event, trigger, player) {
-			const shown = followerPool().randomSort().slice(0, 3);
+			const shown = lib.skill.gz_hj_chuanxin.drawFollowers(followerPool());
 			if (!shown.length) return;
 			const result = await player.chooseButton(true, ["穿心：选择一种翼从", [shown, "character"]])
 				.set("ai", button => chuanxinScore(player, trigger, button.link)).forResult();
