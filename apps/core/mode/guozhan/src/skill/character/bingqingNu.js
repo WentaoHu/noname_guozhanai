@@ -1,7 +1,7 @@
 import { game, get, lib, ui, _status } from "noname";
 import { voices } from "./bingqingVoices.js";
 import { followerSkills } from "./bingqingNuFollowers.js";
-import { aidNeed, borrowScore, bowCost, carriageReplacement, carriageScore, discardGain, discardValue, kangruiChoice, reliefScore } from "./nuAI.js";
+import { aidNeed, borrowScore, bowCost, carriageReplacement, carriageScore, discardGain, discardValue, kangruiChoice, reliefScore, strikeCost } from "./nuAI.js";
 
 const ally = (a, b) => a === b || a.sameIdentityAs(b);
 const sha = () => ({ name: "sha", isCard: true });
@@ -307,15 +307,7 @@ const skills = {
 		enable: "phaseUse", usable: 1, position: "he", filterCard: true,
 		discard: false, lose: false, delay: false,
 		filterTarget: (_, p, t) => p !== t && t.countDiscardableCards(p, "he"),
-		check(c) {
-			const player = get.player();
-			const gain = Math.max(0, ...game.filterPlayer().map(t => discardGain(player, t)));
-			if (!gain) return 0;
-			if (get.name(c, player) === "shan" && player.hp <= 1 && player.countCards("h", "shan") === 1) return 0;
-			// 自弃闪可取回被拆的牌；单拆一张暗手牌时不按高价值牌计算。
-			const retrieve = get.name(c, player) === "shan" ? Math.min(5, gain) : 0;
-			return gain + retrieve - get.value(c, player);
-		},
+		check: strikeCost,
 		async content(event, trigger, player) {
 			const target = event.target, before = target.inRange(player);
 			await player.discard(event.cards);

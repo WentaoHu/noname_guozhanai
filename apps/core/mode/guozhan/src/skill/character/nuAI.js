@@ -58,6 +58,23 @@ export function borrowScore(player, other, card, use) {
 	return score;
 }
 
+// 评估自己为闪击付出的牌，和敌方被拆的牌分开算。
+export function strikeCost(c) {
+	const player = get.player();
+	const gain = Math.max(0, ...game.filterPlayer().map(t => discardGain(player, t)));
+	if (!gain) return 0;
+	const dodge = get.name(c, player) === "shan";
+	if (player.hp <= 1) {
+		const dodges = player.countCards("h", "shan");
+		if (dodge && dodges === 1) return 0;
+		// 白银狮子离场可回血。普通防具只有在装备区、有效且没有闪时才需要保留。
+		if (!dodges && player.getEquip(2) === c && !player.hasSkillTag("unequip2")
+			&& !lionHeal(player, c)) return 0;
+	}
+	// 暗手不估具体牌名，只有用闪作代价时才能预期回收。
+	return gain + (dodge ? Math.min(5, gain) : 0) - get.value(c, player);
+}
+
 // 暗手牌给固定估值，同一目标有多张装备时沿用选人时的评分。
 export function discardValue(target, card) {
 	if (!target.getCards("e").includes(card)) return 3;
