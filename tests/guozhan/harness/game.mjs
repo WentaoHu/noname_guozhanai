@@ -16,21 +16,36 @@ async function setup(event, scenario) {
 	lib.card.list = lib.guozhanPile.slice();
 	if (scenario.inpile) lib.inpile = [...new Set(lib.card.list.map(card => card[2]).filter(name => lib.card[name]))].sort(lib.sort.card);
 	if (scenario.commanders != null) _status.guozhanPoolSettings = { commanders: scenario.commanders };
-	game.fixedPile = true;
-	game.prepareArena(scenario.players.length);
+	game.fixedPile = !scenario.benchmark;
+	game.prepareArena(scenario.players.length, Boolean(scenario.benchmark));
 	game.players.forEach((player, index) => initPlayer(player, scenario.players[index], index));
 
 	// 禁止 onfree 稍后把随机牌堆追加到场景牌堆。
 	delete _status.waitingForCards;
-	ui.cardPile.replaceChildren(...scenario.deck.map(createCard));
+	if (scenario.benchmark) {
+		ui.cardPile.replaceChildren();
+		ui.create.cards();
+	} else {
+		ui.cardPile.replaceChildren(...scenario.deck.map(createCard));
+	}
 	ui.discardPile.replaceChildren(...(scenario.discard || []).map(createCard));
 	await event.trigger("gameStart");
 	// gameDrawEnd 开启装备、失牌等触发器。空目标可保留预设手牌。
-	await game.gameDraw(game.me, 0, []);
+	if (scenario.benchmark && !scenario.benchmark.id) await game.gameDraw(game.me);
+	else await game.gameDraw(game.me, 0, []);
 }
 
 export async function runScenario(event) {
 	const scenario = window.scenario;
+	if (scenario.benchmark) {
+		try {
+			const { playBenchmark } = await import("./benchmark-game.mjs");
+			await playBenchmark(event, scenario, setup);
+		} catch (error) {
+			window.report = { error: error.stack || String(error) };
+		}
+		return;
+	}
 	const decisions = scenario.decisions.slice();
 	const trace = window.trace = [];
 	window.guozhanDiagnosticState = () => ({ game, status: _status, recent: trace, events: trace.length });
