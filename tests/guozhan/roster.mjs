@@ -32,6 +32,8 @@ try {
 	});
 	await open();
 	await button("标准").click();
+	assert.equal(await button("晋标准").count(), 0);
+	assert.equal(await dialog.locator('[data-character^="gz_hanjin_jin_"]').count(), 15);
 	const caoren = dialog.locator('[data-character="gz_caoren"]');
 	await caoren.getByText("统领").waitFor();
 	await caoren.click();
@@ -79,9 +81,9 @@ try {
 				return { id, name: mode.translate[id], groups: pool.guozhanCharacterFactions(info),
 					enabled: pool.guozhanCharacterEnabled(settings, id, info, pack),
 					expansion: pool.guozhanCharacterEnabled({ ...settings, hanjinAdaptation: true,
-						packs: { ...settings.packs, guozhan_hanjin_jin: true } }, id, info, pack, "hanjin"),
+						packs: { ...settings.packs, guozhan_default: false } }, id, info, pack, "hanjin"),
 					jinOff: pool.guozhanCharacterEnabled({ ...settings, hanjinAdaptation: true,
-						factions: { jin: false }, packs: { ...settings.packs, guozhan_hanjin_jin: true } }, id, info, pack, "hanjin") };
+						factions: { jin: false }, packs: { ...settings.packs, guozhan_default: false } }, id, info, pack, "hanjin") };
 			});
 		});
 	});
@@ -115,10 +117,10 @@ try {
 	await button("将池设置").click();
 	assert.equal(await toggle("晋").count(), 1);
 	assert.equal(await toggle("双势力旧将").count(), 0);
-	for (const name of ["晋", "晋标准"]) {
-		assert.equal(await toggle(name).isDisabled(), true);
-		assert.equal(await toggle(name).getAttribute("aria-checked"), "false");
-	}
+	assert.equal(await toggle("晋标准").count(), 0);
+	assert.equal(await toggle("晋").isDisabled(), true);
+	assert.equal(await toggle("晋").getAttribute("aria-checked"), "false");
+	assert.equal(await toggle("国战标准").getAttribute("aria-checked"), "true");
 	await button("关闭").click();
 	const deck = page.locator(".deck-panel");
 	const changeDeck = async (enabled) => {
@@ -133,15 +135,22 @@ try {
 	const matrix = await page.evaluate(async () => {
 		const { guozhanCharacterEnabled, guozhanFactionEnabled } = await import("/mode/guozhan/src/pool.js");
 		const pack = "guozhan_hanjin_jin";
-		// 旧配置曾保存晋势力或旧晋包开关，不能视为已经同意启用新版。
-		for (const settings of [{}, { factions: { jin: true }, packs: { guozhan_jin: true, guozhan_jinEX1: true }, showUnmaintained: true }]) {
+		// 旧分包开关和显示未维护设置都不能代替晋势力开关。
+		for (const settings of [{}, { packs: { [pack]: true, guozhan_jin: true, guozhan_jinEX1: true }, showUnmaintained: true }]) {
 			if (guozhanFactionEnabled(settings, "jin", "hanjin") ||
 				guozhanCharacterEnabled(settings, "gz_hanjin_jin_simayan", { group: "jin" }, pack, "hanjin")) {
 				throw Error("首次启用应变或加载旧配置时自动开放了晋将");
 			}
 		}
+		const standardOff = { factions: { jin: true }, packs: { guozhan_default: false, [pack]: true } };
+		if (!guozhanFactionEnabled(standardOff, "jin", "hanjin") ||
+			guozhanCharacterEnabled(standardOff, "gz_hanjin_jin_simayan", { group: "jin" }, pack, "hanjin") ||
+			guozhanCharacterEnabled(standardOff, "gz_hanjin_jin_simayan", { group: "jin" }, undefined, "hanjin") ||
+			guozhanCharacterEnabled(standardOff, "gz_han_liuchong", { group: "han" }, "guozhan_han", "hanjin")) {
+			throw Error("国战标准开关影响了势力偏好或遗漏汉晋标准武将");
+		}
 		return [["normal", true], ["old", true], ["yingbian", true], ["hanjin", false], ["hanjin", true]].map(([mode, enabled]) => {
-			const settings = { hanjinAdaptation: enabled, packs: { [pack]: true }, factions: { jin: true }, showUnmaintained: true };
+			const settings = { hanjinAdaptation: enabled, packs: { guozhan_default: true, [pack]: false }, factions: { jin: true }, showUnmaintained: true };
 			return [
 				guozhanFactionEnabled(settings, "jin", mode),
 				guozhanCharacterEnabled(settings, "gz_hanjin_jin_simayan", { group: "jin" }, pack, mode),
@@ -154,19 +163,20 @@ try {
 	});
 	assert.deepEqual(matrix, [false, false, false, false, true].map(open => [open, open, open, true, false, false]));
 	await changeDeck(false);
-	assert.equal(await toggle("晋标准").isDisabled(), true);
+	assert.equal(await toggle("晋").isDisabled(), true);
 	await button("关闭").click();
 	await changeDeck(true);
-	for (const name of ["晋", "晋标准"]) {
-		assert.equal(await toggle(name).isEnabled(), true);
-		assert.equal(await toggle(name).getAttribute("aria-checked"), "false");
-	}
-	await toggle("晋").click();
-	for (const name of ["晋", "晋标准"]) assert.equal(await toggle(name).getAttribute("aria-checked"), "true");
-	await toggle("晋标准").click();
+	assert.equal(await toggle("晋").isEnabled(), true);
 	assert.equal(await toggle("晋").getAttribute("aria-checked"), "false");
-	await toggle("晋标准").click();
+	await toggle("国战标准").click();
+	await toggle("晋").click();
 	assert.equal(await toggle("晋").getAttribute("aria-checked"), "true");
+	assert.equal(await toggle("国战标准").getAttribute("aria-checked"), "false");
+	await toggle("国战标准").click();
+	assert.equal(await toggle("晋").getAttribute("aria-checked"), "true");
+	await toggle("晋").click();
+	assert.equal(await toggle("国战标准").getAttribute("aria-checked"), "true");
+	await toggle("晋").click();
 	await toggle("魏").click();
 	await toggle("群").click();
 	await toggle("不臣·上").click();
@@ -179,6 +189,9 @@ try {
 	});
 	await page.reload();
 	await open();
+	await button("标准").click();
+	assert.equal(await toggle("司马炎").innerText(), "已启用");
+	await button("不臣").click();
 	assert.equal(await toggle("唐咨").getAttribute("aria-checked"), "false");
 	assert.equal(await toggle("孟达").innerText(), "已启用");
 	await mengda.locator("img").evaluate(image => { image.loading = "eager"; return image.decode(); });

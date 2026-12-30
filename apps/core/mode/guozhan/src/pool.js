@@ -4,8 +4,7 @@ import { lib } from "noname";
 export const guozhanFactions = ["wei", "shu", "wu", "qun", "han", "jin"];
 
 export const guozhanCategories = [
-	{ label: "标准", packs: ["guozhan_default", "guozhan_han"], standard: true },
-	{ label: "晋标准", packs: ["guozhan_hanjin_jin"] },
+	{ label: "标准", packs: ["guozhan_default", "guozhan_han", "guozhan_hanjin_jin"], standard: true },
 	{ label: "阵势变权", packs: ["guozhan_zhen", "guozhan_shi", "guozhan_bian", "guozhan_quan"] },
 	{ label: "矢弩发", packs: ["guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa"] },
 	{ label: "SP", packs: ["guozhan_sp"], byFaction: true, unmaintained: true },
@@ -19,7 +18,6 @@ export const guozhanCategories = [
 
 export const guozhanExpansionSwitches = [
 	["国战标准", "guozhan_default"],
-	["晋标准", "guozhan_hanjin_jin"],
 	["阵", "guozhan_zhen"],
 	["势", "guozhan_shi"],
 	["矢", "guozhan_bingqing_shi"],
@@ -34,7 +32,6 @@ export const guozhanExpansionSwitches = [
 	["分壁", "guozhan_fenbi"],
 ];
 
-// 晋标准须由玩家明确启用，选择汉晋应变牌堆本身不开放晋将。
 const defaultPacks = new Set(["guozhan_default", "guozhan_jun", "guozhan_yexinjia"]);
 
 export function guozhanPoolConfigKey(online) {
@@ -66,14 +63,13 @@ export function canEnableJin(settings, mode) {
 }
 
 export function guozhanFactionEnabled(settings, faction, mode) {
-	if (faction === "jin" && !guozhanPackEnabled(settings, "guozhan_hanjin_jin", mode)) return false;
+	if (faction === "jin") return settings.factions?.jin === true && canEnableJin(settings, mode);
 	return settings.factions?.[faction] ?? true;
 }
 
-export function guozhanPackEnabled(settings, pack, mode) {
-	if (pack === "guozhan_hanjin_jin" && !canEnableJin(settings, mode)) return false;
-	// The Han roster is one section of the standard pack.
-	const key = pack === "guozhan_han" ? "guozhan_default" : pack;
+export function guozhanPackEnabled(settings, pack) {
+	// 汉、晋标准与魏蜀吴群共用国战标准开关，各自的势力偏好独立保存。
+	const key = pack === "guozhan_han" || pack === "guozhan_hanjin_jin" ? "guozhan_default" : pack;
 	if (key === "guozhan_buchen_xia") return settings.packs?.[key] ?? settings.packs?.guozhan_single ?? false;
 	return settings.packs?.[key] ?? defaultPacks.has(key);
 }
@@ -102,6 +98,8 @@ export function guozhanCharacterEnabled(settings, name, info, pack, mode) {
 	if (!guozhanRosterCharacterVisible(info, name)) return false;
 	if (name.startsWith("gz_jun_") && settings.jun !== true) return false;
 	if (info.group === "ye" && settings.wild !== true) return false;
-	if (pack && !guozhanPackEnabled(settings, pack, mode)) return false;
+	// 单独按 ID 查询时也要执行标准包开关。
+	if (!pack && name.startsWith("gz_hanjin_jin_")) pack = "guozhan_hanjin_jin";
+	if (pack && !guozhanPackEnabled(settings, pack)) return false;
 	return guozhanCharacterFactions(info).some(group => !guozhanFactions.includes(group) || guozhanFactionEnabled(settings, group, mode));
 }

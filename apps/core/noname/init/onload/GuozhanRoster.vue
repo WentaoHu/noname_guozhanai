@@ -14,7 +14,7 @@
     <p v-else-if="!roster" role="status">将池加载失败，请关闭后重试</p>
     <section v-else-if="configuring" class="roster-body" aria-label="将池设置">
       <p>单机设置自动保存，下局生效。开启超过四个势力时，每局随机保留四个。</p>
-      <p v-if="jinLocked">启用晋标准包前，请在国战牌堆中选择「汉晋应变」并开启应变。</p>
+      <p v-if="jinLocked">启用晋势力前，请在国战牌堆中选择「汉晋应变」并开启应变。</p>
       <section v-for="group in controls" :key="group.label" class="roster-section">
         <h3>{{ group.label }}</h3>
         <div class="options">
@@ -105,7 +105,7 @@
               <button v-if="category.followers" type="button" role="switch" :aria-checked="guozhanCommandersEnabled(settings)"
                 @click="saveOption('', 'commanders', !guozhanCommandersEnabled(settings))">启用统领</button>
               <template v-else>
-                <button type="button" role="switch" :disabled="blocked(section.ids[0])" :aria-checked="packEnabled(section.ids[0])"
+                <button type="button" role="switch" :aria-checked="packEnabled(section.ids[0])"
                   @click="togglePack(section.ids[0])">{{ packLabel(section.ids[0]) }}</button>
                 <small>入池 {{ section.ids.filter(available).length }} / {{ section.ids.length }}</small>
               </template>
@@ -161,7 +161,7 @@ const settings = shallowRef(readGuozhanPoolSettings(false));
 const deckMode = ref("normal");
 const jinLocked = computed(() => !canEnableJin(settings.value, deckMode.value));
 function blocked(key: string) {
-  return jinLocked.value && (key === "jin" || key === "guozhan_hanjin_jin" || key.startsWith("gz_hanjin_jin_"));
+  return jinLocked.value && (key === "jin" || key.startsWith("gz_hanjin_jin_"));
 }
 const category = shallowRef<Category>(guozhanCategories[0]);
 const selected = ref<string | null>(null);
@@ -204,7 +204,7 @@ const controls = computed(() => {
       key, label: translate(key), enabled: guozhanFactionEnabled(config, key, deckMode.value),
     })) },
     { label: "分包", field: "packs", items: guozhanExpansionSwitches.map(([label, key]) => ({
-      key, label, enabled: guozhanPackEnabled(config, key, deckMode.value),
+      key, label, enabled: guozhanPackEnabled(config, key),
     })) },
     { label: "特殊规则", field: "", items: [
       { key: "jun", label: "君主", enabled: config.jun === true },
@@ -222,9 +222,7 @@ function toggleSettings() {
 
 function saveOption(field: string, key: string, value: boolean) {
   if (blocked(key)) return;
-  let config = settings.value;
-  // 直接点亮晋势力时一并开启必需的晋标准包。禁用该包时仍由将池规则统一拦截。
-  if (key === "jin" && value) config = { ...config, packs: { ...config.packs, guozhan_hanjin_jin: true } };
+  const config = settings.value;
   settings.value = field ? { ...config, [field]: { ...config[field], [key]: value } } : { ...config, [key]: value };
   game.saveConfig(guozhanPoolConfigKey(false), settings.value);
 }
@@ -242,7 +240,7 @@ function packLabel(id: string) {
 }
 
 function packEnabled(id: string) {
-  return guozhanPackEnabled(settings.value, packKey(id), deckMode.value);
+  return guozhanPackEnabled(settings.value, packKey(id));
 }
 
 function togglePack(id: string) {
