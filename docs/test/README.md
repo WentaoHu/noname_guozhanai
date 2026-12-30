@@ -144,6 +144,10 @@ pnpm test:guozhan:built "程昱"
 node tests/guozhan/run.mjs "涉猎"
 node tests/guozhan/run.mjs "涉猎" --stack-frames 500
 
+# 武将 AI 回归。相关 PR 自动跑全部场景，本地可按关键词单独复测
+node tests/guozhan/run.mjs --skill-ai
+node tests/guozhan/run.mjs --skill-ai "除奸"
+
 # 打印通过场景的事件追踪（PowerShell）
 $env:HARNESS_TRACE = "1"
 node tests/guozhan/run.mjs "程昱"
@@ -151,6 +155,10 @@ Remove-Item Env:HARNESS_TRACE
 ```
 
 场景用例见 `tests/guozhan/skills/` 和 `tests/guozhan/rules/`。名称筛选是子字符串匹配，不是武将 ID。
+
+[武将 AI 回归](../../.github/workflows/guozhan-skill-ai.yml)在 PR 改动引擎 AI、国战 AI、武将定义、技能或场景测试框架时运行所有武将托管场景。纯文档或素材改动跳过。运行器递归读取 `tests/guozhan/skills/**/*.test.mjs` 导出的 `scenarios`，以场景的 `bots` 设置识别托管用例。`true` 让一号位以外的角色托管，`"all"` 让所有座位托管。新增场景时让被测武将由引擎决策，并断言实际选人、用牌或结算结果。脚本场景仍由全量回归覆盖。
+
+检查每批并发跑 3 个独立页面。没有匹配项或任一场景失败都会使检查失败。用日志里的场景名做单项复测，失败报告见 Actions 的 `guozhan-skill-ai-failures` 附件。
 
 其他专项测试：
 

@@ -187,12 +187,13 @@ export const scenarios = [
 		seat("gz_ganning", "gz_luxun", "wu", 4, 4),
 		seat("gz_zhangfei", "gz_huangyueying", "shu", 1, 4),
 	], phaseUse, 1, { handNames: ["tao"] }, { deck: ["shan:diamond:3", "shan:diamond:3", "shan:heart:11", "shan:diamond:3", "shan:heart:11", "shan:diamond:3", "shan:heart:11", "shan:diamond:3"] }),
+	// 两名敌人都只有一血，反间击杀其中任意一人都符合预期。
 	scene("10 反间送闪完成击杀", [
 		seat("gz_zhouyu", "gz_lvmeng", "wu", 4, 4, { hand: ["shan:diamond:3"] }),
 		seat("gz_xuzhu", "gz_zhanghe", "wei", 1, 4),
 		seat("gz_ganning", "gz_luxun", "wu", 4, 4),
 		seat("gz_zhangfei", "gz_huangyueying", "shu", 1, 4),
-	], phaseUse, 4, { inGame: false }, { deck: ["shan:diamond:3", "shan:diamond:3", "shan:heart:11", "shan:diamond:3", "shan:heart:11", "shan:diamond:3", "shan:heart:11", "shan:diamond:3"] }),
+	], phaseUse, 1, { inGame: true, skills: { gz_fanjian: 1, die: 1 } }, { deck: ["shan:diamond:3", "shan:diamond:3", "shan:heart:11", "shan:diamond:3", "shan:heart:11", "shan:diamond:3", "shan:heart:11", "shan:diamond:3"] }),
 	scene("11 突袭保留桃和无中", [
 		seat("gz_zhangliao", "gz_caopi", "wei", 1, 4),
 		seat("gz_zhangfei", "gz_huangyueying", "shu", 4, 4, { hand: ["tao:heart:4"] }),
@@ -230,9 +231,10 @@ export const scenarios = [
 		seat("gz_zhangfei", "gz_huangyueying", "shu", 4, 4),
 		seat("gz_sunjian", "gz_sunshangxiang", "wu", 5, 5),
 	], phaseUse, 3, { inGame: false, skills: { fenxun: 1 } }),
+	// 二号位仍可拼点，防御马让唯一的杀只能打到四号位。
 	scene("15 双刃不拼唯一小点杀", [
 		seat("gz_jiling", "gz_yanwen", "qun", 4, 4, { hand: ["sha:spade:1"] }),
-		seat("gz_xuzhu", "gz_zhanghe", "wei", 4, 4, { hand: ["sha:spade:13"] }),
+		seat("gz_xuzhu", "gz_zhanghe", "wei", 4, 4, { hand: ["sha:spade:13"], equip: ["dilu:diamond:5"] }),
 		seat("gz_lvmeng", "gz_sunshangxiang", "wu", 4, 4),
 		seat("gz_zhangfei", "gz_huangyueying", "shu", 4, 4),
 	], phaseUse, 4, { hp: 3, skills: { gz_qun_shuangren: 0 } }),
@@ -416,9 +418,10 @@ export const scenarios = [
 		seat("gz_lvmeng", "gz_sunshangxiang", "wu", 4, 4),
 		seat("gz_zhangfei", "gz_pangtong", "shu", 4, 4),
 	], { type: "useCard", player: 1, card: "guohe", target: 2 }, 3, { hp: 3, skills: { gz_tuzhen: 1 } }),
+	// 大点非杀让天义先于普通杀；对手只有一张杀，给酣战提供确定的回收对象。
 	scene("29 酣战拼点取杀继续出牌", [
-		seat("gz_re_taishici", "gz_lvmeng", "wu", 4, 4, { hand: ["sha:spade:13", "sha:heart:10", "sha:club:6"] }),
-		seat("gz_xuzhu", "gz_zhanghe", "wei", 4, 4, { hand: ["shan:diamond:3"] }),
+		seat("gz_re_taishici", "gz_lvmeng", "wu", 4, 4, { hand: ["shan:diamond:13", "sha:heart:10", "sha:club:6"] }),
+		seat("gz_xuzhu", "gz_zhanghe", "wei", 4, 4, { hand: ["sha:spade:3"] }),
 		seat("gz_ganning", "gz_luxun", "wu", 4, 4),
 		seat("gz_zhangfei", "gz_huangyueying", "shu", 4, 4),
 	], phaseUse, 1, { skills: { gz_hanzhan: 1 }, handNames: ["sha"] }),
