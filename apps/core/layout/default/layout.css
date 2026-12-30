@@ -4791,6 +4791,43 @@ div[data-decoration="bronze"]::after {
 	color: #a82424;
 }
 
+/* Imported complete card faces already include their name, type and printed range.
+ * Keep the engine's card footprint (including oblong handcards), show the
+ * entire artwork, and retain only live suit/rank and game-state markers. */
+.card.complete-face:not(.infohidden):not(.equips > .card) {
+	background: #403a32 !important;
+}
+.card.complete-face > .image {
+	inset: 0 !important;
+	width: 100% !important;
+	height: 100% !important;
+	background-size: contain !important;
+	background-position: center !important;
+	background-repeat: no-repeat !important;
+	border-radius: inherit;
+}
+.card.complete-face > .name,
+.card.complete-face > .range > .printed-range,
+.card.complete-face-catalog > .info {
+	display: none !important;
+}
+.card.complete-face:not(.complete-face-catalog) > .info {
+	top: 4px;
+	left: 5px;
+	right: auto;
+	width: auto;
+	padding: 1px 3px;
+	border-radius: 3px;
+	background: #f4e9d2;
+	color: #24201b;
+	font-size: 15px;
+	line-height: 18px;
+	text-shadow: none;
+	z-index: 1;
+}
+.card.complete-face:not(.complete-face-catalog) > .info.red {
+	color: #a82424;
+}
 .card[data-card-type="zhanfa"] > .image {
 	background-size: 75%;
 	background-position: bottom right;

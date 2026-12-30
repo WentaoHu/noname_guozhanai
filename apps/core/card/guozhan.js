@@ -37,6 +37,7 @@ game.import("card", function () {
 				ai: { order: 12, value: 9, result: { target: 1 } },
 			},
 			gz_han_chixiao: {
+				completeFace: true,
 				audio: false,
 				fullskin: true,
 				cardimage: "gz_han_chixiao",
