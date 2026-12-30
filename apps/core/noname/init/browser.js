@@ -215,20 +215,19 @@ export default async function browserReady({ lib, game }) {
 			.catch(error);
 	};
 
-	game.getFileList = function getFileList(dir, callback = () => {}, onerror) {
+	game.getFileList = function getFileList(dir, callback = () => {}, onerror = console.error) {
 		fetch(`/getFileList?dir=${dir}`)
-			.then(response => response.json())
+			.then(response => {
+				if (!response.ok) throw new Error(`读取目录失败：${response.status}`);
+				return response.json();
+			})
 			.then(result => {
-				if (!result) {
-					throw new Error("Cannot get available resource.");
+				if (!result?.success) {
+					throw new Error(result?.errorMsg || "读取目录失败");
 				}
-
-				if (result.success) {
-					callback(result.data.folders, result.data.files);
-				} else if (onerror) {
-					onerror(new Error(result.errorMsg));
-				}
-			});
+				callback(result.data.folders, result.data.files);
+			})
+			.catch(onerror);
 	};
 
 	game.ensureDirectory = function ensureDirectory(list, callback = () => {}, file = false) {
