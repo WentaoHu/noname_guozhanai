@@ -36,7 +36,7 @@ jobs:
       - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: node tests/guozhan/run.mjs '分壁AI'
       - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: node tests/guozhan/auto.mjs 10 --packs guozhan_default,guozhan_han,guozhan_fenbi,guozhan_buchen_xia --deck normal --verbose
+        run: node tests/guozhan/auto.mjs 10 --packs guozhan_default,guozhan_han,guozhan_fenbi,guozhan_buchen_xia --deck normal --verbose --parallel 3
       - uses: actions/upload-artifact@v4
         if: always()
         with:
