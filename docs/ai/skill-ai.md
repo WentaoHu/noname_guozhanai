@@ -6,7 +6,7 @@
 
 按[路线图](roadmap.md)与[任务清单](tasks.yaml)核实合并状态。执行前读 [AGENTS.md](../../AGENTS.md)、[晋势力长期记忆](jin-maintenance.md)、[公共能力迁移规范](architecture.md)和[测试指南](../test/README.md)。
 
-1. [SKILL-01](SKILL-01.md) 用 [AI-02E 索引](skill-audit/README.md) 找到技能及关联实现，逐个读规则与 AI 决策路径，输出有证据的问题清单。检测器只覆盖勇进、观星、护援的部分结果，不能给全库自动打分。
+1. [SKILL-01](SKILL-01.md) 用 [AI-02E 索引](skill-audit/README.md) 找到技能及关联实现，逐个读规则与 AI 决策路径，输出[全池审查报告与问题清单](skill-review/README.md)。检测器只覆盖勇进、观星、护援的部分结果，不能给全库自动打分。
 2. [SKILL-02](SKILL-02.md) 每批处理同一机制的已验证问题。公共能力 PR 仍负责迁移自己的等价调用。本线检查具体技能是否用对信息、目标和成本。AI-07B 仍按 [原条件](AI-02E-strategy.md)选做，涉及相同局势取舍时共用证据和一个修复 PR，不能绕过盲评条件。
 3. [SKILL-03](SKILL-03.md) 重新核对全池，检验改动后的行为和遗留问题。[ARCH-03](ARCH-03-audit.md) 查调用是否接通，本线查实际选择是否合理。两者共享调用证据，先完成的一方交付矩阵，后完成的一方核对增量。互不阻塞。
 
