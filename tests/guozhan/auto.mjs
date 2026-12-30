@@ -223,7 +223,7 @@ async function play(browser, index, adaptation) {
 		await page.evaluate(installCoverage, enabled);
 		await page.locator('#splash > div[link="guozhan"]').click();
 		const ok = page.getByText("确定", { exact: true }).last();
-		while (!report.seats && Date.now() - started < 30000) {
+		while (!report.seats && Date.now() - started < Number(process.env.HARNESS_DRAFT_TIMEOUT_MS || 30000)) {
 			await page.waitForTimeout(500);
 			if (await ok.isVisible()) {
 				try {

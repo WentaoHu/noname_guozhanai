@@ -1,0 +1,159 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { registerHooks } from "node:module";
+import { atLeastOne, memory, posterior, predict } from "../../apps/core/mode/guozhan/src/ai/knowledge/model.js";
+import { normal } from "../../apps/core/mode/guozhan/src/info/pile.js";
+import { buildHanjinPile, buildHanjinShibeiPile } from "../../apps/core/mode/guozhan/src/info/hanjinPile.js";
+
+const stub = "data:text/javascript," + encodeURIComponent("export const get={},game={},lib={},ui={},_status={}");
+const hooks = registerHooks({ resolve: (key, ctx, next) => key === "noname" ? { url: stub, shortCircuit: true } : next(key, ctx) });
+const { game, lib, get, ui } = await import(stub);
+const { startKnowledge, responseView, observation, response } = await import("../../apps/core/mode/guozhan/src/ai/knowledge/index.js");
+hooks.deregister();
+const card = (name, suit = "heart") => ({ name, suit, isPublic: false, viewers: new Set() });
+const factions = ["wei", "shu", "wu", "qun", "han"];
+const decks = [normal.filter(c => c[2] !== "jilinqianyi"), buildHanjinShibeiPile(factions), buildHanjinPile([...factions, "jin"])];
+function setup(list = decks[0]) {
+	game.shuffleNumber = 0;
+	lib.card = Object.fromEntries(list.map(c => [c[2], {}]));
+	lib.config = { bannedcards: [] };
+	lib.color = { red: ["heart", "diamond"] };
+	lib.filter = { cardEnabled: () => true, cardRespondable: () => true };
+	ui.discardPile = { childNodes: [] };
+	Object.defineProperty(ui, "cardPile", { configurable: true, get() { throw Error("pile read"); } });
+	game.getGlobalHistory = () => { throw Error("history scan"); };
+	get.name = c => c.name;
+	get.character = id => ({ skills: [id] });
+	game.players = ["a", "b", "c"].map(playerid => ({
+		playerid, hp: 3, hand: [], equip: [], judge: [], name1: "plain", name2: "plain",
+		isUnseen() { return false; },
+		getKnownCards(viewer) { return this.hand.filter(c => c.isPublic || c.viewers.has(viewer)); },
+		countCards(zone) { assert.equal(zone, "h"); return this.hand.length; },
+		getCards(zone) {
+			if (zone === "h") { assert.equal(this.playerid, game.observer, "read a hidden hand"); return this.hand; }
+			return zone === "e" ? this.equip : this.judge;
+		},
+		getEquip(key) { return this.equip.find(c => c.name === key); },
+		hasSkill(key) { return this.name1 === key; },
+		canSaveCard() { return true; },
+	}));
+	startKnowledge(list);
+	return game.players;
+}
+function read(a, b, key = "shan", options) {
+	game.observer = a.playerid;
+	return responseView(a).estimate(b, key, options);
+}
+
+test("AI-09 hypergeometric boundaries, missing samples and weak evidence", () => {
+	assert.equal(atLeastOne(10, 2, 2).toFixed(5), (17 / 45).toFixed(5));
+	assert.equal(atLeastOne(0, 0, 0), 0);
+	assert.equal(atLeastOne(10, 2, 9), 1);
+	assert.equal(atLeastOne(1, 0, 2), null);
+	assert.equal(posterior(1, 2), 1);
+	const t = {}, m = memory();
+	m.observe(t, "shan", { blocked: true });
+	assert.equal(m.read(t, "shan"), 0);
+	for (const voluntary of [true, false]) m.observe(t, "shan", { voluntary });
+	assert.equal(m.read(t, "shan"), 1.25);
+	assert.ok(posterior(0.4, 2) > 0 && posterior(0.4, 2) < posterior(0.4, 1.25));
+	m.clear(t);
+	assert.equal(m.read(t, "shan"), 0);
+	const missing = predict({ n: 0, h: 1, held: 0, ready: 0, physical: 0, usable: 0, misses: 0, substitute: 0 });
+	assert.ok(missing.unknown && missing.pPlay === null);
+});
+
+test("AI-09 observers, private transfer, concealed swap and unseen general traps", () => {
+	const [a,b,c] = setup();
+	const dodge = card("shan");
+	b.hand = [dodge, card("tao")];
+	b.isUnseen = () => true;
+	Object.defineProperty(b, "name1", { get() { throw Error("hidden general"); } });
+	const base = read(c,b);
+	dodge.viewers.add(a);
+	assert.equal(read(a,b).pHeld, 1);
+	assert.deepEqual(read(c,b), base);
+	b.hand = [card("sha"), card("sha")];
+	assert.deepEqual(read(a,b), base);
+	c.hand = [dodge];
+	assert.equal(read(a,c).pLegal, 1);
+	assert.ok(read(b,c).pLegal < 1);
+	dodge.isPublic = true;
+	assert.equal(read(b,c).pLegal, 1);
+	assert.equal(read(c,c).pLegal, 1);
+	assert.equal(read(a,c,"shan",{blocked:true}).pLegal, 0);
+	assert.ok(Object.isFrozen(read(a,c).evidence));
+});
+
+test("AI-09 deck construction, consumed cards, public zones and duplicate handles", () => {
+	for (const list of decks) {
+		const [a,b,c] = setup(list);
+		b.hand = [card("sha"),card("sha")];
+		const dodge = card("shan","diamond");
+		c.judge = [dodge];
+		ui.discardPile.childNodes = [dodge, card("sha","club")];
+		a.hand = [card("tao")];
+		for (const key of ["shan","sha","tao","wuxie"]) {
+			const r = read(a,b,key);
+			const k = list.filter(row => row[2] === key).length - Number(key !== "wuxie");
+			assert.equal(r.evidence.n, list.length - 3);
+			assert.equal(r.pHeld, atLeastOne(list.length - 3,k,2));
+			startKnowledge(list.slice().reverse());
+			assert.deepEqual(read(a,b,key),r);
+		}
+	}
+});
+
+test("AI-09 conversions, overlap, armor, disabled response and selling HP", () => {
+	const [a,b] = setup();
+	assert.equal(read(a,b).pLegal, 0);
+	b.equip = [card("bagua","spade")];
+	assert.ok(read(a,b).pLegal > 0 && !read(a,b).pHeld);
+	assert.equal(read(a,b,"shan",{ignoreArmor:true}).pLegal,0);
+	b.equip = [];
+	b.hand = [card("sha","club")];
+	b.hand[0].isPublic = true;
+	b.name1 = "gz_longdan";
+	assert.equal(read(a,b).pHeld,0);
+	assert.equal(read(a,b).pLegal,1);
+	b.name1 = "gz_kanpo";
+	assert.equal(read(a,b,"wuxie").pLegal,1);
+	b.name1 = "gz_qun_jishi";
+	b.hand = [Object.assign(card("tao"),{isPublic:true})];
+	assert.equal(read(a,b,"tao",{dying:a}).expected,1);
+	b.name1 = "gz_yiji";
+	b.hand = [Object.assign(card("shan"),{isPublic:true})];
+	assert.ok(read(a,b).pPlay < read(a,b).pLegal);
+	lib.filter.cardEnabled = () => false;
+	assert.equal(read(a,b).pLegal,0);
+	assert.equal(read(a,b).pHeld,1);
+});
+
+test("AI-09 public miss, no evidence on direct hit, reset after gain, loss, death, shuffle, next game", async () => {
+	const [a,b] = setup();
+	b.hand = [card("sha")];
+	const initial = read(a,b);
+	assert.equal(observation.filter({name:"sha",directHit:true}),false);
+	for (const name of ["gain","lose","die","shuffle","start"]) {
+		await observation.content({}, {name:"sha"}, b);
+		const once = read(a,b);
+		await observation.content({}, {name:"sha"}, b);
+		assert.ok(initial.pHeld > once.pHeld && once.pHeld > read(a,b).pHeld && read(a,b).pHeld > 0);
+		assert.equal(read(a,b,"sha").evidence.misses,0);
+		if (name === "shuffle") game.shuffleNumber++;
+		else if (name === "start") startKnowledge(decks[0]);
+		else await observation.content({}, {name}, b);
+		assert.deepEqual(read(a,b),initial);
+	}
+});
+
+test("AI-09 diagnostic callback on adapter failure, next call recovers", () => {
+	const [a,b] = setup();
+	let failures = 0;
+	get.guozhanResponseError = () => failures++;
+	game.observer = "b";
+	assert.equal(response(a,b,"shan"),null);
+	assert.equal(failures,1);
+	game.observer = "a";
+	assert.equal(response(a,b,"shan").pHeld,0);
+});

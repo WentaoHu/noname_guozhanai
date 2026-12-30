@@ -38,5 +38,21 @@ export async function probe(mode) {
 	}
 	await b.draw(2);
 	check(!query().evidence.misses && query().evidence.h === 3, query());
-	window.trace.push({ event: "responseCalibration", log });
+	// A concealed loss makes the previously shown card untrackable even
+	// when the actual card removed was another one.
+	const revealed = b.getCards("h", "shan");
+	await b.showCards(revealed);
+	check(query().pHeld === 1, query());
+	const hidden = b.getCards("h", "sha")[0];
+	await a.gain(hidden, b, "giveAuto");
+	check(!b.getKnownCards(a).length && query().pHeld < 1, query());
+	check(responseView(b).estimate(a, "sha").pHeld === 1, "giver lost knowledge");
+	const elapsed = [];
+	for (let i = 0; i < 220; i++) {
+		const begin = performance.now();
+		query();
+		if (i >= 20) elapsed.push(performance.now() - begin);
+	}
+	elapsed.sort((a,b) => a-b);
+	window.trace.push({ event: "responseCalibration", data: JSON.stringify({ mode, log, ms: [elapsed[99],elapsed[189],elapsed.at(-1)] }) });
 }
