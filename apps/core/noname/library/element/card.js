@@ -338,10 +338,15 @@ export class Card extends HTMLDivElement {
 		return this;
 	}
 	/**
-	 * @param {[string, number, string, string]} card
+	 * @param {any[]} card
+	 * @param {{cards: Record<string, any>, translations: Record<string, string>}} [preview]
 	 */
-	$init(card) {
-		var info = lib.card[card[2]];
+	$init(card, preview) {
+		// The splash deck uses the same renderer before the card packs are installed.
+		// Its read-only catalog must never register a card id or mutate game state.
+		const cards = preview?.cards || lib.card;
+		const translate = key => preview?.translations?.[key] ?? get.translation(key);
+		var info = cards[card[2]];
 		var cardnum = card[1] || "";
 		if (parseInt(cardnum) == cardnum) {
 			cardnum = parseInt(cardnum);
@@ -356,7 +361,7 @@ export class Card extends HTMLDivElement {
 			this.classList.remove("gold");
 			this.classList.remove("unique");
 			this.style.background = "";
-			var subtype = get.subtype(this, false);
+			var subtype = preview ? info.subtype : get.subtype(this, false);
 			if (subtype) {
 				this.classList.remove(subtype);
 			}
@@ -374,7 +379,8 @@ export class Card extends HTMLDivElement {
 		if (info.cardimage) {
 			bg = info.cardimage;
 		}
-		let img = get.dynamicVariable(lib.card[bg].image, this);
+		const art = cards[bg] || info;
+		let img = get.dynamicVariable(art.image, this);
 		if (img) {
 			if (typeof img != "string") {
 				img = null;
@@ -389,13 +395,16 @@ export class Card extends HTMLDivElement {
 		this.classList.remove("fullskin");
 		this.classList.remove("fullimage");
 		this.classList.remove("fullborder");
+		const completeFace = !lib.config.hide_card_image && art.fullskin && art.completeFace === true;
+		this.classList.toggle("complete-face", completeFace);
+		this.classList.toggle("complete-face-catalog", completeFace && !["spade", "heart", "club", "diamond"].includes(card[0]));
 		this.dataset.cardName = card[2];
 		this.dataset.cardType = info.type || "";
 		this.dataset.cardSubtype = info.subtype || "";
 		this.dataset.cardMultitarget = info.multitarget ? "1" : "0";
 		this.node.name.dataset.nature = "";
 		this.node.info.classList.remove("red");
-		if (!lib.config.hide_card_image && lib.card[bg].fullskin) {
+		if (!lib.config.hide_card_image && art.fullskin) {
 			this.classList.add("fullskin");
 			if (img) {
 				if (img.startsWith("db:")) {
@@ -409,8 +418,8 @@ export class Card extends HTMLDivElement {
 					this.node.image.setBackgroundDB(img);
 				}*/
 			} else {
-				if (lib.card[bg].modeimage) {
-					this.node.image.setBackgroundImage("image/mode/" + lib.card[bg].modeimage + "/card/" + bg + ".png");
+				if (art.modeimage) {
+					this.node.image.setBackgroundImage("image/mode/" + art.modeimage + "/card/" + bg + ".png");
 				} else {
 					do {
 						let nature = card[3];
@@ -431,13 +440,13 @@ export class Card extends HTMLDivElement {
 					} while (0);
 				}
 			}
-		} else if (get.dynamicVariable(lib.card[bg].image, this) == "background") {
+		} else if (get.dynamicVariable(art.image, this) == "background") {
 			if (card[3]) {
 				this.node.background.setBackground(bg + "_" + get.natureList(card[3])[0], "card");
 			} else {
 				this.node.background.setBackground(bg, "card");
 			}
-		} else if (lib.card[bg].fullimage) {
+		} else if (art.fullimage) {
 			this.classList.add("fullimage");
 			if (img) {
 				if (img.startsWith("db:")) {
@@ -452,11 +461,11 @@ export class Card extends HTMLDivElement {
 				} else {
 					this.setBackgroundDB(img);
 				}*/
-			} else if (get.dynamicVariable(lib.card[bg].image, this)) {
-				if (get.dynamicVariable(lib.card[bg].image, this).startsWith("character:")) {
-					this.setBackground(get.dynamicVariable(lib.card[bg].image, this).slice(10), "character");
+			} else if (get.dynamicVariable(art.image, this)) {
+				if (get.dynamicVariable(art.image, this).startsWith("character:")) {
+					this.setBackground(get.dynamicVariable(art.image, this).slice(10), "character");
 				} else {
-					this.setBackground(get.dynamicVariable(lib.card[bg].image, this));
+					this.setBackground(get.dynamicVariable(art.image, this));
 				}
 			} else {
 				var cardPack = lib.cardPack["mode_" + get.mode()];
@@ -466,11 +475,11 @@ export class Card extends HTMLDivElement {
 					this.setBackground("card/" + bg);
 				}
 			}
-		} else if (lib.card[bg].fullborder) {
+		} else if (art.fullborder) {
 			this.classList.add("fullborder");
-			if (lib.card[bg].fullborder == "gold") {
+			if (art.fullborder == "gold") {
 				this.node.name.dataset.nature = "metalmm";
-			} else if (lib.card[bg].fullborder == "silver") {
+			} else if (art.fullborder == "silver") {
 				this.node.name.dataset.nature = "watermm";
 			}
 			if (!this.node.avatar) {
@@ -479,7 +488,7 @@ export class Card extends HTMLDivElement {
 			}
 			if (!this.node.framebg) {
 				this.node.framebg = ui.create.div(".cardframebg");
-				this.node.framebg.dataset.auto = lib.card[bg].fullborder;
+				this.node.framebg.dataset.auto = art.fullborder;
 				this.insertBefore(this.node.framebg, this.firstChild);
 			}
 			if (img) {
@@ -495,11 +504,11 @@ export class Card extends HTMLDivElement {
 				} else {
 					this.node.avatar.setBackgroundDB(img);
 				}*/
-			} else if (get.dynamicVariable(lib.card[bg].image, this)) {
-				if (get.dynamicVariable(lib.card[bg].image, this).startsWith("character:")) {
-					this.node.avatar.setBackground(get.dynamicVariable(lib.card[bg].image, this).slice(10), "character");
+			} else if (get.dynamicVariable(art.image, this)) {
+				if (get.dynamicVariable(art.image, this).startsWith("character:")) {
+					this.node.avatar.setBackground(get.dynamicVariable(art.image, this).slice(10), "character");
 				} else {
-					this.node.avatar.setBackground(get.dynamicVariable(lib.card[bg].image, this));
+					this.node.avatar.setBackground(get.dynamicVariable(art.image, this));
 				}
 			} else {
 				var cardPack = lib.cardPack["mode_" + get.mode()];
@@ -509,13 +518,13 @@ export class Card extends HTMLDivElement {
 					this.node.avatar.setBackground("card/" + bg);
 				}
 			}
-		} else if (get.dynamicVariable(lib.card[bg].image, this) == "card") {
+		} else if (get.dynamicVariable(art.image, this) == "card") {
 			if (card[3]) {
 				this.setBackground(bg + "_" + get.natureList(card[3])[0], "card");
 			} else {
 				this.setBackground(bg, "card");
 			}
-		} else if (typeof get.dynamicVariable(lib.card[bg].image, this) == "string" && !lib.card[bg].fullskin) {
+		} else if (typeof get.dynamicVariable(art.image, this) == "string" && !art.fullskin) {
 			if (img) {
 				if (img.startsWith("db:")) {
 					this.setBackgroundDB(img.slice(3));
@@ -530,10 +539,10 @@ export class Card extends HTMLDivElement {
 					this.setBackgroundDB(img);
 				}*/
 			} else {
-				this.setBackground(get.dynamicVariable(lib.card[bg].image, this));
+				this.setBackground(get.dynamicVariable(art.image, this));
 			}
 		} else {
-			this.node.background.innerHTML = lib.translate[bg + "_cbg"] || lib.translate[bg + "_bg"] || get.translation(bg)[0];
+			this.node.background.innerHTML = preview?.translations?.[bg + "_cbg"] || lib.translate[bg + "_cbg"] || preview?.translations?.[bg + "_bg"] || lib.translate[bg + "_bg"] || translate(bg)[0];
 			// this.node.background.style.fontFamily=lib.config.card_font;
 			if (this.node.background.innerHTML.length > 1) {
 				this.node.background.classList.add("tight");
@@ -541,7 +550,7 @@ export class Card extends HTMLDivElement {
 				this.node.background.classList.remove("tight");
 			}
 		}
-		if (!lib.card[bg].fullborder && this.node.avatar && this.node.framebg) {
+		if (!art.fullborder && this.node.avatar && this.node.framebg) {
 			this.node.avatar.remove();
 			this.node.framebg.remove();
 			delete this.node.avatar;
@@ -578,7 +587,7 @@ export class Card extends HTMLDivElement {
 			this.node.info.classList.add("red");
 		}
 		this.node.image.className = "image";
-		var name = get.translation(card[2]);
+		var name = translate(card[2]);
 		if (card[2] == "sha") {
 			name = "";
 			let nature = card[3];
@@ -586,7 +595,7 @@ export class Card extends HTMLDivElement {
 				let natures = get.natureList(nature);
 				natures.sort(lib.sort.nature);
 				for (let nature of natures) {
-					name += lib.translate["nature_" + nature] || lib.translate[nature] || "";
+					name += preview?.translations?.["nature_" + nature] || lib.translate["nature_" + nature] || preview?.translations?.[nature] || lib.translate[nature] || "";
 					if (nature != "stab") {
 						this.node.image.classList.add(nature);
 					}
@@ -622,11 +631,11 @@ export class Card extends HTMLDivElement {
 			this.classList.add(info.subtype);
 		}
 		this.node.range.innerHTML = "";
-		switch (get.subtype(this, false)) {
+		switch (preview ? info.subtype : get.subtype(this, false)) {
 			case "equip1":
 				var added = false;
-				if (lib.card[this.name] && lib.card[this.name].distance) {
-					var dist = lib.card[this.name].distance;
+				if (info.distance) {
+					var dist = info.distance;
 					if (dist.attackFrom) {
 						added = true;
 						this.node.range.innerHTML = "范围: " + (-dist.attackFrom + 1);
@@ -649,11 +658,14 @@ export class Card extends HTMLDivElement {
 				}
 				break;
 		}
+		if (completeFace && this.node.range.innerHTML) {
+			this.node.range.innerHTML = '<span class="printed-range">' + this.node.range.innerHTML + "</span>";
+		}
 		var tags = [];
 		if (Array.isArray(card[4])) {
 			tags.addArray(card[4]);
 		}
-		if (this.cardid) {
+		if (this.cardid && !preview) {
 			if (!_status.cardtag) {
 				_status.cardtag = {};
 			}
@@ -662,20 +674,19 @@ export class Card extends HTMLDivElement {
 					tags.add(i);
 				}
 			}
-			if (tags.length) {
-				var tagstr = ' <span class="cardtag">';
-				for (var i = 0; i < tags.length; i++) {
-					var tag = tags[i];
-					if (!_status.cardtag[tag]) {
-						_status.cardtag[tag] = [];
-					}
+		}
+		if (tags.length && (this.cardid || preview)) {
+			var tagstr = ' <span class="cardtag">';
+			for (var i = 0; i < tags.length; i++) {
+				var tag = tags[i];
+				if (this.cardid && !preview) {
+					if (!_status.cardtag[tag]) _status.cardtag[tag] = [];
 					_status.cardtag[tag].add(this.cardid);
-					tagstr += lib.translate[tag + "_tag"];
-					//if(i<tags.length-1) tagstr+=' ';
 				}
-				tagstr += "</span>";
-				this.node.range.innerHTML += tagstr;
+				tagstr += preview?.translations?.[tag + "_tag"] ?? lib.translate[tag + "_tag"] ?? "";
 			}
+			tagstr += "</span>";
+			this.node.range.innerHTML += tagstr;
 		}
 		return this;
 	}

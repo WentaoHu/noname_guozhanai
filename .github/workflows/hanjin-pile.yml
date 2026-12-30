@@ -28,6 +28,8 @@ jobs:
       - run: pnpm build:web
         id: build
       - run: google-chrome --version
+      - name: 检查主页牌堆预览、君主装备布局与牌面素材
+        run: node tests/guozhan/deck-preview.mjs
       - name: 验证浏览器错误堆栈（100 帧和 500 帧）
         run: node tests/guozhan/diagnostics-browser.mjs
       - name: 验证汉晋装备与牌堆规则
