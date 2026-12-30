@@ -9012,6 +9012,34 @@ const skills = {
 				}
 			});
 		},
+		// 暗将的态度可能随询问变化。只按公开装备和空栏规划，选人和选牌共用同一步。
+		planMoves(player, moved = [], limit = 3) {
+			const friends = game.filterPlayer(target => {
+				if (target.isMin()) return false;
+				return target === player || (get.guozhanPublicGroup(player, target) !== "unknown" && player.isFriendOf(target));
+			});
+			const moves = [];
+			for (const from of game.filterPlayer()) {
+				if (from === player || player.isFriendOf(from)) continue;
+				const unknown = get.guozhanPublicGroup(player, from) === "unknown";
+				for (const card of from.getCards("e")) {
+					if (moved.includes(card) || get.value(card, from) <= 0) continue;
+					for (const to of friends) {
+						if (!to.canEquip(card)) continue;
+						const value = get.value(card, to);
+						if (value > 0) moves.push({ from, to, card, score: value + (unknown ? 0 : 3) + (to === player ? 1 : 0) });
+					}
+				}
+			}
+			moves.sort((a, b) => b.score - a.score);
+			const plan = [];
+			for (const move of moves) {
+				if (plan.some(step => step.card === move.card || (step.to === move.to && get.subtype(step.card) === get.subtype(move.card)))) continue;
+				plan.push(move);
+				if (plan.length === limit) break;
+			}
+			return plan;
+		},
 		async content(event, trigger, player) {
 			// step 0
 			player.awakenSkill(event.name);
@@ -9025,6 +9053,7 @@ const skills = {
 					break;
 				}
 
+				const move = get.mode() === "guozhan" ? lib.skill.yongjin.planMoves(player, event.cards, 1)[0] : null;
 				const chooseTargetResult = await player
 					.chooseTarget(2, function (card, player, target) {
 						if (ui.selected.targets.length) {
@@ -9049,7 +9078,12 @@ const skills = {
 							);
 						}
 					})
+					.set("yongjinMove", move)
 					.set("ai", function (target) {
+						if (get.mode() === "guozhan") {
+							const move = _status.event.yongjinMove;
+							return move && target === (ui.selected.targets.length ? move.to : move.from) ? 1 : 0;
+						}
 						var player = _status.event.player;
 						var att = get.attitude(player, target);
 						var sgnatt = get.sgn(att);
@@ -9177,6 +9211,10 @@ const skills = {
 							"e",
 							true,
 							function (button) {
+								const move = _status.event.yongjinMove;
+								if (move && move.from === _status.event.targets0 && move.to === _status.event.targets1) {
+									return button.link === move.card ? 10 : 0;
+								}
 								var player = _status.event.player;
 								var targets0 = _status.event.targets0;
 								var targets1 = _status.event.targets1;
@@ -9191,6 +9229,7 @@ const skills = {
 							},
 							event.targets[0]
 						)
+						.set("yongjinMove", move)
 						.set("nojudge", event.nojudge || false)
 						.set("targets0", event.targets[0])
 						.set("targets1", event.targets[1])
@@ -9224,6 +9263,11 @@ const skills = {
 			order: 7,
 			result: {
 				player(player) {
+					if (get.mode() === "guozhan") {
+						const count = lib.skill.yongjin.planMoves(player).length;
+						if (count === 3) return 1;
+						return count && player.hp === 1 ? 0.5 : 0;
+					}
 					var num = 0;
 					var friends = game.filterPlayer(function (current) {
 						return get.attitude(player, current) >= 4;
