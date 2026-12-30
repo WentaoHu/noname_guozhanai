@@ -1,4 +1,4 @@
-import { runInSlots } from "./harness/slots.mjs";
+import { parseParallel, runInSlots } from "./harness/slots.mjs";
 import { saveCoverage } from "./summary.mjs";
 import { installCoverage } from "./coverage.mjs";
 import { parseExperiment, gameExperiment, experimentBuild, summarizeExperiment } from "./ai-report.mjs";
@@ -12,7 +12,7 @@ import { stackFrameLimit, createDiagnostics, acceptPageError, installDiagnostics
 
 const { values, positionals } = parseArgs({
 	allowPositionals: true,
-	options: { packs: { type: "string" }, parallel: { type: "string", default: "1" }, verbose: { type: "boolean", default: false }, deck: { type: "string", default: "normal" }, "no-adaptation": { type: "boolean", default: false }, "no-adaptation-games": { type: "string" }, seed: { type: "string" }, strategy: { type: "string" }, compare: { type: "string" }, "trace-ai": { type: "boolean", default: false }, "stack-frames": { type: "string" } },
+	options: { packs: { type: "string" }, parallel: { type: "string" }, verbose: { type: "boolean", default: false }, deck: { type: "string", default: "normal" }, "no-adaptation": { type: "boolean", default: false }, "no-adaptation-games": { type: "string" }, seed: { type: "string" }, strategy: { type: "string" }, compare: { type: "string" }, "trace-ai": { type: "boolean", default: false }, "stack-frames": { type: "string" } },
 });
 const stackFrames = stackFrameLimit(values["stack-frames"]);
 const count = Number(positionals[0] ?? 10);
@@ -24,8 +24,7 @@ const gameLog = (index, message) => log("[Game " + index + "/" + count + "] " + 
 const output = join("test-results", "guozhan", new Date().toISOString().replaceAll(":", "-"));
 await mkdir(output, { recursive: true });
 
-const parallel = Number(values.parallel);
-if (!Number.isSafeInteger(parallel) || parallel < 1) throw Error("Invalid parallel count");
+const parallel = parseParallel(values.parallel);
 const selected = values.packs?.split(",");
 const experiment = parseExperiment(values, count);
 const withoutAdaptation = Number(values["no-adaptation-games"] ?? 0);
