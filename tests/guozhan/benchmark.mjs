@@ -1,3 +1,4 @@
+import { parseParallel, runInSlots } from "./harness/slots.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -12,9 +13,10 @@ import { templates } from "./harness/team-cases.mjs";
 
 const string = { type: "string" };
 const { values } = parseArgs({ options: {
-	mode: string, games: string, seed: string, strategy: string, compare: string, only: string, offset: string,
+	parallel: string, mode: string, games: string, seed: string, strategy: string, compare: string, only: string, offset: string,
 	aa: { type: "boolean" }, timeout: string,
 } });
+const parallel = parseParallel(values.parallel);
 const strategy = values.strategy ?? "baseline";
 const multi = Object.hasOwn(templates, values.mode);
 const config = {
@@ -32,13 +34,12 @@ await mkdir(output, { recursive: true });
 const start = performance.now();
 const build = await experimentBuild();
 const browser = await launchBrowser();
-const rows = [];
 async function run(input) {
 	const { options, expected, id, order, team } = input.benchmark;
 	const { seed, group, leg } = options;
 	const retry = team ? "--mode " + team.mode + " --games 2 --offset " + ((config.offset ?? 0) + group - 1) : id ? "--mode fixed --only " + id : "--mode 1v1 --games 4";
 	const rerun = "node tests/guozhan/benchmark.mjs " + retry + " --seed " + (team ? config.seed : seed) +
-		" --strategy " + config.strategy + " --compare " + config.compare + (config.aa ? " --aa" : "") + " --timeout " + config.timeout;
+		" --strategy " + config.strategy + " --compare " + config.compare + (config.aa ? " --aa" : "") + " --timeout " + config.timeout + " --parallel " + parallel;
 	const row = { id, group, leg, order, seed, expected, rerun, team };
 	const t = performance.now();
 	const errors = [];
@@ -60,15 +61,8 @@ async function run(input) {
 	return row;
 }
 
-let cursor = 0;
-async function worker() {
-	while (cursor < jobs.length) {
-		const index = cursor++;
-		rows[index] = await run(jobs[index]);
-	}
-}
 try {
-	await Promise.all(Array.from({ length: 3 }, worker));
+	const rows = await runInSlots(jobs.length, parallel, index => run(jobs[index]));
 	const fixed = config.mode === "fixed";
 	const summary = fixed ? fixedReport(rows) : multi ? teamReport(rows, config) : duelReport(rows, config);
 	if (!fixed) {
@@ -76,7 +70,7 @@ try {
 			if (reason) console.error("EXCLUDED", group, reason, rows[(group - 1) * (multi ? 2 : 4)].rerun);
 		}
 	}
-	const report = { config, build, browser: browser.version(), elapsedMs: Math.round(performance.now() - start), summary, rows };
+	const report = { config, parallel, build, browser: browser.version(), elapsedMs: Math.round(performance.now() - start), summary, rows };
 	const file = resolve(output, "benchmark.json");
 	await writeFile(file, JSON.stringify(report, null, 2));
 	console.log(file, JSON.stringify(summary));

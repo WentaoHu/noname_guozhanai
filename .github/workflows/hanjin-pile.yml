@@ -41,7 +41,7 @@ jobs:
         run: node tests/guozhan/auto.mjs 5 --parallel 5 --no-adaptation-games 2 --stack-frames 500 --deck hanjin --verbose --packs guozhan_default,guozhan_han
       - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         name: 模拟 3 局八人实战（汉晋势备）
-        run: node tests/guozhan/auto.mjs 3 --parallel 3 --deck hanjin_shibei --verbose --packs guozhan_default,guozhan_han
+        run: node tests/guozhan/auto.mjs 3 --parallel 5 --deck hanjin_shibei --verbose --packs guozhan_default,guozhan_han
       - uses: actions/upload-artifact@v4
         if: always()
         with:
