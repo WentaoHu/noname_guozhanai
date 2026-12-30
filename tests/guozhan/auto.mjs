@@ -43,7 +43,7 @@ async function setupMatch({ selected, deck, adaptation, experiment }) {
 		for (const pack of ["guozhan_default", "guozhan_han"]) if (!enabled.includes(pack)) enabled.push(pack);
 	}
 	if (enabled.some(key => !packs[key]?.length)) throw Error("Invalid character pack");
-	const { canEnableJin, guozhanRosterCharacterVisible } = await import("/mode/guozhan/src/pool.js");
+	const { canEnableJin, guozhanPackEnabled, guozhanRosterCharacterVisible } = await import("/mode/guozhan/src/pool.js");
 	if (enabled.includes("guozhan_hanjin_jin") && !canEnableJin({ hanjinAdaptation: adaptation }, deck)) {
 		throw Error("晋标准须使用汉晋应变牌堆并开启应变");
 	}
@@ -57,6 +57,8 @@ async function setupMatch({ selected, deck, adaptation, experiment }) {
 	lib.config.mode_config.guozhan.player_number = 8;
 	lib.config.mode_config.guozhan.guozhan_mode = deck;
 	lib.config.guozhan_pool.hanjinAdaptation = adaptation;
+	const closed = enabled.filter(key => !guozhanPackEnabled(lib.config.guozhan_pool, key));
+	if (closed.length) throw Error("该分包不能用于托管选将：" + closed.join("、"));
 	delete lib.config.continue_name;
 	lib.config.version = lib.version;
 	lib.config.game_speed = "vvfast";

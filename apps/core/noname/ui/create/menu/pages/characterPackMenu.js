@@ -1,10 +1,11 @@
 import { menuContainer, popupContainer, updateActive, setUpdateActive, updateActiveCard, setUpdateActiveCard, menux, menuxpages, menuUpdates, openMenu, clickToggle, clickSwitcher, clickContainer, clickMenuItem, createMenu, createConfig } from "../index.js";
 import { ui, game, get, ai, lib, _status } from "noname";
+import { renderGuozhanMuseum } from "../../../../../mode/guozhan/src/museum.js";
 
 import {
 	guozhanCategories, guozhanExpansionSwitches, guozhanFactions, guozhanPoolConfigKey, readGuozhanPoolSettings, guozhanFactionEnabled,
 	guozhanPackEnabled, guozhanPackMembership, guozhanCharacterEnabled, guozhanCommandersEnabled,
-	guozhanCategoryPacks, guozhanRosterCharacterVisible, showUnmaintainedGuozhan,
+	guozhanCategoryPacks, guozhanRosterCharacterVisible,
 } from "../../../../../mode/guozhan/src/pool.js";
 
 export const characterPackMenu = function (connectMenu) {
@@ -43,19 +44,11 @@ export const characterPackMenu = function (connectMenu) {
 		rightPane.scrollTop = 0;
 	};
 	function refreshActive(node) {
-		const showUnmaintained = showUnmaintainedGuozhan(readGuozhanPoolSettings(usesConnectPackConfig("mode_guozhan")));
-		for (const tab of start.firstChild.querySelectorAll(".guozhan-unmaintained-tab")) {
-			tab.classList.toggle("forcehide", !showUnmaintained);
-		}
 		if (!node) {
 			node = start.firstChild.querySelector(".active");
 			if (!node) {
 				return;
 			}
-		}
-		if (node.classList.contains("forcehide")) {
-			clickMode.call(start.firstChild.querySelector(".guozhan-pool-settings-tab"));
-			return;
 		}
 		if (!node.link) {
 			node._initLink();
@@ -247,10 +240,6 @@ export const characterPackMenu = function (connectMenu) {
 
 	function renderPoolSettings(page, mode) {
 		const title = text => ui.create.div(".guozhan-section-title", text, page);
-		title("浏览");
-		addPoolToggle(page, mode, "显示未维护武将", showUnmaintainedGuozhan, (settings, enabled) => {
-			settings.showUnmaintained = enabled;
-		});
 		ui.create.div(".guozhan-pool-note", "开关在下一局生效。启用超过四个势力时，每局随机保留四个。", page);
 		title("按势力");
 		for (const faction of guozhanFactions) {
@@ -282,12 +271,6 @@ export const characterPackMenu = function (connectMenu) {
 		node.mode = mode;
 		if (category) {
 			node.classList.add("guozhan-category");
-			if (category.settings) node.classList.add("guozhan-pool-settings-tab");
-			if (category.unmaintained) {
-				node.classList.add("guozhan-unmaintained-tab");
-				const settings = readGuozhanPoolSettings(usesConnectPackConfig(mode));
-				node.classList.toggle("forcehide", !showUnmaintainedGuozhan(settings));
-			}
 			node.tabIndex = 0;
 			node.setAttribute("role", "button");
 			node.setAttribute("aria-pressed", "false");
@@ -304,6 +287,11 @@ export const characterPackMenu = function (connectMenu) {
 			if (category?.settings) {
 				page.classList.add("menu-buttons", "leftbutton");
 				renderPoolSettings(page, mode);
+				return;
+			}
+			if (category?.museum) {
+				page.classList.add("menu-buttons", "guozhan-museum");
+				renderGuozhanMuseum(page, _info, guozhanPackMembership(lib.characterSort[mode]), key => get.translation(key), lib.skill);
 				return;
 			}
 			if (category?.followers) {
@@ -470,15 +458,6 @@ export const characterPackMenu = function (connectMenu) {
 						if (category.localSwitch) addExpansionToggle(page, mode, label, pack);
 						else if (packs.length > 1 || category.label === "纵横") heading(label);
 						renderCharacters(ids);
-					}
-					if (!category.packs) {
-						for (const [pack, characters] of Object.entries(lib.characterPack)) {
-							if (pack === mode || (!pack.startsWith("mode_extension_") && !lib.characterGuozhanFilter.includes(pack))) continue;
-							const label = lib.translate[pack + "_character_config"] || lib.translate[pack] || pack;
-							addExpansionToggle(page, mode, label, pack);
-							const ids = Object.keys(characters).filter(name => !characters[name].isUnseen && (!connectMenu || !lib.connectBanned.includes(name)));
-							if (ids.length) renderCharacters(ids.sort(lib.sort.character), pack);
-						}
 					}
 				}
 			} else if (sortedPacks) {
