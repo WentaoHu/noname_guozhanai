@@ -1987,10 +1987,22 @@ div.select-all:not(.card):not(.player) {
 }
 .skill-reader-dimensions span {
 	display: grid;
-	grid-template-columns: 4em 1fr 2ch;
+	grid-template-columns: 4.5em minmax(0, 1fr) 2ch;
 	align-items: center;
 	gap: 6px;
+	font-family: "shousha", sans-serif;
 	font-size: 14px;
+	white-space: nowrap;
+}
+@container (max-width: 480px) {
+	.rule-notes-list .rating-info h3,
+	.skill-reader-dimensions span {
+		font-size: 13px;
+	}
+	.rule-notes-list .rating-info small {
+		margin-inline-start: 0.5em;
+		font-size: 12px;
+	}
 }
 .skill-reader-dimensions meter {
 	width: 100%;

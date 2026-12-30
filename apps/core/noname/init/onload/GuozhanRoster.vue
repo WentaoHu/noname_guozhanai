@@ -511,7 +511,7 @@ function usePlaceholder(event: Event) {
 .rating-info p { margin: 4px 0 8px; font-size: 14px; line-height: 1.55; }
 .rating small { margin-inline-start: 1em; color: #dfc597; font-weight: normal; white-space: nowrap; }
 .dimensions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(146px, 100%), 1fr)); gap: 5px 14px; }
-.dimensions span { display: grid; grid-template-columns: 4em 1fr 2ch; gap: 6px; align-items: center; font-size: 13px; }
+.dimensions span { display: grid; grid-template-columns: 4.5em minmax(0, 1fr) 2ch; gap: 6px; align-items: center; font-family: "shousha", sans-serif; font-size: 13px; white-space: nowrap; }
 .dimensions meter { width: 100%; min-width: 0; }
 .dimensions meter::-webkit-meter-bar { background: #504334; border: none; }
 .dimensions meter::-webkit-meter-optimum-value { background: #d3aa69; }

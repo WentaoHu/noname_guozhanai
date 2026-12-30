@@ -404,6 +404,11 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 
 	function addChoiceHint(dialog) {
 		const hints = get.guozhanChoiceHint();
+		if (lib.config.touchscreen && lib.config.longpress_info) {
+			hints.push("长按武将查看详情");
+		} else if (!lib.config.touchscreen && lib.config.right_info) {
+			hints.push("右键点击武将查看详情");
+		}
 		if (!hints.length) {
 			return;
 		}
