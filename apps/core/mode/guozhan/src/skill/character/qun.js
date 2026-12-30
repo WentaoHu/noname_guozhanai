@@ -1,3 +1,4 @@
+import { attitudeOf, isAlly } from "../../ai/queries.js";
 import { game, get, lib, _status } from "noname";
 
 const sha = { name: "sha", isCard: true };
@@ -129,7 +130,7 @@ export default {
 		audio: "jianchu",
 		trigger: { player: "useCardToPlayered" },
 		filter: (event, player) => event.card.name === "sha" && event.target.countDiscardableCards(player, "he") > 0,
-		check: (event, player) => get.attitude(player, event.target) < 0,
+		check: (event, player) => attitudeOf(player, event.target) < 0,
 		logTarget: "target",
 		async content(_event, trigger, player) {
 			const { cards } = await player.discardPlayerCard(trigger.target, "he", true).forResult();
@@ -160,7 +161,7 @@ export default {
 		async cost(event, _trigger, player) {
 			event.result = await player
 				.chooseTarget(get.prompt2(event.skill), (_card, player, target) => player.canCompare(target))
-				.set("ai", target => player.hasCard(card => get.number(card, player) > 1 && get.name(card, player) !== "tao", "h") ? -get.attitude(player, target) : 0)
+				.set("ai", target => player.hasCard(card => get.number(card, player) > 1 && get.name(card, player) !== "tao", "h") ? -attitudeOf(player, target) : 0)
 				.forResult();
 		},
 		async content(event, _trigger, player) {
@@ -205,7 +206,7 @@ export default {
 		async cost(event, _trigger, player) {
 			event.result = await player
 				.chooseTarget(get.prompt2(event.skill), (_card, player, target) => target !== player && target.countDiscardableCards(player, "he") > 0)
-				.set("ai", target => -get.attitude(get.player(), target))
+				.set("ai", target => -attitudeOf(get.player(), target))
 				.forResult();
 		},
 		async content(event, _trigger, player) {
@@ -221,7 +222,7 @@ export default {
 				player(player, target) {
 					const attack = lib.skill.xinkuangfu.useShaValue(player);
 					if (!attack.tar || attack.eff <= 0) return 0;
-					if (player !== target && player.isFriendOf(target) && target.hp <= 1 && target.getEquip(2) && !target.hasSkillTag("noe") && attack.tar.hp > 1) return -10;
+					if (player !== target && isAlly(player, target) && target.hp <= 1 && target.getEquip(2) && !target.hasSkillTag("noe") && attack.tar.hp > 1) return -10;
 					return lib.skill.xinkuangfu.ai.result.player(player, target);
 				},
 				target: (player, target) => lib.skill.xinkuangfu.ai.result.target(player, target),
@@ -312,7 +313,7 @@ export default {
 			const { targets: chosen } = await player
 				.chooseTarget("骁逆：弃置一名未受伤害的目标两张牌", (_card, _player, target) => get.event("qunMissed").includes(target))
 				.set("qunMissed", missed)
-				.set("ai", target => -get.attitude(get.player(), target))
+				.set("ai", target => -attitudeOf(get.player(), target))
 				.forResult();
 			if (chosen?.length) await player.discardPlayerCard(chosen[0], "he", 2, true);
 		},

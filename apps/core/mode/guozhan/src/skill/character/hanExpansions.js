@@ -1,3 +1,4 @@
+import { attitudeOf, isAlly, knownHandOf, ownCount } from "../../ai/queries.js";
 import { game, get, lib, ui } from "noname";
 import { shouxiCost, xuanhuTarget, xuanhuDiscard, yujueCost, yujueChoice } from "./quanAI.js";
 import { publicRevival, rescueEstimate } from "./shiRescue.js";
@@ -34,8 +35,8 @@ function protectedEquipment(event, player) {
 
 // 五谷每人至多取一张。手牌按张计，先选权只补偿选牌质量，不抵消整手牌的损失。
 function suifuSide(player, target) {
-	if (sameSide(player, target)) return 1;
-	return target.identity !== "unknown" && get.attitude(player, target) < 0 ? -1 : 0;
+	if (isAlly(player, target)) return 1;
+	return target.identity !== "unknown" && attitudeOf(player, target) < 0 ? -1 : 0;
 }
 
 function suifuOrder(player, origin) {
@@ -64,8 +65,8 @@ const skills = {
 				if (get.cardNameLength(card, player) !== player.getHistory("useCard").length + 1) return;
 				// 只提高可获利伤害牌的优先级，保留先拆防具的机会。
 				const profitable = game.hasPlayer(target => {
-					if (get.attitude(player, target) >= 0 || !player.canUse(card, target)) return false;
-					if (get.name(card, player) === "sha" && (target.getEquip(2) || target.getKnownCards(player, "shan").length)) return false;
+					if (attitudeOf(player, target) >= 0 || !player.canUse(card, target)) return false;
+					if (get.name(card, player) === "sha" && (target.getEquip(2) || knownHandOf(player, target).some(card => card.name === "shan"))) return false;
 					return get.effect(target, card, player, player) > 0;
 				});
 				if (!profitable) return;
@@ -125,7 +126,7 @@ const skills = {
 			result: {
 				target(player, target) {
 					// 敕令允许暗将明置摸牌，明将有装备时可弃装备抵消失去体力。
-					if (player.isFriendOf(target)) return 0;
+					if (isAlly(player, target)) return 0;
 					if (target.isUnseen() && !target.hasSkillTag("nomingzhi", false, null, true)) return 0;
 					if (target.countCards("e") || target.getKnownCards(player).some(card => get.type(card) === "equip")) return -0.6;
 					if (target.hp <= 1) return target.countCards("h") ? -3 : -5;
@@ -151,7 +152,7 @@ const skills = {
 			const target = trigger.player;
 			const control = await player.chooseControl("摸两张牌", "弃两张牌", "cancel2")
 				.set("prompt", `备寇：令${get.translation(target)}摸牌或弃牌`)
-				.set("choice", get.attitude(player, target) > 0 ? 0 : 1).forResult("control");
+				.set("choice", attitudeOf(player, target) > 0 ? 0 : 1).forResult("control");
 			event.result = { bool: control !== "cancel2", cost_data: control, targets: [target] };
 		},
 		async content(event, trigger, player) {
@@ -168,7 +169,7 @@ const skills = {
 		async cost(event, _trigger, player) {
 			event.result = await player.chooseTarget([1, revealCount()], "修体：令所选角色将手牌补至体力上限",
 				(_card, _player, target) => target.countCards("h") < target.maxHp)
-				.set("ai", target => get.attitude(get.player(), target)).forResult();
+				.set("ai", target => attitudeOf(get.player(), target)).forResult();
 		},
 		async content(event) {
 			for (const target of event.targets.sortBySeat()) await target.drawTo(target.maxHp);
@@ -178,7 +179,7 @@ const skills = {
 		audio: "lieyi",
 		trigger: { source: "damageEnd" },
 		filter: event => event.player.isIn() && event.player.isDamaged(),
-		check: (event, player) => sameSide(player, event.player),
+		check: (event, player) => isAlly(player, event.player),
 		logTarget: "player",
 		async content(_event, trigger, player) {
 			const max = Math.min(2, trigger.player.maxHp - trigger.player.hp);
@@ -198,7 +199,7 @@ const skills = {
 					if (player === target || !player.isFriendOf(target) || !target.isDamaged()) return;
 					// 普通杀造成一点伤害后回复两点。避免让队友濒死或浪费酒杀。
 					if (target.hp < 2 || get.nature(card) || player.hasSkill("jiu") || player.hasSkillTag("jueqing", false, target)) return;
-					if (target.getKnownCards(player, "shan").length) return;
+					if (knownHandOf(player, target).some(card => card.name === "shan")) return;
 					return [1, 0, 0, 0.8];
 				},
 			},
@@ -219,7 +220,7 @@ const skills = {
 		filter: (event, player) => event.player !== player && event.num > 0,
 		check(event, player) {
 			const target = event.player;
-			if (target.identity === "unknown" || sameSide(player, target) || get.attitude(player, target) >= 0) return false;
+			if (target.identity === "unknown" || isAlly(player, target) || attitudeOf(player, target) >= 0) return false;
 			if (publicRevival(player, target)) return false;
 			const dying = target.hp <= 0;
 			if (!dying && (target.hp !== 1 || event.card?.name !== "tao")) return false;
@@ -294,10 +295,10 @@ const skills = {
 		},
 		async cost(event, trigger, player) {
 			const target = trigger.player;
-			const reduce = target === player || sameSide(player, target);
+			const reduce = target === player || isAlly(player, target);
 			const urgent = reduce ? lethal(player, target, trigger.num) :
 				!lethal(player, target, trigger.num) && lethal(player, target, trigger.num + 1);
-			const worthwhile = reduce || (get.attitude(player, target) < 0 && !lethal(player, target, trigger.num)
+			const worthwhile = reduce || (attitudeOf(player, target) < 0 && !lethal(player, target, trigger.num)
 				&& !(target.getEquip("baiyin") && trigger.num >= 1));
 			event.result = await player.chooseToDiscard("he", jieyuanDiscardable, "竭缘：弃置一张红色牌，增加或减少1点伤害")
 				.set("ai", card => {
@@ -335,14 +336,14 @@ const skills = {
 		filter: (event, player) => event.player !== player && (event.player.isMaxHp() || event.player.isMaxHandcard()),
 		check(event, player) {
 			const target = event.player;
-			if (target.identity === "unknown" || sameSide(player, target)) return false;
+			if (target.identity === "unknown" || isAlly(player, target)) return false;
 			// 对方本阶段可对自己无限出杀，需要明确敌对并评估反击风险。
-			if (get.attitude(player, target) >= 0) return false;
+			if (attitudeOf(player, target) >= 0) return false;
 			const hand = target.countCards("h");
-			const guards = player.countCards("h", "shan") + (player.hujia || 0);
+			const guards = ownCount(player, "shan") + (player.hujia || 0);
 			// 对方手牌多时，只追击无公开复活的一血敌人，按每张手牌都是杀估算，不依赖濒死自救。
 			if (hand > 2) return target.hp === 1 && !publicRevival(player, target) && player.hp + guards > hand;
-			const defense = guards + player.countCards("h", "tao") + Number(lib.skill._gz_commander.hiddenCard(player, "shan"));
+			const defense = guards + ownCount(player, "tao") + Number(lib.skill._gz_commander.hiddenCard(player, "shan"));
 			return player.hp > 1 || publicRevival(player, player) || defense >= hand;
 		},
 		logTarget: "player",

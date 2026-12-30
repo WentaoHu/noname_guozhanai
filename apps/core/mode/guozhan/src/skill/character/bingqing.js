@@ -1,3 +1,4 @@
+import { attitudeOf } from "../../ai/queries.js";
 import { game, get, lib, ui, _status } from "noname";
 import * as shiAI from "./bingqingShiAI.js";
 import { offerSwap } from "../../generalSwap.js";
@@ -106,7 +107,7 @@ const skills = {
 		async cost(event, trigger, player) {
 			const list = partners(trigger, player);
 			event.result = await player.chooseTarget(get.prompt2(event.skill), (_card, _player, target) => get.event().list.includes(target))
-				.set("list", list).set("ai", target => get.attitude(get.player(), target) + 1).forResult();
+				.set("list", list).set("ai", target => attitudeOf(get.player(), target) + 1).forResult();
 		},
 		async content(event, trigger, player) {
 			await game.asyncDraw([player, event.targets[0]]);
@@ -185,7 +186,7 @@ const skills = {
 						filterCard: (card, owner) => lib.skill.gz_bq_pindi.filterCard(card, owner),
 						filterTarget: lib.skill.gz_bq_pindi.filterTarget,
 						ai1: card => 7 - get.value(card),
-						ai2: target => get.attitude(get.player(), target) < 0 && !target.countCards("he") ? 0 : Math.abs(get.attitude(get.player(), target)),
+						ai2: target => attitudeOf(get.player(), target) < 0 && !target.countCards("he") ? 0 : Math.abs(attitudeOf(get.player(), target)),
 					}).forResult();
 				},
 				async content(event, trigger, player) {
@@ -206,7 +207,7 @@ const skills = {
 		trigger: { global: ["linkAfter", "turnOverAfter"] },
 		filter: event => event.name === "link" ? event.player.isLinked() : event.player.isTurnedOver(),
 		logTarget: "player",
-		check: (event, player) => get.attitude(player, event.player) > 0,
+		check: (event, player) => attitudeOf(player, event.player) > 0,
 		async content(event, trigger) {
 			await trigger.player.draw();
 		},
@@ -243,7 +244,7 @@ const skills = {
 		filter: (event, player) => event.card?.name !== "tao" && game.hasPlayer(target => teammate(player, target)),
 		async content(event, trigger, player) {
 			const target = await player.chooseTarget("孤忿：选择一名同势力角色交换武将", true,
-				(_card, me, other) => teammate(me, other)).set("ai", other => get.attitude(get.player(), other)).forResult("targets");
+				(_card, me, other) => teammate(me, other)).set("ai", other => attitudeOf(get.player(), other)).forResult("targets");
 			if (target?.length) await exchangeThis(player, target[0], "yangyi", "孤忿", true);
 		},
 		mod: {
@@ -256,12 +257,12 @@ const skills = {
 		trigger: { global: "phaseEnd" },
 		async cost(event, trigger, player) {
 			event.result = await player.chooseTarget(get.prompt2(event.skill), (_card, _player, target) => target.hp !== target.countCards("h"))
-				.set("ai", target => (target.hp - target.countCards("h")) * get.attitude(get.player(), target)).forResult();
+				.set("ai", target => (target.hp - target.countCards("h")) * attitudeOf(get.player(), target)).forResult();
 		},
 		async content(event, trigger, player) {
 			const target = event.targets[0];
 			const discard = target.countCards("h") && await player.chooseBool("秉正：令其弃置一张手牌？取消则令其摸一张牌",
-				get.attitude(player, target) < 0).forResultBool();
+				attitudeOf(player, target) < 0).forResultBool();
 			if (discard) await target.chooseToDiscard("h", true);
 			else await target.draw();
 			if (target.countCards("h") === target.hp) {
@@ -315,7 +316,7 @@ const skills = {
 					const damages = game.filterPlayer2().flatMap(p => p.getHistory("damage", d => d.card === trigger.card && d.getParent("useCard") === trigger));
 					const fish = damages.reduce((sum, d) => sum + d.num, 0) > 1;
 					const targets = await player.chooseTarget(true, fish ? "铁脊：与队友补充阴阳鱼" : "铁脊：队友可以交换程普",
-						(_card, me, target) => teammate(me, target)).set("ai", target => get.attitude(get.player(), target)).forResult("targets");
+						(_card, me, target) => teammate(me, target)).set("ai", target => attitudeOf(get.player(), target)).forResult("targets");
 					if (!targets?.length) return;
 					if (fish) {
 						for (const p of [player, targets[0]]) if (!p.hasMark("yinyang_mark")) p.addMark("yinyang_mark", 1);
@@ -381,7 +382,7 @@ const skills = {
 			await player.showCards(hand, "秉壹");
 			if (new Set(hand.map(card => get.color(card, player))).size !== 1) return;
 			const targets = await player.chooseTarget([1, hand.length], "秉壹：选择摸牌角色")
-				.set("ai", target => get.attitude(get.player(), target)).forResult("targets");
+				.set("ai", target => attitudeOf(get.player(), target)).forResult("targets");
 			if (targets?.length) await game.asyncDraw(targets.sortBySeat());
 		},
 		subSkill: { used: { charlotte: true } },
@@ -410,7 +411,7 @@ const skills = {
 			event.result = await player.chooseTarget(2, get.prompt2(event.skill), (_card, me, target) => {
 				const first = ui.selected.targets[0];
 				return hurt(target) && (first ? teammate(first, target) : game.hasPlayer(b => hurt(b) && teammate(target, b)));
-			}).set("ai", target => -get.attitude(get.player(), target)).forResult();
+			}).set("ai", target => -attitudeOf(get.player(), target)).forResult();
 		},
 		async content(event, trigger, player) {
 			await offerSwap(player, ...event.targets, "芟敌", { forced: true });
@@ -515,7 +516,7 @@ async function rankCards(player, card, target) {
 	player.markAuto("gz_bq_pindi_targets", [target]);
 	const n = player.getStorage("gz_bq_pindi_targets").length;
 	const discard = target.countCards("he") && await player.chooseBool("品第：令其弃置" + get.cnNumber(n) + "张牌？取消则令其摸牌",
-		get.attitude(player, target) < 0).forResultBool();
+		attitudeOf(player, target) < 0).forResultBool();
 	if (discard) await target.chooseToDiscard("he", n, true);
 	else await target.draw(n);
 	if (target.isDamaged() && !player.isLinked()) await player.link(true);

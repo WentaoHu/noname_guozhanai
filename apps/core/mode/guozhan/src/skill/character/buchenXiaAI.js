@@ -8,8 +8,9 @@ const sha = { name: "sha", isCard: true };
 export const blocked = x => x.getEquip("tengjia") && !x.hasSkillTag("unequip2");
 
 export function bloodOrder(p, card) {
-	if (card?.name !== "guohe" || p.countCards("he") !== 2 || !p.countCards("h", "sha")) return;
+	if (card?.name !== "guohe" || p.countCards("he") !== 2) return;
 	const view = createDecisionContext(p, get, game.players);
+	if (!view.ownCount("sha")) return;
 	if (game.hasPlayer(x => enemy(view, x.playerid) && !x.countCards("h") && x.countCards("e") && !blocked(x) &&
 		p.canUse(sha, x) && get.effect(x, sha, p, p) > 0)) return 1;
 }
