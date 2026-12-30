@@ -562,6 +562,9 @@ export class Is {
 		}
 		return game.layout == "mobile" || game.layout == "long" || game.layout == "long2" || game.layout == "nova";
 	}
+	fixedRoundMenu() {
+		return this.phoneLayout() && game.layout === "long2" && get.mode() === "guozhan";
+	}
 	singleHandcard() {
 		return game.singleHandcard || game.layout == "mobile" || game.layout == "long" || game.layout == "long2" || game.layout == "nova";
 	}

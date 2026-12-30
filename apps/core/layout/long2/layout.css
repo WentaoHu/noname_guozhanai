@@ -1,6 +1,8 @@
 @import "../newlayout/layout.css";
 @import "guozhan-portrait.css";
 #arena {
+	--hand-area-bottom: 30px;
+	--hand-area-height: 120px;
 	height: calc(95% + 20px);
 }
 #control {
@@ -18,17 +20,25 @@
 #arena:not(.chess) > #me,
 #arena:not(.chess) > #mebg,
 #arena:not(.chess) > #autonode {
-	bottom: 30px;
+	bottom: var(--hand-area-bottom);
 	width: calc(5000% / 47);
 	left: calc(-150% / 47);
 	top: auto;
 	border-radius: 0 !important;
-	height: 120px;
+	height: var(--hand-area-height);
 }
-#arena.oblongcard:not(.chess) > #me,
-#arena.oblongcard:not(.chess) > #mebg,
-#arena.oblongcard:not(.chess) > #autonode {
-	height: 140px;
+#arena.oblongcard {
+	--hand-area-height: 140px;
+}
+/* 选将、发牌和出牌共用同一个锚点，按钮底边距手牌区上沿 10px。 */
+#arena.phone > #roundmenu.guozhan-fixed {
+	left: auto;
+	top: auto;
+	right: max(8px, calc(env(safe-area-inset-right, 0px) / var(--game-ui-scale, 1)));
+	bottom: calc(var(--hand-area-bottom) + var(--hand-area-height) + 10px);
+	transform-origin: bottom right;
+	transform: scale(max(1, calc(0.88 / var(--game-ui-scale, 1))));
+	touch-action: manipulation;
 }
 #arena.oblongcard:not(.chess) > .card,
 #arena.oblongcard:not(.chess) .handcards > .card {

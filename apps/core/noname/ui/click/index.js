@@ -2105,7 +2105,7 @@ export class Click {
 				return;
 			}
 			if (item == ui.roundmenu) {
-				if (ui.arena.classList.contains("choose-character")) return;
+				if (get.is.fixedRoundMenu()) return;
 				_status.draggingroundmenu = true;
 				ui.roundmenu._dragorigin = e;
 				if (!ui.roundmenu._dragtransform) {

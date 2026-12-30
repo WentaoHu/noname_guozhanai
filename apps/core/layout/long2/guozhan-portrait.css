@@ -19,6 +19,7 @@
 #window.guozhan-portrait #arena {
 	/* 下家与上家的下边缘留出操作栏、技能提示与手牌的位置。 */
 	--lower-seat: calc(100% - 525px);
+	--hand-area-bottom: 0px;
 	top: calc(80px + var(--guozhan-top));
 	height: calc(100% - 80px - var(--guozhan-top) - var(--guozhan-safe));
 }
@@ -31,7 +32,7 @@
 
 #window.guozhan-portrait #arena:not(.chess) > :is(#me, #mebg, #autonode) {
 	transition-property: opacity;
-	bottom: 0 !important;
+	bottom: var(--hand-area-bottom) !important;
 	left: 0 !important;
 	width: 100% !important;
 }

@@ -25,19 +25,42 @@ try {
 		await new Promise(resolve => game.saveConfig("touchscreen", true, false, () => resolve(true)));
 	});
 	await page.reload();
+	await splash.waitFor();
+	await page.evaluate(async () => {
+		const { lib } = await import("/noname.js");
+		lib.config.mode_config.guozhan.change_card = "once";
+		lib.config.mode_config.guozhan.player_number = 8;
+	});
 	await splash.tap();
 	await page.locator(".dialog .button.character").first().waitFor();
 	const menu = page.locator("#roundmenu");
 	const session = await page.context().newCDPSession(page);
-	for (const [width, height] of [[844, 390], [390, 844]]) {
+	async function checkPosition(width, height) {
 		await page.setViewportSize({ width, height });
 		await page.waitForFunction(portrait => document.querySelector("#window").classList.contains("guozhan-portrait") === portrait, width < height);
-		await page.waitForFunction(() => document.querySelector("#roundmenu").getBoundingClientRect().width >= 43.9);
+		await page.waitForFunction(w => Math.abs(document.querySelector("#arena").getBoundingClientRect().width - w * 0.94) < 2, width);
+		// 旋转时竞技区和手牌区会分别过渡到新位置。
+		await page.waitForFunction(() => ["#arena", "#me", "#roundmenu"].every(selector =>
+			document.querySelector(selector).getAnimations().every(animation => !(animation instanceof CSSTransition))
+		));
 		const box = await menu.boundingBox();
-		assert.ok(box.x >= 0 && box.x < 50 && box.y >= 0 && box.y < 90);
 		assert.ok(box.width >= 43.9 && box.height >= 43.9);
+		const hand = await page.locator("#me").boundingBox();
+		assert.ok(width - box.x - box.width >= 0 && width - box.x - box.width < width * 0.08);
+		const gap = hand.y - box.y - box.height;
+		assert.ok(gap > 0 && gap < 16, `菜单与手牌区的间距异常 ${width} × ${height}，间距 ${gap}px`);
+		const overlap = await page.locator("#arena > .player, #handcards1 .card, #control .control, .guozhan-selection-actions, .dialog .button.character").evaluateAll((nodes, menu) =>
+			nodes.some(node => {
+				const rect = node.getBoundingClientRect();
+				return rect.left < menu.x + menu.width && rect.right > menu.x && rect.top < menu.y + menu.height && rect.bottom > menu.y;
+			}), box);
+		assert.equal(overlap, false);
+		return box;
+	}
+	for (const [width, height] of [[844, 390], [390, 844]]) {
+		const box = await checkPosition(width, height);
 		const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-		for (const [type, touchPoints] of [["touchStart", [start]], ["touchMove", [{ ...start, x: start.x + 80 }]], ["touchEnd", []]]) {
+		for (const [type, touchPoints] of [["touchStart", [start]], ["touchMove", [{ ...start, x: start.x - 80 }]], ["touchEnd", []]]) {
 			await session.send("Input.dispatchTouchEvent", { type, touchPoints });
 		}
 		assert.deepEqual(await menu.boundingBox(), box);
@@ -49,17 +72,17 @@ try {
 	await page.locator("#shortcut.hidden").waitFor({ state: "attached" });
 	await page.locator(".dialog .button.character.selectable").first().tap({ timeout: 3000 });
 	await page.locator(".dialog .button.character.selected").first().waitFor({ timeout: 3000 });
-	// 模拟选将结束，检查对局中原先保存的位置。
-	await page.evaluate(async () => {
-		const { ui } = await import("/noname.js");
-		ui.arena.classList.remove("choose-character");
-	});
-	await page.waitForFunction(async () => {
-		const { ui } = await import("/noname.js");
-		return getComputedStyle(ui.roundmenu).transform === "matrix(1, 0, 0, 1, 80, 40)";
-	}, null, { timeout: 3000 });
+	await page.locator(".dialog .button.character.selectable:not(.selected)").first().tap();
+	await page.locator(".guozhan-selection-actions button.primary").tap();
+	await page.getByText("是否使用手气卡？", { exact: true }).waitFor();
+	await page.locator("#handcards1 .card").first().waitFor();
+	await checkPosition(390, 844);
+	await checkPosition(667, 375);
+	await menu.tap();
+	await page.locator("#shortcut:not(.hidden)").waitFor();
+	assert.deepEqual(await page.evaluate(async () => (await import("/noname.js")).lib.config.roundmenu_transform), [80, 40]);
 	assert.deepEqual(errors, []);
-	console.log("选将菜单横竖屏定位、滑动防误触、轻点打开和对局位置恢复通过");
+	console.log("国战横竖屏选将和手气卡阶段的菜单定位、滑动防误触与轻点打开通过");
 } finally {
 	await browser.close();
 }

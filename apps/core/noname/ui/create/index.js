@@ -2603,16 +2603,14 @@ export class Create {
 			return false;
 		};
 		ui.click.resetround = resetround;
-		// 选将时只响应浏览器判定的轻点，避免拖动、长按复位或触发全局滑动手势。
-		ui.roundmenu.addEventListener("click", () => {
-			if (ui.arena.classList.contains("choose-character")) ui.click.roundmenu();
-		});
-		if (lib.config.touchscreen) {
+		const fixedMenu = get.is.fixedRoundMenu();
+		if (fixedMenu) {
+			ui.roundmenu.classList.add("guozhan-fixed");
+			ui.roundmenu.addEventListener("click", ui.click.roundmenu);
+			// 从菜单开始的滑动不触发全局手势。
+			ui.roundmenu.addEventListener("touchstart", e => e.stopPropagation());
+		} else if (lib.config.touchscreen) {
 			ui.roundmenu.addEventListener("touchstart", function (e) {
-				if (ui.arena.classList.contains("choose-character")) {
-					e.stopPropagation();
-					return;
-				}
 				_status.draggingroundmenu = true;
 				ui.roundmenu._dragorigin = {
 					clientX: e.touches[0].clientX,
@@ -2628,12 +2626,12 @@ export class Create {
 				}, 1000);
 			});
 		} else {
-			ui.roundmenu.oncontextmenu = e => ui.arena.classList.contains("choose-character") ? false : resetround(e);
+			ui.roundmenu.oncontextmenu = resetround;
 		}
-		if (!lib.config.remember_round_button) {
+		if (!fixedMenu && !lib.config.remember_round_button) {
 			game.saveConfig("roundmenu_transform");
 		}
-		if (lib.config.roundmenu_transform) {
+		if (!fixedMenu && lib.config.roundmenu_transform) {
 			var translate = lib.config.roundmenu_transform;
 			ui.roundmenu._dragtransform = translate;
 			ui.roundmenu.style.transform = "translate(" + translate[0] + "px," + translate[1] + "px)";
