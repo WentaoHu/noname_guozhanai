@@ -34,7 +34,8 @@ export const guozhanExpansionSwitches = [
 	["分壁", "guozhan_fenbi"],
 ];
 
-const defaultPacks = new Set(["guozhan_default", "guozhan_hanjin_jin", "guozhan_jun", "guozhan_yexinjia"]);
+// 晋标准须由玩家明确启用，选择汉晋应变牌堆本身不开放晋将。
+const defaultPacks = new Set(["guozhan_default", "guozhan_jun", "guozhan_yexinjia"]);
 
 export function guozhanPoolConfigKey(online) {
 	return online ? "connect_guozhan_pool" : "guozhan_pool";
