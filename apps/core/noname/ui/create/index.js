@@ -526,25 +526,58 @@ export class Create {
 		node.tempname = tempname;
 		return node;
 	}
+	connectNavigation(container) {
+		const back = document.createElement("button");
+		back.type = "button";
+		back.textContent = "返回主屏";
+		back.addEventListener("click", () => game.returnToSplash());
+		const settings = document.createElement("button");
+		settings.type = "button";
+		settings.textContent = "快捷菜单";
+		settings.addEventListener("click", ui.click.config);
+		container.append(back, settings);
+	}
+	connectPanel(title) {
+		const screen = document.createElement("section");
+		screen.className = "online-screen";
+		screen.setAttribute("aria-label", title);
+		const header = document.createElement("header");
+		ui.create.connectNavigation(header);
+		const heading = document.createElement("h1");
+		heading.textContent = title;
+		header.firstChild.after(heading);
+		const body = document.createElement("main");
+		screen.append(header, body);
+		ui.window.appendChild(screen);
+		ui.connectPanel = screen;
+		return body;
+	}
 	connectRooms(list) {
 		ui.rooms = [];
-		ui.roombase = ui.create.dialog();
-		ui.roombase.classList.add("fullwidth");
-		ui.roombase.classList.add("fullheight");
-		ui.roombase.classList.add("fixed");
-		ui.roombase.classList.add("scroll1");
-		ui.roombase.classList.add("scroll2");
-		ui.roombase.classList.add("noupdate");
-		for (var i = 0; i < list.length; i++) {
-			var player = ui.roombase.add(
-				'<div class="popup text pointerdiv" style="width:calc(100% - 10px);display:inline-block;white-space:nowrap">空房间</div>'
-			);
-			player.roomindex = i;
-			player.initRoom = lib.element.Player.prototype.initRoom;
-			player.addEventListener(lib.config.touchscreen ? "touchend" : "click", ui.click.connectroom);
-			player.initRoom(list[i]);
-			ui.rooms.push(player);
-		}
+		const content = ui.create.connectPanel("联机大厅");
+		content.className = "online-lobby";
+		ui.lobbyActions = document.createElement("nav");
+		ui.lobbyActions.setAttribute("aria-label", "大厅操作");
+		const address = document.createElement("strong");
+		address.textContent = game.ip;
+		ui.lobbyActions.append(address);
+		ui.roombase = document.createElement("section");
+		ui.roombase.className = "online-rooms";
+		const empty = document.createElement("p");
+		empty.textContent = "暂无房间";
+		ui.roombase.appendChild(empty);
+		content.append(ui.lobbyActions, ui.roombase);
+		for (const info of list) ui.create.connectRoom(info);
+	}
+	connectRoom(info) {
+		const room = document.createElement("button");
+		room.type = "button";
+		room.appendChild(document.createElement("span"));
+		room.initRoom = lib.element.Player.prototype.initRoom;
+		room.initRoom(info);
+		room.addEventListener("click", ui.click.connectroom);
+		ui.rooms.push(room);
+		ui.roombase.appendChild(room);
 	}
 	rarity(button) {
 		var rarity = game.getRarity(button.link);
@@ -3073,10 +3106,7 @@ export class Create {
 			e.stopPropagation();
 		});
 		ui.create.div(".menubutton.round", "<span>重来</span>", ui.shortcut, game.restartOnlineRoom).dataset.position = 1;
-		ui.create.div(".menubutton.round", "<span>退出</span>", ui.shortcut, () => {
-			sessionStorage.setItem(lib.configprefix + "returnToSplash", "true");
-			game.exitOnlineRoom();
-		}).dataset.position = 3;
+		ui.create.div(".menubutton.round", "<span>退出</span>", ui.shortcut, () => game.returnToSplash()).dataset.position = 3;
 		ui.create.div(".menubutton.round", "<span>记录</span>", ui.shortcut, ui.click.pause).dataset.position = 4;
 		ui.shortcut.autobutton = ui.create.div(".menubutton.round", "<span>托管</span>", ui.shortcut, ui.click.auto);
 		ui.shortcut.autobutton.dataset.position = 2;
@@ -3697,7 +3727,6 @@ export class Create {
 		return new lib.element.Player(position).build(noclick);
 	}
 	connectPlayers(ip) {
-		ui.updateConnectPlayerPositions();
 		game.connectPlayers = [];
 		const configOL = lib.configOL;
 		const numberOfPlayers = parseInt(configOL.player_number) || configOL.number;
@@ -3708,16 +3737,12 @@ export class Create {
 			game.connectPlayers.push(player);
 		}
 
-		var bar = ui.create.div(ui.window);
-		bar.style.height = "20px";
-		bar.style.width = "80%";
-		bar.style.left = "10%";
-		bar.style.top = "calc(200% / 7 - 120px + 5px)";
-		bar.style.textAlign = "center";
-		var ipbar = ui.create.div(".shadowed", ip, bar);
-		ipbar.style.padding = "4px";
-		ipbar.style.borderRadius = "2px";
-		ipbar.style.position = "relative";
+		const bar = ui.create.div(".online-waiting", ui.window);
+		const address = document.createElement("span");
+		address.textContent = ip;
+		// 联机更新房间号时需要直接访问首个子节点。
+		bar.appendChild(address);
+		ui.create.connectNavigation(bar);
 
 		var button = ui.create.div(
 			".menubutton.large.highlight.connectbutton.connectbutton1.pointerdiv",
@@ -3805,6 +3830,7 @@ export class Create {
 		ui.connectStartButton = button;
 		ui.connectStartBar = bar;
 		ui.connectShareButton = shareButton;
+		ui.updateConnectPlayerPositions();
 	}
 	players(numberOfPlayers) {
 		if (numberOfPlayers === 0) {

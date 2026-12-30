@@ -8,11 +8,13 @@ import { isIPv4 } from "node:net";
 import assert from "node:assert/strict";
 import { launchBrowser } from "./harness/browser.mjs";
 import { createDiagnostics, installDiagnostics, acceptPageError } from "./harness/diagnostics.mjs";
+import { checkOnlineUI } from "./online-ui.mjs";
 
 const { values } = parseArgs({
 	options: {
 		host: { type: "string", default: "127.0.0.1" },
 		existing: { type: "boolean" },
+		ui: { type: "boolean" },
 		timeout: { type: "string", default: "900" },
 	},
 });
@@ -20,10 +22,10 @@ const { host, existing } = values;
 const timeout = Number(values.timeout);
 if (!isIPv4(host) || host === "0.0.0.0") throw Error("--host 需要可访问的本机 IPv4 地址");
 if (!Number.isSafeInteger(timeout) || timeout < 1) throw Error("--timeout 需要正整数秒");
-const lobby = host + ":8082";
+let lobby = host + ":8082";
 const started = Date.now();
-const folder = "test-results/online/" + started;
-const reports = ["房主", "客机"].map(name => ({
+const folder = "test-results/online/" + started + (values.ui ? "-ui" : "");
+const reports = (values.ui ? [] : ["房主", "客机"]).map(name => ({
 	name, errors: [], ...createDiagnostics(100),
 }));
 const result = { started: new Date(started), lobby, reports };
@@ -39,13 +41,16 @@ async function startServices() {
 		preview: { host, port: 0 },
 	});
 	server = spawn(process.execPath, ["--import", "tsx", "packages/server/src/index.ts"], {
-		stdio: ["ignore", "pipe", "inherit"],
+		env: { ...process.env, NONAME_TEST_LOBBY_HOST: host },
+		stdio: ["ignore", "inherit", "inherit", "ipc"],
 	});
-	await new Promise((ready, reject) => {
+	const port = await new Promise((ready, reject) => {
 		server.once("error", reject);
-		server.once("exit", code => reject(Error("大厅启动失败，请检查 8082 端口。退出码 " + code)));
-		server.stdout.once("data", ready);
+		server.once("exit", code => reject(Error("大厅启动失败，退出码 " + code)));
+		server.once("message", ready);
 	});
+	lobby = host + ":" + port;
+	result.lobby = lobby;
 	return "http://" + host + ":" + web.httpServer.address().port;
 }
 
@@ -227,7 +232,7 @@ try {
 	result.origin = origin;
 	browser = await launchBrowser();
 	await Promise.race([
-		play(origin),
+		values.ui ? checkOnlineUI(browser, origin, lobby, folder, result) : play(origin),
 		new Promise((_, reject) => {
 			timer = setTimeout(() => reject(Error("联机测试超过 " + timeout + " 秒")), timeout * 1000);
 		}),

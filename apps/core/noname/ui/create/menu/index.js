@@ -152,6 +152,15 @@ export function createMenu(connectMenu, tabs, config) {
 	}
 	var menuTab = ui.create.div(".menu-tab", menu);
 	var menuContent = ui.create.div(".menu-content", menu);
+	if (lib.config.mode === "connect") {
+		menu.classList.add("online-menu");
+		const close = document.createElement("button");
+		close.type = "button";
+		close.className = "online-close";
+		close.textContent = "关闭";
+		close.addEventListener("click", () => clickContainer.call(config.position, connectMenu));
+		menu.appendChild(close);
+	}
 	var clickTab = function () {
 		if (this.classList.contains("disabled")) {
 			return;

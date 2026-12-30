@@ -12574,6 +12574,9 @@ export class Library {
 								}
 							}
 						);
+						ui.connectEvents.append(ui.connectEventsCount);
+						ui.connectClients.append(ui.connectClientsCount);
+						ui.lobbyActions.append(ui.connectClients, ui.connectEvents, ui.createRoomButton);
 						if (events.length) {
 							ui.connectEventsCount.innerHTML = events.filter(function (evt) {
 								return evt.creator == game.onlineKey || !get.is.banWords(evt.content);
@@ -12584,18 +12587,19 @@ export class Library {
 					game.wsid = wsid;
 					lib.message.client.updaterooms(list, clients);
 					lib.message.client.updateevents(events);
+					if (ui.exitroom) ui.exitroom.remove();
 					ui.exitroom = ui.create.system(
 						"退出房间",
 						function () {
+							if (ui.rooms || ui.connectStartButton) {
+								game.returnToSplash();
+								return;
+							}
 							game.saveConfig("tmp_owner_roomId");
 							game.saveConfig("tmp_user_roomId");
-							if (ui.rooms) {
-								game.saveConfig("reconnect_info");
-							} else {
-								if (lib.config.reconnect_info) {
-									lib.config.reconnect_info.length = 1;
-									game.saveConfig("reconnect_info", lib.config.reconnect_info);
-								}
+							if (lib.config.reconnect_info) {
+								lib.config.reconnect_info.length = 1;
+								game.saveConfig("reconnect_info", lib.config.reconnect_info);
 							}
 							game.reload();
 						},
@@ -12690,7 +12694,7 @@ export class Library {
 							ui.rooms[i].remove();
 							ui.rooms.splice(i--, 1);
 						} else {
-							ui.rooms[i].initRoom(list[i]);
+							ui.rooms[i].initRoom(map[ui.rooms[i].key]);
 						}
 					}
 					for (var i of list) {
@@ -12699,14 +12703,7 @@ export class Library {
 						}
 						map[i[4]] = i;
 						if (!map2[i[4]]) {
-							var player = ui.roombase.add(
-								'<div class="popup text pointerdiv" style="width:calc(100% - 10px);display:inline-block;white-space:nowrap">空房间</div>'
-							);
-							player.roomindex = i;
-							player.initRoom = lib.element.Player.prototype.initRoom;
-							player.addEventListener(lib.config.touchscreen ? "touchend" : "click", ui.click.connectroom);
-							player.initRoom(i);
-							ui.rooms.push(player);
+							ui.create.connectRoom(i);
 						}
 					}
 					if (!_status.requestReadClipboard && get.config("read_clipboard", "connect")) {

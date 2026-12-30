@@ -4,7 +4,7 @@ import { createApp } from "vue";
 import GuozhanSettings from "../../init/onload/GuozhanSettings.vue";
 
 function useQuickMenu() {
-	return lib.config.mode === "guozhan" && !_status.connectMode;
+	return lib.config.mode === "guozhan" || lib.config.mode === "connect";
 }
 
 function toggleQuickMenu(visible) {
@@ -19,13 +19,16 @@ function toggleQuickMenu(visible) {
 		}
 		return;
 	}
-	ui.shortcut.resumeGame = !_status.paused2;
-	game.pause2();
+	// 联机计时由房主推进，打开本地设置不暂停事件循环。
+	ui.shortcut.resumeGame = !_status.connectMode && !_status.paused2;
+	if (ui.shortcut.resumeGame) game.pause2();
 	ui.shortcut.classList.add("guozhan-quick");
 	const host = document.createElement("section");
 	ui.shortcut.appendChild(host);
 	const app = createApp(GuozhanSettings, {
 		playing: true,
+		online: !!_status.connectMode || lib.config.mode === "connect",
+		waiting: !!ui.connectPanel || !!ui.connectStartButton,
 		onClose: () => ui.click.shortcut(false),
 	});
 	app.onUnmount(() => host.remove());
