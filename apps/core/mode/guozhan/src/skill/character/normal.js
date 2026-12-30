@@ -2318,10 +2318,63 @@ export default {
 			if (name === "phaseJieshuBegin") return player.hasSkill("gz_guanxing_on");
 			return true;
 		},
+		arrange(list) {
+			const player = _status.event.player;
+			const cards = list[0][1].slice();
+			const top = [];
+			// 按判定区实际顺序占位。前一个判定无解时，也要给后面的兵、乐留好花色。
+			function arrangeJudges(target, friendly) {
+				if (target.skipList.includes("phaseJudge")) return false;
+				let skipDraw = false;
+				const delays = target.getCards("j");
+				const direction = friendly ? 1 : -1;
+				for (const delay of delays) {
+					if (!cards.length) break;
+					const judge = get.judge(delay);
+					const later = delays.slice(delays.indexOf(delay) + 1).map(card => get.judge(card));
+					const needed = card => later.filter(test => test(card) * direction > 0).length;
+					cards.sort((a, b) => direction * (judge(b) - judge(a)) || needed(a) - needed(b) || direction * (get.value(a, target) - get.value(b, target)));
+					const card = cards.shift();
+					top.push(card);
+					if ((delay.viewAs || delay.name) === "bingliang" && judge(card) < 0) skipDraw = true;
+				}
+				return skipDraw;
+			}
+			function arrangeDraw(target, friendly) {
+				const value = card => card.name === "tao" ? Math.max(7, get.value(card, target)) : get.value(card, target);
+				cards.sort((a, b) => (value(b) - value(a)) * (friendly ? 1 : -1));
+				for (let i = 0; i < 2 && cards.length; i++) {
+					if (friendly ? value(cards[0]) <= 6 : value(cards[0]) > 6) break;
+					top.push(cards.shift());
+				}
+			}
+			// chooseToGuanxing 内部另建 chooseToMove，阶段标记保存在父事件上。
+			if (!_status.event.getParent().endPhase) {
+				const skip = arrangeJudges(player, true) || player.skipList.includes("phaseDraw");
+				if (!skip) {
+					const drawStart = top.length;
+					arrangeDraw(player, true);
+					// 全放底可在结束阶段再观星。排满自己的摸牌位后才轮到下家。
+					if (!top.length) return [top, cards];
+					while (top.length < drawStart + 2 && cards.length) top.push(cards.shift());
+				}
+			}
+			const next = player.getNext();
+			if (next && next !== player && cards.length && get.guozhanPublicGroup(player, next) !== "unknown") {
+				const friendly = isAlly(player, next);
+				if (!arrangeJudges(next, friendly) && !next.skipList.includes("phaseDraw")) arrangeDraw(next, friendly);
+			}
+			return [top, cards];
+		},
 		async content(event, _trigger, player) {
 			const mainSkills = lib.character[player.name1]?.[3] || [];
 			const bonus = player.hasSkill("gz_hj_chengzhi") && mainSkills.some(skill => ["gz_guanxing", "guanxing"].includes(skill)) ? 2 : 0;
-			const result = await player.chooseToGuanxing((game.countPlayer() < 4 ? 3 : 5) + bonus).set("prompt", "观星：点击或拖动将牌移动到牌堆顶或牌堆底").forResult();
+			const result = await player
+				.chooseToGuanxing((game.countPlayer() < 4 ? 3 : 5) + bonus)
+				.set("prompt", "观星：点击或拖动将牌移动到牌堆顶或牌堆底")
+				.set("endPhase", event.triggername === "phaseJieshuBegin")
+				.set("processAI", lib.skill.gz_guanxing.arrange)
+				.forResult();
 			if ((!result.bool || !result.moved[0].length) && event.triggername === "phaseZhunbeiBegin") player.addTempSkill("gz_guanxing_on");
 		},
 		subSkill: { on: { charlotte: true } },
