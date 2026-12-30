@@ -51,8 +51,20 @@ try {
 		dimensions: Array.from(element.querySelectorAll("meter"), meter => [meter.getAttribute("aria-label"), meter.value]),
 	}));
 	const caoRating = await readRating(dialog.locator(".rating"));
-	assert.equal(caoRating.dimensions.length, 7);
-	assert.deepEqual(caoRating.dimensions.slice(-2).map(([label]) => label), ["发动机会", "国战额外收益"]);
+	assert.equal(caoRating.score, "45");
+	assert.deepEqual(caoRating.dimensions.map(([label]) => label), ["资源获取", "输出", "控制", "生存", "团队贡献", "发动机会"]);
+	const checkExplanation = async panel => {
+		const info = panel.locator(".rating-info");
+		const summary = info.locator("summary");
+		const explanation = info.locator("p");
+		assert.equal(await explanation.isVisible(), false);
+		await summary.click();
+		await explanation.waitFor();
+		assert.match(await explanation.innerText(), /暗将、势力分布和座次/);
+		await summary.click();
+		assert.equal(await explanation.isVisible(), false);
+	};
+	await checkExplanation(dialog.locator(".rating"));
 	await button("返回列表").click();
 	await button("不臣").click();
 	const rows = await page.evaluate(async () => {
@@ -127,6 +139,7 @@ try {
 	const reader = page.locator(".player-skill-reader");
 	await reader.getByRole("button", { name: "武将点评" }).click();
 	assert.deepEqual(await readRating(reader.locator(".skill-reader-rules:visible")), caoRating);
+	await checkExplanation(reader.locator(".skill-reader-rules:visible"));
 	await reader.getByRole("button", { name: "技能说明" }).click();
 	assert.equal(await reader.locator("meter:visible").count(), 0);
 	await reader.locator(".skill-reader-close").click();

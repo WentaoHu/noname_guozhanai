@@ -1952,10 +1952,21 @@ div.select-all:not(.card):not(.player) {
 	font-weight: normal;
 	white-space: nowrap;
 }
+.rule-notes-list .rating-info summary {
+	display: block;
+	cursor: pointer;
+}
+.rule-notes-list .rating-info h3 span {
+	color: #dfc597;
+}
+.rule-notes-list .rating-info p {
+	margin: 4px 0 8px;
+	font-size: 14px;
+}
 .skill-reader-dimensions {
 	position: static;
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
 	gap: 5px 20px;
 	margin: 6px 0 0;
 }
@@ -1966,7 +1977,7 @@ div.select-all:not(.card):not(.player) {
 }
 .skill-reader-dimensions span {
 	display: grid;
-	grid-template-columns: 6em 1fr 2ch;
+	grid-template-columns: 4em 1fr 2ch;
 	align-items: center;
 	gap: 6px;
 	font-size: 14px;

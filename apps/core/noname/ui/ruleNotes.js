@@ -70,7 +70,18 @@ function addRating(heading, rating) {
 	const hint = document.createElement("small");
 	score.textContent = rating.baseScore;
 	hint.textContent = "各项满分 10 分";
-	heading.append(" · 单将基础分 ", score, " / 100", hint);
+	const info = document.createElement("details");
+	info.className = "rating-info";
+	const summary = document.createElement("summary");
+	const icon = document.createElement("span");
+	icon.textContent = "ⓘ";
+	icon.setAttribute("aria-label", "评分说明");
+	heading.append(" · 单将基础分 ", score, " / 100 ", icon, hint);
+	const explanation = document.createElement("p");
+	explanation.textContent = rating.explanation;
+	heading.replaceWith(info);
+	summary.append(heading);
+	info.append(summary, explanation);
 
 	const dimensions = document.createElement("div");
 	dimensions.className = "skill-reader-dimensions";
@@ -83,7 +94,7 @@ function addRating(heading, rating) {
 		row.append(label, meter, String(value));
 		dimensions.append(row);
 	}
-	heading.after(dimensions);
+	info.after(dimensions);
 }
 
 export function createCharacterReaderPanels(ids) {

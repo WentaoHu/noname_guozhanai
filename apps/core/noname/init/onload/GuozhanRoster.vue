@@ -80,7 +80,12 @@
               </p>
             </section>
             <section v-if="rating" class="rating">
-              <h4>单将基础分 <strong>{{ rating.baseScore }}</strong> / 100<small>各项满分 10 分</small></h4>
+              <details :key="selected" class="rating-info">
+                <summary>
+                  <h4>单将基础分 <strong>{{ rating.baseScore }}</strong> / 100 <span aria-label="评分说明">ⓘ</span><small>各项满分 10 分</small></h4>
+                </summary>
+                <p>{{ rating.explanation }}</p>
+              </details>
               <div class="dimensions">
                 <span v-for="{ label, value } in rating.dimensions" :key="label">
                   {{ label }}
@@ -501,9 +506,12 @@ function usePlaceholder(event: Event) {
 .retinue h4, .retinue b, .rating strong { color: #f3d297; }
 .retinue b { margin-inline-end: 1em; }
 .rating strong { font-size: 20px; }
+.rating-info summary { display: block; cursor: pointer; }
+.rating-info h4 span { color: #dfc597; }
+.rating-info p { margin: 4px 0 8px; font-size: 14px; line-height: 1.55; }
 .rating small { margin-inline-start: 1em; color: #dfc597; font-weight: normal; white-space: nowrap; }
 .dimensions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(146px, 100%), 1fr)); gap: 5px 14px; }
-.dimensions span { display: grid; grid-template-columns: 6em 1fr 2ch; gap: 6px; align-items: center; font-size: 13px; }
+.dimensions span { display: grid; grid-template-columns: 4em 1fr 2ch; gap: 6px; align-items: center; font-size: 13px; }
 .dimensions meter { width: 100%; min-width: 0; }
 .dimensions meter::-webkit-meter-bar { background: #504334; border: none; }
 .dimensions meter::-webkit-meter-optimum-value { background: #d3aa69; }
