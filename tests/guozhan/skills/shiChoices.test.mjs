@@ -25,9 +25,15 @@ const save = (name, helper = {}, victim = {}, before = [], count = 1, turn = 3) 
 	scene("蛊毒 " + name, [jiping, { ...wei, hp: 1, ...victim }, { ...assistant, ...helper }, qun], sequence(...before, { type: "damage", player: 5, target: 3, turn }), 2, {
 		skills: { gz_han_gudu: count },
 	});
-// 种子固定后，前三个无额外动作的场景亮出同一批青州、飞熊、虎卫。
+// 固定候选，避免武将注册或发牌消耗的随机数改变穿心的决策条件。
+const usual = ["gz_shibing_qingzhou", "gz_shibing_feixiong", "gz_shibing_huwei"];
+const rescue = ["gz_shibing_jinfan", "gz_shibing_bingzhou", "gz_shibing_lujiang"];
+const revealed = ["gz_shibing_feixiong", "gz_shibing_xiliang", "gz_shibing_xiangbing"];
 const strike = { type: "useCard", player: 2, target: 3, card: "sha" };
-const attack = (name, target, expected, seat = 3, helper = weiAlly) => scene("穿心 " + name, [zhangren, target, helper, wu], strike, seat, expected);
+const attack = (name, target, expected, seat = 3, helper = weiAlly) => ({
+	...scene("穿心 " + name, [zhangren, target, helper, wu], strike, seat, expected),
+	chuanxinFollowers: usual,
+});
 
 const tribute = ["nanman:club", "shan:heart", "shan:club", "shan:diamond", "shan:spade"];
 const enemyOwner = { ...wei, main: "gz_zhanghe", vice: "gz_yujin" };
@@ -85,7 +91,7 @@ export const scenarios = [
 	eat("回合末囤牌", ["shan:club"], quietTurns, 0),
 
 	attack("满血郭嘉", defender, { hp: 2, vice: "gz_guojia" }),
-	attack("一血仅一桃时换将减少求桃数", { ...defender, hp: 1, hand: ["tao:heart"] }, { hp: 1, vice: "gz_shibing_bingzhou" }),
+	{ ...attack("一血仅一桃时换将减少求桃数", { ...defender, hp: 1, hand: ["tao:heart"] }, { hp: 1, vice: "gz_shibing_bingzhou" }), chuanxinFollowers: rescue },
 	attack("两血郭嘉", markedGuojia, { hp: 1, vice: "gz_shibing_feixiong" }),
 	attack("郭嘉拒绝时张任取青州", defender, { hasSkills: { gz_qingzhou: true } }, 2),
 	{ ...attack("同队列共享青州", defender, { hasSkills: { gz_qingzhou: true } }, 1), players: [{ ...qun, vice: "gz_zhangjiao" }, zhangren, defender, weiAlly, wu] },
@@ -94,9 +100,9 @@ export const scenarios = [
 	{ ...attack("暗置副将乙", { ...defender, vice: "gz_dianwei", hidden: ["vice"] }, { hp: 3, vice: "gz_shibing_qingzhou" }),
 		expectSeats: { 2: { hasSkills: { gz_qingzhou: false } } } },
 	attack("有自救桃时保留郭嘉", { ...defender, hp: 2, hand: ["tao:diamond"] }, { hp: 1, vice: "gz_guojia" }),
-	attack("暗牌队友杀时仍以自救为先", markedGuojia, { hp: 1, vice: "gz_shibing_jinfan" }, 3, { ...weiAlly, hand: ["sha:heart"] }),
-	attack("暗牌队友桃时仍以自救为先", markedGuojia, { hp: 1, vice: "gz_shibing_jinfan" }, 3, { ...weiAlly, hand: ["tao:heart"] }),
-	{ ...attack("明桃队友可救时保郭嘉", markedGuojia, { hp: 1, vice: "gz_guojia" }, 3, { ...weiAlly, hand: ["tao:heart"] }), action: sequence(reveal(4, "tao"), strike) },
+	{ ...attack("暗牌队友杀时仍以自救为先", markedGuojia, { hp: 1, vice: "gz_shibing_jinfan" }, 3, { ...weiAlly, hand: ["sha:heart"] }), chuanxinFollowers: rescue },
+	{ ...attack("暗牌队友桃时仍以自救为先", markedGuojia, { hp: 1, vice: "gz_shibing_jinfan" }, 3, { ...weiAlly, hand: ["tao:heart"] }), chuanxinFollowers: rescue },
+	{ ...attack("明桃队友可救时保郭嘉", markedGuojia, { hp: 1, vice: "gz_guojia" }, 3, { ...weiAlly, hand: ["tao:heart"] }), chuanxinFollowers: revealed, action: sequence(reveal(4, "tao"), strike) },
 	// 许褚 32 分映射为 1.7，低于虎卫 2。暗副时张任按未知成本出青州。
 	attack("细分后明许褚换虎卫", { ...defender, main: "gz_zhanghe", vice: "gz_xuzhu" }, { hp: 3, vice: "gz_shibing_huwei" }),
 	attack("低收益副将换取有用翼从", { ...defender, main: "gz_zhanghe", vice: "gz_xuzhu", hidden: ["vice"] }, { hp: 3, vice: "gz_shibing_qingzhou" }),
