@@ -38,8 +38,8 @@ async function setupMatch({ selected, deck, adaptation, experiment }) {
 	const mode = (await import("/mode/guozhan/index.js")).default;
 	const packs = mode.characterSort.mode_guozhan;
 	const enabled = [...new Set(selected ?? ["guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa", "guozhan_buchen_shang"])];
-	// The pool config uses one switch for both standard sections.
-	if (enabled.includes("guozhan_default") || enabled.includes("guozhan_han")) {
+	// 标准包共用开关。托管仅在显式指定晋标准时额外纳入晋势力。
+	if (enabled.includes("guozhan_default") || enabled.includes("guozhan_han") || enabled.includes("guozhan_hanjin_jin")) {
 		for (const pack of ["guozhan_default", "guozhan_han"]) if (!enabled.includes(pack)) enabled.push(pack);
 	}
 	if (enabled.some(key => !packs[key]?.length)) throw Error("Invalid character pack");

@@ -203,6 +203,11 @@ export const characterPackMenu = function (connectMenu) {
 		}
 	};
 
+	function guozhanDeckMode(mode) {
+		const config = lib.config.mode_config.guozhan;
+		return usesConnectPackConfig(mode) ? config?.connect_guozhan_mode : config?.guozhan_mode;
+	}
+
 	function addPoolToggle(page, mode, name, readValue, writeValue) {
 		const online = usesConnectPackConfig(mode);
 		const read = () => readGuozhanPoolSettings(online);
@@ -250,7 +255,7 @@ export const characterPackMenu = function (connectMenu) {
 		title("按势力");
 		for (const faction of guozhanFactions) {
 			addPoolToggle(page, mode, get.translation(faction),
-				settings => guozhanFactionEnabled(settings, faction),
+				settings => guozhanFactionEnabled(settings, faction, guozhanDeckMode(mode)),
 				(settings, enabled) => { settings.factions = { ...settings.factions, [faction]: enabled }; }
 			);
 		}
@@ -421,7 +426,7 @@ export const characterPackMenu = function (connectMenu) {
 				const info = this.guozhanExtension ? lib.characterPack[this.guozhanExtension]?.[this.link] : _info[this.link];
 				const pack = this.guozhanExtension || membership[this.link] || "guozhan_other";
 				if (settings && info) this.classList.toggle("forcehide", !guozhanRosterCharacterVisible(info, this.link));
-				const disabledByPool = settings && info && !guozhanCharacterEnabled(settings, this.link, info, pack);
+				const disabledByPool = settings && info && !guozhanCharacterEnabled(settings, this.link, info, pack, guozhanDeckMode(mode));
 				if (disabledByPool || _list?.includes(this.link)) {
 					this.classList.add("banned");
 				} else {
