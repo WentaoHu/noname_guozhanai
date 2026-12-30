@@ -11,7 +11,7 @@ tasks:
     depends_on: []
     migration: entrypoints
     optional: false
-    status: in_progress
+    status: merged
     pr: 160
   - id: AI-01B
     title: "单将基础评分与增量校准"
@@ -21,8 +21,8 @@ tasks:
     depends_on: []
     migration: capability
     optional: false
-    status: planned
-    pr: null
+    status: merged
+    pr: 167
   - id: AI-02
     title: "可复现实验与决策日志"
     type: evaluation
@@ -31,7 +31,7 @@ tasks:
     depends_on: []
     migration: tooling
     optional: false
-    status: in_progress
+    status: merged
     pr: 162
   - id: AI-03
     title: "决策上下文与公共判断"
@@ -41,7 +41,7 @@ tasks:
     depends_on: []
     migration: pilot
     optional: false
-    status: in_progress
+    status: merged
     pr: 161
   - id: AI-02B
     title: "基础 Benchmark · 固定场景与 1v1"
@@ -51,8 +51,8 @@ tasks:
     depends_on: [AI-02, AI-03]
     migration: tooling
     optional: false
-    status: planned
-    pr: null
+    status: merged
+    pr: 180
   - id: AI-04
     title: "组合协同与动态估值"
     type: ai
@@ -61,8 +61,8 @@ tasks:
     depends_on: [AI-01, AI-01B, AI-02B]
     migration: capability
     optional: false
-    status: planned
-    pr: null
+    status: merged
+    pr: 186
   - id: AI-05
     title: "统领印牌与翼从分配"
     type: ai
@@ -71,8 +71,8 @@ tasks:
     depends_on: [AI-04]
     migration: capability
     optional: false
-    status: planned
-    pr: null
+    status: merged
+    pr: 202
   - id: AI-06
     title: "暗将身份推断与稳定态度"
     type: ai
@@ -81,13 +81,23 @@ tasks:
     depends_on: [AI-02B]
     migration: capability
     optional: false
-    status: planned
+    status: in_progress
     pr: null
   - id: AI-02C
     title: "多人小局 · 目标选择与团队协作"
     type: evaluation
     phase: 2
     doc: AI-02C-strategy.md
+    depends_on: [AI-02B]
+    migration: tooling
+    optional: false
+    status: in_progress
+    pr: null
+  - id: AI-02E
+    title: "技能机会与结算试点"
+    type: evaluation
+    phase: 2
+    doc: AI-02E-strategy.md
     depends_on: [AI-02B]
     migration: tooling
     optional: false
@@ -101,6 +111,16 @@ tasks:
     depends_on: [AI-04, AI-06, AI-02C]
     migration: capability
     optional: false
+    status: planned
+    pr: null
+  - id: AI-07B
+    title: "技能局势取舍复核"
+    type: ai
+    phase: 2
+    doc: AI-02E-strategy.md
+    depends_on: [AI-02E, AI-07]
+    migration: capability
+    optional: true
     status: planned
     pr: null
   - id: AI-09
@@ -181,8 +201,8 @@ tasks:
     depends_on: [AI-03]
     migration: migration
     optional: false
-    status: planned
-    pr: null
+    status: merged
+    pr: 181
   - id: ARCH-02
     title: "重复代码清理与持续检查"
     type: architecture
