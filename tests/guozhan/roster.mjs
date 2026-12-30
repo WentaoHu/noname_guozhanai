@@ -133,6 +133,13 @@ try {
 	const matrix = await page.evaluate(async () => {
 		const { guozhanCharacterEnabled, guozhanFactionEnabled } = await import("/mode/guozhan/src/pool.js");
 		const pack = "guozhan_hanjin_jin";
+		// 旧配置曾保存晋势力或旧晋包开关，不能视为已经同意启用新版。
+		for (const settings of [{}, { factions: { jin: true }, packs: { guozhan_jin: true, guozhan_jinEX1: true }, showUnmaintained: true }]) {
+			if (guozhanFactionEnabled(settings, "jin", "hanjin") ||
+				guozhanCharacterEnabled(settings, "gz_hanjin_jin_simayan", { group: "jin" }, pack, "hanjin")) {
+				throw Error("首次启用应变或加载旧配置时自动开放了晋将");
+			}
+		}
 		return [["normal", true], ["old", true], ["yingbian", true], ["hanjin", false], ["hanjin", true]].map(([mode, enabled]) => {
 			const settings = { hanjinAdaptation: enabled, packs: { [pack]: true }, factions: { jin: true }, showUnmaintained: true };
 			return [
@@ -150,13 +157,26 @@ try {
 	assert.equal(await toggle("晋标准").isDisabled(), true);
 	await button("关闭").click();
 	await changeDeck(true);
-	assert.equal(await toggle("晋标准").isEnabled(), true);
+	for (const name of ["晋", "晋标准"]) {
+		assert.equal(await toggle(name).isEnabled(), true);
+		assert.equal(await toggle(name).getAttribute("aria-checked"), "false");
+	}
+	await toggle("晋").click();
+	for (const name of ["晋", "晋标准"]) assert.equal(await toggle(name).getAttribute("aria-checked"), "true");
+	await toggle("晋标准").click();
+	assert.equal(await toggle("晋").getAttribute("aria-checked"), "false");
+	await toggle("晋标准").click();
 	assert.equal(await toggle("晋").getAttribute("aria-checked"), "true");
 	await toggle("魏").click();
 	await toggle("群").click();
 	await toggle("不臣·上").click();
 	await button("返回武将").click();
 	await toggle("唐咨").click();
+	// saveConfig 异步写入，等最后一次禁将设置落库后再重载。
+	await page.waitForFunction(async () => {
+		const { game } = await import("/noname.js");
+		return (await game.getDB("config", "guozhan_banned"))?.includes("gz_tangzi");
+	});
 	await page.reload();
 	await open();
 	assert.equal(await toggle("唐咨").getAttribute("aria-checked"), "false");
