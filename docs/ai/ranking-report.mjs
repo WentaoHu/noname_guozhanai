@@ -15,8 +15,8 @@ const rows = reviews.map(row => {
 });
 const byId = new Map(rows.map(row => [row.id, row]));
 const byScore = rows.toSorted((a, b) => b.baseScore - a.baseScore);
-const factions = { wei: "魏", shu: "蜀", wu: "吴", qun: "群", han: "汉" };
-const packs = ["标准四势力", "汉标准", "阵", "势", "变", "权", "分壁", "矢", "弩", "发", "不臣上", "不臣中", "不臣下"];
+const factions = { wei: "魏", shu: "蜀", wu: "吴", qun: "群", han: "汉", jin: "晋" };
+const packs = ["标准四势力", "汉标准", "晋标准", "阵", "势", "变", "权", "分壁", "矢", "弩", "发", "不臣上", "不臣中", "不臣下"];
 const packName = id => packs[publicPacks.indexOf(id)] ?? id;
 const signed = n => n > 0 ? "+" + n : String(n);
 const code = id => "`" + id + "`";
@@ -32,8 +32,8 @@ const table = (heads, values) => add(...[heads, heads.map(() => "---"), ...value
 
 add("# AI-01B 单将重评报告",
 	"", "由 [评分数据](ranking-data.mjs) 生成。参见[冻结方法和场景](ranking-methodology.md)及[调用迁移与验收](ranking-migration.md)。",
-	"", `技能基线 ${code(baseline)}，方法 v${methodologyVersion}。八人国战专家估计，分数不代表胜率。旧表只保存等级。`,
-	"", `覆盖 **${rows.length}/${roster.length}**。上调 ${changed.filter(r => r.delta > 0).length} 人，下调 ${changed.filter(r => r.delta < 0).length} 人，留档 ${rows.filter(r => r.delta === 0).length} 人。变动至少两档 ${highDelta.length} 人，低置信 ${low.length} 人。`);
+	"", `首批技能基线 ${code(baseline)}，方法 v${methodologyVersion}。八人国战专家估计，分数不代表胜率。旧表只保存等级。`,
+	"", `覆盖 **${rows.length}/${roster.length}**。上调 ${changed.filter(r => r.delta > 0).length} 人，下调 ${changed.filter(r => r.delta < 0).length} 人，持平 ${rows.filter(r => r.delta === 0).length} 人，新增 ${rows.filter(r => r.oldRank == null).length} 人。变动至少两档 ${highDelta.length} 人，低置信 ${low.length} 人。`);
 add("## 分布", "", "两列按 Rank 1 至 8 依次列人数。全池与分包按国战 ID 只计一次。双势力在各自势力栏各计一次，不合加为全池。");
 const slices = [["全池", rows], ...publicPacks.map(p => [packName(p), rows.filter(r => r.pack === p)]),
 	...Object.entries(factions).map(([key, label]) => [label, rows.filter(r => r.groups.includes(key))])];
