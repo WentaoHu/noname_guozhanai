@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
@@ -24,7 +24,10 @@ if (!isIPv4(host) || host === "0.0.0.0") throw Error("--host 需要可访问的�
 if (!Number.isSafeInteger(timeout) || timeout < 1) throw Error("--timeout 需要正整数秒");
 let lobby = host + ":8082";
 const started = Date.now();
-const folder = "test-results/online/" + started + (values.ui ? "-ui" : "");
+const output = "test-results/online";
+await mkdir(output, { recursive: true });
+// 同一毫秒启动的并行局也必须各自保留完整的双端报告。
+const folder = await mkdtemp(output + "/" + started + (values.ui ? "-ui-" : "-"));
 const reports = (values.ui ? [] : ["房主", "客机"]).map(name => ({
 	name, errors: [], ...createDiagnostics(100),
 }));
@@ -224,7 +227,6 @@ async function play(origin) {
 	}
 }
 
-await mkdir(folder, { recursive: true });
 console.log(folder);
 let timer;
 try {
