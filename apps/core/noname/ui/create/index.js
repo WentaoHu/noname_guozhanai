@@ -2373,10 +2373,10 @@ export class Create {
 			ui.arena.classList.add("ipad");
 		}
 		ui.arena.setNumber = function (num) {
-			const firstDeal = !this.dataset.number;
+			const changed = this.dataset.number !== String(num);
 			this.dataset.number = num;
-			// 启动页计算缩放时尚未选定模式，首次入座后按实际模式重新计算。
-			if (firstDeal && ui.isGuozhanPortrait()) ui.updatex();
+			// 启动页尚未确定座位数，入座或人数变化后再按牌桌所需空间缩放。
+			if (changed && get.mode() === "guozhan") ui.updatex();
 			ui.updatePlayerPositions();
 			// if(game.layout=='nova'&&parseInt(num)<7){
 			// 	ui.arena.classList.add('player_autolong');
