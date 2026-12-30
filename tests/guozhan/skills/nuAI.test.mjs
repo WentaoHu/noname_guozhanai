@@ -89,6 +89,8 @@ export const scenarios = [
 	scene("越险 换牌堆仍保留已有闪", hand(low(yi), dodge, red), [hand(wei, sha), wu, qun], defend,
 		{ hp: 1, handNames: ["shan"], skills: { gz_bq_yuexian: 0 } }),
 	scene("越险 无闪摸牌自救", low(yi), [hand(wei, sha), wu, qun], defend, { hp: 1, skills: { gz_bq_yuexian: 1 } }),
+	scene("驰援 仅一人能供牌时保留限定技", dang, [], use,
+		{ awakened: [], skills: { gz_bq_chiyuan: 0 } }),
 	scene("闪击 一血不拆自己的八卦换敌方玉玺", gear(low(he), bagua), [gear(wei, "yuxi:club"), friend, qun], use,
 		{ equip: ["bagua:spade"], skills: { gz_bq_shanji: 0 } }),
 	scene("闪击 一血有廉价牌时不拆自己的防具", gear(hand(low(he), "sha:diamond"), bagua), [gear(wei, "yuxi:club"), friend, qun], use,
