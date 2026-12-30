@@ -2005,6 +2005,7 @@ export class Library {
 						// }
 						// else{
 						ui.arena.dataset.player_height_nova = item;
+						if (game.layout === "nova" && get.mode() === "guozhan") ui.updatex();
 						// }
 					},
 				},
