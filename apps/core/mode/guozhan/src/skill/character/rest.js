@@ -1,3 +1,4 @@
+import { evidenceWeight, observe } from "../../ai/strategy/identity.js";
 import { attitudeOf, isAlly } from "../../ai/queries.js";
 import { lib, game, ui, get, ai, _status } from "noname";
 import { buyiChoice } from "./quanAI.js";
@@ -16557,48 +16558,47 @@ export default {
 		charlotte: true,
 		silent: true,
 		trigger: {
-			player: "useCardToPlayered",
+			player: ["useCardToPlayered", "useCardAfter"],
 			source: "damageSource",
-			global: "recoverAfter",
 		},
 		filter(event, player, name) {
-			const source = name == "recoverAfter" ? event.source : player;
-			if (!source || !source.isIn?.() || !source.isUnseen?.()) {
-				return false;
-			}
-			const target = name == "recoverAfter" ? event.player : event.target || event.player;
-			return target && target != source && !target.isUnseen?.();
+			if (!player.isIn() || !player.isUnseen() || player.isMad()) return false;
+			if (name === "damageSource") return !event.getParent("useCard", true) && event.player !== player;
+			// Wait for the actual zone lost. A cancelled removal is not hostility.
+			const removal = ["guohe", "shunshou"].includes(event.card?.name);
+			return removal === (name === "useCardAfter");
 		},
-		content() {
-			const name = event.triggername,
-				source = name == "recoverAfter" ? trigger.source : player,
-				target = name == "recoverAfter" ? trigger.player : trigger.target || trigger.player,
-				group = get.guozhanPublicGroup(source, target);
-			if (!source || !target || group == "unknown") {
-				return;
-			}
-			source.ai ??= {};
-			source.ai.guozhanGroupHint ??= {};
-			let delta = 0;
-			if (name == "damageSource") {
-				delta = -2;
-			} else if (name == "recoverAfter") {
-				delta = 2;
-			} else if (trigger.card) {
-				const cardName = trigger.card.name,
-					type = get.type(trigger.card);
-				if (get.tag(trigger.card, "damage") || ["sha", "juedou", "nanman", "wanjian", "guohe", "shunshou", "lebu", "bingliang"].includes(cardName)) {
-					delta = -1;
-				} else if (get.tag(trigger.card, "recover") || ["tao", "wugu", "yuanjiao"].includes(cardName) || (type == "equip" && target == source)) {
-					delta = 1;
+		async content(event, trigger, player) {
+			const damage = event.triggername === "damageSource";
+			const after = event.triggername === "useCardAfter";
+			const use = after || damage ? trigger : trigger.getParent("useCard", true);
+			if (!use) return;
+			const parent = use.getParent();
+			// Fixed-target responses (借刀、挑衅), another player's skill and
+			// involuntary damage are not choices by the nominal source.
+			const forced = use.forced || parent.forced || (parent.player && parent.player !== player)
+				|| (parent.name === "chooseToUse" && !["phase", "dying"].includes(parent.type))
+				|| (damage && !parent.targets?.includes(trigger.player));
+			for (const target of after ? use.targets : [damage ? trigger.player : trigger.target]) {
+				if (!target || target === player) continue;
+				let relief = false;
+				if (after) {
+					const losses = target.getHistory("lose", loss => loss.getParent("useCard", true) === use);
+					if (!losses.length) continue;
+					relief = losses.some(loss => loss.js?.some(card =>
+						["lebu", "bingliang", "shandian"].includes(loss.vcard_map?.get(card)?.name || card.name)));
 				}
-			}
-			if (!delta) {
-				return;
-			}
-			source.ai.guozhanGroupHint[group] = (source.ai.guozhanGroupHint[group] || 0) + delta;
-			for (const key of ["wei", "shu", "wu", "qun", "jin", "ye"]) {
-				source.ai.guozhanGroupHint[key] = Math.max(-4, Math.min(4, source.ai.guozhanGroupHint[key] || 0));
+				const weight = evidenceWeight({
+					name: use.card?.name, forced, relief, targets: use.targets?.length || 1,
+					damage: damage || get.tag(use.card, "damage"),
+				});
+				if (!weight) continue;
+				for (const viewer of game.players) {
+					observe(viewer, player, {
+						origin: use, recipient: target, turn: game.phaseNumber, weight,
+						group: get.guozhanKnownGroup(viewer, target),
+					});
+				}
 			}
 		},
 	},

@@ -1,4 +1,4 @@
-import { attitudeOf, isAlly, knownHandOf, ownCount } from "../../ai/queries.js";
+import { isEnemy, attitudeOf, isAlly, knownHandOf, ownCount } from "../../ai/queries.js";
 import { game, get, lib, ui } from "noname";
 import { shouxiCost, xuanhuTarget, xuanhuDiscard, yujueCost, yujueChoice } from "./quanAI.js";
 import { publicRevival, rescueEstimate } from "./shiRescue.js";
@@ -36,7 +36,7 @@ function protectedEquipment(event, player) {
 // 五谷每人至多取一张。手牌按张计，先选权只补偿选牌质量，不抵消整手牌的损失。
 function suifuSide(player, target) {
 	if (isAlly(player, target)) return 1;
-	return target.identity !== "unknown" && attitudeOf(player, target) < 0 ? -1 : 0;
+	return isEnemy(player, target) ? -1 : 0;
 }
 
 function suifuOrder(player, origin) {
@@ -220,7 +220,7 @@ const skills = {
 		filter: (event, player) => event.player !== player && event.num > 0,
 		check(event, player) {
 			const target = event.player;
-			if (target.identity === "unknown" || isAlly(player, target) || attitudeOf(player, target) >= 0) return false;
+			if (!isEnemy(player, target)) return false;
 			if (publicRevival(player, target)) return false;
 			const dying = target.hp <= 0;
 			if (!dying && (target.hp !== 1 || event.card?.name !== "tao")) return false;
@@ -336,9 +336,8 @@ const skills = {
 		filter: (event, player) => event.player !== player && (event.player.isMaxHp() || event.player.isMaxHandcard()),
 		check(event, player) {
 			const target = event.player;
-			if (target.identity === "unknown" || isAlly(player, target)) return false;
+			if (!isEnemy(player, target)) return false;
 			// 对方本阶段可对自己无限出杀，需要明确敌对并评估反击风险。
-			if (attitudeOf(player, target) >= 0) return false;
 			const hand = target.countCards("h");
 			const guards = ownCount(player, "shan") + (player.hujia || 0);
 			// 对方手牌多时，只追击无公开复活的一血敌人，按每张手牌都是杀估算，不依赖濒死自救。

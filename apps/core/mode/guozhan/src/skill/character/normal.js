@@ -2361,7 +2361,7 @@ export default {
 			}
 			const next = player.getNext();
 			if (next && next !== player && cards.length && get.guozhanPublicGroup(player, next) !== "unknown") {
-				const friendly = isAlly(player, next);
+				const friendly = get.guozhanLikelyAlly(player, next);
 				if (!arrangeJudges(next, friendly) && !next.skipList.includes("phaseDraw")) arrangeDraw(next, friendly);
 			}
 			return [top, cards];

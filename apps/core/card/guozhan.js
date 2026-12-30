@@ -1371,6 +1371,9 @@ game.import("card", function () {
 						content = [str + "副将", [[target.name2], "character"]];
 						game.log(player, "观看了", target, "的副将");
 					}
+					if (content[1][1] === "character") {
+						get.guozhanRecordView(player, target, content[1][0], result.control === "副将");
+					}
 					player.chooseControl("ok").set("dialog", content);
 				},
 				mode: ["guozhan"],

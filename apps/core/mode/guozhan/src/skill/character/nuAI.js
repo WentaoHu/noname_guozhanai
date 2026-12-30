@@ -1,4 +1,4 @@
-import { attitudeOf, ownCount } from "../../ai/queries.js";
+import { isEnemy, attitudeOf, ownCount } from "../../ai/queries.js";
 import { game, get } from "noname";
 
 // 只用自己的牌、公开装备和其他角色的手牌数。濒危队友拿到防御牌的收益优先于座次。
@@ -14,7 +14,7 @@ function lionHeal(target, card) {
 }
 
 export function carriageScore(player, from, card) {
-	const enemy = attitudeOf(player, from) < 0;
+	const enemy = isEnemy(player, from);
 	let score = get.equipValue(card, player);
 	const old = player.getEquip(card);
 	if (old && old !== card) score -= get.equipValue(old, player);

@@ -1,7 +1,7 @@
 import { fireRaid, expedition, extraTarget, groupPlan, keepDefense } from "./hanjinFormationAI.js";
 import { recruitmentGain } from "../../commanders.js";
 import { evaluateFollower, generalLoss } from "../../ai/commander.js";
-import { attitudeOf, isAlly } from "../../ai/queries.js";
+import { isEnemy, attitudeOf, isAlly } from "../../ai/queries.js";
 import { game, get, lib, ui, _status } from "noname";
 import { publicRevival, rescueEstimate } from "./shiRescue.js";
 import { guozhanPackEnabled } from "../../pool.js";
@@ -136,12 +136,12 @@ function fenmingDiscardScore(player) {
 	return game.filterPlayer(target => target.isLinked() && target.countCards("he")).reduce((sum, target) => {
 		const value = fenmingCardCost(target);
 		if (target === player || isAlly(player, target)) return sum - value;
-		return attitudeOf(player, target) < 0 ? sum + value : sum;
+		return isEnemy(player, target) ? sum + value : sum;
 	}, 0);
 }
 
 function fenmingLinkScore(player, target) {
-	if (target.isLinked() || target === player || isAlly(player, target) || attitudeOf(player, target) >= 0) return 0;
+	if (target.isLinked() || target === player || !isEnemy(player, target)) return 0;
 	return fenmingCardCost(target);
 }
 
@@ -398,7 +398,7 @@ export default {
 		},
 		check(event, player) {
 			const target = event.player;
-			return target !== player && !isAlly(player, target) && attitudeOf(player, target) < 0;
+			return isEnemy(player, target);
 		},
 		drawFollowers(pool) {
 			return pool.randomSort().slice(0, 3);

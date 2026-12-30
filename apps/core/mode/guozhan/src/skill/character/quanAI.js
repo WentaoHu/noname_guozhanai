@@ -1,10 +1,9 @@
 import { keepBasic } from "../../ai/tactical.js";
-import { attitudeOf, isAlly, knownHandOf, ownCount, viewFor } from "../../ai/queries.js";
+import { isEnemy, attitudeOf, isAlly, knownHandOf, ownCount, viewFor } from "../../ai/queries.js";
 import { game, get, lib, ui } from "noname";
 import { lethal, reservePeach } from "./bianAI.js";
 import { publicRevival, rescueEstimate } from "./shiRescue.js";
 
-const hostile = (player, target) => !isAlly(player, target) && attitudeOf(player, target) < 0;
 
 export function keepCost(card, player) {
 	const name = get.name(card, player);
@@ -39,7 +38,7 @@ export function yongsiChoice() {
 	// 袁术没有可调换的牌时，拒绝后只能原样归还。
 	const exchange = Math.min(player.countCards("h"), source.countCards("he"));
 	const valuable = player.hasCard(card => keepCost(card, player) >= 10, "h");
-	const risk = hostile(player, source) && exchange ? Math.min(3, exchange + Number(valuable)) : 0;
+	const risk = isEnemy(player, source) && exchange ? Math.min(3, exchange + Number(valuable)) : 0;
 	return orderValue(order) >= -risk ? 0 : 1;
 }
 
@@ -60,7 +59,7 @@ export function yujueCost(card) {
 		const attack = player.hasCard(other => other !== card && get.tag(other, "damage") && player.getUseValue(other) > 0, "hs");
 		return attack ? 6 - cost : 0;
 	}
-	if (!hostile(player, target)) return 0;
+	if (!isEnemy(player, target)) return 0;
 	// 已经横置的暗将可以无代价拒绝；明将被拒令后会失去一栏技能。
 	if (target.isUnseen(2) && target.isLinked()) return 0;
 	const surplus = player.needsToDiscard() > 0 ? 2 : 0;
@@ -107,7 +106,7 @@ export function shouxiCost(hand) {
 	const value = get.value(equip, owner);
 	if (value <= 0) return 0;
 	const protect = get.subtype(equip) === "equip2" && owner.hp <= 2 ? 4 : 0;
-	const profit = hostile(player, mover) ? Math.max(1, get.value(equip, mover)) : 0;
+	const profit = isEnemy(player, mover) ? Math.max(1, get.value(equip, mover)) : 0;
 	return value + profit + protect - keepCost(hand, player);
 }
 
@@ -124,7 +123,7 @@ export function fengyingBenefit(player) {
 
 // 只看对手公开的牌数与装备。给非基本牌时对方总能退回原牌。
 export function zhengbiTarget(player, target) {
-	if (!hostile(player, target) || !target.countCards("he")) return 0;
+	if (!isEnemy(player, target) || !target.countCards("he")) return 0;
 	const basic = player.getCards("he", card => get.type(card) === "basic");
 	if (!basic.some(card => keepCost(card, player) < 9)) return 0;
 	const value = Math.max(0, ...target.getCards("e").map(card => get.value(card, target)));
@@ -148,7 +147,7 @@ export function zhengbiReturn(card) {
 
 // 法正要先决定收牌人，再决定受击者。每次选人都比较同一组合法出杀组合。
 function dingjunScore(player, recipient, victim, nature) {
-	if (victim === player || victim === recipient || !hostile(player, victim) || !hostile(recipient, victim)) return 0;
+	if (victim === player || victim === recipient || !isEnemy(player, victim) || !isEnemy(recipient, victim)) return 0;
 	const attack = { name: "sha", nature, isCard: true };
 	if (!recipient.canUse(attack, victim, false)) return 0;
 	const effect = get.effect(victim, attack, recipient, player);
@@ -173,7 +172,7 @@ export function dingjunButton(button) {
 	const recipient = event.player;
 	const card = { name: "sha", nature: button.link[3], isCard: true };
 	const effect = get.effect(target, card, recipient, recipient);
-	if (!hostile(recipient, target)) return 0;
+	if (!isEnemy(recipient, target)) return 0;
 	if (effect <= 0) return effect;
 	// 对方已明示有闪时，回交廉价牌还能触发恩怨。
 	const knownDodge = knownHandOf(recipient, target).some(card => card.name === "shan");
