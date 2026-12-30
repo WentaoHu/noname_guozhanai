@@ -1939,6 +1939,60 @@ div.select-all:not(.card):not(.player) {
 	margin: 0 0 3px;
 	font-size: 1em;
 }
+.rule-notes-list > section:has(.skill-reader-dimensions) {
+	grid-column: 1 / -1;
+}
+.rule-notes-list h3 strong {
+	color: #f3d297;
+	font-size: 1.3em;
+}
+.rule-notes-list h3 small {
+	margin-inline-start: 1em;
+	color: #dfc597;
+	font-weight: normal;
+	white-space: nowrap;
+}
+.rule-notes-list .rating-info summary {
+	display: block;
+	cursor: pointer;
+}
+.rule-notes-list .rating-info h3 span {
+	color: #dfc597;
+}
+.rule-notes-list .rating-info p {
+	margin: 4px 0 8px;
+	font-size: 14px;
+}
+.skill-reader-dimensions {
+	position: static;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+	gap: 5px 20px;
+	margin: 6px 0 0;
+}
+.skill-reader-dimensions + p {
+	margin-top: 12px;
+	padding-top: 10px;
+	border-top: 1px solid rgba(211, 178, 120, 0.3);
+}
+.skill-reader-dimensions span {
+	display: grid;
+	grid-template-columns: 4em 1fr 2ch;
+	align-items: center;
+	gap: 6px;
+	font-size: 14px;
+}
+.skill-reader-dimensions meter {
+	width: 100%;
+	min-width: 0;
+}
+.skill-reader-dimensions meter::-webkit-meter-bar {
+	background: #504334;
+	border: none;
+}
+.skill-reader-dimensions meter::-webkit-meter-optimum-value {
+	background: #d3aa69;
+}
 .rule-notes-list p {
 	margin: 0;
 	white-space: pre-line;

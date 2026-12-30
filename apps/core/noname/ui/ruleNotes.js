@@ -9,11 +9,15 @@ function createNoteList() {
 function addNote(list, titleText, bodyText) {
 	const entry = document.createElement("section");
 	const title = document.createElement("h3");
-	const body = document.createElement("p");
 	title.textContent = titleText;
-	body.textContent = bodyText;
-	entry.append(title, body);
+	entry.append(title);
+	if (bodyText) {
+		const body = document.createElement("p");
+		body.textContent = bodyText;
+		entry.append(body);
+	}
 	list.append(entry);
+	return title;
 }
 
 export function createRuleNotes(ids, suffix = "rule_notes") {
@@ -61,15 +65,52 @@ export function createGuozhanPlayerPanels(player, skillIds) {
 	return panels;
 }
 
+function addRating(heading, rating) {
+	const score = document.createElement("strong");
+	const hint = document.createElement("small");
+	score.textContent = rating.baseScore;
+	hint.textContent = "各项满分 10 分";
+	const info = document.createElement("details");
+	info.className = "rating-info";
+	const summary = document.createElement("summary");
+	const icon = document.createElement("span");
+	icon.textContent = "ⓘ";
+	icon.setAttribute("aria-label", "评分说明");
+	heading.append(" · 单将基础分 ", score, " / 100 ", icon, hint);
+	const explanation = document.createElement("p");
+	explanation.textContent = rating.explanation;
+	heading.replaceWith(info);
+	summary.append(heading);
+	info.append(summary, explanation);
+
+	const dimensions = document.createElement("div");
+	dimensions.className = "skill-reader-dimensions";
+	for (const { label, value } of rating.dimensions) {
+		const row = document.createElement("span");
+		const meter = document.createElement("meter");
+		meter.max = 10;
+		meter.value = value;
+		meter.setAttribute("aria-label", label);
+		row.append(label, meter, String(value));
+		dimensions.append(row);
+	}
+	info.after(dimensions);
+}
+
 export function createCharacterReaderPanels(ids) {
 	const commanders = createRuleNotes(ids, "commander_notes");
-	const tipIds = new Map();
+	const tips = createNoteList();
+	const seen = new Set();
 	for (const id of ids) {
+		const rating = get.guozhanRating?.(id);
 		const text = lib.translate[id + "_combo_notes"];
-		if (text && !tipIds.has(text)) tipIds.set(text, id);
+		const note = seen.has(text) ? undefined : text;
+		if (!rating && !note) continue;
+		const heading = addNote(tips, get.translation(id), note);
+		if (rating) addRating(heading, rating);
+		if (note) seen.add(note);
 	}
-	const tips = createRuleNotes(tipIds.values(), "combo_notes");
-	return [...(commanders ? [["统领信息", commanders]] : []), ...(tips ? [["组合技巧", tips]] : [])];
+	return [...(commanders ? [["统领信息", commanders]] : []), ...(tips.childElementCount ? [["武将点评", tips]] : [])];
 }
 
 export function configureSkillReader(dialog, notes, descriptionLabel = "技能说明", characterPanels = []) {
