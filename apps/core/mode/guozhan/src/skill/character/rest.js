@@ -19395,7 +19395,6 @@ export default {
 							gz_jun_zhangjiao: "hongfa",
 							gz_jun_sunquan: "jiahe",
 							gz_jun_caocao: "jianan",
-							gz_jun_jin_simayi: "smyyingshi",
 						};
 						if (map[junzhu_name]) game.trySkillAudio(map[junzhu_name], player);
 

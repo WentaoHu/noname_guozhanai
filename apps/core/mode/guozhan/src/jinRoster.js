@@ -7,7 +7,7 @@ const roster = new Set([
 	"gz_hanjin_jin_zhanghuyuechen", "gz_hanjin_jin_yanghuiyu", "gz_hanjin_jin_wangjun",
 	"gz_hanjin_jin_wenyang", "gz_hanjin_jin_shibao", "gz_hanjin_jin_zhanghua",
 	// guozhan_zhen
-	"gz_duyu", "gz_malong",
+	"gz_hj_duyu", "gz_hj_malong",
 	// guozhan_shi
 	"gz_qianhong", "gz_wanghun",
 	// guozhan_bian

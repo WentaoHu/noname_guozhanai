@@ -645,10 +645,10 @@ export const reviews = [
 		["展示牌转入并可额摸", "额外用牌", "可安排队友用控制牌", "四花色可回血", "使队友额外用牌", "摸牌阶段有固定窗口", "统计全回合用牌"],
 		"分牌自由度低于仁德，收益频次高于英姿但有花色代价，资源调配不及缔盟", 1, "b5d1f98234f81270f8295d539a6b79b9228f2257"),
 	// guozhan_zhen
-	review("gz_duyu", null, 85, [7, 4, 5, 5, 6, 6, 8], "整手筛牌与复用", ["gz_zhouyu", "gz_guojia", "gz_zhanghe"], "中", "三陈换三补牌，三类别制约复原，主副技排斥", ["gz_hj_sanchen", "gz_hj_pozhu", "gz_hj_wuku"],
+	review("gz_hj_duyu", null, 85, [7, 4, 5, 5, 6, 6, 8], "整手筛牌与复用", ["gz_zhouyu", "gz_guojia", "gz_zhanghe"], "中", "三陈换三补牌，三类别制约复原，主副技排斥", ["gz_hj_sanchen", "gz_hj_pozhu", "gz_hj_wuku"],
 		["三陈换三补牌", "破竹复用锦囊", "破竹拆手", "武库可复用防御", "同伴也可整理", "三类别制约复原", "主副技排斥"],
 		"换牌面大于英姿但净增少，复原不及遗计普适，控制低于巧变", 1, "5d657a546edaf7dfd50ca63c9e75a9f1f6bf17be"),
-	review("gz_malong", null, 73, [3, 5, 4, 5, 5, 6, 8], "换装突击", ["gz_ganning", "gz_machao", "gz_sunshangxiang"], "中", "交换后追杀，要求两处有装备，受围攻关系影响", ["gz_hj_fengxie", "gz_hj_zhuixing"],
+	review("gz_hj_malong", null, 73, [3, 5, 4, 5, 5, 6, 8], "换装突击", ["gz_ganning", "gz_machao", "gz_sunshangxiang"], "中", "交换后追杀，要求两处有装备，受围攻关系影响", ["gz_hj_fengxie", "gz_hj_zhuixing"],
 		["夺取优质装备", "交换后追杀", "破坏防具", "围攻减伤", "队列换装", "要求两处有装备", "受围攻关系影响"],
 		"拆牌不及奇袭自由，爆发看马术距离，移装价值须结合枭姬", 1, "5d657a546edaf7dfd50ca63c9e75a9f1f6bf17be"),
 	// guozhan_shi
