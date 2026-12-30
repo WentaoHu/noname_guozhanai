@@ -1,4 +1,4 @@
-name: Guozhan skill AI regression
+name: 国战武将技能
 
 on:
   pull_request:
@@ -27,6 +27,7 @@ concurrency:
 
 jobs:
   skill-ai:
+    name: 武将技能 AI 固定场景测试
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -41,7 +42,8 @@ jobs:
       - run: pnpm --filter . --filter noname... install --frozen-lockfile
       - run: pnpm build:web
       - run: google-chrome --version
-      - run: node tests/guozhan/run.mjs --skill-ai --parallel 5
+      - name: 验证武将技能的目标选择、出牌与结算
+        run: node tests/guozhan/run.mjs --skill-ai --parallel 5
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

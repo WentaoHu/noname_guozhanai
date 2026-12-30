@@ -1,4 +1,4 @@
-name: Guozhan AI-02 reproducibility
+name: 国战 AI 对照测试
 
 on:
   pull_request:
@@ -21,6 +21,7 @@ permissions:
 
 jobs:
   reproducibility:
+    name: AI 决策复现与对战报告校验
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -33,13 +34,18 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm --filter . --filter noname... install --frozen-lockfile
-      - run: node --test tests/guozhan/ai-report.test.mjs tests/guozhan/coverage.test.mjs tests/guozhan/summary.test.mjs tests/guozhan/hanjin-pile.test.mjs
+      - name: 检查对战报告、覆盖统计与牌堆
+        run: node --test tests/guozhan/ai-report.test.mjs tests/guozhan/coverage.test.mjs tests/guozhan/summary.test.mjs tests/guozhan/hanjin-pile.test.mjs
       - run: pnpm build:web
       - run: google-chrome --version
-      - run: node tests/guozhan/run.mjs "AI-02" --verify-ai-repro
-      - run: node tests/guozhan/run.mjs hanjin-deck
-      - run: node tests/guozhan/auto.mjs 4 --packs guozhan_default,guozhan_han --deck normal --seed 521 --compare low-positive --parallel 3 --verbose
-      - run: node tests/guozhan/verify-ai-report.mjs
+      - name: 对照固定场景的串行与并行结果
+        run: node tests/guozhan/run.mjs "AI-02" --verify-ai-repro
+      - name: 验证汉晋装备与牌堆规则
+        run: node tests/guozhan/run.mjs hanjin-deck
+      - name: 模拟 4 局八人实战（固定种子，两组 AI 策略对照）
+        run: node tests/guozhan/auto.mjs 4 --packs guozhan_default,guozhan_han --deck normal --seed 521 --compare low-positive --parallel 3 --verbose
+      - name: 核对 AI 对战报告
+        run: node tests/guozhan/verify-ai-report.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -48,6 +54,7 @@ jobs:
           if-no-files-found: ignore
 
   full-pool-regression:
+    name: 全将池模拟 5 局实战（${{ matrix.name == 'normal' && '普通牌堆' || matrix.name == 'hanjin' && '汉晋牌堆' || '汉晋牌堆，关闭应变' }}）
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -71,7 +78,8 @@ jobs:
           cache: pnpm
       - run: pnpm --filter . --filter noname... install --frozen-lockfile
       - run: pnpm build:web
-      - run: node tests/guozhan/auto.mjs 5 --packs guozhan_default,guozhan_han,guozhan_zhen,guozhan_shi,guozhan_bian,guozhan_quan,guozhan_fenbi,guozhan_bingqing_shi,guozhan_bingqing_nu,guozhan_bingqing_fa,guozhan_buchen_shang,guozhan_buchen_zhong,guozhan_buchen_xia ${{ matrix.flags }} --parallel 3 --verbose
+      - name: 模拟 5 局八人实战（全将池）
+        run: node tests/guozhan/auto.mjs 5 --packs guozhan_default,guozhan_han,guozhan_zhen,guozhan_shi,guozhan_bian,guozhan_quan,guozhan_fenbi,guozhan_bingqing_shi,guozhan_bingqing_nu,guozhan_bingqing_fa,guozhan_buchen_shang,guozhan_buchen_zhong,guozhan_buchen_xia ${{ matrix.flags }} --parallel 3 --verbose
       - uses: actions/upload-artifact@v4
         if: always()
         with:
