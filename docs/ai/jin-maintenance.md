@@ -39,3 +39,10 @@
 - [不臣下设计稿](../skill_source/hanjin_buchen_xia_generals.md)是郭槐的技能依据。具体流程由本版的选人、展示、颜色判断、弃置事件实现。
 
 全部四批维护合计为 238 名，含汉晋晋将 48 个 ID（15 + 9 + 5 + 19）。其中不臣上、中、下的 15 个多势力 ID 与 4 个单晋 ID 同样参加托管与覆盖统计。
+
+## 复核记录
+
+- [晋标准](jin-standard-review.md)
+- [阵势变权及分壁](jin-formation-review.md)
+- [矢弩发](jin-arsenal-review.md)
+- [不臣三篇](jin-defiance-review.md)
