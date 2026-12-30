@@ -63,6 +63,10 @@ export const scenarios = [
 		{ phases: ["phaseUse", "phaseDraw", "phaseUse"], ...skill("guanwei", 1) }, [...play("zhuge", "bagua"), ...play()], gear),
 	support("观微异色给空手队友摸牌", "gz_panjun", "wei", ["shandian:spade"],
 		{ phases: ["phaseUse", "phaseDraw"], ...skill("guanwei", 1) }, play("zhuge", "bagua"), gear),
+	...["shan:diamond", "wuzhong:heart"].map(last =>
+		support("AI-09 SR-001 观微异色不窥视队友暗牌 " + last, "gz_panjun", "wei", ["shandian:spade"],
+			{ phases: ["phaseUse", "phaseDraw"], ...skill("guanwei", 1) }, play("zhuge", "bagua"),
+			{ hand: [...gear.hand, "shan:diamond", "shan:heart", last] })),
 	support("观微不资敌", "gz_panjun", "shu", supportHand,
 		{ phases: ["phaseUse"], ...skill("guanwei", 0) }, play("zhuge", "bagua"), gear),
 	support("观微保留桃", "gz_panjun", "wei", ["tao:heart"],

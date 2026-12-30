@@ -28,7 +28,7 @@ export function memory() {
 	};
 }
 
-export function predict({ n, physical, usable, h, held, ready, substitute, misses, blocked, voluntary }) {
+export function predict({ n, physical, usable, h, held, ready, substitute, misses, blocked, voluntary, quietTurns = 0 }) {
 	const estimate = (known, k) => known ? 1 : !h ? 0 : posterior(atLeastOne(n, k, h), misses);
 	const pHeld = estimate(held, physical);
 	const material = estimate(ready, usable);
@@ -37,5 +37,5 @@ export function predict({ n, physical, usable, h, held, ready, substitute, misse
 	const extra = !h || !n || material == null ? 0 : (h * usable / n) * (ready ? 1 : material / (atLeastOne(n, usable, h) || 1));
 	const expected = blocked ? 0 : ready + extra + (1 - (material ?? 0)) * substitute;
 	return Object.freeze({ pHeld, pLegal, pPlay, expected, unknown: pLegal == null || pHeld == null,
-		evidence: Object.freeze({ n, physical, usable, h, held, ready, substitute, misses, blocked, voluntary }) });
+		evidence: Object.freeze({ n, physical, usable, h, held, ready, substitute, misses, blocked, voluntary, quietTurns }) });
 }

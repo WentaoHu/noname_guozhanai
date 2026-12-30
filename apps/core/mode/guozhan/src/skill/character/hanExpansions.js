@@ -228,7 +228,8 @@ const skills = {
 			// 当场失救不会移除吉平。若只能等到回合末，敌方还有时间过牌、再救。
 			const save = dying && event.getParent("_save", true);
 			// 从零血救回需要一张桃，每多欠一点体力再加一张。已轮过的救援者只参与下一次估计。
-			if (dying && rescueEstimate(player, target, save) < 0.55 - target.hp) return true;
+			// 被救后有移将风险，最后一张所需的桃达到三分之一张期望即保留。
+			if (dying && rescueEstimate(player, target, save) < 1 / 3 - target.hp) return true;
 			return target.hp >= 0 && rescueEstimate(player, target) < 0.2;
 		},
 		logTarget: "player",

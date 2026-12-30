@@ -5,16 +5,19 @@ import { atLeastOne, memory, posterior, predict } from "../../apps/core/mode/guo
 import { normal } from "../../apps/core/mode/guozhan/src/info/pile.js";
 import { buildHanjinPile, buildHanjinShibeiPile } from "../../apps/core/mode/guozhan/src/info/hanjinPile.js";
 
-const stub = "data:text/javascript," + encodeURIComponent("export const get={},game={},lib={},ui={},_status={}");
+const stub = "data:text/javascript," + encodeURIComponent("export const get={},game={},lib={filter:{all:()=>true}},ui={},_status={},ai={}");
 const hooks = registerHooks({ resolve: (key, ctx, next) => key === "noname" ? { url: stub, shortCircuit: true } : next(key, ctx) });
-const { game, lib, get, ui } = await import(stub);
-const { startKnowledge, responseView, observation, response } = await import("../../apps/core/mode/guozhan/src/ai/knowledge/index.js");
+const { game, lib, get, ui, _status } = await import(stub);
+const { startKnowledge, responseView, observation, response, doublePressure } = await import("../../apps/core/mode/guozhan/src/ai/knowledge/index.js");
+const { default: standard } = await import("../../apps/core/character/standard/skill.js");
+const { default: xia } = await import("../../apps/core/mode/guozhan/src/skill/character/buchenXia.js");
 hooks.deregister();
 const card = (name, suit = "heart") => ({ name, suit, isPublic: false, viewers: new Set() });
 const factions = ["wei", "shu", "wu", "qun", "han"];
 const decks = [normal.filter(c => c[2] !== "jilinqianyi"), buildHanjinShibeiPile(factions), buildHanjinPile([...factions, "jin"])];
 function setup(list = decks[0]) {
 	game.shuffleNumber = 0;
+	game.phaseNumber = 0;
 	lib.card = Object.fromEntries(list.map(c => [c[2], {}]));
 	lib.config = { bannedcards: [] };
 	lib.color = { red: ["heart", "diamond"] };
@@ -28,7 +31,7 @@ function setup(list = decks[0]) {
 		playerid, hp: 3, hand: [], equip: [], judge: [], name1: "plain", name2: "plain",
 		isUnseen() { return false; },
 		getKnownCards(viewer) { return this.hand.filter(c => c.isPublic || c.viewers.has(viewer)); },
-		countCards(zone) { assert.equal(zone, "h"); return this.hand.length; },
+		countCards(zone, key) { assert.equal(key, undefined, "filtered hand count"); assert.equal(zone, "h"); return this.hand.length; },
 		getCards(zone) {
 			if (zone === "h") { assert.equal(this.playerid, game.observer, "read a hidden hand"); return this.hand; }
 			return zone === "e" ? this.equip : this.judge;
@@ -156,4 +159,68 @@ test("AI-09 diagnostic callback on adapter failure, next call recovers", () => {
 	assert.equal(failures,1);
 	game.observer = "a";
 	assert.equal(response(a,b,"shan").pHeld,0);
+});
+
+test("AI-09 SR-001 观微只根据潘濬合法得知的队友牌选择阶段", async () => {
+	const [a,b] = setup();
+	get.suit = c => c.suit;
+	a.chooseControl = () => ({
+		set(key, value) { this[key] = value; return this; },
+		forResult() { return this.ai(); },
+	});
+	b.canUse = () => true;
+	const phases = async suit => {
+		const parent = { num: 0, phaseList: ["phaseUse"] };
+		const trigger = { player: b, getParent: () => parent };
+		b.getHistory = (key, filter) => [1,2].map(() => ({
+			getParent: () => trigger, card: { suit: "heart" },
+		})).filter(filter);
+		await xia.gz_bc_guanwei.content({ cards: [{ suit }] }, trigger, a);
+		return parent.phaseList.slice(1).map(phase => phase.split("|")[0]);
+	};
+	b.hand = [card("shan"), card("shan"), card("shan")];
+	assert.deepEqual(await phases("club"), ["phaseDraw"]);
+	b.hand[0] = card("wuzhong");
+	assert.deepEqual(await phases("club"), ["phaseDraw"]);
+	b.hand[0].viewers.add(a);
+	assert.deepEqual(await phases("club"), ["phaseUse"]);
+	assert.deepEqual(await phases("heart"), ["phaseDraw", "phaseUse"]);
+});
+
+for (const [id, skill, attack, answer] of [
+	["SR-002", standard.wushuang1, "sha", "shan"],
+	["SR-003", standard.wushuang2, "juedou", "sha"],
+]) test("AI-09 " + id + " 无双 " + attack + " 不读取对方暗牌或第三方私有信息", () => {
+	const [a,b,c] = setup();
+	get.mode = () => "guozhan";
+	get.guozhanDoublePressure = doublePressure;
+	get.guozhanResponseError = error => { throw error; };
+	const tag = () => skill.ai.skillTagFilter(a, "directHit_ai", { card: { name: attack }, target: b });
+	game.observer = "a";
+	b.hand = [card(answer), card("tao")];
+	b.hand[0].isPublic = true;
+	assert.equal(tag(), undefined);
+	b.hand[1] = card(answer);
+	assert.equal(tag(), undefined);
+	b.hand[1].viewers.add(a);
+	assert.equal(tag(), false);
+	_status.event = { player: c };
+	game.observer = "c";
+	assert.equal(tag(), undefined);
+	a.hand = [card("sha"), card("sha")];
+	assert.equal(tag(), undefined);
+	delete _status.event;
+});
+
+test("AI-09 公开打出与暗换牌的留牌证据", async () => {
+	const [a,b] = setup();
+	b.hand = [card("shan")];
+	game.phaseNumber = 4;
+	await observation.content({}, { name: "lose", visible: true }, b);
+	assert.equal(read(a,b).evidence.quietTurns, 4);
+	await observation.content({}, { name: "lose", visible: false }, b);
+	assert.equal(read(a,b).evidence.quietTurns, 0);
+	game.phaseNumber++;
+	await observation.content({}, { name: "gain" }, b);
+	assert.equal(read(a,b).evidence.quietTurns, 0);
 });

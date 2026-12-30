@@ -1,10 +1,12 @@
 import { game, get, lib, ui, _status } from "noname";
 import { memory, predict } from "./model.js";
 
-let deck, ledger, shuffle;
+let deck, ledger, shuffle, lastChange, started;
 const resolving = new Set();
 function resetEvidence() {
 	ledger = memory();
+	lastChange = new WeakMap();
+	started = game.phaseNumber || 0;
 	shuffle = game.shuffleNumber;
 }
 
@@ -59,7 +61,14 @@ export const observation = {
 	},
 	async content(event, trigger, player) {
 		if (shuffle !== game.shuffleNumber) resetEvidence();
-		if (trigger.name !== "sha" && trigger.name !== "chooseToRespond") return ledger.clear(player);
+		if (trigger.name !== "sha" && trigger.name !== "chooseToRespond") {
+			// A public use doesn't refresh the remaining cards. In particular,
+			// the Peach being used is already out of hand at recoverBegin.
+			if (trigger.name !== "lose" || !trigger.visible || !player.countCards("h")) {
+				lastChange.set(player, game.phaseNumber || 0);
+			}
+			return ledger.clear(player);
+		}
 		const slash = trigger.name === "sha";
 		const name = slash || trigger.getParent().name === "wanjian" ? "shan" : "sha";
 		const card = { name, isCard: true };
@@ -164,6 +173,7 @@ function estimate({ known, equip, h, has }, target, name, window, remaining, n) 
 		|| name === "wuxie" && has("gz_bc_zhongqin") && target.getExpansions("gz_bc_jianshu").length >= Math.max(1, target.hp)) substitute = 1;
 	const misses = extraDraw ? 0 : ledger?.read(target, name) ?? 0;
 	return predict({ n, h: h + extraDraw, held, ready, physical, usable, substitute, misses, blocked,
+		quietTurns: (game.phaseNumber || 0) - (lastChange?.get(target) ?? started ?? 0),
 		voluntary: basic && type !== "attack" && voluntary(target, has) });
 }
 

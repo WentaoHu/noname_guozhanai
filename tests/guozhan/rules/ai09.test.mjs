@@ -11,12 +11,39 @@ export const scenarios = modes.map(mode => ({
 	expect: { main: "gz_zhangfei" },
 }));
 
+for (const [name, answer] of [["sha", "shan"], ["juedou", "sha"]]) {
+	scenarios.push({
+		...scenarios[0],
+		name: "AI-09 无双暗牌差分与公开双响应 " + name,
+		players: [
+			{ main: "gz_lvbu", vice: "gz_jiling", identity: "qun", shown: 1, hand: [name + ":spade:1"] },
+			{ ...scenarios[0].players[1], hand: [answer + ":diamond:2", "tao:heart:4"] },
+		],
+		action: { type: "responseProbe", card: name, player: 1 },
+		expect: { main: "gz_lvbu" },
+	});
+}
+
 export async function probe(mode) {
 	const { game, get, lib } = await import("noname");
 	const { responseView } = await import("/mode/guozhan/src/ai/knowledge/index.js");
 	const [a, b] = game.players;
 	const check = (ok, detail) => { if (!ok) throw Error(mode + " " + JSON.stringify(detail)); };
 	get.guozhanResponseError = error => { throw error; };
+	if (mode === "sha" || mode === "juedou") {
+		const card = a.getCards("h")[0];
+		const tag = () => a.hasSkillTag("directHit_ai", true, { target: b, card }, true);
+		const score = () => lib.card[mode].ai.result.target(a, b, card);
+		const second = b.getCards("h", "tao")[0];
+		const before = score();
+		check(tag() && Number.isFinite(before), ["initial", tag(), before]);
+		// Only the fixture changes the unobserved face. No hand or event changes.
+		second.name = mode === "sha" ? "shan" : "sha";
+		check(!b.getKnownCards(a).length && tag() && before === score(), ["hidden", tag(), before, score()]);
+		await b.showHandcards();
+		check(!tag(), "two public answers");
+		return;
+	}
 	const query = window => responseView(a).estimate(b, "shan", window);
 	const before = query();
 	check(before.evidence.n === lib.card.list.filter(c => lib.card[c[2]]).length - 3, before);
