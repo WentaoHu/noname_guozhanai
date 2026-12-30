@@ -40,7 +40,7 @@ try {
 	assert.equal(art.completeFace, true);
 	assert.equal(art.name, "none");
 	assert.equal(art.range, "none");
-	assert.equal(art.size, "contain");
+	assert.equal(art.size, "100% 100%");
 	assert.match(art.image, /gz_han_chixiao\.png/);
 	assert.equal(art.info, "5px");
 	assert.equal(art.width, 104);
