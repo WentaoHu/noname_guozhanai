@@ -3416,6 +3416,7 @@ export class Create {
 					node.node.hp.remove();
 					node.node.group.remove();
 					node.node.intro.remove();
+					node.node.commander?.remove();
 					if (node.node.replaceButton) {
 						node.node.replaceButton.remove();
 					}
@@ -3428,6 +3429,10 @@ export class Create {
 				};
 				var infoitem = get.character(item);
 				node.node.name.innerHTML = get.slimName(item);
+				if (ui.arena?.classList.contains("choose-character") && get.guozhanCommanderInfo?.(item)) {
+					node.node.commander = ui.create.div(".commander-badge", node);
+					node.node.commander.textContent = lib.translate.gz_commander_badge;
+				}
 				if (lib.config.buttoncharacter_style == "default" || lib.config.buttoncharacter_style == "simple") {
 					if (lib.config.buttoncharacter_style == "simple") {
 						node.node.group.style.display = "none";
