@@ -1,4 +1,4 @@
-name: HanJin deck regression
+name: 国战汉晋牌堆
 on:
   pull_request:
     paths:
@@ -10,6 +10,7 @@ permissions:
   contents: read
 jobs:
   deck:
+    name: 汉晋牌堆与博通技能测试 + 模拟 5 局实战
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -22,18 +23,22 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm --filter . --filter noname... install --frozen-lockfile
-      - name: Unit tests (deck and harness diagnostics)
+      - name: 检查牌堆组成与错误诊断
         run: node --test tests/guozhan/hanjin-pile.test.mjs tests/guozhan/diagnostics.test.mjs
       - run: pnpm build:web
         id: build
       - run: google-chrome --version
-      - name: Browser diagnostics acceptance (100 and 500 frames)
+      - name: 验证浏览器错误堆栈（100 帧和 500 帧）
         run: node tests/guozhan/diagnostics-browser.mjs
-      - run: node tests/guozhan/run.mjs hanjin-deck
-      - run: node tests/guozhan/run.mjs 博通
+      - name: 验证汉晋装备与牌堆规则
+        run: node tests/guozhan/run.mjs hanjin-deck
+      - name: 验证博通技能场景
+        run: node tests/guozhan/run.mjs 博通
       - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        name: 模拟 3 局八人实战（汉晋牌堆，开启应变）
         run: node tests/guozhan/auto.mjs 3 --parallel 3 --deck hanjin --verbose --packs guozhan_default,guozhan_han
       - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        name: 模拟 2 局八人实战（汉晋牌堆，关闭应变）
         run: node tests/guozhan/auto.mjs 2 --parallel 3 --stack-frames 500 --deck hanjin --no-adaptation --verbose --packs guozhan_default,guozhan_han
       - uses: actions/upload-artifact@v4
         if: always()

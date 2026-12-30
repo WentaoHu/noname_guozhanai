@@ -1,4 +1,4 @@
-name: Guozhan general audio regression
+name: 国战武将配音
 on:
   pull_request:
     paths:
@@ -15,6 +15,7 @@ permissions:
 
 jobs:
   audio:
+    name: 武将配音与网页包大小检查
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -27,5 +28,7 @@ jobs:
           cache: pnpm
       - run: pnpm --filter . --filter noname... install --frozen-lockfile
       - run: pnpm build:web
-      - run: pnpm test:guozhan:audio
-      - run: test "$(du -sb dist/web | cut -f1)" -lt 1000000000
+      - name: 检查技能与阵亡配音
+        run: pnpm test:guozhan:audio
+      - name: 检查网页包是否小于 1 GB
+        run: test "$(du -sb dist/web | cut -f1)" -lt 1000000000
