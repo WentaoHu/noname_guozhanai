@@ -1,0 +1,37 @@
+name: 国战联机
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guozhan-online-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  online:
+    name: 国战联机双端托管 1 局
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 10.32.1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm --filter . --filter noname... --filter @noname/server install --frozen-lockfile
+      - run: google-chrome --version
+      - name: 构建网页并运行一局八人国战
+        run: pnpm test:guozhan:online
+      - name: 上传双端联机报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: guozhan-online-results
+          path: test-results/online/**/report.json
