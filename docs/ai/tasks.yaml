@@ -81,8 +81,8 @@ tasks:
     depends_on: [AI-02B]
     migration: capability
     optional: false
-    status: in_progress
-    pr: null
+    status: merged
+    pr: 211
   - id: AI-02C
     title: "多人小局 · 目标选择与团队协作"
     type: evaluation
@@ -91,8 +91,8 @@ tasks:
     depends_on: [AI-02B]
     migration: tooling
     optional: false
-    status: in_progress
-    pr: null
+    status: merged
+    pr: 213
   - id: AI-02E
     title: "技能机会与结算试点"
     type: evaluation
@@ -101,8 +101,8 @@ tasks:
     depends_on: [AI-02B]
     migration: tooling
     optional: false
-    status: planned
-    pr: null
+    status: merged
+    pr: 218
   - id: AI-07
     title: "势力平衡与集火"
     type: ai
@@ -111,8 +111,8 @@ tasks:
     depends_on: [AI-04, AI-06, AI-02C]
     migration: capability
     optional: false
-    status: planned
-    pr: null
+    status: merged
+    pr: 221
   - id: AI-07B
     title: "技能局势取舍复核"
     type: ai
@@ -219,6 +219,36 @@ tasks:
     phase: null
     doc: ARCH-03-audit.md
     depends_on: [AI-11, ARCH-02, AI-05, AI-10]
+    migration: audit
+    optional: false
+    status: planned
+    pr: null
+  - id: SKILL-01
+    title: "全库技能 AI 语义审查"
+    type: evaluation
+    phase: null
+    doc: SKILL-01.md
+    depends_on: [AI-02E, AI-07]
+    migration: audit
+    optional: false
+    status: planned
+    pr: null
+  - id: SKILL-02
+    title: "按机制分批增强技能 AI"
+    type: ai
+    phase: null
+    doc: SKILL-02.md
+    depends_on: [SKILL-01, AI-08, AI-09]
+    migration: migration
+    optional: false
+    status: planned
+    pr: null
+  - id: SKILL-03
+    title: "全池技能 AI 复核"
+    type: evaluation
+    phase: null
+    doc: SKILL-03.md
+    depends_on: [SKILL-02, AI-10, AI-02D]
     migration: audit
     optional: false
     status: planned

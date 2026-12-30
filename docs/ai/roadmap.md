@@ -17,13 +17,13 @@
 
 ## 独立 PR 与合并依赖
 
-编号是永久 ID，阶段只建议交付节奏。**以 [tasks.yaml](tasks.yaml) 的 `depends_on` 为唯一依赖清单**，下表和各 Prompt 同步展示直接前置。每行对应一个独立 PR。架构任务单独排期，不占用第一阶段的交付门槛。
+编号是永久 ID，阶段只建议交付节奏。**以 [tasks.yaml](tasks.yaml) 的 `depends_on` 为唯一依赖清单**，下表和各 Prompt 同步展示直接前置。默认每行一个独立 PR，SKILL-02 分批提交并以汇总 PR 收尾。架构任务单独排期，不占用第一阶段的交付门槛。
 
 ### 怎样判定可以开工
 
 1. 读取任务的 `doc` 和 `depends_on`，核查每个前置 PR 已合入 main 且能力未回退。只关 PR、建立分支或写完代码都不算合并。缺少证据时先核实，不能凭编号推断。
 2. 先排除已合并、在途和未单独启用的可选任务。剩余任务全部直接前置已满足即 Ready，否则 Blocked，列明缺失项。若已有其他线程在做，先协调交接。没有自动调度或后台监控。
-3. 文件中的 `status` 是截至 main `4c7de12` 的人工快照（含本地在途工作），可取 planned、in_progress、merged。开 PR 后登记 `pr` 数字，合并后核实并更新状态和表格。若状态过期，以 GitHub 和主线内容为准。变更依赖时同步任务书和 Prompt。
+3. 文件中的 `status` 是截至 main `5a60863` 的人工快照，可取 planned、in_progress、merged。开 PR 后登记 `pr` 数字，合并后核实并更新状态和表格。若状态过期，以 GitHub 和主线内容为准。变更依赖时同步任务书和 Prompt。
 
 ### 架构维护线
 
@@ -37,6 +37,18 @@
 - ARCH-02 在 ARCH-01 合并后清理和防止重复。ARCH-03 等四个直接前置，是主线策略的最终审计，不依赖离线优化或可选研究。它与 AI-12 各自满足依赖后可以并行。
 - 同时改到同一个 helper 或武将回调时，由能力 PR 定义新契约，架构 PR 保留等价迁移。后合入者更新基线并复测交集，避免覆盖新行为。所有 PR 都按[迁移规范](architecture.md#migration)报告相关影响。
 
+### Skill AI 独立开发线
+
+[长期记忆与记录约定](skill-ai.md) · [AI-02E 试点结果](skill-audit/README.md)
+
+| 任务与执行指令 | 必须先合并 | 主要验收指标 | 状态 |
+| --- | --- | --- | --- |
+| [SKILL-01 全库技能 AI 语义审查](SKILL-01.md) | AI-02E、AI-07 | 逐项源码依据、决策缺口与复现优先级 | 可启动 |
+| [SKILL-02 按机制分批增强技能 AI](SKILL-02.md) | SKILL-01、AI-08、AI-09 | 同输入纠错、合理反例与批次台账 | 待前置 |
+| [SKILL-03 全池技能 AI 复核](SKILL-03.md) | SKILL-02、AI-10、AI-02D | 逐项复验、八人对照与退化归因 | 待前置 |
+
+本线与公共 AI 主线并行，不增加 AI-08～11 或 ARCH-03 的前置。SKILL-01 覆盖全部技能，SKILL-02 仅改有证据的问题，SKILL-03 用行为证据复核全池。公共能力 PR 仍负责迁移其适用调用，AI-07B 仍按盲评证据决定是否启动。
+
 ### AI 与实验任务
 
 | 阶段 | 项目与执行指令 | 必须先合并 | 主要验收指标 | 状态 / PR |
@@ -48,10 +60,10 @@
 | 1 | [AI-02B 基础 Benchmark · 固定场景与 1v1](AI-02B-strategy.md) | AI-02、AI-03 | 定向通过率、先后手胜率、伤害与资源效率 | [已合并 #180](https://github.com/WentaoHu/noname_guozhanai/pull/180) |
 | 1 | [AI-04 组合协同与动态估值](AI-04-strategy.md) | AI-01、AI-01B、AI-02B | 独立标注的组合排序正确率、按包回退率、移除排序 | [已合并 #186](https://github.com/WentaoHu/noname_guozhanai/pull/186) |
 | 2 | [AI-05 统领印牌与翼从分配](AI-05-strategy.md) | AI-04 | 可用翼从选择正确率、无效牺牲率、救援成功率 | [已合并 #202](https://github.com/WentaoHu/noname_guozhanai/pull/202) |
-| 2 | [AI-06 暗将身份推断与稳定态度](AI-06-strategy.md) | AI-02B | 身份概率 Brier 分数、误认队友率、未知覆盖率 | 进行中 |
-| 2 | [AI-02C 多人小局 · 目标选择与团队协作](AI-02C-strategy.md) | AI-02B | 目标命中率、救援机会、队友协同 | 进行中 |
-| 2 | [AI-02E 技能机会与结算试点](AI-02E-strategy.md) | AI-02B | 可判覆盖、确定失误、反例误报 | 可启动 |
-| 2 | [AI-07 势力平衡与集火](AI-07-strategy.md) | AI-04、AI-06、AI-02C | 确定漏杀率、无收益误伤率、战略场景排序 | 待开发 |
+| 2 | [AI-06 暗将身份推断与稳定态度](AI-06-strategy.md) | AI-02B | 身份概率 Brier 分数、误认队友率、未知覆盖率 | [已合并 #211](https://github.com/WentaoHu/noname_guozhanai/pull/211) |
+| 2 | [AI-02C 多人小局 · 目标选择与团队协作](AI-02C-strategy.md) | AI-02B | 目标命中率、救援机会、队友协同 | [已合并 #213](https://github.com/WentaoHu/noname_guozhanai/pull/213) |
+| 2 | [AI-02E 技能机会与结算试点](AI-02E-strategy.md) | AI-02B | 可判覆盖、确定失误、反例误报 | [已合并 #218](https://github.com/WentaoHu/noname_guozhanai/pull/218) |
+| 2 | [AI-07 势力平衡与集火](AI-07-strategy.md) | AI-04、AI-06、AI-02C | 确定漏杀率、无收益误伤率、战略场景排序 | [已合并 #221](https://github.com/WentaoHu/noname_guozhanai/pull/221) |
 | 2 | [AI-07B 技能局势取舍复核](AI-02E-strategy.md) | AI-02E、AI-07 | 留出分歧盲评、重大退化 | 可选，待证据 |
 | 3 | [AI-09 已知牌记忆与响应概率](AI-09-strategy.md) | AI-02B | 响应概率 Brier 分数、预测覆盖率和校准分桶 | 待开发 |
 | 3 | [AI-08 主副将明置时机](AI-08-strategy.md) | AI-07 | 明置选项正确率、强制流程一致性、无效暴露率 | 待开发 |
@@ -63,8 +75,8 @@
 
 ## 如何并行
 
-1. **现在**　AI-05 已合入，AI-06 和 AI-02C 在途。启动 [AI-02E 技能结算试点](AI-02E-strategy.md)，先做离线分析和定向验证，不占用小局框架入口。确定错误按根因修复，不等战略层。
-2. **小局扩展**　AI-02C 合并后补 AI-05 的 2v2，AI-07 仍等 AI-04、06、02C。AI-07B 只有在试点和战略层均交付且发现重复的局势误判后才评审启动。AI-09 可独立推进。
+1. **现在**　AI-07 与 AI-02E 已合入。SKILL-01 可与 AI-08、AI-09、AI-02D 并行，先冻结审查版本，交付时核对期间合入的变更。
+2. **分批增强**　SKILL-01、AI-08、AI-09 合入后按机制启动 SKILL-02。需跨牌规划的交给 AI-10，再由 SKILL-03 复验。确定的独立错误可以随时修复。
 3. **高级决策**　AI-07 合并后，AI-08 改明置，AI-02D 改测试，AI-10 在 AI-09 也合并后改规划，三者可并行。AI-11 只调选将、战略和明置权重，无需等待规划器或八人评估。
 4. **优化**　AI-12 等翼从、规划、性格和八人评估稳定。AI-13 独立选做，不阻塞任何主线交付。若前置回退，先核查下游依赖。
 
