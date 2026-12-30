@@ -23,13 +23,13 @@
 
 1. 读取任务的 `doc` 和 `depends_on`，核查每个前置 PR 已合入 main 且能力未回退。只关 PR、建立分支或写完代码都不算合并。缺少证据时先核实，不能凭编号推断。
 2. 先排除已合并、在途和未单独启用的可选任务。剩余任务全部直接前置已满足即 Ready，否则 Blocked，列明缺失项。若已有其他线程在做，先协调交接。没有自动调度或后台监控。
-3. 文件中的 `status` 是 [ee66cfc](https://github.com/WentaoHu/noname_guozhanai/tree/ee66cfcdd3062db3b8fb6e808d6e74db7be3d70c) 排期时的人工快照，可取 planned、in_progress、merged。开 PR 后登记 `pr` 数字，合并后核实并更新状态和表格。若状态过期，以 GitHub 和主线内容为准。变更依赖时同步任务书和 Prompt。
+3. 文件中的 `status` 是截至 main `4c7de12` 的人工快照（含本地在途工作），可取 planned、in_progress、merged。开 PR 后登记 `pr` 数字，合并后核实并更新状态和表格。若状态过期，以 GitHub 和主线内容为准。变更依赖时同步任务书和 Prompt。
 
 ### 架构维护线
 
 | 任务与执行指令 | 必须先合并 | 主要验收指标 |
 | --- | --- | --- |
-| [ARCH-01 公共 AI 全量迁移](ARCH-01-migration.md) | AI-03 | 公开 ID 审计覆盖、兼容调用迁移率 |
+| [ARCH-01 公共 AI 全量迁移](ARCH-01-migration.md) | AI-03 | 公开 ID 审计覆盖、兼容调用迁移率 · [已合并 #181](https://github.com/WentaoHu/noname_guozhanai/pull/181) |
 | [ARCH-02 重复代码清理与持续检查](ARCH-02-cleanup.md) | ARCH-01 | 旧引用数、新增违规检出、反例误报 |
 | [ARCH-03 全局 AI 架构最终审计](ARCH-03-audit.md) | AI-11、ARCH-02、AI-05、AI-10 | 能力覆盖、未归类调用、未关闭缺口 |
 
@@ -41,16 +41,18 @@
 
 | 阶段 | 项目与执行指令 | 必须先合并 | 主要验收指标 | 状态 / PR |
 | --- | --- | --- | --- | --- |
-| 1 | [AI-01 智能选将](AI-01-strategy.md) | 无 | 合法组合的抽样分布、独立标注的可接受组合命中率 | [进行中 #160](https://github.com/WentaoHu/noname_guozhanai/pull/160) |
-| 1 | [AI-01B 单将基础评分与增量校准](AI-01B-strategy.md) | 无 | 190/190 评价、跨档影响、增量无漂移 | 待开发 |
-| 1 | [AI-02 可复现实验与决策日志](AI-02-strategy.md) | 无 | 开局一致率、可定位分歧率、记录器额外耗时 | [进行中 #162](https://github.com/WentaoHu/noname_guozhanai/pull/162) |
-| 1 | [AI-03 决策上下文与公共判断](AI-03-strategy.md) | 无 | 相同输入的行为一致率、缓存命中与重算次数 | [进行中 #161](https://github.com/WentaoHu/noname_guozhanai/pull/161) |
-| 1 | [AI-02B 基础 Benchmark · 固定场景与 1v1](AI-02B-strategy.md) | AI-02、AI-03 | 定向通过率、先后手胜率、伤害与资源效率 | 待开发 |
-| 1 | [AI-04 组合协同与动态估值](AI-04-strategy.md) | AI-01、AI-01B、AI-02B | 独立标注的组合排序正确率、按包回退率、移除排序 | 待开发 |
-| 2 | [AI-05 统领印牌与翼从分配](AI-05-strategy.md) | AI-04 | 可用翼从选择正确率、无效牺牲率、救援成功率 | 待开发 |
-| 2 | [AI-06 暗将身份推断与稳定态度](AI-06-strategy.md) | AI-02B | 身份概率 Brier 分数、误认队友率、未知覆盖率 | 待开发 |
-| 2 | [AI-02C 多人小局 · 目标选择与团队协作](AI-02C-strategy.md) | AI-02B | 目标命中率、救援机会、队友协同 | 待开发 |
+| 1 | [AI-01 智能选将](AI-01-strategy.md) | 无 | 合法组合的抽样分布、独立标注的可接受组合命中率 | [已合并 #160](https://github.com/WentaoHu/noname_guozhanai/pull/160) |
+| 1 | [AI-01B 单将基础评分与增量校准](AI-01B-strategy.md) | 无 | 首版 190/190 评价、跨档影响、增量无漂移 | [已合并 #167](https://github.com/WentaoHu/noname_guozhanai/pull/167) |
+| 1 | [AI-02 可复现实验与决策日志](AI-02-strategy.md) | 无 | 开局一致率、可定位分歧率、记录器额外耗时 | [已合并 #162](https://github.com/WentaoHu/noname_guozhanai/pull/162) |
+| 1 | [AI-03 决策上下文与公共判断](AI-03-strategy.md) | 无 | 相同输入的行为一致率、缓存命中与重算次数 | [已合并 #161](https://github.com/WentaoHu/noname_guozhanai/pull/161) |
+| 1 | [AI-02B 基础 Benchmark · 固定场景与 1v1](AI-02B-strategy.md) | AI-02、AI-03 | 定向通过率、先后手胜率、伤害与资源效率 | [已合并 #180](https://github.com/WentaoHu/noname_guozhanai/pull/180) |
+| 1 | [AI-04 组合协同与动态估值](AI-04-strategy.md) | AI-01、AI-01B、AI-02B | 独立标注的组合排序正确率、按包回退率、移除排序 | [已合并 #186](https://github.com/WentaoHu/noname_guozhanai/pull/186) |
+| 2 | [AI-05 统领印牌与翼从分配](AI-05-strategy.md) | AI-04 | 可用翼从选择正确率、无效牺牲率、救援成功率 | [已合并 #202](https://github.com/WentaoHu/noname_guozhanai/pull/202) |
+| 2 | [AI-06 暗将身份推断与稳定态度](AI-06-strategy.md) | AI-02B | 身份概率 Brier 分数、误认队友率、未知覆盖率 | 进行中 |
+| 2 | [AI-02C 多人小局 · 目标选择与团队协作](AI-02C-strategy.md) | AI-02B | 目标命中率、救援机会、队友协同 | 进行中 |
+| 2 | [AI-02E 技能机会与结算试点](AI-02E-strategy.md) | AI-02B | 可判覆盖、确定失误、反例误报 | 可启动 |
 | 2 | [AI-07 势力平衡与集火](AI-07-strategy.md) | AI-04、AI-06、AI-02C | 确定漏杀率、无收益误伤率、战略场景排序 | 待开发 |
+| 2 | [AI-07B 技能局势取舍复核](AI-02E-strategy.md) | AI-02E、AI-07 | 留出分歧盲评、重大退化 | 可选，待证据 |
 | 3 | [AI-09 已知牌记忆与响应概率](AI-09-strategy.md) | AI-02B | 响应概率 Brier 分数、预测覆盖率和校准分桶 | 待开发 |
 | 3 | [AI-08 主副将明置时机](AI-08-strategy.md) | AI-07 | 明置选项正确率、强制流程一致性、无效暴露率 | 待开发 |
 | 3 | [AI-10 有限深度出牌规划](AI-10-strategy.md) | AI-07、AI-09 | 连招场景通过率、平均净收益、p95 和回退率 | 待开发 |
@@ -61,8 +63,8 @@
 
 ## 如何并行
 
-1. **现在**　AI-01 独占选将调用点，AI-02 维护测试随机流、日志和策略标识，AI-03 维护公共视图与试点包。AI-01B 可并行制定标尺并重评公开武将，只负责基础分和兼容接口，避免改动 AI-01 的选将逻辑。AI-02、03 合并即开 AI-02B，无须等 AI-01。AI-04 等 AI-01、AI-01B、AI-02B，先用固定候选补齐选将基线。
-2. **小局扩展**　AI-05、06、02C 满足各自依赖后可并行。AI-05 先做定向翼从题，AI-02C 合并后补 2v2。AI-06 与提前启动的 AI-09 可独立工作。若与 AI-04 同改 `patch/get.js`，评分与身份方法分开，后合入者复跑两组场景。AI-07 必须等 AI-04、06、02C。
+1. **现在**　AI-05 已合入，AI-06 和 AI-02C 在途。启动 [AI-02E 技能结算试点](AI-02E-strategy.md)，先做离线分析和定向验证，不占用小局框架入口。确定错误按根因修复，不等战略层。
+2. **小局扩展**　AI-02C 合并后补 AI-05 的 2v2，AI-07 仍等 AI-04、06、02C。AI-07B 只有在试点和战略层均交付且发现重复的局势误判后才评审启动。AI-09 可独立推进。
 3. **高级决策**　AI-07 合并后，AI-08 改明置，AI-02D 改测试，AI-10 在 AI-09 也合并后改规划，三者可并行。AI-11 只调选将、战略和明置权重，无需等待规划器或八人评估。
 4. **优化**　AI-12 等翼从、规划、性格和八人评估稳定。AI-13 独立选做，不阻塞任何主线交付。若前置回退，先核查下游依赖。
 
@@ -74,7 +76,7 @@
 
 ## PR 如何说明“有提升”
 
-- 每次报告主指标、可复现输入、有效样本数、基线和候选结果、退化案例、性能和未测项。遵守 AGENTS.md 的公开维护范围，不臣公开武将合计 45 名。技能发动与被动效果分列。
+- 每次报告主指标、可复现输入、有效样本数、基线和候选结果、退化案例、性能和未测项。遵守 AGENTS.md 的公开维护范围，按晋势力长期记忆统计当前 238 名，不臣 45 名非晋与 19 名含晋分列。技能发动与被动效果分列。
 - 前两阶段用具体验收题和小局数据描述改善范围。八人托管继续检查异常、卡局和兼容性。不能用跑通、覆盖率或单挑胜率断言八人整体更强。
 - AI-02D 合并后，综合比较使用 Improved、Equivalent、Inconclusive、Regression 四种结论。规则和信息泄漏回归必须修复。AI-12 仅产出候选权重，启用另开评审。
 
