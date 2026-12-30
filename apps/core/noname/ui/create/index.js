@@ -2589,7 +2589,13 @@ export class Create {
 			return false;
 		};
 		ui.click.resetround = resetround;
-		if (lib.config.touchscreen) {
+		const fixedMenu = get.is.fixedRoundMenu();
+		if (fixedMenu) {
+			ui.roundmenu.classList.add("guozhan-fixed");
+			ui.roundmenu.addEventListener("click", ui.click.roundmenu);
+			// 从菜单开始的滑动不触发全局手势。
+			ui.roundmenu.addEventListener("touchstart", e => e.stopPropagation());
+		} else if (lib.config.touchscreen) {
 			ui.roundmenu.addEventListener("touchstart", function (e) {
 				_status.draggingroundmenu = true;
 				ui.roundmenu._dragorigin = {
@@ -2608,10 +2614,10 @@ export class Create {
 		} else {
 			ui.roundmenu.oncontextmenu = resetround;
 		}
-		if (!lib.config.remember_round_button) {
+		if (!fixedMenu && !lib.config.remember_round_button) {
 			game.saveConfig("roundmenu_transform");
 		}
-		if (lib.config.roundmenu_transform) {
+		if (!fixedMenu && lib.config.roundmenu_transform) {
 			var translate = lib.config.roundmenu_transform;
 			ui.roundmenu._dragtransform = translate;
 			ui.roundmenu.style.transform = "translate(" + translate[0] + "px," + translate[1] + "px)";

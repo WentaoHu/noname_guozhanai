@@ -4200,7 +4200,8 @@ export class Library {
 						map.show_statusbar_android.hide();
 					}
 					if (get.is.phoneLayout()) {
-						map.remember_round_button.show();
+						if (get.is.fixedRoundMenu()) map.remember_round_button.hide();
+						else map.remember_round_button.show();
 						map.popequip.show();
 						map.filternode_button.show();
 						map.show_pause.hide();
