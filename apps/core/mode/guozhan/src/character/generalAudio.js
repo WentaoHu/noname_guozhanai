@@ -2,6 +2,11 @@ import { guozhanRosterCharacterVisible } from "../pool.js";
 
 // 国战公开武将独立语音：只引用发布库中的文件，避免跨包角色/技能 ID 回查。
 export const generalDeathAudio = {
+	"gz_bq_hufen": ["gz_bq_hufen.mp3"],
+	"gz_bq_chengjichengcui": ["gz_bq_chengjichengcui.mp3"],
+	"gz_bq_mengguan": ["gz_bq_mengguan.mp3"],
+	"gz_bq_lixiu": ["gz_bq_lixiu.mp3"],
+	"gz_bq_simazhong": ["gz_bq_simazhong.mp3"],
 	"gz_hj_duyu": ["gz_hj_duyu.mp3"],
 	"gz_hj_malong": ["gz_hj_malong.mp3"],
 	"gz_qianhong": ["gz_qianhong.mp3"],

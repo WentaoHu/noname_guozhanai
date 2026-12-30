@@ -215,4 +215,9 @@ export const baseRatings = {
 	"gz_hj_weiguan": { baseScore: 73, dimensions: [3, 4, 5, 5, 7, 4, 7] },
 	"gz_jiananfeng": { baseScore: 64, dimensions: [3, 5, 5, 4, 3, 3, 7] },
 	"gz_hulie": { baseScore: 92, dimensions: [6, 7, 6, 4, 7, 7, 9] },
+	"gz_bq_hufen": { baseScore: 78, dimensions: [4, 5, 4, 5, 6, 6, 9] },
+	"gz_bq_chengjichengcui": { baseScore: 61, dimensions: [2, 5, 4, 3, 4, 4, 7] },
+	"gz_bq_mengguan": { baseScore: 83, dimensions: [5, 4, 5, 5, 7, 7, 8] },
+	"gz_bq_lixiu": { baseScore: 88, dimensions: [6, 6, 6, 4, 7, 6, 8] },
+	"gz_bq_simazhong": { baseScore: 65, dimensions: [2, 3, 3, 6, 6, 3, 8] },
 };

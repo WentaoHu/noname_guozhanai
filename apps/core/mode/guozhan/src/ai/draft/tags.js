@@ -74,6 +74,12 @@ export const tags = {
 	gz_hj_weiguan: { gz_hj_chengxi: { supply: "cards" }, gz_hj_zhuizhu: { demand: "cards" } },
 	gz_jiananfeng: { gz_hj_shangbai: { demand: "damaged" }, gz_hj_feilu: { demand: "cards" } },
 	gz_hulie: { gz_hj_miluan: { demand: "cards" }, gz_hj_huihua: { supply: "cards" } },
+	// 矢弩发
+	gz_bq_hufen: { gz_bq_weihui: { slot: 0, supply: "cards" }, gz_bq_lianzhan: { slot: 1, demand: "sha" } },
+	gz_bq_chengjichengcui: { gz_bq_yangdao: { demand: "weapon" }, gz_bq_chuming: { supply: "sha" } },
+	gz_bq_mengguan: { gz_bq_jinu: { demand: "cards" }, gz_bq_tianshu: { demand: "judgment" } },
+	gz_bq_lixiu: { gz_bq_tijun: { supply: "equipment" }, gz_bq_shizhong: { demand: "sha" } },
+	gz_bq_simazhong: { gz_bq_chunzhi: { demand: "cards" }, gz_bq_lingduo: { supply: "damage-trick" } },
 };
 
 const supplyValue = { sha: 4, judgment: 4, "lose-equip": 4, cards: 3, topdeck: 3, damaged: 4, equipment: 3, basic: 3, "elemental-sha": 4, chain: 4 };

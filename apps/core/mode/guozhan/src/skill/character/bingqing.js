@@ -1,3 +1,4 @@
+import { rotation } from "./jinArsenalAI.js";
 import { attitudeOf } from "../../ai/queries.js";
 import { game, get, lib, ui, _status } from "noname";
 import * as shiAI from "./bingqingShiAI.js";
@@ -479,6 +480,7 @@ const skills = {
 		},
 		trigger: { global: ["showCharacterAfter", "swapGeneralsAfter"] },
 		filter: (event, player) => enteredSlot(event, player, 1) && player.hasUseTarget(extraSha()),
+		check: (_event, player) => player.getUseValue(extraSha()) > 0,
 		async content(event, trigger, player) {
 			await player.chooseUseTarget(extraSha(), true);
 		},
@@ -489,7 +491,7 @@ const skills = {
 		async cost(event, trigger, player) {
 			event.result = await player.chooseTarget("转征：选自己交换主副将，或选择一名队友提议交换副将",
 				(_card, me, target) => !!target.name2 && ally(me, target))
-				.set("ai", target => target === get.player() ? 1 : 0).forResult();
+				.set("ai", target => rotation(get.player(), target)).forResult();
 		},
 		async content(event, trigger, player) {
 			const target = event.targets[0];

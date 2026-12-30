@@ -46,6 +46,9 @@ export async function execute({ type, player: seat, probeIndex, turn = seat, pha
 	} else if (type === "jinFormationAI") {
 		const { probe } = await import("/tests/skills/jinFormationAI.test.mjs");
 		await probe(probeIndex);
+	} else if (type === "jinArsenalAI") {
+		const { probe } = await import("/tests/skills/jinArsenalAI.test.mjs");
+		await probe(probeIndex);
 	} else if (type === "jinStandardAI") {
 		const { checkJinAI } = await import("/tests/skills/jinAI.test.mjs");
 		await checkJinAI();

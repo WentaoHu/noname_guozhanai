@@ -16,6 +16,12 @@ const roster = new Set([
 	"gz_hj_weiguan", "gz_jiananfeng",
 	// guozhan_fenbi
 	"gz_hulie",
+	// guozhan_bingqing_shi
+	"gz_bq_hufen", "gz_bq_chengjichengcui",
+	// guozhan_bingqing_nu
+	"gz_bq_mengguan", "gz_bq_lixiu",
+	// guozhan_bingqing_fa
+	"gz_bq_simazhong",
 ]);
 
 export function maintainedJin(id) {
