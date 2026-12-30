@@ -10,11 +10,16 @@ on:
       - 'tests/guozhan/skills/ai03Context.test.mjs'
       - '.github/workflows/guozhan-ai03.yml'
   workflow_dispatch:
+    inputs:
+      games_only:
+        description: 只跑 AI 决策八人局（固定种子，先 3 并发再 5 并发，各 10 局）
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   pilot:
-    name: AI 选目标、弃牌与技能决策 + 模拟 10 局实战
+    name: ${{ inputs.games_only && '八人局并发对比（3 和 5 各 10 局）' || 'AI 选目标、弃牌与技能决策 + 模拟 10 局实战' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -27,22 +32,33 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm --filter . --filter noname... install --frozen-lockfile
-      - name: 检查 AI 可见信息、目标选择与弃牌顺序
+      - if: ${{ !inputs.games_only }}
+        name: 检查 AI 可见信息、目标选择与弃牌顺序
         run: node --test tests/guozhan/ai03-context.test.mjs tests/guozhan/ai03-pilot.test.mjs
       - run: pnpm build:web
         id: build
       - run: google-chrome --version
-      - name: 验证 AI 只能使用当前玩家可见的信息
-        run: node tests/guozhan/run.mjs AI-03
-      - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      - if: ${{ !inputs.games_only }}
+        name: 验证 AI 只能使用当前玩家可见的信息
+        run: node tests/guozhan/run.mjs AI-03 --parallel 5
+      - if: ${{ !inputs.games_only && !cancelled() && steps.build.outcome == 'success' }}
         name: 验证不臣·下技能决策
-        run: node tests/guozhan/run.mjs BCXAI
-      - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: node tests/guozhan/run.mjs BCXAI --parallel 5
+      - if: ${{ !inputs.games_only && !cancelled() && steps.build.outcome == 'success' }}
         name: 验证分壁技能决策
-        run: node tests/guozhan/run.mjs '分壁AI'
-      - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: node tests/guozhan/run.mjs '分壁AI' --parallel 5
+      - if: ${{ !inputs.games_only && !cancelled() && steps.build.outcome == 'success' }}
         name: 模拟 10 局八人实战（标准、分壁、不臣·下，普通牌堆）
-        run: node tests/guozhan/auto.mjs 10 --packs guozhan_default,guozhan_han,guozhan_fenbi,guozhan_buchen_xia --deck normal --verbose --parallel 3
+        run: node tests/guozhan/auto.mjs 10 --packs guozhan_default,guozhan_han,guozhan_fenbi,guozhan_buchen_xia --deck normal --verbose --parallel 5
+      - name: 固定种子模拟 10 局八人实战（并发 3）
+        if: ${{ inputs.games_only && !cancelled() && steps.build.outcome == 'success' }}
+        run: node tests/guozhan/auto.mjs 10 --packs guozhan_default,guozhan_han,guozhan_fenbi,guozhan_buchen_xia --deck normal --verbose --parallel 3 --seed 191
+      - name: 固定种子模拟 10 局八人实战（并发 5）
+        if: ${{ inputs.games_only && !cancelled() && steps.build.outcome == 'success' }}
+        run: node tests/guozhan/auto.mjs 10 --packs guozhan_default,guozhan_han,guozhan_fenbi,guozhan_buchen_xia --deck normal --verbose --parallel 5 --seed 191
+      - name: 核对开局并比较耗时和稳定性
+        if: ${{ inputs.games_only && !cancelled() && steps.build.outcome == 'success' }}
+        run: node tests/guozhan/compare-ai03.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

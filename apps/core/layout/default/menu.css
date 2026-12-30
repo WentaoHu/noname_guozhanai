@@ -2403,3 +2403,115 @@ div.popup-container.editor2 > div {
 	font-size: 12px;
 	opacity: 0.72;
 }
+
+/* 主页与局内将池共用只读展厅。 */
+.guozhan-museum {
+	--museum-gold: #ffdb91;
+	--museum-paper: #f8ebd6;
+	position: relative;
+	color: var(--museum-paper);
+	text-align: left;
+	white-space: normal;
+	touch-action: pan-y;
+	overscroll-behavior: contain;
+}
+
+.guozhan-museum .museum-notice {
+	display: block;
+	margin: 0 0 14px;
+	padding: 10px 12px;
+	border-left: 4px solid #ffcd70;
+	border-radius: 4px;
+	background: #542819;
+	color: #ffe4ad;
+	font: 600 15px/1.65 system-ui, sans-serif;
+}
+
+.guozhan-museum > h3 {
+	margin: 16px 0 7px;
+	font: 600 16px/1.45 system-ui, sans-serif;
+	color: var(--museum-gold);
+}
+
+.guozhan-museum .museum-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 82px), 1fr));
+	gap: 8px;
+	margin: 6px 0 16px;
+}
+
+.guozhan-museum .museum-grid button {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	width: 100%;
+	padding: 0 0 5px;
+	overflow: hidden;
+	background: #372b21;
+	color: var(--museum-paper);
+	border: 1px solid #916d41;
+	border-radius: 6px;
+	font: 14px/1.5 system-ui, sans-serif;
+	cursor: zoom-in;
+}
+
+.guozhan-museum .museum-grid img {
+	display: block;
+	width: 100%;
+	aspect-ratio: 5 / 6;
+	object-fit: cover;
+	object-position: top;
+	pointer-events: none;
+}
+
+.guozhan-museum .museum-grid span { margin: auto 3px 0; }
+.guozhan-museum .guozhan-exhibit {
+	box-sizing: border-box;
+	width: min(680px, 94vw);
+	max-height: 90dvh;
+	overflow: auto;
+	overscroll-behavior: contain;
+	touch-action: pan-y;
+	border: 1px solid #bd965d;
+	border-radius: 10px;
+	background: #28221c;
+	padding: 16px;
+	color: var(--museum-paper);
+	font: 16px/1.65 system-ui, sans-serif;
+}
+
+.guozhan-exhibit::backdrop { background: #000b; }
+.guozhan-museum .guozhan-exhibit > button {
+	display: block;
+	margin: 0 0 10px auto;
+	padding: 6px 12px;
+	border: 1px solid #bd965d;
+	border-radius: 6px;
+	background: #483522;
+	color: var(--museum-gold);
+	font: inherit;
+	cursor: pointer;
+}
+.guozhan-exhibit > img { float: right; width: 42%; max-height: 70dvh; object-fit: contain; margin: 0 0 10px 14px; }
+.guozhan-exhibit h4 { color: var(--museum-gold); margin: 10px 0 4px; }
+.guozhan-museum .guozhan-exhibit p { margin: 0 0 10px; white-space: pre-line; overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+	.guozhan-exhibit > img { display: block; float: none; width: 100%; max-height: 52dvh; margin: 0 auto 12px; }
+}
+
+.menu.main .guozhan-character-page > .right.pane {
+	touch-action: pan-y;
+	overscroll-behavior: contain;
+}
+
+.guozhan-museum .museum-notice,
+.guozhan-museum .museum-grid,
+.guozhan-museum > h3 {
+	box-sizing: border-box;
+	width: 100%;
+	white-space: normal;
+}
+.guozhan-museum .museum-grid img { flex-shrink: 0; }
+.guozhan-museum .museum-grid button { touch-action: pan-y; }
+.guozhan-museum .guozhan-exhibit :is(article, h3, h4, p) { position: static; white-space: normal; }

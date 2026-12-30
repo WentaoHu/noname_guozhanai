@@ -1,7 +1,8 @@
 <template>
   <dialog
     ref="dialog" class="roster-dialog" aria-labelledby="roster-title"
-    @touchstart.stop @touchmove.stop @touchend.stop @wheel.stop
+    @touchstart.stop @touchmove.stop @touchend.stop @touchcancel.stop @wheel.stop
+    @pointerdown.stop @pointermove.stop @pointerup.stop @pointercancel.stop @click.stop
     @close="selected = null"
   >
     <header class="roster-header">
@@ -28,7 +29,7 @@
     <template v-else>
       <nav v-if="!selected" class="roster-tabs" aria-label="武将分类">
         <button
-          v-for="item in categories"
+          v-for="item in guozhanCategories"
           :key="item.label"
           type="button"
           :aria-pressed="category === item"
@@ -36,14 +37,11 @@
         >{{ item.label }}</button>
       </nav>
       <div v-if="!selected" class="roster-summary">
-        <label class="roster-filter">
-          <input type="checkbox" :checked="showUnmaintainedGuozhan(settings)" @change="toggleUnmaintained" />
-          显示未维护武将
-        </label>
         <small>单机 · 自动保存，下局生效</small>
       </div>
       <section ref="body" class="roster-body" :aria-label="selected ? '武将详情' : '武将列表'">
-        <div v-if="selected" class="profile">
+        <section v-if="category.museum" :ref="mountMuseum" class="guozhan-museum" aria-label="历史博物馆"></section>
+        <div v-else-if="selected" class="profile">
           <img :key="selected" class="portrait" :src="portrait(selected)" :alt="characterName(selected)" @error="usePlaceholder" />
           <div class="identity-row">
             <h3>{{ characterName(selected) }} · {{ factions(selected) }}</h3>
@@ -133,10 +131,11 @@
 import { computed, onUnmounted, ref, shallowRef, watch } from "vue";
 import { rosterVoices } from "./rosterVoices";
 import { game, get, lib } from "noname";
+import { renderGuozhanMuseum } from "../../../mode/guozhan/src/museum.js";
 import {
   guozhanCharacterFactions, guozhanCharacterEnabled, guozhanCommandersEnabled, guozhanExpansionSwitches, guozhanFactionEnabled, guozhanPackEnabled,
   guozhanCategories, guozhanCategoryPacks, guozhanFactions, guozhanPackMembership,
-  canEnableJin, guozhanPoolConfigKey, guozhanRosterCharacterVisible, readGuozhanPoolSettings, showUnmaintainedGuozhan,
+  canEnableJin, guozhanPoolConfigKey, guozhanRosterCharacterVisible, readGuozhanPoolSettings,
 } from "../../../mode/guozhan/src/pool.js";
 
 type Category = (typeof guozhanCategories)[number];
@@ -173,9 +172,8 @@ const commander = computed(() => {
   return follower && guozhanRosterCharacterVisible(follower) ? entry : undefined;
 });
 const rating = computed(() => selected.value && roster.value?.getRating?.(selected.value));
-const categories = computed(() => guozhanCategories.filter(item => !item.unmaintained || showUnmaintainedGuozhan(settings.value)));
 const sections = computed(() => {
-  if (!roster.value) return [];
+  if (!roster.value || category.value.museum) return [];
   const { characters, membership } = roster.value;
   const current = category.value;
   const ids = Object.keys(characters).filter(id => {
@@ -272,7 +270,6 @@ async function open() {
   banned.value = lib.config.guozhan_banned || [];
   settings.value = readGuozhanPoolSettings(false);
   deckMode.value = lib.config.mode_config.guozhan?.guozhan_mode || "normal";
-  if (!categories.value.includes(category.value)) chooseCategory(categories.value[0]);
   dialog.value?.showModal();
   if (roster.value || loading.value) return;
   loading.value = true;
@@ -313,11 +310,10 @@ function chooseCharacter(id: string) {
   body.value?.scrollTo(0, 0);
 }
 
-function toggleUnmaintained(event: Event) {
-  saveOption("", "showUnmaintained", (event.target as HTMLInputElement).checked);
-  const id = selected.value;
-  if (!categories.value.includes(category.value)) chooseCategory(categories.value[0]);
-  else if (id && !sections.value.some(section => section.ids.includes(id))) selected.value = null;
+function mountMuseum(host: unknown) {
+  if (host instanceof HTMLElement && !host.hasChildNodes() && roster.value) {
+    renderGuozhanMuseum(host, roster.value.characters, roster.value.membership, translate, roster.value.skills);
+  }
 }
 
 function lookupTranslation(key: string) {
@@ -434,8 +430,11 @@ function usePlaceholder(event: Event) {
   text-align: start;
   white-space: normal;
   overflow: hidden;
+  overscroll-behavior: contain;
 }
 
+/* 手势到达列表边缘时仍由将池接收，不能拖动背后的首页。 */
+:global(html:has(.roster-dialog[open])) { overflow: hidden; overscroll-behavior: none; }
 .roster-dialog[open] { display: flex; flex-direction: column; gap: 8px; }
 .roster-dialog::backdrop { background: #0009; }
 .roster-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -470,7 +469,6 @@ function usePlaceholder(event: Event) {
 .roster-tabs button[aria-pressed="true"] { background: #795c35; border-color: #e0bd7e; }
 .roster-summary { position: static; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; }
 .roster-summary small { color: #dfc597; }
-.roster-filter { display: flex; align-items: center; gap: 5px; align-self: flex-start; cursor: pointer; }
 .roster-body {
   flex: 1;
   min-height: 0;

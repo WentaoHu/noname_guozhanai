@@ -40,6 +40,8 @@ async function copyWebImages() {
 	const sources = await fs.readdir("apps/core/mode/guozhan", { recursive: true });
 	for (const file of sources.filter(file => file.endsWith(".js"))) {
 		const content = await fs.readFile(path.join("apps/core/mode/guozhan", file), "utf8");
+		// 立绘文件名可能含带声调的拼音（如孙秀），保留原图名，避免被下方的 ASCII ID 扫描截断。
+		for (const portrait of content.matchAll(/"image\/character\/([^"/]+)\.jpg"/g)) guozhanNames.add(portrait[1]);
 		for (const name of content.matchAll(/\b[a-z][a-z_\d]+\b/g)) {
 			// 有国战专属立绘的 ID 不再推导共用图库中的旧文件名。
 			if (dedicated.has(name[0]) || name[0].startsWith("gz_bq_")) continue;

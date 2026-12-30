@@ -44,21 +44,63 @@ export function createRuleNotes(ids, suffix = "rule_notes") {
 	if (notes.childElementCount) return notes;
 }
 
-export function createGuozhanPlayerPanels(player, skillIds) {
-	// Other seats and spectators may have internal IDs for hidden generals.
-	const canSeeHidden = player === game.me && !game.observe;
-	const names = [player.name1, player.name2].filter((name, slot) => name && (canSeeHidden || !player.isUnseen(slot)));
-	const tips = createNoteList();
-	const commanders = createNoteList();
-	const tipNames = new Set(names);
+export function createCommanderDetails(names) {
+	const list = createNoteList();
+	list.classList.add("commander-details");
 	for (const name of names) {
 		const commander = get.guozhanCommanderInfo?.(name);
 		if (!commander) continue;
 
-		tipNames.add(commander.follower);
-		const line = `${commander.unique ? "偏将（限一）" : "翼从"}：${commander.name} · 印牌【${commander.cardName}】${commander.ignoreDistance ? "（无距离限制）" : ""}`;
-		const skills = (commander.skills || []).filter(id => lib.translate[id + "_info"]).map(id => `${get.translation(id)}：${get.plainText(lib.translate[id + "_info"])}`);
-		addNote(commanders, get.translation(name), [line, ...skills].join("\n\n"));
+		const entry = document.createElement("section");
+		const header = document.createElement("header");
+		const portrait = document.createElement("img");
+		portrait.alt = "";
+		const image = get.character(commander.follower)?.img;
+		if (image) portrait.src = lib.assetURL + image;
+		const heading = document.createElement("h3");
+		const role = commander.unique ? "偏将（限一）" : "翼从";
+		heading.textContent = `${get.translation(name)}统领 · ${role} · ${commander.name}`;
+		const card = document.createElement("span");
+		card.textContent = `印牌【${commander.cardName}】${commander.ignoreDistance ? "（无距离限制）" : ""}`;
+		if (image) header.append(portrait);
+		header.append(heading, card);
+		entry.append(header);
+		for (const skill of commander.skills || []) {
+			const text = get.skillInfoTranslation(skill);
+			if (!text) continue;
+			const line = document.createElement("p");
+			const title = document.createElement("b");
+			title.textContent = `【${get.translation(skill)}】`;
+			line.append(title, text);
+			entry.append(line);
+		}
+		list.append(entry);
+	}
+	if (!list.childElementCount) return;
+
+	const rules = document.createElement("details");
+	const summary = document.createElement("summary");
+	summary.textContent = "统领规则";
+	const body = document.createElement("p");
+	body.textContent = "统领明置后，同势力有士兵的角色可以将士兵升级为翼从。" + lib.translate._gz_commander_info;
+	rules.append(summary, body);
+	list.append(rules);
+	return list;
+}
+
+export function visibleGuozhanGenerals(player) {
+	// Other seats and spectators may have internal IDs for hidden generals.
+	const canSeeHidden = player === game.me && !game.observe;
+	return [player.name1, player.name2].filter((name, slot) => name && (canSeeHidden || !player.isUnseen(slot)));
+}
+
+export function createGuozhanPlayerPanels(player, skillIds) {
+	const names = visibleGuozhanGenerals(player);
+	const tips = createNoteList();
+	const tipNames = new Set(names);
+	for (const name of names) {
+		const commander = get.guozhanCommanderInfo?.(name);
+		if (commander) tipNames.add(commander.follower);
 	}
 	for (const name of tipNames) {
 		const text = lib.translate[name + "_combo_notes"];
@@ -75,12 +117,7 @@ export function createGuozhanPlayerPanels(player, skillIds) {
 		if (text) addNote(tips, `${get.translation(id)} · 规则释疑`, text);
 	}
 
-	const panels = [["武将技巧", tips]];
-	if (commanders.childElementCount) {
-		addNote(commanders, "统领规则", lib.translate._gz_commander_info);
-		panels.push(["统领信息", commanders]);
-	}
-	return panels;
+	return [["武将技巧", tips]];
 }
 
 function addRating(heading, rating) {
@@ -116,7 +153,6 @@ function addRating(heading, rating) {
 }
 
 export function createCharacterReaderPanels(ids) {
-	const commanders = createRuleNotes(ids, "commander_notes");
 	const tips = createNoteList();
 	const seen = new Set();
 	for (const id of ids) {
@@ -129,7 +165,7 @@ export function createCharacterReaderPanels(ids) {
 		if (rating) addRating(heading, rating);
 		if (note) seen.add(note);
 	}
-	return [...(commanders ? [["统领信息", commanders]] : []), ...(tips.childElementCount ? [["武将点评", tips]] : [])];
+	return tips.childElementCount ? [["武将点评", tips]] : [];
 }
 
 export function configureSkillReader(dialog, notes, descriptionLabel = "技能说明", characterPanels = []) {

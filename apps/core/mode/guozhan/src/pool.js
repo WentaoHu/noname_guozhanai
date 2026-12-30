@@ -7,13 +7,12 @@ export const guozhanCategories = [
 	{ label: "标准", packs: ["guozhan_default", "guozhan_han", "guozhan_hanjin_jin"], standard: true },
 	{ label: "阵势变权", packs: ["guozhan_zhen", "guozhan_shi", "guozhan_bian", "guozhan_quan"] },
 	{ label: "矢弩发", packs: ["guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa"] },
-	{ label: "SP", packs: ["guozhan_sp"], byFaction: true, unmaintained: true },
 	{ label: "不臣", packs: ["guozhan_buchen_shang", "guozhan_buchen_zhong", "guozhan_buchen_xia"] },
 	{ label: "分壁", packs: ["guozhan_fenbi"], localSwitch: true },
 	{ label: "野心家", packs: ["guozhan_yexinjia"] },
 	{ label: "君主", packs: ["guozhan_jun"] },
 	{ label: "偏将&士兵", followers: true },
-	{ label: "EX", localSwitch: true, unmaintained: true },
+	{ label: "历史博物馆", museum: true },
 ];
 
 export const guozhanExpansionSwitches = [
@@ -25,13 +24,14 @@ export const guozhanExpansionSwitches = [
 	["发", "guozhan_bingqing_fa"],
 	["变", "guozhan_bian"],
 	["权", "guozhan_quan"],
-	["SP", "guozhan_sp"],
 	["不臣·上", "guozhan_buchen_shang"],
 	["不臣·中", "guozhan_buchen_zhong"],
 	["不臣·下", "guozhan_buchen_xia"],
 	["分壁", "guozhan_fenbi"],
 ];
 
+// 展览分包与可选分包互斥。旧存档里勾选过的 EX、SP 和扩展也不能回到国战将池。
+const playablePacks = new Set(guozhanCategories.flatMap(category => category.packs || []));
 const defaultPacks = new Set(["guozhan_default", "guozhan_jun", "guozhan_yexinjia"]);
 
 export function guozhanPoolConfigKey(online) {
@@ -40,10 +40,6 @@ export function guozhanPoolConfigKey(online) {
 
 export function readGuozhanPoolSettings(online) {
 	return lib.config[guozhanPoolConfigKey(online)] || {};
-}
-
-export function showUnmaintainedGuozhan(settings) {
-	return settings.showUnmaintained === true;
 }
 
 // 仅开放标准包晋将，旧晋包及含晋的多势力武将继续归档。
@@ -68,6 +64,7 @@ export function guozhanFactionEnabled(settings, faction, mode) {
 }
 
 export function guozhanPackEnabled(settings, pack) {
+	if (!playablePacks.has(pack)) return false;
 	// 汉、晋标准与魏蜀吴群共用国战标准开关，各自的势力偏好独立保存。
 	const key = pack === "guozhan_han" || pack === "guozhan_hanjin_jin" ? "guozhan_default" : pack;
 	if (key === "guozhan_buchen_xia") return settings.packs?.[key] ?? settings.packs?.guozhan_single ?? false;
@@ -86,7 +83,7 @@ export function guozhanPackMembership(sort) {
 
 export function guozhanCategoryPacks(category, membership, ids) {
 	return category.packs || [...new Set(ids.map(id => membership[id] || "guozhan_other"))].filter(pack =>
-		!["guozhan_jin", "guozhan_jinEX1"].includes(pack) && !guozhanCategories.some(item => item.packs?.includes(pack))
+		!["guozhan_jin", "guozhan_jinEX1"].includes(pack) && !playablePacks.has(pack)
 	);
 }
 

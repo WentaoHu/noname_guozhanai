@@ -1,3 +1,4 @@
+import { runInSlots } from "./harness/slots.mjs";
 import { runPage } from "./harness/scenario-page.mjs";
 import assert from "node:assert/strict";
 import { launchBrowser } from "./harness/browser.mjs";
@@ -13,13 +14,17 @@ const { values, positionals } = parseArgs({
 	options: {
 		"stack-frames": { type: "string" },
 		"verify-ai-repro": { type: "boolean", default: false },
+		parallel: { type: "string" },
 		"skill-ai": { type: "boolean", default: false },
 	},
 });
 if (positionals.length > 1) throw Error("请指定至多一个场景过滤关键词");
 const pattern = positionals[0] ?? "";
 const skillAI = values["skill-ai"];
+const concurrency = Number(values.parallel ?? (skillAI ? 3 : 1));
+if (!Number.isSafeInteger(concurrency) || concurrency < 1) throw Error("请指定正整数并发数");
 const verifyAIRepro = values["verify-ai-repro"];
+if (verifyAIRepro && concurrency !== 1) throw Error("AI 复现检查必须先串行运行");
 if (verifyAIRepro && skillAI) throw Error("--skill-ai 与 --verify-ai-repro 不能同时使用");
 if (verifyAIRepro && pattern !== "AI-02") throw Error("--verify-ai-repro requires the AI-02 scenario filter");
 const stackFrames = stackFrameLimit(values["stack-frames"]);
@@ -43,7 +48,8 @@ async function run(scenario, index) {
 	const diagnostics = createDiagnostics(stackFrames);
 	const page = await browser.newPage({ serviceWorkers: "block" });
 	try {
-		const report = await runPage(page, scenario, errors, diagnostics);
+		// 五个页面同时托管时，长场景可能超过默认的 20 秒结算时限。
+		const report = await runPage(page, scenario, errors, diagnostics, skillAI ? 45_000 : undefined);
 		if (scenario.benchmark) {
 			const { result, metrics, actionSequence } = report.experimentCheck;
 			assert.equal(result.id, scenario.benchmark.id);
@@ -86,24 +92,19 @@ function verifyGroup(results) {
 	if (baseline && otherSeed) assert.notDeepEqual(baseline.opening.pile, otherSeed.opening.pile, "AI-02 different seed must change shuffled deck");
 }
 
-async function runScenarios(concurrency, offset = 0) {
-	const results = [];
-	for (let start = 0; start < scenarios.length; start += concurrency) {
-		const batch = scenarios.slice(start, start + concurrency);
-		results.push(...await Promise.all(batch.map((scenario, i) => run(scenario, offset + start + i + 1))));
-	}
-	return results;
+function runScenarios(limit, offset = 0) {
+	return runInSlots(scenarios.length, limit, i => run(scenarios[i], offset + i + 1));
 }
 
 try {
-	if (skillAI) console.log("武将 AI 固定场景数", scenarios.length);
-	const results = await runScenarios(skillAI ? 3 : 1);
+	console.log("固定场景数", scenarios.length, "并发上限", concurrency);
+	const results = await runScenarios(concurrency);
 	if (pattern === "AI-02" && !process.exitCode) verifyGroup(results);
 	if (verifyAIRepro && !process.exitCode) {
-		const parallel = await runScenarios(4, scenarios.length);
+		const parallel = await runScenarios(5, scenarios.length);
 		assert.deepEqual(parallel, results, "AI-02 concurrent execution changed indexed results");
 		verifyGroup(parallel);
-		console.log("PASS AI-02 reproducibility (serial vs parallel=4)");
+		console.log("PASS AI-02 reproducibility (serial vs parallel=5)");
 	}
 } finally {
 	await browser.close();
