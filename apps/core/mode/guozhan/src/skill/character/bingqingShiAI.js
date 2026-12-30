@@ -1,3 +1,4 @@
+import { recruitmentGain } from "../../commanders.js";
 import { attitudeOf, ownCount } from "../../ai/queries.js";
 import { game, get, ui } from "noname";
 import { protectsLife, reservePeach } from "./bianAI.js";
@@ -44,7 +45,7 @@ export function courageChoice(player, source, diff) {
 	if (!player.canRemoveCharacter()) return 0;
 	const enemy = source?.isIn() && attitudeOf(player, source) < 0;
 	const urgent = player.hp === 1 && !ownCount(player, "tao");
-	const cheap = get.guozhanRemovalCost(player, 1, player) < 3.5;
+	const cheap = get.guozhanRemovalCost(player, 1, player) - recruitmentGain(player, 1) < 3.5;
 	if (!protectsLife(player, player.name2) && (urgent || (enemy && cheap && diff >= 3))) return diff > 0 ? 1 : 0;
 	return diff > 0 ? 0 : 1; // 可摸则摸，否则取消
 }

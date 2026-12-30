@@ -1,3 +1,5 @@
+import { evaluateFollower, followerView, generalLoss } from "./ai/commander.js";
+import { printValue } from "./ai/commanderValue.js";
 import { knownCards } from "./ai/tactical.js";
 import { attitudeOf, isAlly, knownHandOf, viewFor } from "./ai/queries.js";
 import { protectsLife } from "./skill/character/bianAI.js";
@@ -356,7 +358,12 @@ function available(entry, kind) {
 
 function activeCommanders(identity) {
 	if (!isFaction(identity) || !guozhanCommandersEnabled(get.guozhanPoolSettings())) return [];
-	return game.filterPlayer(player => player.identity === identity).flatMap(owner => names(owner).flatMap((general, slot) => (commanders[general]?.factions.includes(identity) && !owner.isUnseen(slot) ? [{ general, owner, entry: commanders[general] }] : [])));
+	return game.filterPlayer(player => player.identity === identity).flatMap(owner => [0, 1].flatMap(slot => {
+		if (owner.isUnseen(slot)) return [];
+		const general = owner["name" + (slot + 1)];
+		const entry = commanders[general];
+		return entry?.factions.includes(identity) ? [{ general, owner, entry }] : [];
+	}));
 }
 
 function removableSlots(player, commander) {
@@ -403,8 +410,8 @@ function cardChoices(event, player) {
 	return links;
 }
 
-function followerOptions(player) {
-	const byFollower = new Map(activeCommanders(player.identity).map(({ entry }) => [entry.follower, entry]));
+function followerOptions(player, sources = activeCommanders(player.identity)) {
+	const byFollower = new Map(sources.map(({ entry }) => [entry.follower, entry]));
 	return [...byFollower.values()].filter(entry => available(entry, "recruited") || names(player).includes(entry.follower));
 }
 
@@ -415,16 +422,32 @@ function equipFollower(player, slot, entry) {
 	player.reinit(current, entry.follower, false);
 }
 
-function followerValue(player, entry) {
-	if (!entry.unique) return 2;
-	const source = activeCommanders(player.identity).find(option => option.entry.follower === entry.follower);
-	return source?.owner === player || names(player).includes(entry.follower) ? 4 : 0;
+function recruitmentScores(player, slots, options) {
+	const view = followerView(player, player);
+	const generals = get.guozhanView(player, player);
+	const remaining = generals.filter((_, slot) => !slots.includes(slot));
+	const contested = game.hasPlayer(other => other !== player && other.identity === player.identity &&
+		[0, 1].some(slot => !other.isUnseen(slot) && isSoldier(other["name" + (slot + 1)])));
+	return options.map(entry => evaluateFollower(player, player, remaining, entry, {
+		view, removed: generals[slots[0]], reserve: entry.unique && contested ? 1 : 0,
+	}));
+}
+
+// Voluntary removal also triggers recruitment. A commander removed with the
+// general no longer contributes an option. Forced decisions still use the menu.
+export function recruitmentGain(player, slot) {
+	if (!player.canRemoveCharacter()) return 0;
+	const sources = activeCommanders(player.identity).filter(source =>
+		source.owner !== player || source.general !== names(player)[slot]);
+	const options = followerOptions(player, sources);
+	return options.length ? Math.max(...recruitmentScores(player, [slot], options)) : 0;
 }
 
 async function chooseFollower(player, slots) {
 	const options = followerOptions(player);
 	if (!slots.length || !options.length) return;
-	const preferred = options.reduce((best, entry, i) => (followerValue(player, entry) > followerValue(player, options[best]) ? i : best), 0);
+	const scores = options.length === 1 ? [0] : recruitmentScores(player, slots, options);
+	const preferred = scores.reduce((best, score, index) => score > scores[best] ? index : best, 0);
 	const index =
 		options.length === 1
 			? 0
@@ -444,24 +467,44 @@ function soldierSlots(player) {
 	return names(player).flatMap((name, slot) => (isSoldier(name) ? [slot] : []));
 }
 
-async function payPrintCost(event, player) {
-	const used = event.result.card;
-	const card = used.name;
+function paymentOptions(player, card, used) {
 	const candidates = printOptions(player, card, used);
 	const ownPair = names(player).every((general, slot) => commanders[general]?.card === card && !player.isUnseen(slot));
 	const ownOptions = ownPair ? candidates.filter(({ owner }) => owner === player) : [];
-	const keepCommander = ownOptions.length === 2;
-	const options = keepCommander ? ownOptions : candidates;
+	return ownOptions.length === 2 ? ownOptions : candidates;
+}
+
+// Compare all legal source / slot pairs for this exact card. The printed
+// and recruited limits are independent. A spent recruit leaves a soldier.
+function paymentPlans(player, options, immediate = 0) {
+	const view = followerView(player, player);
+	const generals = get.guozhanView(player, player);
+	const losses = generals.map((general, slot) => generalLoss(player, player, slot, general));
+	return options.flatMap(option => removableSlots(player, option.general).map(slot => {
+		const { entry } = option;
+		const gain = available(entry, "recruited")
+			? evaluateFollower(player, player, [generals[1 - slot]], entry, { view, removed: generals[slot] })
+			: 0;
+		const loss = losses[slot];
+		const score = printValue(immediate, gain, loss, entry.unique);
+		return { option, slot, score, loss };
+	}));
+}
+
+async function payPrintCost(event, player) {
+	const used = event.result.card;
+	const card = used.name;
+	const options = paymentOptions(player, card, used);
+	const keepCommander = options.length === 2 && options.every(option => option.owner === player);
 	const abort = () => {
 		event.result.cancel = true;
 		event.getParent()._aiexclude?.add("_gz_commander");
 	};
 	if (!options.length) return abort();
-	// 优先保留自救将和高价值武将。代价接近时才考虑本人的配套翼从。
-	const cost = option => Math.min(...removableSlots(player, option.general)
-		.map(slot => removalCost(player, names(player)[slot]))) * 4
-		+ (option.owner === player ? 0 : 2) + Number(!!option.entry.unique);
-	const preferred = options.reduce((best, option, i) => cost(option) < cost(options[best]) ? i : best, 0);
+	const plans = paymentPlans(player, options);
+	if (!plans.length) return abort();
+	const best = plans.reduce((best, plan) => plan.score > best.score ? plan : best);
+	const preferred = options.indexOf(best.option);
 	const labels = options.map(({ general, entry }) => {
 		if (keepCommander) return `保留${general === player.name1 ? "主将" : "副将"} ${get.translation(general)}`;
 		return get.translation(general) + (entry.unique ? "（限一）" : "");
@@ -476,8 +519,8 @@ async function payPrintCost(event, player) {
 	if (!choice) return abort();
 	const slots = removableSlots(player, choice.general);
 	if (!slots.length) return abort();
-	const slotValue = name => removalCost(player, name);
-	const cheaperMain = slots.length === 2 && slotValue(player.name1) < slotValue(player.name2);
+	const slotValue = slot => plans.find(plan => plan.option === choice && plan.slot === slot)?.score ?? -Infinity;
+	const cheaperMain = slots.length === 2 && slotValue(0) > slotValue(1);
 	const slotIndex =
 		slots.length === 1
 			? 0
@@ -497,18 +540,27 @@ async function payPrintCost(event, player) {
 	game.log(player, "借助", "#g" + get.translation(choice.general), "的统领印出", "#y【" + cardName + "】");
 }
 
-function removalCost(player, name) {
-	return get.guozhanRemovalCost(player, name === player.name1 ? 0 : 1, player) + (protectsLife(player, name) ? 10 : 0);
-}
-
 // 仅用自己手中可实际救援的牌。不要调用 canSave，它也包含统领自身的虚拟牌。
 function unspentSaves(player) {
 	return player.countCards("hs", card => ["tao", "jiu"].includes(get.name(card, player)) && lib.filter.cardSavable(card, player, player));
 }
 
-function wantsToPrint(event, player, name, extra) {
+// 只查明置统领和公开槽。暗槽有机会支付，不能读取其将名排除印牌。
+function publicCounterspell(target) {
+	return activeCommanders(target.identity).some(({ general, entry }) =>
+		entry.card === "wuxie" && available(entry, "printed") && [0, 1].some(slot => {
+			if (target.isUnseen(slot)) return true;
+			const id = target["name" + (slot + 1)];
+			return id && id !== general && !isSoldier(id) && !get.is.jun(id) && get.character(id).group !== "ye";
+		}));
+}
+
+function wantsToPrint(event, player, link) {
+	const [, , name, nature, ranged] = link;
 	if (!event || player.countCards("hs", card => get.name(card, player) === name && event.filterCard(card, player, event))) return false;
-	const card = Object.assign({ name, isCard: true }, extra);
+	const card = { name, isCard: true, nature: nature || undefined, guozhanPrintedRange: Boolean(ranged) };
+	const options = paymentOptions(player, name, card);
+	if (!options.length) return false;
 	if (event.dying) {
 		if (player.countCards("hs", c => lib.filter.cardSavable(c, player, event.dying))) return false;
 		return isAlly(player, event.dying) && get.tag(card, "recover");
@@ -529,27 +581,26 @@ function wantsToPrint(event, player, name, extra) {
 		if (player.hp + (player.hujia || 0) + saves <= damage) {
 			// 有心疾时，只有能留下自救将的印牌才优于失救后回复。
 			if (name === "shan" && player.hasSkill("gz_han_xinji") && player.maxHp > 1) {
-				return printOptions(player, name).some(({ general }) =>
+				return options.some(({ general }) =>
 					removableSlots(player, general).some(slot => !protectsLife(player, names(player)[slot])));
 			}
 			return true;
 		}
 		return player.isLinked() && get.nature(attack?.card || {}) && game.hasPlayer(target => target !== player && target.isLinked() && isAlly(player, target) && target.hp + (target.hujia || 0) <= damage);
 	}
-	// 主动进攻不按翼从的名义价值抵扣损失。借队友的统领时，只考虑可低成本移除的武将。
-	const affordable = printOptions(player, name).some(({ general, owner }) =>
-		removableSlots(player, general).some(slot => removalCost(player, names(player)[slot]) < (owner === player ? 5.5 : 3.5)));
-	if (!affordable) return false;
+	// 只在下方确认有击杀或压血机会时计入即时收益。保命响应不受进攻阈值限制。
+	const immediate = name === "jiu" ? 2 : 3.5;
+	const plans = paymentPlans(player, options, immediate);
+	if (!plans.some(plan => plan.score > 0)) return false;
 	if (name === "huogong") {
 		const suits = new Set(player.getCards("h").filter(card => lib.filter.cardDiscardable(card, player, "huogong"))
 			.map(card => get.suit(card, player)));
-		const cheapSlot = printOptions(player, name).some(({ general }) => removableSlots(player, general)
-			.some(slot => removalCost(player, names(player)[slot]) < 3.5));
+		const cheapSlot = plans.some(plan => plan.loss < 3.5 && plan.score > 0);
 		if (suits.size < (cheapSlot ? 2 : 3)) return false;
 		return game.hasPlayer(target => attitudeOf(player, target) < 0 && target.hp + (target.hujia || 0) <= 1
 			&& player.canUse(card, target) && get.effect(target, card, player, player) > 0
 			&& !knownHandOf(player, target).some(item => ["tao", "jiu", "wuxie"].includes(item.name))
-			&& !printOptions(target, "wuxie").length);
+			&& !publicCounterspell(target));
 	}
 	if (name === "jiu") return player.hasSha() && game.hasPlayer(target => !isAlly(player, target) && attitudeOf(player, target) < 0 && target.hp + (target.hujia || 0) <= 2 && player.canUse({ name: "sha", isCard: true }, target) && get.effect(target, { name: "sha" }, player, player) > 0);
 	return get.tag(card, "damage") && game.hasPlayer(target => attitudeOf(player, target) < 0 && target.hp + (target.hujia || 0) <= 1 && player.canUse(card, target) && get.effect(target, card, player, player) > 0);
@@ -588,8 +639,7 @@ export const commanderSkills = {
 			},
 			check(button) {
 				const event = get.event().getParent();
-				const extra = button.link[4] ? { guozhanPrintedRange: true } : undefined;
-				return wantsToPrint(event, get.player(), button.link[2], extra) ? 1 : 0;
+				return wantsToPrint(event, get.player(), button.link) ? 1 : 0;
 			},
 			backup(links) {
 				const viewAs = { name: links[0][2], isCard: true };
@@ -613,7 +663,7 @@ export const commanderSkills = {
 			order(_item, player) {
 				const event = get.event();
 				const actor = player ?? event?.player;
-				return cardChoices(event, actor).some(link => wantsToPrint(event, actor, link[2], link[4] ? { guozhanPrintedRange: true } : undefined)) ? 2 : 0;
+				return cardChoices(event, actor).some(link => wantsToPrint(event, actor, link)) ? 2 : 0;
 			},
 			respondSha: true,
 			respondShan: true,
@@ -629,7 +679,7 @@ export const commanderSkills = {
 			result: {
 				player(player) {
 					const event = get.event();
-					return cardChoices(event, player).some(link => wantsToPrint(event, player, link[2], link[4] ? { guozhanPrintedRange: true } : undefined)) ? 1 : 0;
+					return cardChoices(event, player).some(link => wantsToPrint(event, player, link)) ? 1 : 0;
 				},
 			},
 		},
@@ -1027,5 +1077,9 @@ function shaGifts(event) {
 
 function shownCommanderEntries(player) {
 	if (!player.isIn() || !guozhanCommandersEnabled(get.guozhanPoolSettings())) return [];
-	return names(player).flatMap((name, slot) => commanders[name] && !player.isUnseen(slot) ? [commanders[name]] : []);
+	return [0, 1].flatMap(slot => {
+		if (player.isUnseen(slot)) return [];
+		const entry = commanders[player["name" + (slot + 1)]];
+		return entry ? [entry] : [];
+	});
 }
