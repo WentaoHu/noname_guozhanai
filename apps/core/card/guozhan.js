@@ -682,7 +682,7 @@ game.import("card", function () {
 				type: "trick",
 				cardnature: "thunder",
 				filterTarget(card, player, target) {
-					return target != player && (get.mode() != "guozhan" || ["yingbian", "hanjin", "free"].includes(_status.mode) || target.countCards("e") > 0);
+					return target != player && (get.mode() != "guozhan" || ["yingbian", "hanjin", "hanjin_shibei", "free"].includes(_status.mode) || target.countCards("e") > 0);
 				},
 				enable: true,
 				defaultYingbianEffect: "add",

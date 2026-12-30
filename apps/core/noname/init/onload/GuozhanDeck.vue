@@ -5,27 +5,29 @@
       <button type="button" @click="dialog?.close()">关闭</button>
     </header>
     <nav class="deck-select" aria-label="选择牌堆">
-      <button type="button" :aria-pressed="mode !== 'hanjin'" @click="saveMode('normal')">原版牌堆（势备）</button>
+      <button type="button" :aria-pressed="mode === 'normal'" @click="saveMode('normal')">原版</button>
+      <button type="button" :aria-pressed="mode === 'hanjin_shibei'" @click="saveMode('hanjin_shibei')">汉晋势备</button>
       <button type="button" :aria-pressed="mode === 'hanjin'" @click="saveMode('hanjin')">汉晋应变</button>
     </nav>
-    <p v-if="mode !== 'normal' && mode !== 'hanjin'" class="note">当前为高级菜单的其他牌堆配置，此处展示原版牌堆。点击原版牌堆可切换。</p>
+    <p v-if="mode !== 'normal' && !isNewDeck" class="note">当前为高级菜单的其他牌堆配置，此处展示原版。点击原版可切换。</p>
     <section v-if="mode === 'hanjin'" class="deck-options">
       <label class="adapt"><input type="checkbox" :checked="settings.hanjinAdaptation !== false" @change="changeAdaptation" /> 启用应变</label>
       <small>关闭应变时移除铜雀及应变效果，保留合纵。势力禁用或关闭君主装备时使用替代牌。</small>
     </section>
+    <small v-else-if="mode === 'hanjin_shibei'">汉晋势备永久关闭应变，不加入铜雀，保留合纵与君主装备。</small>
     <nav class="view-switch" aria-label="牌堆视图">
       <button type="button" :aria-pressed="view === 'cards'" @click="view = 'cards'">牌面 · {{ pile.length }} 张</button>
-      <button v-if="mode === 'hanjin'" type="button" :aria-pressed="view === 'lords'" @click="view = 'lords'">君主装备 · {{ activeLords }}/{{ equips.length }}</button>
+      <button v-if="isNewDeck" type="button" :aria-pressed="view === 'lords'" @click="view = 'lords'">君主装备 · {{ activeLords }}/{{ equips.length }}</button>
     </nav>
     <p v-if="loading" role="status">正在加载牌面…</p>
     <p v-else-if="!catalog" role="alert">牌面加载失败。<button type="button" @click="loadCatalog">重试</button></p>
     <section v-else-if="view === 'cards'" class="deck-scroll">
-      <p v-if="mode === 'hanjin' && activeFactions.length > 4" class="note">预览包含当前所有已启用势力；开局随机禁用多余势力后，会按该局势力替换君主装备。</p>
+      <p v-if="isNewDeck && activeFactions.length > 4" class="note">预览包含当前所有已启用势力；开局随机禁用多余势力后，会按该局势力替换君主装备。</p>
       <nav class="deck-filters" aria-label="卡牌类别">
         <button v-for="filter in filters" :key="filter.id" type="button" :aria-pressed="category === filter.id" @click="category = filter.id">{{ filter.label }} {{ filter.count }}</button>
       </nav>
       <section v-if="selected" class="deck-detail" aria-live="polite">
-        <GuozhanDeckCard :tuple="selected" :catalog="catalog" />
+        <GuozhanDeckCard :tuple="selected" :catalog="artCatalog" />
         <section class="detail-text">
           <strong>{{ cardName(selected) }} · {{ cardPoint(selected) }}</strong>
           <small v-if="selected[4]?.length">{{ selected[4].map((tag: string) => translated(tag + '_tag')).join(' ') }}</small>
@@ -35,7 +37,7 @@
       </section>
       <section class="card-gallery" aria-label="实际牌堆牌面">
         <button v-for="entry in visibleCards" :key="entry.key" class="card-tile" type="button" :aria-label="cardName(entry.card) + ' ' + cardPoint(entry.card)" @click="selected = entry.card">
-          <GuozhanDeckCard :tuple="entry.card" :catalog="catalog" />
+          <GuozhanDeckCard :tuple="entry.card" :catalog="artCatalog" />
           <span class="card-caption">{{ cardName(entry.card) }}</span>
         </button>
       </section>
@@ -44,7 +46,7 @@
       <p class="note">开关保留你的装备偏好；未启用势力的装备在本次预览中自动替换或移出。</p>
       <section class="lord-grid" aria-label="君主装备开关">
         <label v-for="([key, card]) in equips" :key="key" class="equip" :class="{ inactive: !lordInPile(key) }">
-          <GuozhanDeckCard :tuple="[card.suit, card.number, key, null, []]" :catalog="catalog" />
+          <GuozhanDeckCard :tuple="[card.suit, card.number, key, null, []]" :catalog="artCatalog" />
           <section class="equip-text">
             <span class="equip-title"><input type="checkbox" :checked="settings.hanjinLordDisabled?.[key] !== true" @change="changeEquip(key, $event)" /><strong>{{ card.label }}</strong></span>
             <small>{{ factionNames[card.faction] }} · {{ suitNames[card.suit] }}{{ ranks[card.number] || card.number }}</small>
@@ -61,7 +63,7 @@
 import { computed, ref, shallowRef } from "vue";
 import { game, get, lib, _status } from "noname";
 import { importCardPack } from "../import.ts";
-import { buildHanjinPile, hanjinLordEquipment } from "../../../mode/guozhan/src/info/hanjinPile.js";
+import { buildGuozhanHanjinDeck, buildHanjinPile, hanjinLordEquipment, isHanjinDeck } from "../../../mode/guozhan/src/info/hanjinPile.js";
 import { normal } from "../../../mode/guozhan/src/info/pile.js";
 import { guozhanFactionEnabled, guozhanFactions, guozhanPoolConfigKey, readGuozhanPoolSettings } from "../../../mode/guozhan/src/pool.js";
 import GuozhanDeckCard from "./GuozhanDeckCard.vue";
@@ -73,15 +75,17 @@ const view = ref("cards");
 const category = ref("all");
 const settings = ref<any>({});
 const selected = shallowRef<any[]>();
-const catalog = shallowRef<{ cards: Record<string, any>; translations: Record<string, string> }>();
+const catalog = shallowRef<{ cards: Record<string, any>; translations: Record<string, string>; hanjinArt: boolean }>();
 const loading = ref(false);
+const isNewDeck = computed(() => isHanjinDeck(mode.value));
+const artCatalog = computed(() => catalog.value ? {...catalog.value, hanjinArt: isNewDeck.value} : undefined);
 const factionNames: Record<string,string> = { han:"汉",wei:"魏",shu:"蜀",wu:"吴",qun:"群",jin:"晋",wild:"野心家" };
 const suitNames: Record<string,string> = { spade:"♠",heart:"♥",club:"♣",diamond:"♦" };
 const ranks: Record<number,string> = {1:"A",11:"J",12:"Q",13:"K"};
 const equips = Object.entries(hanjinLordEquipment);
 const activeFactions = computed(() => guozhanFactions.filter(faction => guozhanFactionEnabled(settings.value, faction, mode.value)));
-const pile = computed<any[][]>(() => mode.value === "hanjin"
-  ? buildHanjinPile(activeFactions.value, settings.value.wild === true, settings.value)
+const pile = computed<any[][]>(() => isNewDeck.value
+  ? buildGuozhanHanjinDeck(mode.value, activeFactions.value, settings.value.wild === true, settings.value)
   : normal.filter(card => card[2] !== "jilinqianyi" || settings.value.jilinqianyi === true));
 const lordInPile = (key: string) => pile.value.some(card => card[2] === key);
 const activeLords = computed(() => equips.filter(([key]) => lordInPile(key)).length);
@@ -92,7 +96,7 @@ const cardName = (card: any[]) => card[2] === "sha" && card[3]
 const cardPoint = (card: any[]) => (suitNames[card[0]] || "") + (ranks[card[1]] || card[1]);
 const cardDescription = (card: any[]) => {
   const key = card[2] + "_info";
-  const text = catalog.value?.translations[mode.value === "normal" ? key + "_guozhan" : key] ?? catalog.value?.translations[key] ?? lib.translate[key] ?? "";
+  const text = catalog.value?.translations[isNewDeck.value ? key : key + "_guozhan"] ?? catalog.value?.translations[key] ?? lib.translate[key] ?? "";
   // Existing card descriptions sometimes contain presentation HTML.
   const node = document.createElement("template");
   node.innerHTML = text;
@@ -138,7 +142,7 @@ async function loadCatalog() {
     for (const [, rule] of equips) if (rule.replacement) required.add(rule.replacement);
     const missing = [...required].filter(key => !cards[key]);
     if (missing.length) throw new Error("Missing card definitions: " + missing.join(", "));
-    catalog.value = { cards, translations };
+    catalog.value = { cards, translations, hanjinArt: true };
   } catch (error) {
     console.error("Could not load guozhan card catalog", error);
   } finally {

@@ -1,4 +1,5 @@
 import { _status, game, get, lib, ui } from "noname";
+import { resolveHanjinCardArt } from "../../../mode/guozhan/src/info/hanjinCardArt.js";
 
 export class Card extends HTMLDivElement {
 	/**
@@ -163,6 +164,14 @@ export class Card extends HTMLDivElement {
 		let str = get.translation(this.nature) + "杀";
 		this.node.name.innerText = str;
 		let name = get.name(this, false);
+		if (name === "sha" && get.mode() === "guozhan" && ["hanjin_shibei", "hanjin"].includes(_status.mode) && !lib.config.hide_card_image) {
+			const face = resolveHanjinCardArt(name, this.nature);
+			this.classList.toggle("complete-face", Boolean(face));
+			if (face) {
+				this.node.image.setBackgroundImage(face);
+				return this.nature;
+			}
+		}
 		do {
 			if (name == "sha") {
 				let _bg;
@@ -195,6 +204,14 @@ export class Card extends HTMLDivElement {
 		let str = get.translation(this.nature) + "杀";
 		this.node.name.innerText = str;
 		let name = get.name(this, false);
+		if (name === "sha" && get.mode() === "guozhan" && ["hanjin_shibei", "hanjin"].includes(_status.mode) && !lib.config.hide_card_image) {
+			const face = resolveHanjinCardArt(name, this.nature);
+			this.classList.toggle("complete-face", Boolean(face));
+			if (face) {
+				this.node.image.setBackgroundImage(face);
+				return this.nature;
+			}
+		}
 		do {
 			if (name == "sha") {
 				let _bg;
@@ -339,7 +356,7 @@ export class Card extends HTMLDivElement {
 	}
 	/**
 	 * @param {any[]} card
-	 * @param {{cards: Record<string, any>, translations: Record<string, string>}} [preview]
+	 * @param {{cards: Record<string, any>, translations: Record<string, string>, hanjinArt?: boolean}} [preview]
 	 */
 	$init(card, preview) {
 		// The splash deck uses the same renderer before the card packs are installed.
@@ -395,7 +412,11 @@ export class Card extends HTMLDivElement {
 		this.classList.remove("fullskin");
 		this.classList.remove("fullimage");
 		this.classList.remove("fullborder");
-		const completeFace = !lib.config.hide_card_image && art.fullskin && art.completeFace === true;
+		const hanjinArt = preview?.hanjinArt || (get.mode() === "guozhan" && ["hanjin", "hanjin_shibei"].includes(_status.mode));
+		const faceTags = [...(Array.isArray(card[4]) ? card[4] : [])];
+		if (this.cardid && _status.cardtag?.guo?.includes(this.cardid)) faceTags.push("guo");
+		const face = hanjinArt && resolveHanjinCardArt(card[2], card[3], faceTags);
+		const completeFace = !lib.config.hide_card_image && (Boolean(face) || (art.fullskin && art.completeFace === true));
 		this.classList.toggle("complete-face", completeFace);
 		this.classList.toggle("complete-face-catalog", completeFace && !["spade", "heart", "club", "diamond"].includes(card[0]));
 		this.dataset.cardName = card[2];
@@ -404,7 +425,10 @@ export class Card extends HTMLDivElement {
 		this.dataset.cardMultitarget = info.multitarget ? "1" : "0";
 		this.node.name.dataset.nature = "";
 		this.node.info.classList.remove("red");
-		if (!lib.config.hide_card_image && art.fullskin) {
+		if (!lib.config.hide_card_image && face) {
+			this.classList.add("fullskin");
+			this.node.image.setBackgroundImage(face);
+		} else if (!lib.config.hide_card_image && art.fullskin) {
 			this.classList.add("fullskin");
 			if (img) {
 				if (img.startsWith("db:")) {
