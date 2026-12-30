@@ -148,8 +148,12 @@ export function removeTarget(p, x) {
 	if (isAlly(p, x) && p.hasCard(c => ["nanman", "wanjian"].includes(get.name(c, p)) && p.canUse(c, x) && get.effect(x, c, p, p) < 0, "h")) return 2;
 	if (!enemy(p, x) || ![p.getNext(), p.getPrevious()].includes(x)) return -1;
 	const next = x === p.getNext() ? x.getNext() : x.getPrevious();
-	if (!enemy(p, next) || next.hp >= x.hp) return -1;
-	return p.hasCard(c => get.name(c, p) === "sha" && !p.inRange(next) && p.canUse(c, next, false) && attack(p, next) > 0, "h") ? 1 : -1;
+	if (!enemy(p, next) || next.hp > x.hp || p.inRange(next)) return -1;
+	if (get.distance(p, next) > p.getAttackRange() + 1) return -1;
+	// 同血量时比较这张杀的实际效果。前座的藤甲能挡普通杀，不能据此假设它能挡属性杀。
+	const reaches = p.getCards("h", "sha").some(card => p.canUse(card, next, false)
+		&& get.effect(next, card, p, p) > 0 && (next.hp < x.hp || get.effect(x, card, p, p) <= 0));
+	return reaches ? 1 : -1;
 }
 
 export function buildValue(p, c) {

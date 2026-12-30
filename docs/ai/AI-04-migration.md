@@ -89,10 +89,12 @@
 
 ### 并行分支
 
-开工后主线同步到 08684a33c，仅新增武将验收约定。本项没有新增武将。九个技能文件存在公开直接调用，旧签名无法区分观察者、换入槽和移除槽。仅在独立提交修改这些判断，没有移动技能、移植 ARCH-01 或改动结算。以本地 ARCH-01 的 700973a0f 三方预检，十个交集文件中八个可自动合并。另两处相邻行需要合并者同时保留以下内容。
+开工后主线同步到 08684a33c，仅新增武将验收约定。本项没有新增武将。九个技能文件存在公开直接调用，旧签名无法区分观察者、换入槽和移除槽。仅在独立提交修改这些判断，没有移动技能、移植 ARCH-01 或改动结算。以本地 ARCH-01 的 700973a0f 三方预检，十个交集文件中八个可自动合并。合入 ARCH-01 后，提交 c61fb7d2a 在两处冲突中保留了双方的判断。
 
 - bingqingShiAI.js 的 courageChoice 保留 ARCH 的 attitudeOf、ownCount，cheap 用本项 guozhanRemovalCost(player, 1, player) < 3.5。
-- buchenZhongAI.js 的 recommend 保留 ARCH 的 isAlly 与明置条件，gain 使用本项 guozhanReplacementValue(x, 0, id, p) 与 slotValue(x, 0, p) 的差。合并后复测胆戾、脱先、谏疏与摄诏。
+- buchenZhongAI.js 的 recommend 保留 ARCH 的 isAlly 与明置条件，gain 使用本项 guozhanReplacementValue(x, 0, id, p) 与 slotValue(x, 0, p) 的差。
+
+同步主线至 b228bc208 后重新构建。ARCH-01、AI-04 与相关 Node 测试通过 58/58，浏览器场景通过 64/64，覆盖胆戾、脱先、谏疏、摄诏及主线新增回归。普通开局 8 次选将调用，回退 0 次，实际与预期牌数均为 164。另用 ARCH-01 的测试桩核对胆戾的敌我、持桃状态和 3.5 分界，以及摄诏对明置队友的换入收益和对暗置主将的跳过逻辑。
 
 ## 执行与复现
 

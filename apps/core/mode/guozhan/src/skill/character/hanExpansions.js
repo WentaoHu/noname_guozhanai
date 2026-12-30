@@ -1,4 +1,4 @@
-import { attitudeOf, isAlly, knownHandOf } from "../../ai/queries.js";
+import { attitudeOf, isAlly, knownHandOf, ownCount } from "../../ai/queries.js";
 import { game, get, lib, ui } from "noname";
 import { shouxiCost, xuanhuTarget, xuanhuDiscard, yujueCost, yujueChoice } from "./quanAI.js";
 import { publicRevival, rescueEstimate } from "./shiRescue.js";
@@ -337,11 +337,14 @@ const skills = {
 		check(event, player) {
 			const target = event.player;
 			if (target.identity === "unknown" || isAlly(player, target)) return false;
-			// 对方本阶段可对自己无限出杀，只在其手牌较少且明确敌对时冒险。
-			if (target.countCards("h") > 2 || attitudeOf(player, target) >= 0) return false;
-			const defense = player.countCards("h", card => ["shan", "tao"].includes(get.name(card, player)))
-				+ Number(lib.skill._gz_commander.hiddenCard(player, "shan"));
-			return player.hp > 1 || publicRevival(player, player) || defense + (player.hujia || 0) >= target.countCards("h");
+			// 对方本阶段可对自己无限出杀，需要明确敌对并评估反击风险。
+			if (attitudeOf(player, target) >= 0) return false;
+			const hand = target.countCards("h");
+			const guards = ownCount(player, "shan") + (player.hujia || 0);
+			// 对方手牌多时，只追击无公开复活的一血敌人，按每张手牌都是杀估算，不依赖濒死自救。
+			if (hand > 2) return target.hp === 1 && !publicRevival(player, target) && player.hp + guards > hand;
+			const defense = guards + ownCount(player, "tao") + Number(lib.skill._gz_commander.hiddenCard(player, "shan"));
+			return player.hp > 1 || publicRevival(player, player) || defense >= hand;
 		},
 		logTarget: "player",
 		async content(_event, trigger, player) {
