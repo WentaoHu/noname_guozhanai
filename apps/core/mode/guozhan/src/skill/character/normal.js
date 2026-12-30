@@ -486,7 +486,7 @@ export default {
 					if (!event.goon || player.hp <= target.hp) {
 						return false;
 					}
-					return get.effect(target, { name: "sha", isCard: true }, player, player);
+					return get.guozhanAttackScore(player, target);
 				})
 				.forResult();
 		},
@@ -1081,7 +1081,7 @@ export default {
 					if (player.getDamagedHp() >= 3) {
 						return -1;
 					}
-					return target.countCards("h") + 1;
+					return get.guozhanThreat(player, target);
 				}
 			}
 		},
@@ -2662,7 +2662,7 @@ export default {
 			if (!actor.hasUseTarget(fire)) return 0;
 			const value = targets.reduce((sum, target) => sum + get.effect(target, fire, actor, player), 0);
 			if (value <= 0) return 0;
-			return value + count + (actor.getNext().isMajor() ? count * 2 : 0);
+			return value + count; // 各目标的势力压力已计入 effect。
 		},
 		viewAs: { name: "yiyi" },
 		position: "hes",

@@ -147,8 +147,8 @@ function qiuyuanScore(player, target, use) {
 	}
 	if (attitude >= 0) return 0;
 	if (!hasDodge) return -attitude;
-	const priority = isAlly(attacker, target) ? 6 : target.isMajor() ? 4 : 2;
-	return priority + 1 - 1 / (1 + Math.max(0, get.threaten(target, player)));
+	const priority = isAlly(attacker, target) ? 6 : 2;
+	return priority + Math.min(3, get.guozhanThreat(player, target) / 8);
 }
 
 function duelScore(viewer, actor, target, gift) {

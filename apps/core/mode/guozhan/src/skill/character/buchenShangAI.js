@@ -1,7 +1,6 @@
 import { attitudeOf, isAlly } from "../../ai/queries.js";
 import { game, get, lib } from "noname";
 import { keepCost, orderValue } from "./quanAI.js";
-import { publicRevival, rescueEstimate } from "./shiRescue.js";
 
 // 国战交换基准：一点体力约值两张普通牌。濒死、救命牌和无效伤害另算。
 const cardsPerHp = 2;
@@ -100,8 +99,9 @@ export function daoyunTarget(player, target) {
 	const cost = costs.slice(0, n).reduce((sum, v) => sum + v, 0);
 	const followUp = n > 0 && !player.inRange(target) && player.getCards("h", "sha").some(card =>
 		keepCost(card, player) > costs[n - 1] && player.canUse(card, target, false, true));
-	const kill = target.hp === 1 && !publicRevival(player, target) && rescueEstimate(player, target) < 1;
-	return -Math.max(0, 8 + (kill ? 10 : followUp ? 2 : 0) - cost);
+	// result.target is multiplied by attitude later. Supply only local damage and cost.
+	const focus = get.guozhanFocus(player, target, { direct: true, engine: 8, cost });
+	return -Math.max(0, (focus?.score ?? 8 - cost) + (followUp && !focus?.certain ? 2 : 0));
 }
 
 export function zhuhaiCost(card) {

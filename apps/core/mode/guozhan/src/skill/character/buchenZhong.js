@@ -884,7 +884,7 @@ const skills = {
 		async content(e, t, p) {
 			p.addTempSkill("gz_bc_yibian_more", "useCardAfter");
 			try {
-				await p.chooseUseTarget(sha(), true, false).set("ai", target => get.effect(target, sha(), p, p));
+				await p.chooseUseTarget(sha(), true, false).set("ai", target => get.guozhanAttackScore(p, target, sha()));
 			} finally {
 				p.removeSkill("gz_bc_yibian_more");
 			}

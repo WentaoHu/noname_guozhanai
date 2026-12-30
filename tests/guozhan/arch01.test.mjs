@@ -54,6 +54,7 @@ const ally = seat("2", "wei", 1, []);
 const stranger = seat("3", "unknown", 3, []);
 game.players = [p, ally, stranger];
 get.effect = () => 3;
+get.guozhanAttackScore = (actor, target) => get.effect(target, { name: "sha" }, actor, actor);
 get.damageEffect = () => 2;
 
 p.isPhaseUsing = () => false;

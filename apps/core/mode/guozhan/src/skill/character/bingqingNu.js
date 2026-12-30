@@ -370,7 +370,7 @@ const skills = {
 		filter: (e, p) => game.hasPlayer(t => canRaid(t, p, e.player)),
 		async content(event, trigger, player) {
 			const targets = await player.chooseTarget(get.prompt2("gz_bq_xunji"), [1, Infinity], (c, p, t) => canRaid(t, p, _status.currentPhase))
-				.set("ai", t => get.effect(t, sha(), player, player)).forResult("targets");
+				.set("ai", t => get.guozhanAttackScore(player, t, sha())).forResult("targets");
 			if (!targets?.length) return;
 			player.logSkill("gz_bq_xunji", targets);
 			for (const t of targets.sortBySeat()) {

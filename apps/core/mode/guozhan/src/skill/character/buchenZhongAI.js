@@ -32,7 +32,7 @@ export function cover(p, t) {
 
 export function attack(p, x) {
 	if (!isEnemy(p, x)) return -1;
-	return get.effect(x, { name: "sha", isCard: true }, p, p);
+	return get.guozhanAttackScore(p, x);
 }
 
 export function allowRaid(p, victim, list, canGain) {
@@ -147,11 +147,11 @@ export function removeTarget(p, x) {
 	if (isAlly(p, x) && p.hasCard(c => ["nanman", "wanjian"].includes(get.name(c, p)) && p.canUse(c, x) && get.effect(x, c, p, p) < 0, "h")) return 2;
 	if (!isEnemy(p, x) || ![p.getNext(), p.getPrevious()].includes(x)) return -1;
 	const next = x === p.getNext() ? x.getNext() : x.getPrevious();
-	if (!isEnemy(p, next) || next.hp > x.hp || p.inRange(next)) return -1;
+	if (!isEnemy(p, next) || p.inRange(next)) return -1;
 	if (get.distance(p, next) > p.getAttackRange() + 1) return -1;
-	// 同血量时比较这张杀的实际效果。前座的藤甲能挡普通杀，不能据此假设它能挡属性杀。
+	// 比较同一张杀移人前后的收益，保留移人后的距离限制。
 	const reaches = p.getCards("h", "sha").some(card => p.canUse(card, next, false)
-		&& get.effect(next, card, p, p) > 0 && (next.hp < x.hp || get.effect(x, card, p, p) <= 0));
+		&& get.guozhanAttackScore(p, next, card) > Math.max(0, get.guozhanAttackScore(p, x, card)));
 	return reaches ? 1 : -1;
 }
 

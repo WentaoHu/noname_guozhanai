@@ -81,7 +81,7 @@ export function extraSha(p, user, x) {
 	const even = view.handCount(p.playerid) % 2 === 0;
 	if (friend(view, x.playerid)) return even && friend(view, p.playerid) ? 1 : -1;
 	if (!enemy(view, x.playerid) || (p !== user && even)) return -1;
-	return get.effect(x, sha, user, user);
+	return get.guozhanAttackScore(user, x, sha);
 }
 
 export function convertHand(t, p) {

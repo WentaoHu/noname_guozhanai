@@ -1,0 +1,94 @@
+import { game, get, _status, lib } from "noname";
+import { publicRevival, visibleSkill } from "../../skill/character/shiRescue.js";
+import { assessCamp, objective, scoreTarget } from "./focus.js";
+
+// Rebuild for each query. Neither canUse nor any effect/attitude callback
+// belongs on this path (also used from rawAttitude).
+export function board(viewer, target) {
+	const players = game.players;
+	const start = players.indexOf(_status.currentPhase ?? viewer);
+	const rows = new Map();
+	for (const [i, p] of players.entries()) {
+		const group = get.guozhanPublicGroup(viewer, p);
+		const offset = (i - start + players.length) % players.length;
+		const ready = !p.isTurnedOver() && !p.skipList?.includes("phaseUse") && !p.hasJudge("lebu");
+		const ally = group === "ye" && players.find(other => other !== p && !other.isUnseen() && p.isFriendOf(other));
+		const side = ally ? (ally.identity === "ye" ? players.find(other => other === p || other === ally) : ally.identity) : p;
+		const row = {
+			side: group === "unknown" ? null : group === "ye" ? side : group,
+			life: Math.max(0, p.hp) + (p.hujia || 0), cards: p.countCards("he"),
+			tempo: ready ? 1.5 - offset / players.length : 0,
+			rank: p === target ? get.guozhanVisibleRank(p) * 0.45 : 0,
+		};
+		rows.set(p, row);
+	}
+	const camps = assessCamp(rows.values());
+	const goal = rows.has(target) && objective(camps, rows.get(viewer)?.side, rows.get(target));
+	return { camps, rows, goal };
+}
+
+// Project only ordinary public deaths. See PlayerGuozhan.dieAfter2 and
+// GameGuozhan.tryResult. Never simulate a hidden reveal or a lord transition.
+function outcome(viewer, source, target) {
+	const rest = game.players.filter(p => p !== target);
+	const win = rest.length > 0 && rest.every(p => p.identity !== "unknown" && p.isFriendOf(source)
+		&& (rest.length === 1 || (!p.isUnseen(0) && lib.character[p.name1]?.group !== "ye")));
+	if ((source !== viewer && (!source.isFriendOf(viewer) || source.isUnseen(2)))
+		|| [source, target].some(p => ["unknown", "ye"].includes(p.identity) || p.isUnseen(0) || get.is.jun(p.name1))
+		|| source.shijun || source.shijun2 || target.hasSkillTag("noDieAfter", null, source)
+		|| source.hasSkillTag("noDieAfter2", null, target)) return { win: false, reward: 0 };
+	// get.population includes the still living victim, cancelling the +1.
+	const reward = source.identity === target.identity ? -source.countCards("he") : get.population(target.identity)
+		+ Number(visibleSkill(source, source, "gz_bq_chouhai")) + Number(visibleSkill(source, target, "gz_bq_chouhai"));
+	return { win, reward };
+}
+
+// Only certify plain attacks in reviewed public positions. Other printed
+// abilities (including redirects, conversions and rescue skills) leave a range.
+const ordinary = new Set([
+	"gz_tuxi", "gz_luoyi", "gz_qiangxi", "gz_xingshang", "gz_fangzhu", "gz_rende", "gz_wusheng",
+	"gz_paoxiao", "gz_liegong", "gz_kuanggu", "gz_qiaobian", "gz_yiji", "gz_qingzi", "gz_weikui",
+	"gz_lizhan", "gz_jianxiong", "gz_zhiheng", "gz_keji", "gz_mouduan", "qixi", "yinghun",
+	"gz_luanji", "gz_qun_shuangxiong", "gz_xiaoguo", "gz_duanliang", "gz_changqu",
+]);
+
+function unresolved(viewer, player) {
+	return player.isUnseen(2) || get.guozhanView(player, viewer).some(slot => slot?.active.some(s => !ordinary.has(s)))
+		|| player.getCards("e").some(card => get.subtype(card) === "equip2")
+		|| player.countCards("s") > 0 || player.countCards("h") > player.getKnownCards(viewer).length;
+}
+
+export function evaluate(viewer, target, { engine, card, source = viewer, cost, direct = false }) {
+	const { rows, goal } = board(viewer, target);
+	if (!goal || !Number.isFinite(goal.threat) || viewer === target || get.guozhanLikelyAlly(viewer, target)) return null;
+	if (engine != null && !(engine > 0)) return null;
+	const row = rows.get(target);
+	const lethal = row.life === 1 && (direct || card?.name === "sha");
+	const has = skill => visibleSkill(viewer, target, skill);
+	const counter = has("gz_yiji") ? 2 : has("gz_fangzhu") || has("gz_ganglie") ? 1.5 : 0;
+	let defense = false, uncertain = false, support = 0;
+	if (lethal) {
+		defense = publicRevival(viewer, target) || (!direct && (target.getEquip(2) ||
+			target.getKnownCards(viewer).some(c => get.name(c, target) === "shan")));
+		uncertain = !direct && (!!card.nature || target.isLinked());
+	}
+	for (const [p, ally] of rows) {
+		if (p !== source && lethal) {
+			if (unresolved(viewer, p)) uncertain = true;
+			if (p.getKnownCards(viewer).some(c => {
+				const name = get.name(c, p);
+				return (name === "tao" || (p === target && name === "jiu")) && p.canSaveCard(c, target);
+			})) defense = true;
+		}
+		if (p === viewer || p === source || p === target || !ally.tempo || !p.isIn() ||
+			p.isUnseen() || !viewer.isFriendOf(p)) continue;
+		if (p.getKnownCards(viewer).some(c => get.name(c, p) === "sha" && p.canUse(c, target))) support++;
+	}
+	const { win, reward } = lethal ? outcome(viewer, source, target) : { win: false, reward: 0 };
+	const urgent = !direct && source === viewer && source.hp === 1 && source.countCards("h") <= 1 &&
+		_status.currentPhase === source && (source.hasSkill("gz_paoxiao") || source.getEquip("zhuge"));
+	const action = { engine, slash: card?.name === "sha", lethal, defense: !!defense, uncertain, reward, win, urgent: !!urgent, cost,
+		counter, support, fatalCounter: source.hp <= 1 && has("gz_ganglie") };
+	const result = scoreTarget(goal, action);
+	return Number.isFinite(result.score) ? { ...result, goal, action } : null;
+}

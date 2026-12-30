@@ -152,8 +152,7 @@ function dingjunScore(player, recipient, victim, nature) {
 	if (!recipient.canUse(attack, victim, false)) return 0;
 	const effect = get.effect(victim, attack, recipient, player);
 	if (effect <= 0) return 0;
-	const kill = lethal(player, victim, 1) && !knownHandOf(player, victim).some(card => card.name === "shan");
-	return effect + (kill ? 10 : 0) + (victim.countCards("h") === 0 ? 2 : 0);
+	return get.guozhanFocusScore(player, victim, { engine: effect, card: attack, source: recipient });
 }
 
 export function dingjunVictim(player, recipient, victim) {
@@ -179,7 +178,7 @@ export function dingjunButton(button) {
 	const spare = recipient.countCards("he", card => keepCost(card, recipient) <= 5);
 	if (knownDodge && spare >= 2 && !recipient.hasSkillTag("directHit_ai", false, { card, target })) return 0;
 	// 空手残敌可能当场出局，优先于回交两牌让法正摸一张。
-	return effect + (lethal(recipient, target, 1) ? 10 : 0);
+	return get.guozhanFocusScore(recipient, target, { engine: effect, card });
 }
 
 // 决堰的冰杀由陆抗自己支付素材。计算防御与濒死资源时须扣掉该牌。
