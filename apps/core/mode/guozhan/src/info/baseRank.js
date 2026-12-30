@@ -2,7 +2,7 @@ import { baseRatings } from "./baseRatings.generated.js";
 
 export { baseRatings };
 
-const dimensionNames = ["资源获取", "输出", "控制", "生存", "团队贡献", "稳定性", "国战适应性"];
+const dimensionNames = ["资源获取", "输出", "控制", "生存", "团队贡献", "发动机会", "国战额外收益"];
 
 export function guozhanRating(id) {
 	const data = baseRatings[id];

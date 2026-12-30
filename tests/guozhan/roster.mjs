@@ -52,6 +52,7 @@ try {
 	}));
 	const caoRating = await readRating(dialog.locator(".rating"));
 	assert.equal(caoRating.dimensions.length, 7);
+	assert.deepEqual(caoRating.dimensions.slice(-2).map(([label]) => label), ["发动机会", "国战额外收益"]);
 	await button("返回列表").click();
 	await button("不臣").click();
 	const rows = await page.evaluate(async () => {
@@ -107,8 +108,14 @@ try {
 	assert.match(await mengda.locator("img").getAttribute("src"), /gz_mengda.jpg$/);
 	await button("关闭").click();
 	await page.setViewportSize({ width: 1280, height: 800 });
+	// 首次启动的更新日志会暂停选将。
+	await page.evaluate(async () => {
+		const { game, lib } = await import("/noname.js");
+		game.saveConfig("version", lib.version);
+	});
 	await page.locator('#splash > div[link="guozhan"]').click();
 	await page.waitForFunction(async () => (await import("/noname.js"))._status.guozhanActiveFactions);
+	await page.locator(".dialog .button.character").first().waitFor({ timeout: 20000 });
 	await page.evaluate(async () => {
 		const { ui } = await import("/noname.js");
 		const button = document.createElement("div");

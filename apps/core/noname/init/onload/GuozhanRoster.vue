@@ -503,7 +503,7 @@ function usePlaceholder(event: Event) {
 .rating strong { font-size: 20px; }
 .rating small { margin-inline-start: 1em; color: #dfc597; font-weight: normal; white-space: nowrap; }
 .dimensions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(146px, 100%), 1fr)); gap: 5px 14px; }
-.dimensions span { display: grid; grid-template-columns: 5em 1fr 2ch; gap: 6px; align-items: center; font-size: 13px; }
+.dimensions span { display: grid; grid-template-columns: 6em 1fr 2ch; gap: 6px; align-items: center; font-size: 13px; }
 .dimensions meter { width: 100%; min-width: 0; }
 .dimensions meter::-webkit-meter-bar { background: #504334; border: none; }
 .dimensions meter::-webkit-meter-optimum-value { background: #d3aa69; }
