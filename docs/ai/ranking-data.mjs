@@ -676,4 +676,22 @@ export const reviews = [
 	review("gz_hulie", null, 92, [6, 7, 6, 4, 7, 7, 9], "追加目标与势力支援", ["gz_zhouyu", "gz_huanggai", "gz_daqiao"], "中", "多目标伤害，每回合限一次且需全覆盖，势力规模影响结算", ["gz_hj_miluan", "gz_hj_huihua"],
 		["惠化群摸", "多目标伤害", "敌势力群弃", "多目标回复", "友方锦囊扩展", "每回合限一次且需全覆盖", "势力规模影响结算"],
 		"爆发不靠苦肉自伤，摸牌稳定性逊英姿，同时控制多人优于国色单点", 1, "5d657a546edaf7dfd50ca63c9e75a9f1f6bf17be"),
+	// guozhan_bingqing_shi
+	review("gz_bq_hufen", null, 78, [4, 5, 4, 5, 6, 6, 9], "换位与双目标出杀", ["gz_zhangfei", "gz_zhouyu", "gz_zhanghe"], "中", "助友替换副将，受主副槽影响，亮将换位均可结算", ["gz_bq_weihui", "gz_bq_lianzhan", "gz_bq_zhuanzheng"],
+		["显位摸一", "副将转位出杀", "换位调动配将", "主将增手限", "助友替换副将", "受主副槽影响", "亮将换位均可结算"],
+		"单次换位输出逊咆哮，持牌增益不及英姿，位置操作比巧变更依赖同势力", 1, "7dcc42a85ecea7c73d2fa0f9dc27ea8ea331782c"),
+	review("gz_bq_chengjichengcui", null, 61, [2, 5, 4, 3, 4, 4, 7], "无武器时借势", ["gz_guanyu", "gz_ganning", "gz_machao"], "中", "借长兵扩大攻击，依赖他人武器和杀，人数增多提高武器上限", ["gz_bq_yangdao", "gz_bq_chuming"],
+		["收回他人交杀", "借长兵扩大攻击", "畜鸣引借刀", "借防御武器效果", "给队友转酒", "依赖他人武器和杀", "人数增多提高武器上限"],
+		"攻击范围随场变量大于马术，供杀不如武圣稳，拆牌时机取决他人而非奇袭", 1, "7dcc42a85ecea7c73d2fa0f9dc27ea8ea331782c"),
+	// guozhan_bingqing_nu
+	review("gz_bq_mengguan", null, 83, [5, 4, 5, 5, 7, 7, 8], "伏牌与判定支援", ["gz_guojia", "gz_zhenji", "gz_zhouyu"], "中", "同色给队友摸牌，手牌转藏牌有五张上限，多人判定增加窗口", ["gz_bq_jinu", "gz_bq_tianshu"],
+		["判定同色补牌", "积弩黑判不可响应", "锦囊更难被抵消", "保留救援闪桃", "同色给队友摸牌", "手牌转藏牌有五张上限", "多人判定增加窗口"],
+		"判定收益比洛神分散，不如英姿稳定，回合外支援比遗计少受伤门槛", 1, "7dcc42a85ecea7c73d2fa0f9dc27ea8ea331782c"),
+	review("gz_bq_lixiu", null, 88, [6, 6, 6, 4, 7, 6, 8], "改判定阶段与多目标杀", ["gz_zhangfei", "gz_ganning", "gz_sunshangxiang"], "中", "集中装备给己方，依赖场上装备与延时牌，角色越多越容易凑数", ["gz_bq_tijun", "gz_bq_shizhong"],
+		["装备数不同补牌", "杀可追加多名", "移装或判断牌", "转移敌方武器", "集中装备给己方", "依赖场上装备与延时牌", "角色越多越容易凑数"],
+		"群杀比咆哮更在意场上牌，移动装备多过奇袭的利用机会，装备收益要主动布置才及枭姬", 1, "7dcc42a85ecea7c73d2fa0f9dc27ea8ea331782c"),
+	// guozhan_bingqing_fa
+	review("gz_bq_simazhong", null, 65, [2, 3, 3, 6, 6, 3, 8], "伤害牌转桃与换将", ["gz_huatuo", "gz_liubei", "gz_zhaoyun"], "中", "伤害牌转桃，已用桃前伤害受限，转将需要同势力先造成伤害", ["gz_bq_chunzhi", "gz_bq_lingduo"],
+		["调换武将后续牌", "受伤时失去常规输出", "换将改变伤害手段", "伤害牌转桃", "交换濒危队友的配置", "已用桃前伤害受限", "转将需要同势力先造成伤害"],
+		"救人不如急救自由，资源转让比仁德更伤原配将，杀闪转换不如龙胆稳定", 1, "7dcc42a85ecea7c73d2fa0f9dc27ea8ea331782c"),
 ];

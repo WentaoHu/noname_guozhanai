@@ -26,3 +26,8 @@
 - `gz_hj_feilu` ← `skill/rezhuikong*.mp3`
 - `gz_hj_miluan` ← `skill/hanzhan*.mp3`
 - `gz_hj_huihua` ← `skill/xhzhiyan*.mp3`
+| 胡奋 | `gz_bq_hufen` | `dc_wangling.mp3` | 借音 |
+| 成济&成倅 | `gz_bq_chengjichengcui` | `chengjichengcui.mp3` | 同名或同角色版本 |
+| 孟观 | `gz_bq_mengguan` | `ol_guohuai.mp3` | 借音 |
+| 李秀 | `gz_bq_lixiu` | `xinxianying.mp3` | 借音 |
+| 司马衷 | `gz_bq_simazhong` | `re_zhanghe.mp3` | 借音 |

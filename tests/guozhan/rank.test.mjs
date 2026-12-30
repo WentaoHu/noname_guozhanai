@@ -41,14 +41,14 @@ async function loadGet() {
 }
 
 test("公开名单逐 ID、技能、基准和发布数据一致", async () => {
-	assert.deepEqual(publicPacks.map(pack => roster.filter(r => r.pack === pack).length), [60,15,15,10,10,10,10,5,10,10,5,15,15,15]);
-	assert.equal(reviews.length, 214);
+	assert.deepEqual(publicPacks.map(pack => roster.filter(r => r.pack === pack).length), [60,15,15,12,12,12,12,6,12,12,6,15,15,15]);
+	assert.equal(reviews.length, 219);
 	assert.equal(new Set(benchmarks).size, 30);
 	validate(reviews, roster);
 	const source = await readFile(new URL("info/baseRatings.generated.js", mode), "utf8");
 	assert.equal(source.replaceAll("\r\n", "\n"), projection(reviews));
-	assert.equal(new Set(Object.values(guozhan).flat()).size, 296);
-	assert.equal(Object.values(guozhan).flat().length, 296);
+	assert.equal(new Set(Object.values(guozhan).flat()).size, 310);
+	assert.equal(Object.values(guozhan).flat().length, 310);
 	const { get } = await loadGet();
 	for (const row of reviews) {
 		assert.equal(get.guozhanBaseScore(row.id), row.baseScore, row.id);

@@ -1,3 +1,4 @@
+import { storeCard, moveChoice, moveScore, distinctZones } from "./jinArsenalAI.js";
 import { attitudeOf } from "../../ai/queries.js";
 import { game, get, lib, ui, _status } from "noname";
 import { voices } from "./bingqingVoices.js";
@@ -475,7 +476,7 @@ const skills = {
 		async content(event, trigger, player) {
 			const max = 5 - player.countCards("s", c => c.hasGaintag("gz_bq_jinu"));
 			const cards = await player.chooseCard("h", [1, max], get.prompt2("gz_bq_jinu"), c => ["basic", "trick"].includes(get.type(c)))
-				.set("ai", c => 6 - get.value(c)).forResult("cards");
+				.set("ai", storeCard).forResult("cards");
 			if (!cards?.length) return;
 			player.logSkill("gz_bq_jinu");
 			await player.loseToSpecial(cards, "gz_bq_jinu");
@@ -518,7 +519,7 @@ const skills = {
 		async content(event, trigger, player) {
 			const cards = movable(player);
 			const { links } = await player.chooseButton([get.prompt2("gz_bq_tijun"), cards])
-				.set("ai", b => get.position(b.link) === "e" ? 5 : 1).forResult();
+				.set("ai", moveChoice).forResult();
 			if (!links?.length) return;
 			const card = links[0];
 			if (get.position(card) === "j") {
@@ -528,7 +529,7 @@ const skills = {
 				const { targets } = await player.chooseTarget("选择装备的去向", true, (_, p, t) => {
 					const card = get.event().equipment;
 					return get.owner(card) !== t && t.canEquip(card, true);
-				}).set("equipment", card).set("ai", t => get.attitude(player, t)).forResult();
+				}).set("equipment", card).set("ai", t => moveScore(get.player(), get.event().equipment, t)).forResult();
 				if (!targets) return;
 				player.logSkill("gz_bq_tijun", targets);
 				await targets[0].equip(card);
@@ -549,12 +550,12 @@ const skills = {
 			const count = x && game.hasPlayer(t => available(null, player, t));
 			const targets = count ? await player.chooseTarget(get.prompt2("gz_bq_shizhong"), [0, x], available)
 				.set("ai", t => get.effect(t, trigger.card, player, player)).forResult()
-				: await player.chooseBool(get.prompt2("gz_bq_shizhong")).set("ai", () => true).forResult();
+				: await player.chooseBool(get.prompt2("gz_bq_shizhong")).set("ai", () => distinctZones(trigger.targets)).forResult();
 			if (!targets.bool) return;
 			player.logSkill("gz_bq_shizhong", targets.targets || []);
 			player.getHistory("custom").push({ shizhong: stage(trigger) });
 			trigger.targets.addArray(targets.targets || []);
-			if (new Set(trigger.targets.map(t => t.countCards("ej"))).size === trigger.targets.length) await player.draw(trigger.targets.length);
+			if (distinctZones(trigger.targets)) await player.draw(trigger.targets.length);
 		},
 	},
 };
