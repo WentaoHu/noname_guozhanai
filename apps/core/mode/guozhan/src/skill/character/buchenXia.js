@@ -1,3 +1,4 @@
+import * as jinAI from "./jinDefianceAI.js";
 import { game, get, lib, ui, _status } from "noname";
 import * as xia from "./buchenXiaAI.js";
 import { createDecisionContext } from "../../ai/context.js";
@@ -252,6 +253,7 @@ const skills = {
 		async cost(e, t, p) {
 			e.result = await p
 				.chooseTarget("雍仪：选择有明置武将的其他角色", (_, p, x) => x !== p && positions(x, false).length)
+				.set("ai", x => jinAI.hostile(get.player(), x))
 				.forResult();
 		},
 		async content(e, t, p) {
@@ -413,7 +415,7 @@ const skills = {
 		trigger: { global: "dying" },
 		filter: (e, p) => e.player !== p && e.player.isMajor() && e.player.countCards("h") && p.countCards("h"),
 		async cost(e, t, p) {
-			e.result = await p.chooseCard("恸君：交换一张手牌", "h").forResult();
+			e.result = await p.chooseCard("恸君：交换一张手牌", "h").set("ai", jinAI.pickMaterial).forResult();
 		},
 		async content(e, t, p) {
 			const cards = (await p.choosePlayerCard(t.player, "h", true).forResult()).cards;
@@ -542,6 +544,7 @@ const skills = {
 					"hidden"
 				);
 			},
+			check: jinAI.deathTrick,
 			backup(l) {
 				return {
 					selectCard: -1,
@@ -620,7 +623,8 @@ const skills = {
 			const winner = r.winner;
 			if (winner && winner !== p && p.getCards("h").includes(e.cards[0])) await p.give(e.cards, winner);
 		},
-		ai: { order: 6, result: { target: 1 } },
+		check: jinAI.comparePrize,
+		ai: { order: 6, result: { target: (p, t) => t === p ? 1 : -0.5 } },
 	},
 	pofu: {
 		enable: "chooseToUse",
@@ -665,6 +669,7 @@ const skills = {
 		},
 	},
 	huhu: {
+		check: (_e, p) => p.countCards("h", "tao") === 0 || p.hp < 0,
 		trigger: { player: "dying" },
 		limited: true,
 		skillAnimation: true,
@@ -840,6 +845,7 @@ const skills = {
 		},
 	},
 	fuji: {
+		check: (_e, p) => jinAI.keepHand(p),
 		trigger: { player: "phaseZhunbeiBegin" },
 		async content(e, t, p) {
 			await p.draw(2);
@@ -890,7 +896,7 @@ const skills = {
 		trigger: { player: ["useCardAfter", "respondAfter"] },
 		filter: (e, p) => p !== _status.currentPhase && get.type(e.card) === "basic" && !_status.dying.length,
 		async cost(e, t, p) {
-			e.result = await p.chooseTarget("哲妇：选择体力值不小于你的角色", (_, p, x) => x.hp >= p.hp).forResult();
+			e.result = await p.chooseTarget("哲妇：选择体力值不小于你的角色", (_, p, x) => x.hp >= p.hp).set("ai", x => jinAI.retaliate(get.player(), x)).forResult();
 		},
 		async content(e, t, p) {
 			const x = e.targets[0];
@@ -902,10 +908,42 @@ const skills = {
 				await x.damage(p);
 		},
 	},
+	yidu: {
+		trigger: { player: "useCardAfter" },
+		filter(event) {
+			return get.tag(event.card, "damage") && event.targets?.some(target => unhurtTarget(event, target));
+		},
+		async cost(event, trigger, player) {
+			event.result = await player.chooseTarget(
+				"遗毒：展示一名未受此牌伤害的目标的一至两张手牌",
+				(_card, _player, target) => unhurtTarget(get.event().yiduUse, target)
+			).set("yiduUse", trigger).set("ai", target => -get.attitude(get.player(), target)).forResult();
+		},
+		async content(event, trigger, player) {
+			const [target] = event.targets;
+			if (!unhurtTarget(trigger, target)) return;
+			const { cards } = await player.choosePlayerCard(target, "h", [1, 2], true)
+				.set("prompt", "遗毒：选择要展示的手牌")
+				.set("ai", () => ui.selected.buttons.length ? 0 : 1).forResult();
+			if (!cards?.length) return;
+			await target.showCards(cards, get.translation(player) + "发动了【遗毒】");
+			const color = get.color(cards[0], target);
+			if (cards.every(card => get.color(card, target) === color)) {
+				const held = cards.filter(card => target.getCards("h").includes(card));
+				if (held.length && target.isIn()) await target.discard(held, player);
+			}
+		},
+	},
 };
 function diamonds(e) {
 	if (e.type !== "discard" || e.getlx === false) return [];
 	return (e.cards2 || e.cards || []).filterInD("d").filter(c => get.suit(c) === "diamond");
+}
+
+// 按使用事件区分同名牌、转化牌和追加目标。伤害源变化不改变本次用牌的归属。
+function unhurtTarget(use, target) {
+	return use.targets.includes(target) && target.isIn() && target.countCards("h") > 0 &&
+		!target.getHistory("damage", damage => damage.getParent("useCard") === use).length;
 }
 
 const voices = {

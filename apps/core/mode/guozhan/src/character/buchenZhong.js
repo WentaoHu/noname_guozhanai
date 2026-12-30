@@ -9,7 +9,7 @@ const roster = {
 	gz_xf_huangquan: ["male", ["shu", "wei"], 3, ["gz_bc_jianshu", "gz_bc_zhongqin"], "xf_huangquan.mp3"],
 	gz_bc_zhugedan: ["male", ["wei", "wu"], 4, ["gz_bc_gongao", "gz_bc_juyi"], "zhugedan.mp3"],
 	gz_bc_caimaozhangyun: ["male", ["wei", "qun"], 4, ["gz_bc_zhuliu", "gz_bc_dielang"], "caimaozhangyun.mp3"],
-	gz_luzhi: ["male", ["wei", "jin"], 3, ["gz_bc_weijing", "gz_bc_qingzhong"], "luzhi.mp3"],
+	gz_bc_luzhi: ["male", ["wei", "jin"], 3, ["gz_bc_weijing", "gz_bc_qingzhong"], "gz_bc_luzhi.mp3"],
 	gz_bc_haopu: ["male", ["shu", "wu"], 4, ["gz_bc_weigu"], "haopu.mp3"],
 	gz_bc_liyan: ["male", ["shu", "qun"], 4, ["gz_bc_duyun", "gz_bc_hengzi"], "liyan.mp3"],
 	gz_bc_luoxian: ["male", ["shu", "jin"], 4, ["gz_bc_jieshou"], "luoxian.mp3"],
@@ -21,7 +21,7 @@ const roster = {
 	gz_bc_huanghao: ["male", ["shu"], 3, ["gz_bc_qinqing", "gz_bc_huisheng"], "huanghao.mp3"],
 	gz_bc_cenhun: ["male", ["wu"], 3, ["gz_bc_xingzhu", "gz_bc_zhongshi"], "cenhun.mp3"],
 	gz_bc_zhangbaozhangliang: ["male", ["qun"], 4, ["gz_bc_guifa", "gz_bc_yibian"], "false"],
-	gz_yangjun: ["male", ["jin"], 3, ["gz_bc_jiezhao"], "false"],
+	gz_bc_yangjun: ["male", ["jin"], 3, ["gz_bc_jiezhao"], "false"],
 };
 
 export default Object.fromEntries(Object.entries(roster).map(([id, [sex, groups, hp, skills, death]]) => [

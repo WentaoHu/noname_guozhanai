@@ -1,3 +1,4 @@
+import * as jinAI from "./jinDefianceAI.js";
 import { attitudeOf, isAlly, ownCount } from "../../ai/queries.js";
 import { game, get, lib, ui, _status } from "noname";
 import { offerSwap, chooseSlot } from "../../generalSwap.js";
@@ -273,6 +274,7 @@ const skills = {
 		subSkill: { used: { ...record } },
 	},
 	gongqin: {
+		check: (e, p) => attitudeOf(p, e.player) > 0,
 		round: 1,
 		trigger: { global: "dying" },
 		filter: (e, p) => e.player !== p,
@@ -440,6 +442,7 @@ const skills = {
 		ai: { respondSha: true, respondShan: true, order: 6, result: { player: 1 } },
 	},
 	qingzhong: {
+		check: (_e, p) => jinAI.exchange(p),
 		trigger: { player: "phaseUseBegin" },
 		async content(e, t, p) {
 			await p.draw(2);
@@ -521,6 +524,7 @@ const skills = {
 		},
 	},
 	jieshou: {
+		check: (e, p) => jinAI.hostile(p, e.player) > 0 && (p.hp > 1 || e.player.countCards("e") > 0),
 		trigger: { target: "useCardToTargeted" },
 		filter: (e, p) =>
 			alone(e) &&
@@ -603,7 +607,8 @@ const skills = {
 		viewAs: { name: "juedou" },
 		filter: (e, p) => !p.hasSkill("gz_bc_chuhai_used"),
 		group: "gz_bc_chuhai_after",
-		ai: { order: 6 },
+		check: jinAI.pickMaterial,
+		ai: { order: 6, result: { player: (p, t) => jinAI.clearTarget(null, p, t) } },
 		subSkill: {
 			used: { charlotte: true },
 			after: {
@@ -631,6 +636,7 @@ const skills = {
 		},
 	},
 	xingshen: {
+		check: (e, p) => !p.getHistory("useSkill", h => h.skill === e.name).length || p.countCards("he", c => jinAI.pickMaterial(c) > 0) >= 2,
 		trigger: { global: "damageEnd" },
 		filter: (e, p) => ally(p, e.player),
 		async content(e, t, p) {
@@ -645,7 +651,7 @@ const skills = {
 		async cost(e, t, p) {
 			e.result = await p
 				.chooseTarget("离伤：取消任意个目标", [1, t.targets.length], (_, p, x) => get.event().options.includes(x))
-				.set("options", t.targets)
+				.set("options", t.targets).set("use", t).set("ai", jinAI.protectTarget)
 				.forResult();
 		},
 		async content(e, t, p) {
@@ -899,7 +905,7 @@ const skills = {
 		direct: true,
 		filter: (e, p) => !e.bcHelp && p.countCards("he") && (e.player !== p || trick(e.card)),
 		async content(e, t, p) {
-			const cards = (await p.chooseCard("截诏：置于牌堆顶以助战", "he").forResult()).cards;
+			const cards = (await p.chooseCard("截诏：置于牌堆顶以助战", "he").set("actor", t.player).set("ai", jinAI.helpCard).forResult()).cards;
 			if (!cards?.length) return;
 			p.logSkill(e.name);
 			await p.lose(cards, ui.cardPile, "insert");

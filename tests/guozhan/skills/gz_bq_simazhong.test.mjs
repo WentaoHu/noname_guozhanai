@@ -18,7 +18,7 @@ export const scenarios = [
 		name: "发·司马衷：同势力出牌阶段先造成伤害才可以交换司马衷",
 		seed: 632,
 		players: [
-			{ main: "gz_bq_simazhong", vice: "gz_jin_zhangchunhua", hp: 3, maxHp: 4 },
+			{ main: "gz_bq_simazhong", vice: "gz_hanjin_jin_zhangchunhua", hp: 3, maxHp: 4 },
 			{ main: "gz_bq_mengguan", vice: "gz_bq_lixiu", hp: 4, maxHp: 4, hand: ["sha:club"] },
 			{ main: "gz_bq_caochun", vice: "gz_zhangliao" },
 		],

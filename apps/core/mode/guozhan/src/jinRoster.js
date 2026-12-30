@@ -7,7 +7,7 @@ const roster = new Set([
 	"gz_hanjin_jin_zhanghuyuechen", "gz_hanjin_jin_yanghuiyu", "gz_hanjin_jin_wangjun",
 	"gz_hanjin_jin_wenyang", "gz_hanjin_jin_shibao", "gz_hanjin_jin_zhanghua",
 	// guozhan_zhen
-	"gz_duyu", "gz_malong",
+	"gz_hj_duyu", "gz_hj_malong",
 	// guozhan_shi
 	"gz_qianhong", "gz_wanghun",
 	// guozhan_bian
@@ -22,6 +22,16 @@ const roster = new Set([
 	"gz_bq_mengguan", "gz_bq_lixiu",
 	// guozhan_bingqing_fa
 	"gz_bq_simazhong",
+	// guozhan_buchen_shang
+	"gz_bc_liuyuan", "gz_bc_wangji", "gz_bc_qiaozhou",
+	"gz_bc_wuyan", "gz_bc_xiangxiu", "gz_bc_fugu",
+	// guozhan_buchen_zhong
+	"gz_bc_liushi", "gz_bc_luzhi", "gz_bc_luoxian",
+	"gz_bc_zhouchu", "gz_bc_ruanji", "gz_bc_yangjun",
+	// guozhan_buchen_xia
+	"gz_bc_huyanshi", "gz_bc_simafu", "gz_bc_huoyi",
+	"gz_bc_taohuang", "gz_bc_liuling", "gz_bc_yangyanyangzhi",
+	"gz_bc_guohuai",
 ]);
 
 export function maintainedJin(id) {
