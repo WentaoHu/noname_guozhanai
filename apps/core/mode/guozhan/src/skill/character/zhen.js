@@ -1,3 +1,4 @@
+import { attitudeOf } from "../../ai/queries.js";
 import { lib, game, ui, get, ai, _status } from "noname";
 
 function equipSlotOpen(target, card) {
@@ -83,7 +84,7 @@ export default {
 						return 6 - get.value(card);
 					},
 					ai2(target) {
-						return get.attitude(get.player(), target) - 3;
+						return attitudeOf(get.player(), target) - 3;
 					},
 				})
 				.setHiddenSkill("fake_huyuan")
