@@ -730,6 +730,14 @@ table {
 	transition-property: opacity;
 	overflow: hidden;
 }
+/* 选将时固定在左上角，给武将和提示留出空间，忽略对局中保存的拖动偏移。 */
+#arena.choose-character > #roundmenu {
+	left: max(8px, calc(env(safe-area-inset-left, 0px) / var(--game-ui-scale, 1)));
+	top: 8px;
+	transform-origin: top left;
+	transform: scale(max(1, calc(0.88 / var(--game-ui-scale, 1)))) !important;
+	touch-action: manipulation;
+}
 #arena:not(.phone) #roundmenu {
 	display: none !important;
 }

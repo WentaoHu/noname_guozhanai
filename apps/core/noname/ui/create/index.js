@@ -2603,8 +2603,16 @@ export class Create {
 			return false;
 		};
 		ui.click.resetround = resetround;
+		// 选将时只响应浏览器判定的轻点，避免拖动、长按复位或触发全局滑动手势。
+		ui.roundmenu.addEventListener("click", () => {
+			if (ui.arena.classList.contains("choose-character")) ui.click.roundmenu();
+		});
 		if (lib.config.touchscreen) {
 			ui.roundmenu.addEventListener("touchstart", function (e) {
+				if (ui.arena.classList.contains("choose-character")) {
+					e.stopPropagation();
+					return;
+				}
 				_status.draggingroundmenu = true;
 				ui.roundmenu._dragorigin = {
 					clientX: e.touches[0].clientX,
@@ -2620,7 +2628,7 @@ export class Create {
 				}, 1000);
 			});
 		} else {
-			ui.roundmenu.oncontextmenu = resetround;
+			ui.roundmenu.oncontextmenu = e => ui.arena.classList.contains("choose-character") ? false : resetround(e);
 		}
 		if (!lib.config.remember_round_button) {
 			game.saveConfig("roundmenu_transform");
