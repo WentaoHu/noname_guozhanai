@@ -1,7 +1,7 @@
 import { game, get, lib, _status } from "noname";
 
 // 单阶段用于隔离技能。需要回合开始、历史重置和回合结束时用 turn。
-export async function execute({ type, player: seat, turn = seat, phases, roundStart = false, slots, plays, card, target, nature, allowed, extraRandom = false, amount = 1 }) {
+export async function execute({ type, player: seat, probeIndex, turn = seat, phases, roundStart = false, slots, plays, card, target, nature, allowed, extraRandom = false, amount = 1 }) {
 	const actor = game.players[seat - 1];
 	const current = game.players[turn - 1];
 	if (!actor || !current) throw Error("无效座位");
@@ -43,6 +43,9 @@ export async function execute({ type, player: seat, turn = seat, phases, roundSt
 		const material = actor.getCards("h").find(item => item.name === card);
 		if (!material || !lib.skill[slots[0]]) throw Error("武将牌上的牌无效");
 		await actor.addToExpansion(material, actor, "giveAuto").gaintag.add(slots[0]);
+	} else if (type === "jinFormationAI") {
+		const { probe } = await import("/tests/skills/jinFormationAI.test.mjs");
+		await probe(probeIndex);
 	} else if (type === "jinStandardAI") {
 		const { checkJinAI } = await import("/tests/skills/jinAI.test.mjs");
 		await checkJinAI();

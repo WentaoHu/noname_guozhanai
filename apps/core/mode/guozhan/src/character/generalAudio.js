@@ -2,6 +2,15 @@ import { guozhanRosterCharacterVisible } from "../pool.js";
 
 // 国战公开武将独立语音：只引用发布库中的文件，避免跨包角色/技能 ID 回查。
 export const generalDeathAudio = {
+	"gz_hj_duyu": ["gz_hj_duyu.mp3"],
+	"gz_hj_malong": ["gz_hj_malong.mp3"],
+	"gz_qianhong": ["gz_qianhong.mp3"],
+	"gz_wanghun": ["gz_wanghun.mp3"],
+	"gz_xunxu": ["gz_xunxu.mp3"],
+	"gz_chenqian": ["gz_chenqian.mp3"],
+	"gz_hj_weiguan": ["gz_hj_weiguan.mp3"],
+	"gz_jiananfeng": ["gz_jiananfeng.mp3"],
+	"gz_hulie": ["gz_hulie.mp3"],
 	"gz_hanjin_jin_simayan": ["gz_hanjin_jin_simayan.mp3"],
 	"gz_hanjin_jin_simashi": ["gz_hanjin_jin_simashi.mp3"],
 	"gz_hanjin_jin_simazhao": ["gz_hanjin_jin_simazhao.mp3"],
@@ -591,6 +600,18 @@ export const generalDeathAudio = {
 
 export const generalSkillAudio = {
 	"gz_bc_yidu": ["skill/gz_bc_yidu1.mp3", "skill/gz_bc_yidu2.mp3"],
+	"gz_hj_lierong": ["skill/gz_hj_lierong1.mp3", "skill/gz_hj_lierong2.mp3"],
+	"gz_hj_qinbian": ["skill/gz_hj_qinbian1.mp3", "skill/gz_hj_qinbian2.mp3"],
+	"gz_hj_yingzheng": ["skill/gz_hj_yingzheng1.mp3", "skill/gz_hj_yingzheng2.mp3"],
+	"gz_hj_bolv": ["skill/gz_hj_bolv1.mp3", "skill/gz_hj_bolv2.mp3"],
+	"gz_hj_huru": ["skill/gz_hj_huru1.mp3", "skill/gz_hj_huru2.mp3"],
+	"gz_hj_wudu": ["skill/gz_hj_wudu1.mp3", "skill/gz_hj_wudu2.mp3"],
+	"gz_hj_chengxi": ["skill/gz_hj_chengxi1.mp3", "skill/gz_hj_chengxi2.mp3"],
+	"gz_hj_zhuizhu": ["skill/gz_hj_zhuizhu1.mp3", "skill/gz_hj_zhuizhu2.mp3"],
+	"gz_hj_shangbai": ["skill/gz_hj_shangbai1.mp3", "skill/gz_hj_shangbai2.mp3"],
+	"gz_hj_feilu": ["skill/gz_hj_feilu1.mp3", "skill/gz_hj_feilu2.mp3"],
+	"gz_hj_miluan": ["skill/gz_hj_miluan1.mp3", "skill/gz_hj_miluan2.mp3"],
+	"gz_hj_huihua": ["skill/gz_hj_huihua1.mp3", "skill/gz_hj_huihua2.mp3"],
 	"gz_hanjin_jin_weizhan": ["skill/gz_hanjin_jin_weizhan1.mp3", "skill/gz_hanjin_jin_weizhan2.mp3"],
 	"gz_hanjin_jin_fuxin": ["skill/gz_hanjin_jin_fuxin1.mp3", "skill/gz_hanjin_jin_fuxin2.mp3"],
 	"gz_hanjin_jin_chuitong": ["skill/gz_hanjin_jin_chuitong1.mp3", "skill/gz_hanjin_jin_chuitong2.mp3"],

@@ -22,7 +22,7 @@ const roster = {
 	gz_zhugeke: ["male", ["wu"], 3, ["aocai", "gzduwu"], "gz_zhugeke.mp3"],
 	gz_huangzu: ["male", ["qun"], 4, ["gz_bc_xishe"], "gz_huangzu.mp3"],
 	gz_bc_yangyanyangzhi: ["female", ["jin"], 3, ["gz_bc_fuji", "gz_bc_huomai"], "false"],
-	gz_bc_guohuai: ["female", ["jin"], 3, ["gz_bc_zhefu", "gz_bc_yidu"], "jin_guohuai.mp3"],
+	gz_bc_guohuai: ["female", ["jin"], 3, ["gz_bc_zhefu", "gz_bc_yidu"], "gz_bc_guohuai.mp3"],
 };
 
 export default Object.fromEntries(Object.entries(roster).map(([id, [sex, groups, hp, skills, death]]) => [

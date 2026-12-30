@@ -644,4 +644,36 @@ export const reviews = [
 	review("gz_hanjin_jin_zhanghua", null, 72, [6, 4, 1, 4, 7, 7, 8], "同势力调牌", ["gz_liubei", "gz_zhouyu", "gz_re_lusu"], "中", "增加同伴摸牌并收取展示牌，使用和打出受花色限制；四花色奖赏依赖整回合用牌", ["gz_hanjin_jin_fuli", "gz_hanjin_jin_fengwu"],
 		["展示牌转入并可额摸", "额外用牌", "可安排队友用控制牌", "四花色可回血", "使队友额外用牌", "摸牌阶段有固定窗口", "统计全回合用牌"],
 		"分牌自由度低于仁德，收益频次高于英姿但有花色代价，资源调配不及缔盟", 1, "b5d1f98234f81270f8295d539a6b79b9228f2257"),
+	// guozhan_zhen
+	review("gz_hj_duyu", null, 85, [7, 4, 5, 5, 6, 6, 8], "整手筛牌与复用", ["gz_zhouyu", "gz_guojia", "gz_zhanghe"], "中", "三陈换三补牌，三类别制约复原，主副技排斥", ["gz_hj_sanchen", "gz_hj_pozhu", "gz_hj_wuku"],
+		["三陈换三补牌", "破竹复用锦囊", "破竹拆手", "武库可复用防御", "同伴也可整理", "三类别制约复原", "主副技排斥"],
+		"换牌面大于英姿但净增少，复原不及遗计普适，控制低于巧变", 1, "5d657a546edaf7dfd50ca63c9e75a9f1f6bf17be"),
+	review("gz_hj_malong", null, 73, [3, 5, 4, 5, 5, 6, 8], "换装突击", ["gz_ganning", "gz_machao", "gz_sunshangxiang"], "中", "交换后追杀，要求两处有装备，受围攻关系影响", ["gz_hj_fengxie", "gz_hj_zhuixing"],
+		["夺取优质装备", "交换后追杀", "破坏防具", "围攻减伤", "队列换装", "要求两处有装备", "受围攻关系影响"],
+		"拆牌不及奇袭自由，爆发看马术距离，移装价值须结合枭姬", 1, "5d657a546edaf7dfd50ca63c9e75a9f1f6bf17be"),
+	// guozhan_shi
+	review("gz_qianhong", null, 56, [2, 5, 4, 2, 3, 4, 6], "卖血突进", ["gz_dianwei", "gz_zhangfei", "gz_ganning"], "中", "烈戎额外火杀，需合法远位，注意多国座距", ["gz_hj_lierong", "gz_hj_qinbian"],
+		["勤边可回牌", "烈戎额外火杀", "逐近弃远", "卖血风险", "拆远敌防具", "需合法远位", "注意多国座距"],
+		"比强袭更吃防御响应，额外杀不如咆哮连续，控制逊于奇袭", 1, "5d657a546edaf7dfd50ca63c9e75a9f1f6bf17be"),
+	review("gz_wanghun", null, 50, [2, 5, 2, 2, 2, 4, 6], "横置追击", ["gz_zhangfei", "gz_huanggai", "gz_zhanghe"], "中", "横置解除次数，横置窗口有限，换副将代价", ["gz_hj_zongrong", "gz_hj_chuanzheng"],
+		["击杀补牌", "横置解除次数", "限制对方留牌", "移除副将损失", "跟随横置集火", "横置窗口有限", "换副将代价"],
+		"比咆哮更看目标，兑现慢于苦肉，主动性比巧变低", 1, "5d657a546edaf7dfd50ca63c9e75a9f1f6bf17be"),
+	// guozhan_bian
+	review("gz_xunxu", null, 74, [6, 3, 1, 4, 7, 7, 8], "应变条件调整", ["gz_guojia", "gz_zhouyu", "gz_xunyu"], "中", "帮助同势力触发，重铸稳定但应变有限，多人应变共享", ["gz_hj_yingzheng", "gz_hj_bolv"],
+		["应政回收", "强化应变杀", "干预应变门槛", "回收防御牌", "帮助同势力触发", "重铸稳定但应变有限", "多人应变共享"],
+		"回收频次可比遗计，主动牌差低于英姿，依赖同伴高于节命", 1, "5d657a546edaf7dfd50ca63c9e75a9f1f6bf17be"),
+	review("gz_chenqian", null, 60, [3, 4, 4, 4, 3, 5, 5], "验牌减伤", ["gz_xuzhu", "gz_guojia", "gz_diaochan"], "中", "武督逼伤，展示类别有波动，明将后威慑", ["gz_hj_huru", "gz_hj_wudu"],
+		["同花色可得牌", "武督逼伤", "亮牌压制", "同类别减伤", "公开信息辅助集火", "展示类别有波动", "明将后威慑"],
+		"直接伤害低于裸衣，减伤比遗计更依赖类别，控制不及离间确定", 1, "5d657a546edaf7dfd50ca63c9e75a9f1f6bf17be"),
+	// guozhan_quan
+	review("gz_hj_weiguan", null, 73, [3, 4, 5, 5, 7, 4, 7], "军令与救援", ["gz_huatuo", "gz_ganning", "gz_xunyu"], "中", "救队友与调度，准备阶段需选对阵营，依赖势力明置", ["gz_hj_chengxi", "gz_hj_zhuizhu"],
+		["以逸待劳换牌", "弃非基本伤害", "军令压制", "可阻止致命伤", "救队友与调度", "准备阶段需选对阵营", "依赖势力明置"],
+		"急救时机少于华佗，群体换牌比奇袭更两面，支援面广于节命", 1, "5d657a546edaf7dfd50ca63c9e75a9f1f6bf17be"),
+	review("gz_jiananfeng", null, 64, [3, 5, 5, 4, 3, 3, 7], "区域清除与临危换将", ["gz_ganning", "gz_diaochan", "gz_huatuo"], "中", "协助终结濒死者，依赖先伤及对方决定，副将资源影响弃权", ["gz_hj_shangbai", "gz_hj_feilu"],
+		["废戮可保将", "协助终结濒死者", "伤败拆三处", "移将救回同伴", "濒死救援", "依赖先伤及对方决定", "副将资源影响弃权"],
+		"收益上限高于奇袭，收尾低于离间可控性，保命不及急救可续", 1, "5d657a546edaf7dfd50ca63c9e75a9f1f6bf17be"),
+	// guozhan_fenbi
+	review("gz_hulie", null, 92, [6, 7, 6, 4, 7, 7, 9], "追加目标与势力支援", ["gz_zhouyu", "gz_huanggai", "gz_daqiao"], "中", "多目标伤害，每回合限一次且需全覆盖，势力规模影响结算", ["gz_hj_miluan", "gz_hj_huihua"],
+		["惠化群摸", "多目标伤害", "敌势力群弃", "多目标回复", "友方锦囊扩展", "每回合限一次且需全覆盖", "势力规模影响结算"],
+		"爆发不靠苦肉自伤，摸牌稳定性逊英姿，同时控制多人优于国色单点", 1, "5d657a546edaf7dfd50ca63c9e75a9f1f6bf17be"),
 ];

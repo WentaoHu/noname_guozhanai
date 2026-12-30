@@ -259,7 +259,7 @@ try {
 		const ids = get.guozhanPrepareChoicePool(get.guozhanEnabledCharacters());
 		if (ids.filter(id => id.startsWith("gz_hanjin_jin_")).length !== 15) throw Error("晋标准选将人数异常");
 		const { guozhanRosterCharacterVisible } = await import("/mode/guozhan/src/pool.js");
-		if (ids.some(id => !guozhanRosterCharacterVisible(lib.character[id], id))) throw Error("旧晋将混入选将池");
+		if (ids.some(id => !guozhanRosterCharacterVisible(lib.character[id], id))) throw Error("归档旧晋将混入选将池");
 		if (ids.includes("gz_db_wenyang")) throw Error("旧配置使已归档文鸯回到选将池");
 		const vice = lib.element.Player.prototype.getGuozhanGroup.call({ name1: "gz_zhonghui", name2: "gz_mengda" }, 1);
 		return {
@@ -271,7 +271,7 @@ try {
 		};
 	});
 	assert.deepEqual(result, { vice: "shu", mengda: true, tangzi: false, groups: ["wei", "shu"], wei: false, shu: true, jin: true });
-	console.log("PASS 双势力旧将归档、不臣三篇势力、晋将按分包登记与汉晋应变开放、主页将池保存、立绘及禁魏后的孟达配将");
+	console.log("PASS 双势力旧将归档、不臣三篇势力、晋将按维护名单与汉晋应变条件开放、主页将池保存、立绘及禁魏后的孟达配将");
 } finally {
 	await browser.close();
 }

@@ -12,7 +12,7 @@ const profile = (id, slot, disabled = []) =>
 	general(id, skills(id), continuousRank(guozhanBaseScore(id)), slot, key => disabled.includes(key));
 
 test("AI-04 公开分包、技能版本与冲突明细", () => {
-	assert.equal(pool.size, 205);
+	assert.equal(pool.size, 214);
 	for (const [id, annotation] of Object.entries(tags)) {
 		assert.ok(pool.has(id), id);
 		for (const skill of Object.keys(annotation)) assert.ok(skills(id).includes(skill), id + " " + skill);
@@ -98,4 +98,17 @@ test("AI-04 晋标准：逐将有评分和实际技能标签，失去技能后�
 	const a = profile("gz_hanjin_jin_simazhao", 0), b = profile("gz_hanjin_jin_jiachong", 1);
 	assert.ok(contributions([a, b]).some(row => row.effectKey === "cards"));
 	assert.deepEqual(contributions([a, profile(b.id, 1, skills(b.id))]), []);
+});
+
+test("AI-04 阵势变权与分壁：晋将印刷技能、资源匹配和移除成本", () => {
+	const ids = ["gz_hj_duyu", "gz_hj_malong", "gz_qianhong", "gz_wanghun", "gz_xunxu", "gz_chenqian", "gz_hj_weiguan", "gz_jiananfeng", "gz_hulie"];
+	for (const id of ids) {
+		assert.ok(guozhanBaseScore(id) > 0, id);
+		assert.ok(!profile(id, 0).fallback, id);
+		assert.equal(runtimeRank([profile(id, 0, skills(id))], 0), 0, id);
+	}
+	const pair = [profile("gz_hj_duyu", 0), profile("gz_hulie", 1)];
+	assert.ok(contributions(pair).some(item => item.effectKey === "cards"));
+	assert.ok(removalCost(pair, 1) > runtimeRank(pair, 1));
+	assert.deepEqual(contributions([pair[0], profile(pair[1].id, 1, skills(pair[1].id))]), []);
 });

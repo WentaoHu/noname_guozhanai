@@ -1,3 +1,4 @@
+import { cycleTarget, equipmentSwap, keepDefense } from "./hanjinFormationAI.js";
 import { attitudeOf, isAlly, knownHandOf, viewFor } from "../../ai/queries.js";
 import { beiwuCost, liuzhuPlan } from "./fenbiAI.js";
 import { lib, game, ui, get, _status } from "noname";
@@ -474,7 +475,7 @@ export default {
 			player.storage.gz_hj_pozhu_x = (player.storage.gz_hj_pozhu_x || 0) + 1;
 			player.addTempSkill("gz_hj_pozhu_clear", "phaseUseAfter");
 		},
-		ai: { order: 8, result: { target: 1 } },
+		ai: { order: 8, result: { target: cycleTarget } },
 		subSkill: { clear: { charlotte: true, onremove(player) { delete player.storage.gz_hj_sanchen_used; } } },
 	},
 	gz_hj_pozhu: {
@@ -489,6 +490,7 @@ export default {
 			return used < (player.storage.gz_hj_pozhu_x || 0) && player.countCards("h") && event.filterCard({ name: "chuqibuyi" }, player, event);
 		},
 		filterCard: true,
+		check: keepDefense,
 		position: "h",
 		viewAs: { name: "chuqibuyi" },
 		prompt: "将一张手牌当【出其不意】使用",
@@ -527,10 +529,10 @@ export default {
 		multitarget: true,
 		async content(event, _trigger, player) {
 			const [first, second] = event.targets;
-			const firstCard = (await player.choosePlayerCard(first, "e", true).set("prompt", "锋械：选择第一名角色交出的装备").forResult()).cards?.[0];
+			const firstCard = (await player.choosePlayerCard(first, "e", true).set("prompt", "锋械：选择第一名角色交出的装备").set("ai", b => -get.equipValue(b.link, first)).forResult()).cards?.[0];
 			if (!firstCard) return;
 			const blocked = !second.canEquip(firstCard, false);
-			const picked = await player.choosePlayerCard(second, "e", true).set("prompt", "锋械：选择第二名角色交出的装备").set("filterButton", button => !blocked || get.subtype(button.link) === get.subtype(firstCard)).forResult();
+			const picked = await player.choosePlayerCard(second, "e", true).set("prompt", "锋械：选择第二名角色交出的装备").set("filterButton", button => !blocked || get.subtype(button.link) === get.subtype(firstCard)).set("ai", b => get.equipValue(b.link, player)).forResult();
 			const secondCard = picked.cards?.[0];
 			if (!secondCard || secondCard === firstCard) return;
 			await game.loseAsync({
@@ -548,11 +550,11 @@ export default {
 			const other = first === player ? second : second === player ? first : null;
 			if (!other?.isIn()) return;
 			const queue = game.filterPlayer(current => current === other || other.inline(current));
-			const control = queue.length > 1 ? await player.chooseControl("该角色", "其队列").set("prompt", "锋械：视为使用【杀】").forResult("control") : "该角色";
+			const control = queue.length > 1 ? await player.chooseControl("该角色", "其队列").set("prompt", "锋械：视为使用【杀】").set("ai", () => Number(queue.some(t => t !== other && get.effect(t, { name: "sha" }, player, player) > 0) && queue.every(t => t === player || get.effect(t, { name: "sha" }, player, player) >= 0))).forResult("control") : "该角色";
 			const shaTargets = (control === "其队列" ? queue : [other]).filter(current => current !== player && player.canUse({ name: "sha" }, current, false));
 			if (shaTargets.length) await player.useCard({ name: "sha", isCard: true }, shaTargets, false);
 		},
-		ai: { order: 7, result: { target: -1 } },
+		ai: { order: 7, result: { target: equipmentSwap } },
 	},
 	gz_hj_zhuixing: {
 		audio: "jsrgxunji",

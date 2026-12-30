@@ -12,13 +12,13 @@ export const aozhan = {
 
 // Only records outside the public ordinary pool remain hand-maintained here.
 export const guozhan = {
-	8: ["gz_hulie", "gz_lifeng", "gz_beimihu", "gz_huaxin", "gz_zhonghui", "gz_simazhao", "gz_jsrg_liuyan", "gz_sb_lvbu", "gz_yl_yuanshu", "gz_zhugedan"],
+	8: ["gz_lifeng", "gz_beimihu", "gz_huaxin", "gz_zhonghui", "gz_simazhao", "gz_jsrg_liuyan", "gz_sb_lvbu", "gz_yl_yuanshu", "gz_zhugedan"],
 	7: ["gz_xianglang", "gz_wangyi", "gz_jianggan", "gz_hetaihou", "gz_sp_duyu", "gz_gongsunyuan", "gz_re_nanhualaoxian", "gz_xin_zhuran", "gz_pot_weiyan"],
 	6: ["gz_caoang", "gz_tengyin", "gz_lingcao", "gz_zhouyi", "gz_re_xunchen", "gz_fuwan", "gz_zhugejin", "gz_yangxiu", "gz_tw_tianyu", "gz_yangwan", "gz_wangling"],
 	5: ["gz_bulianshi", "gz_re_panshu", "gz_liqueguosi", "gz_miheng", "gz_zumao", "gz_tw_xiahoushang"],
-	4: ["gz_chenqian", "gz_mazhong", "gz_caozhen", "gz_zongyu", "gz_sunchen", "gz_liaohua", "gz_tw_liufuren"],
-	3: ["gz_qianhong", "gz_wanghun", "gz_maliang", "gz_dongzhuo", "gz_chendao", "gz_old_huaxiong", "gz_gaoshun"],
-	2: ["gz_xunxu", "gz_cuimao", "gz_jiangfei", "gz_luyusheng", "gz_kongrong"],
+	4: ["gz_mazhong", "gz_caozhen", "gz_zongyu", "gz_sunchen", "gz_liaohua", "gz_tw_liufuren"],
+	3: ["gz_maliang", "gz_dongzhuo", "gz_chendao", "gz_old_huaxiong", "gz_gaoshun"],
+	2: ["gz_cuimao", "gz_jiangfei", "gz_luyusheng", "gz_kongrong"],
 	1: ["gz_sufei", "gz_yanyan"],
 };
 

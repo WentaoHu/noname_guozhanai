@@ -206,4 +206,13 @@ export const baseRatings = {
 	"gz_hanjin_jin_wenyang": { baseScore: 80, dimensions: [8, 6, 1, 6, 3, 6, 8] },
 	"gz_hanjin_jin_shibao": { baseScore: 55, dimensions: [2, 4, 3, 2, 5, 4, 7] },
 	"gz_hanjin_jin_zhanghua": { baseScore: 72, dimensions: [6, 4, 1, 4, 7, 7, 8] },
+	"gz_hj_duyu": { baseScore: 85, dimensions: [7, 4, 5, 5, 6, 6, 8] },
+	"gz_hj_malong": { baseScore: 73, dimensions: [3, 5, 4, 5, 5, 6, 8] },
+	"gz_qianhong": { baseScore: 56, dimensions: [2, 5, 4, 2, 3, 4, 6] },
+	"gz_wanghun": { baseScore: 50, dimensions: [2, 5, 2, 2, 2, 4, 6] },
+	"gz_xunxu": { baseScore: 74, dimensions: [6, 3, 1, 4, 7, 7, 8] },
+	"gz_chenqian": { baseScore: 60, dimensions: [3, 4, 4, 4, 3, 5, 5] },
+	"gz_hj_weiguan": { baseScore: 73, dimensions: [3, 4, 5, 5, 7, 4, 7] },
+	"gz_jiananfeng": { baseScore: 64, dimensions: [3, 5, 5, 4, 3, 3, 7] },
+	"gz_hulie": { baseScore: 92, dimensions: [6, 7, 6, 4, 7, 7, 9] },
 };

@@ -161,7 +161,8 @@ const settings = shallowRef(readGuozhanPoolSettings(false));
 const deckMode = ref("normal");
 const jinLocked = computed(() => !canEnableJin(settings.value, deckMode.value));
 function blocked(key: string) {
-  return jinLocked.value && (key === "jin" || key === "guozhan_hanjin_jin" || key.startsWith("gz_hanjin_jin_"));
+  const info = roster.value?.characters[key];
+  return jinLocked.value && (key === "jin" || key === "guozhan_hanjin_jin" || info?.group === "jin" || info?.doubleGroup?.includes("jin") === true);
 }
 const category = shallowRef<Category>(guozhanCategories[0]);
 const selected = ref<string | null>(null);

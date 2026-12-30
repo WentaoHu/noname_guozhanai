@@ -43,12 +43,10 @@ async function setupMatch({ selected, deck, adaptation, experiment }) {
 		for (const pack of ["guozhan_default", "guozhan_han"]) if (!enabled.includes(pack)) enabled.push(pack);
 	}
 	if (enabled.some(key => !packs[key]?.length)) throw Error("Invalid character pack");
-	const { canEnableJin, guozhanRosterCharacterVisible } = await import("/mode/guozhan/src/pool.js");
+	const { canEnableJin, guozhanCharacterEnabled } = await import("/mode/guozhan/src/pool.js");
 	if (enabled.includes("guozhan_hanjin_jin") && !canEnableJin({ hanjinAdaptation: adaptation }, deck)) {
 		throw Error("晋标准须使用汉晋应变牌堆并开启应变");
 	}
-	const pool = new Set(enabled.flatMap(key => packs[key]).filter(id => guozhanRosterCharacterVisible(mode.characterPack.mode_guozhan[id], id)));
-	if (!selected && pool.size !== 40) throw Error("请核对矢弩发与不臣上将池");
 	lib.config.guozhan_pool = {
 		packs: Object.fromEntries(Object.keys(packs).map(key => [key, enabled.includes(key)])),
 		factions: { jin: enabled.includes("guozhan_hanjin_jin") },
@@ -57,6 +55,10 @@ async function setupMatch({ selected, deck, adaptation, experiment }) {
 	lib.config.mode_config.guozhan.player_number = 8;
 	lib.config.mode_config.guozhan.guozhan_mode = deck;
 	lib.config.guozhan_pool.hanjinAdaptation = adaptation;
+	const pool = new Set(enabled.flatMap(pack => packs[pack].filter(id =>
+		guozhanCharacterEnabled(lib.config.guozhan_pool, id, mode.characterPack.mode_guozhan[id], pack, deck)
+	)));
+	if (!selected && pool.size !== 40) throw Error("请核对矢弩发与不臣上将池");
 	delete lib.config.continue_name;
 	lib.config.version = lib.version;
 	lib.config.game_speed = "vvfast";
