@@ -1,3 +1,11 @@
+export const DEFAULT_PARALLEL = 5;
+
+export function parseParallel(value = DEFAULT_PARALLEL) {
+	const limit = Number(value);
+	if (!Number.isSafeInteger(limit) || limit < 1) throw Error("Invalid parallel count");
+	return limit;
+}
+
 // Workers claim an index synchronously before awaiting a fresh game or scenario.
 export async function runInSlots(count, concurrency, run) {
 	const results = new Array(count);

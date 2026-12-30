@@ -2,6 +2,8 @@
 
 所有命令均在仓库根目录执行。整局托管用于发现游戏异常、卡局和技能发动覆盖盲区；技能场景测试用于验证具体规则与效果。
 
+本机、Codex Cloud 和 CI 的 `auto.mjs`、`run.mjs`、`benchmark.mjs` 每次运行默认最多并发 5 个任务。总数不足 5 时只跑原定样本。`--verify-ai-repro` 仍先串行，再以 5 并发对照。AI-03 的 3 与 5 对比实验保留两组参数。
+
 ## 1. 准备环境
 
 建议使用 Node.js 24 或 25（最低 22.15，覆盖率汇总依赖该版本的模块加载接口）和 pnpm。首次克隆或依赖变更后安装：
@@ -70,7 +72,7 @@ node tests/guozhan/auto.mjs
 node tests/guozhan/auto.mjs 30 --verbose
 
 # 跑 100 局，最多同时运行 4 局，空位立即补局
-node tests/guozhan/auto.mjs 100 --parallel 4 --verbose
+node tests/guozhan/auto.mjs 100 --parallel 5 --verbose
 # 汉晋前 3 局开启应变，后 2 局关闭应变，共用 5 个并发位置
 node tests/guozhan/auto.mjs 5 --deck hanjin --parallel 5 --no-adaptation-games 2 --stack-frames 500 --verbose
 
@@ -85,7 +87,7 @@ pnpm test:guozhan:auto 30 --verbose
 | --- | --- |
 | 局数 | 正整数，默认 10 |
 | `--packs` | 指定分包 ID，以英文逗号分隔，不加空格 |
-| `--parallel` | 同时运行的对局上限，默认 1，空位立即补局。报告按原局号排序 |
+| `--parallel` | 同时运行的对局上限，默认 5，空位立即补局。报告按原局号排序 |
 | `--verbose` | 输出开局、选将、轮数、存活人数、异常和报告保存进度 |
 | `--stack-frames` | JS 异常与调试器堆栈最大帧数，默认 100，可设 1–500 |
 
@@ -120,7 +122,7 @@ node tests/guozhan/auto.mjs 30 --packs guozhan_buchen_shang,guozhan_buchen_zhong
 标准 + 矢弩发：
 
 ```powershell
-node tests/guozhan/auto.mjs 50 --packs guozhan_default,guozhan_han,guozhan_bingqing_shi,guozhan_bingqing_nu,guozhan_bingqing_fa --parallel 4 --verbose
+node tests/guozhan/auto.mjs 50 --packs guozhan_default,guozhan_han,guozhan_bingqing_shi,guozhan_bingqing_nu,guozhan_bingqing_fa --parallel 5 --verbose
 ```
 
 标准 + 分壁：
@@ -132,7 +134,7 @@ node tests/guozhan/auto.mjs 30 --packs guozhan_default,guozhan_han,guozhan_fenbi
 全公开维护将池：
 
 ```powershell
-node tests/guozhan/auto.mjs 100 --packs guozhan_default,guozhan_han,guozhan_zhen,guozhan_shi,guozhan_bian,guozhan_quan,guozhan_fenbi,guozhan_bingqing_shi,guozhan_bingqing_nu,guozhan_bingqing_fa,guozhan_buchen_shang,guozhan_buchen_zhong,guozhan_buchen_xia --parallel 4 --verbose
+node tests/guozhan/auto.mjs 100 --packs guozhan_default,guozhan_han,guozhan_zhen,guozhan_shi,guozhan_bian,guozhan_quan,guozhan_fenbi,guozhan_bingqing_shi,guozhan_bingqing_nu,guozhan_bingqing_fa,guozhan_buchen_shang,guozhan_buchen_zhong,guozhan_buchen_xia --parallel 5 --verbose
 ```
 
 当前维护分包 ID：
@@ -188,7 +190,7 @@ Remove-Item Env:HARNESS_TRACE
 
 [武将 AI 回归](../../.github/workflows/guozhan-skill-ai.yml)在 PR 改动引擎 AI、国战 AI、武将定义、技能或场景测试框架时运行所有武将托管场景。纯文档或素材改动跳过。运行器递归读取 `tests/guozhan/skills/**/*.test.mjs` 导出的 `scenarios`，以场景的 `bots` 设置识别托管用例。`true` 让一号位以外的角色托管，`"all"` 让所有座位托管。新增场景时让被测武将由引擎决策，并断言实际选人、用牌或结算结果。脚本场景仍由全量回归覆盖。
 
-CI 最多同时跑 5 个独立页面，场景结束就补下一个。本地默认并发 3 个页面，使用 `node tests/guozhan/run.mjs --skill-ai --parallel 5` 可复现 CI 的并发设置。进入国战后，每个武将技能 AI 场景最多等待 45 秒返回结果。没有匹配项或任一场景失败都会使检查失败。用日志里的场景名做单项复测，失败报告见 Actions 的 `guozhan-skill-ai-failures` 附件。
+普通固定场景和 Skill AI 默认均为 5 个独立页面，场景结束就补下一个。进入国战后，每个武将技能 AI 场景最多等待 45 秒返回结果。没有匹配项或任一场景失败都会使检查失败。用日志里的场景名做单项复测，失败报告见 Actions 的 `guozhan-skill-ai-failures` 附件。
 
 其他专项测试：
 
@@ -277,7 +279,7 @@ node tests/guozhan/summary.mjs test-results/guozhan/synthetic-coverage tests/guo
 默认 `auto.mjs` 行为和旧 `summary.json` 消费方式不变。实验必须显式开启，例如：
 
 ```powershell
-node tests/guozhan/auto.mjs 4 --packs guozhan_default,guozhan_han --deck normal --seed 521 --compare low-positive --parallel 3 --verbose
+node tests/guozhan/auto.mjs 4 --packs guozhan_default,guozhan_han --deck normal --seed 521 --compare low-positive --parallel 5 --verbose
 node tests/guozhan/auto.mjs 1 --packs guozhan_default,guozhan_han --deck hanjin --seed 521 --strategy baseline --trace-ai --verbose
 node tests/guozhan/run.mjs "AI-02" --verify-ai-repro
 node --test tests/guozhan/ai-report.test.mjs
@@ -289,7 +291,7 @@ node --test tests/guozhan/ai-report.test.mjs
 
 ## 9. AI-02B 固定题与双人残局
 
-在仓库根目录运行。首次使用先执行第 1 节的安装和网页构建。每局使用独立浏览器页面，默认并发 3。结果存放在 `test-results/guozhan/benchmark-时间戳/benchmark.json`。
+在仓库根目录运行。首次使用先执行第 1 节的安装和网页构建。每局使用独立浏览器页面，默认并发 5，可用 `--parallel` 指定。结果存放在 `test-results/guozhan/benchmark-时间戳/benchmark.json`。
 
 ```powershell
 node tests/guozhan/run.mjs "AI-02B"

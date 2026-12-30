@@ -60,7 +60,7 @@ L1 每组使用同一个种子，座位 1 先手。A 为旧策略，B 为候选�
 EXAMPLE 待 AI-02D 提供相应入口后，在仓库根目录运行。
 
 ```powershell
-node tests/guozhan/benchmark.mjs --baseline origin/main --candidate HEAD --games 500 --parallel 8 --seed 12345 --mode focal
+node tests/guozhan/benchmark.mjs --baseline origin/main --candidate HEAD --games 500 --parallel 5 --seed 12345 --mode focal
 ```
 
 MUST 启动时将引用解析成不可变提交和实际策略版本。记录引擎版本、构建摘要、浏览器、样本清单、座位分配、种子、牌堆和应变、将池、先手、主要指标、最小有意义差值、等效界限、容许退化和停止规则。`--games` 是实际对局总数，八人两腿实验只接受偶数，500 局最多 250 个完整对。成组轮换时独立组数还会减少。

@@ -1,4 +1,4 @@
-import { runInSlots } from "./harness/slots.mjs";
+import { DEFAULT_PARALLEL, parseParallel, runInSlots } from "./harness/slots.mjs";
 import { runPage } from "./harness/scenario-page.mjs";
 import assert from "node:assert/strict";
 import { launchBrowser } from "./harness/browser.mjs";
@@ -21,9 +21,8 @@ const { values, positionals } = parseArgs({
 if (positionals.length > 1) throw Error("请指定至多一个场景过滤关键词");
 const pattern = positionals[0] ?? "";
 const skillAI = values["skill-ai"];
-const concurrency = Number(values.parallel ?? (skillAI ? 3 : 1));
-if (!Number.isSafeInteger(concurrency) || concurrency < 1) throw Error("请指定正整数并发数");
 const verifyAIRepro = values["verify-ai-repro"];
+const concurrency = parseParallel(values.parallel ?? (verifyAIRepro ? 1 : DEFAULT_PARALLEL));
 if (verifyAIRepro && concurrency !== 1) throw Error("AI 复现检查必须先串行运行");
 if (verifyAIRepro && skillAI) throw Error("--skill-ai 与 --verify-ai-repro 不能同时使用");
 if (verifyAIRepro && pattern !== "AI-02") throw Error("--verify-ai-repro requires the AI-02 scenario filter");
@@ -114,10 +113,10 @@ try {
 	const results = await runScenarios(concurrency);
 	if (pattern === "AI-02" && !process.exitCode) verifyGroup(results);
 	if (verifyAIRepro && !process.exitCode) {
-		const parallel = await runScenarios(5, scenarios.length);
+		const parallel = await runScenarios(DEFAULT_PARALLEL, scenarios.length);
 		assert.deepEqual(parallel, results, "AI-02 concurrent execution changed indexed results");
 		verifyGroup(parallel);
-		console.log("PASS AI-02 reproducibility (serial vs parallel=5)");
+		console.log(`PASS AI-02 reproducibility (serial vs parallel=${DEFAULT_PARALLEL})`);
 	}
 } finally {
 	await browser.close();
