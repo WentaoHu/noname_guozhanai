@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { followerGain, printValue, skillValue } from "../../apps/core/mode/guozhan/src/ai/commanderValue.js";
+import { followerGain, printAttackValue, printValue, skillValue } from "../../apps/core/mode/guozhan/src/ai/commanderValue.js";
 
 const base = Object.freeze({
 	attacks: 0, dodges: 0, hand: 3, equipment: 1, hp: 4,
@@ -42,4 +42,12 @@ test("AI-05-6 即时使用与保命、空士兵、已耗限定、唯一配额", 
 	assert.ok(printValue(2, 0, 0, false) > 0);
 	assert.ok(printValue(3, 4, 0, false) > printValue(3, 4, 10, false));
 	assert.equal(printValue(3, 2, 1, false) - printValue(3, 2, 1, true), 1);
+});
+
+test("AI-05 印决斗前检查自己能否继续应杀，保留虎卫军独立换将价值", () => {
+	const gain = score("gz_huwei", { attacks: 0, equipmentOnTable: false });
+	assert.equal(gain, 2);
+	assert.ok(printValue(printAttackValue("juedou", false), gain, 5.1, false) < 0);
+	assert.ok(printValue(printAttackValue("juedou", true), gain, 5.1, false) > 0);
+	assert.ok(printValue(printAttackValue("juedou", false), gain, 1.7, false) > 0);
 });

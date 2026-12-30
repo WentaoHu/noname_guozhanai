@@ -59,6 +59,14 @@ export function followerGain(skills, view) {
 	return skills.reduce((sum, skill) => sum + skillValue(skill, view), 0);
 }
 
+// A duel can turn back on the user. Without a known attack to answer,
+// count less of the nominal finishing value. This only gates proactive uses.
+export function printAttackValue(name, canAnswerDuel) {
+	if (name === "jiu") return 2;
+	if (name === "juedou" && !canAnswerDuel) return 2.5;
+	return 3.5;
+}
+
 // The immediate card value is shared by all payment plans for the same use.
 export function printValue(immediate, gain, loss, unique) {
 	return immediate + gain - loss - (unique ? 1 : 0);

@@ -1,5 +1,5 @@
 import { evaluateFollower, followerView, generalLoss } from "./ai/commander.js";
-import { printValue } from "./ai/commanderValue.js";
+import { printAttackValue, printValue } from "./ai/commanderValue.js";
 import { knownCards } from "./ai/tactical.js";
 import { attitudeOf, isAlly, knownHandOf, viewFor } from "./ai/queries.js";
 import { protectsLife } from "./skill/character/bianAI.js";
@@ -589,8 +589,9 @@ function wantsToPrint(event, player, link) {
 		return player.isLinked() && get.nature(attack?.card || {}) && game.hasPlayer(target => target !== player && target.isLinked() && isAlly(player, target) && target.hp + (target.hujia || 0) <= damage);
 	}
 	// 只在下方确认有击杀或压血机会时计入即时收益。保命响应不受进攻阈值限制。
-	const immediate = name === "jiu" ? 2 : 3.5;
-	const plans = paymentPlans(player, options, immediate);
+	const canAnswerDuel = name === "juedou" && player.hasCard(card =>
+		get.name(card, player) === "sha" && lib.filter.cardRespondable(card, player), "hs");
+	const plans = paymentPlans(player, options, printAttackValue(name, canAnswerDuel));
 	if (!plans.some(plan => plan.score > 0)) return false;
 	if (name === "huogong") {
 		const suits = new Set(player.getCards("h").filter(card => lib.filter.cardDiscardable(card, player, "huogong"))
