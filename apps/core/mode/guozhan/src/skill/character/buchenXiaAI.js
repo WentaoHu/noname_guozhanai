@@ -1,6 +1,7 @@
+import { response } from "../../ai/knowledge/index.js";
 import { game, get, lib, ui } from "noname";
 import { createDecisionContext } from "../../ai/context.js";
-import { enemy, friend, keepBasic, knownCards, rescue, unknownCards } from "../../ai/tactical.js";
+import { enemy, friend, keepBasic, rescue } from "../../ai/tactical.js";
 import { visibleSkill } from "./shiRescue.js";
 
 const sha = { name: "sha", isCard: true };
@@ -47,12 +48,9 @@ export function banquetScore(p, first, hand, view = createDecisionContext(p, get
 	const draw = targets.length - heal;
 	let score = 2 * heal + draw - hand.length;
 	for (const [i, x] of targets.entries()) {
-		const known = knownCards(view, x.playerid);
 		const dealt = hand[draw + i];
-		const certain = dealt === "sha" || known.some(c => c.name === "sha");
-		const unknown = unknownCards(view, x.playerid) + Number(!dealt);
-		// 每张未知牌按约三分之一机会提供杀估算。
-		const chance = certain ? 1 : 1 - Math.pow(2 / 3, unknown);
+		// 展示检查实体杀，转化技能不能触发伤害。
+		const chance = dealt === "sha" ? 1 : response(p, x, "sha", { extraDraw: Number(!dealt) })?.pHeld ?? 0;
 		score -= dealt === "tao" ? 2 : 1;
 		if (get.damageEffect(x, p, p) > 0) score += 2 * chance;
 	}
@@ -68,10 +66,10 @@ export function banquet(p) {
 }
 
 export function challenge(p, x) {
-	const view = createDecisionContext(p, get, game.players);
-	if (knownCards(view, x.playerid).some(c => c.name === "sha")) return -5;
+	const risk = response(p, x, "sha")?.pLegal ?? 1;
+	if (risk === 1) return -5;
 	if (!x.countDiscardableCards(p, "he")) return -2;
-	return x.countCards("h") ? -1 : 3;
+	return risk > 0 ? -1 : 3;
 }
 
 export function extraSha(p, user, x) {
@@ -123,8 +121,9 @@ export function executeOrder(p, x, j, card) {
 export function rush(p, x, draw) {
 	const view = createDecisionContext(p, get, game.players);
 	if (!enemy(view, x.playerid) || blocked(x) || get.effect(x, sha, p, p) <= 0) return -1;
-	if (p.hp === 1 && !rescue(view) && (view.handCount(x.playerid) || x.hasSkillTag("respondShan") || x.getEquip("bagua"))) return -1;
-	return draw + (view.handCount(x.playerid) ? 0 : 2);
+	const risk = response(p, x, "shan")?.pLegal ?? 1;
+	if (p.hp === 1 && !rescue(view) && risk > 0) return -1;
+	return draw + (risk ? 0 : 2);
 }
 
 export function collect(p, n) {
@@ -138,5 +137,5 @@ export function duwuRisk(p, x) {
 	const view = createDecisionContext(p, get, game.players);
 	return p.hp === 1 && !rescue(view) && x.hp === 1 &&
 		((visibleSkill(p, x, "gz_niepan") && !x.storage.gz_niepan && !x.awakenedSkills.includes("gz_niepan")) || visibleSkill(p, x, "gz_buqu") ||
-			knownCards(view, x.playerid).some(c => ["tao", "jiu"].includes(c.name)));
+			response(p, x, "tao", { dying: x })?.pLegal === 1);
 }

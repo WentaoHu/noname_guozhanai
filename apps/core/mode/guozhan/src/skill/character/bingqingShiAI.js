@@ -1,3 +1,4 @@
+import { response } from "../../ai/knowledge/index.js";
 import { recruitmentGain } from "../../commanders.js";
 import { isEnemy, attitudeOf, ownCount } from "../../ai/queries.js";
 import { game, get, ui } from "noname";
@@ -20,8 +21,8 @@ function orderScore(player, receiver, victim) {
 	const known = receiver.getKnownCards(player);
 	const black = known.some(card => get.color(card, receiver) === "black");
 	const gift = ui.selected.cards[0];
-	const defended = (gift && get.name(gift, receiver) === "shan") || known.some(card => get.name(card, receiver) === "shan");
-	const risk = victim.countCards("h");
+	const defended = (gift && get.name(gift, receiver) === "shan") || response(player, receiver, "shan")?.pLegal === 1;
+	const risk = response(player, victim, "sha")?.expected ?? victim.countCards("h");
 	if (risk && !black && !publicRevival(player, receiver)) {
 		if (receiver.hp === 1 && (!defended || risk > 1)) return 0;
 		if (!receiver.countCards("h") && !defended && player.countCards("h") <= 2) return 0;

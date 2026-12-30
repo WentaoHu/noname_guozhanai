@@ -1,3 +1,4 @@
+import { startKnowledge } from "./ai/knowledge/index.js";
 import { installHanjinAdaptation } from "./card/hanjinEquipment.js";
 import { buildGuozhanHanjinDeck, isHanjinDeck } from "./info/hanjinPile.js";
 import { lib, game, ui, get, ai, _status } from "noname";
@@ -332,6 +333,7 @@ async function prepareGuozhanPool(count) {
 	const round = { active, banned, changes, wild: get.guozhanYexinjiaPool() };
 	if (isHanjinDeck(_status.mode)) {
 		lib.card.list = buildGuozhanHanjinDeck(_status.mode, active, get.guozhanPoolSettings().wild === true, get.guozhanPoolSettings());
+		startKnowledge(lib.card.list);
 	}
 	if (_status.connectMode) lib.configOL.guozhanRound = round;
 	game.broadcastAll(applyGuozhanRound, round);
@@ -409,4 +411,5 @@ function applyEquipmentSettings() {
 	if (get.guozhanPoolSettings().jilinqianyi !== true) {
 		lib.card.list = lib.card.list.filter(card => card[2] !== "jilinqianyi");
 	}
+	startKnowledge(lib.card.list);
 }

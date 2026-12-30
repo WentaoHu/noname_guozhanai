@@ -1,4 +1,5 @@
-import { isEnemy, attitudeOf, isAlly, knownHandOf, ownCount } from "../../ai/queries.js";
+import { response } from "../../ai/knowledge/index.js";
+import { isEnemy, attitudeOf, isAlly, ownCount } from "../../ai/queries.js";
 import { game, get, lib, ui } from "noname";
 import { shouxiCost, xuanhuTarget, xuanhuDiscard, yujueCost, yujueChoice } from "./quanAI.js";
 import { publicRevival, rescueEstimate } from "./shiRescue.js";
@@ -66,7 +67,7 @@ const skills = {
 				// 只提高可获利伤害牌的优先级，保留先拆防具的机会。
 				const profitable = game.hasPlayer(target => {
 					if (attitudeOf(player, target) >= 0 || !player.canUse(card, target)) return false;
-					if (get.name(card, player) === "sha" && (target.getEquip(2) || knownHandOf(player, target).some(card => card.name === "shan"))) return false;
+					if (get.name(card, player) === "sha" && (target.getEquip(2) || response(player, target, "shan")?.pLegal === 1)) return false;
 					return get.effect(target, card, player, player) > 0;
 				});
 				if (!profitable) return;
@@ -199,7 +200,7 @@ const skills = {
 					if (player === target || !player.isFriendOf(target) || !target.isDamaged()) return;
 					// 普通杀造成一点伤害后回复两点。避免让队友濒死或浪费酒杀。
 					if (target.hp < 2 || get.nature(card) || player.hasSkill("jiu") || player.hasSkillTag("jueqing", false, target)) return;
-					if (knownHandOf(player, target).some(card => card.name === "shan")) return;
+					if (response(player, target, "shan")?.pLegal === 1) return;
 					return [1, 0, 0, 0.8];
 				},
 			},

@@ -1,3 +1,4 @@
+import { response } from "../../ai/knowledge/index.js";
 import { cycleTarget, equipmentSwap, keepDefense } from "./hanjinFormationAI.js";
 import { isEnemy, attitudeOf, isAlly, knownHandOf, viewFor } from "../../ai/queries.js";
 import { beiwuCost, liuzhuPlan } from "./fenbiAI.js";
@@ -153,7 +154,7 @@ export default {
 					if (health <= 2) {
 						// 每个有手牌的目标都可能出杀。翼从等一次性响应不能重复计算。
 						const threats = [...ui.selected.targets, target].filter(current =>
-							!current.isAllCardsKnown(player) || knownHandOf(player, current).some(card => card.name === "sha")
+							(response(player, current, "sha")?.pLegal ?? 1) > 0
 						).length;
 						const dodges = player.countCards("hs", "shan") || Number(player.hasShan());
 						if (threats - dodges >= health) return 0;
