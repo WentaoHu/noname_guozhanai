@@ -9,7 +9,6 @@ import { guozhanFactions, guozhanCharacterFactions } from "./pool.js";
  * @type {ContentFuncByAll}
  */
 export const start = async (event, trigger, player) => {
-	ui.arena.dataset.gzPortraits = lib.config.guozhan_portrait_layout || "stacked";
 	// 首先检查是否在播放录像
 	const playback = localStorage.getItem(lib.configprefix + "playback");
 

@@ -3970,19 +3970,6 @@ export class Library {
 						}
 					}
 				},*/
-				guozhan_portrait_layout: {
-					name: "主副将排布",
-					init: "stacked",
-					item: {
-						stacked: "上下",
-						staggered: "交错",
-						side: "左右",
-					},
-					onclick(value) {
-						game.saveConfig("guozhan_portrait_layout", value);
-						if (ui.arena && get.mode() === "guozhan") ui.arena.dataset.gzPortraits = value;
-					},
-				},
 				buttoncharacter_style: {
 					name: "选将样式",
 					init: "default",

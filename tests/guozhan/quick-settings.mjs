@@ -73,9 +73,17 @@ try {
 	await panel.locator("select").first().selectOption("wood");
 	await panel.locator("select").nth(1).selectOption("gold");
 
-	const portraits = panel.locator("label").filter({ hasText: "主副将排布" }).locator("select");
-	assert.equal(await portraits.inputValue(), "stacked");
-	await portraits.selectOption("side");
+	const layout = panel.locator("label").filter({ hasText: "布局" }).locator("select");
+	const layouts = await page.evaluate(async () => {
+		const { lib } = await import("/noname.js");
+		return Object.keys(lib.configMenu.appearence.config.layout.item);
+	});
+	assert.deepEqual(await layout.locator("option").evaluateAll(items => items.map(item => item.value)), layouts);
+	await layout.selectOption("mobile");
+	await page.waitForFunction(async () => {
+		const { ui } = await import("/noname.js");
+		return ui.css.layout.href.endsWith("/mobile/layout.css") && !!ui.css.layout.sheet;
+	});
 	await tap("完成");
 	await page.getByRole("button", { name: "牌堆", exact: true }).tap();
 	await page.locator('input[name="deck"]').last().check();
@@ -113,10 +121,15 @@ try {
 		return ui.css.card_style.href.endsWith("/card/music.css") && !!ui.css.card_style.sheet;
 	});
 	await tap("武将");
-	assert.equal(await portraits.inputValue(), "side");
-	for (const layout of ["staggered", "stacked", "side"]) {
-		await portraits.selectOption(layout);
-		assert.equal(await page.locator("#arena").getAttribute("data-gz-portraits"), layout);
+	assert.equal(await layout.inputValue(), "mobile");
+	for (const style of layouts.filter(key => key !== "mobile")) {
+		await layout.selectOption(style);
+		await page.waitForFunction(async style => {
+			const { ui, lib, game } = await import("/noname.js");
+			return lib.config.layout === style && game.layout === style &&
+				ui.css.layout.href.endsWith("/" + style + "/layout.css") && !!ui.css.layout.sheet &&
+				!document.querySelector(".loading-screen");
+		}, style);
 	}
 	await tap("返回");
 	await panel.locator('input[type="range"]').first().fill("3");

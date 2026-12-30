@@ -1,5 +1,3 @@
-/* global localStorage, document, CSSTransition, getComputedStyle */
-import { log } from "node:console";
 import assert from "node:assert/strict";
 import { launchBrowser, origin, serveGuozhan } from "./harness/browser.mjs";
 
@@ -78,32 +76,13 @@ try {
 	await page.locator(".guozhan-selection-actions button.primary").tap();
 	await page.getByText("是否使用手气卡？", { exact: true }).waitFor();
 	await page.locator("#handcards1 .card").first().waitFor();
-	// 只量牌框和头像位置，暗置副将仍由原可见性规则隐藏。
-	const player = page.locator('#arena > .player.fullskin2[data-position="0"]');
-	const frame = await player.boundingBox();
-	const positions = async layout => player.evaluate(async (node, layout) => {
-		const { lib } = await import("/noname.js");
-		lib.configMenu.appearence.config.guozhan_portrait_layout.onclick(layout);
-		const main = node.querySelector(".avatar");
-		const vice = node.querySelector(".avatar2");
-		const rect = el => el.getBoundingClientRect();
-		return [rect(main).left < rect(vice).left, rect(main).top < rect(vice).top, getComputedStyle(main).opacity, getComputedStyle(vice).opacity];
-	}, layout);
-	const stacked = await positions("stacked");
-	const opacity = stacked.slice(2);
-	assert.deepEqual(stacked.slice(0, 2), [false, true]);
-	assert.deepEqual(await positions("side"), [true, false, ...opacity]);
-	assert.deepEqual(await positions("staggered"), [true, true, ...opacity]);
-	assert.deepEqual(await player.boundingBox(), frame);
 	await checkPosition(390, 844);
 	await checkPosition(667, 375);
-	assert.deepEqual(await positions("side"), [true, false, ...opacity]);
-	assert.deepEqual(await positions("stacked"), stacked);
 	await menu.tap();
 	await page.locator("#shortcut:not(.hidden)").waitFor();
 	assert.deepEqual(await page.evaluate(async () => (await import("/noname.js")).lib.config.roundmenu_transform), [80, 40]);
 	assert.deepEqual(errors, []);
-	log("国战横竖屏选将和手气卡阶段的菜单定位、滑动防误触与轻点打开通过");
+	console.log("国战横竖屏选将和手气卡阶段的菜单定位、滑动防误触与轻点打开通过");
 } finally {
 	await browser.close();
 }
