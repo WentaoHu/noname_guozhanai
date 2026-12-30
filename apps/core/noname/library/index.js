@@ -8,6 +8,7 @@
  * @typedef { InstanceType<typeof lib.element.NodeWS> } NodeWS
  * @typedef { InstanceType<typeof lib.element.Control> } Control
  */
+import { setKeepAwake } from "@/util/keepAwake.js";
 import { ai, get, game, _status, ui } from "noname";
 import { LibInit } from "./init/index.js";
 import { Announce } from "./announce/index.js";
@@ -1090,26 +1091,7 @@ export class Library {
 					intro: "防止屏幕自动关闭<br>注：旧版本通过NoSleep.js实现的屏幕常亮可能会影响外置音频的音量",
 					onclick(bool) {
 						game.saveConfig("keep_awake", bool);
-						if (bool) {
-							if (window.plugins && window.plugins.insomnia) {
-								window.plugins.insomnia.keepAwake();
-							} else if (window.noSleep) {
-								document.addEventListener(
-									lib.config.touchscreen ? "touchend" : "click",
-									function enableNoSleepX() {
-										document.removeEventListener(lib.config.touchscreen ? "touchend" : "click", enableNoSleepX, false);
-										window.noSleep.enable();
-									},
-									false
-								);
-							}
-						} else {
-							if (window.plugins && window.plugins.insomnia) {
-								window.plugins.insomnia.allowSleepAgain();
-							} else if (window.noSleep) {
-								window.noSleep.disable();
-							}
-						}
+						setKeepAwake(bool, lib.config.touchscreen);
 					},
 				},
 				mount_combine: {
