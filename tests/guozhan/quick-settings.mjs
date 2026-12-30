@@ -73,6 +73,9 @@ try {
 	await panel.locator("select").first().selectOption("wood");
 	await panel.locator("select").nth(1).selectOption("gold");
 
+	const portraits = panel.locator("label").filter({ hasText: "主副将排布" }).locator("select");
+	assert.equal(await portraits.inputValue(), "stacked");
+	await portraits.selectOption("side");
 	await tap("完成");
 	await page.getByRole("button", { name: "牌堆", exact: true }).tap();
 	await page.locator('input[name="deck"]').last().check();
@@ -109,6 +112,12 @@ try {
 		const { ui } = await import("/noname.js");
 		return ui.css.card_style.href.endsWith("/card/music.css") && !!ui.css.card_style.sheet;
 	});
+	await tap("武将");
+	assert.equal(await portraits.inputValue(), "side");
+	for (const layout of ["staggered", "stacked", "side"]) {
+		await portraits.selectOption(layout);
+		assert.equal(await page.locator("#arena").getAttribute("data-gz-portraits"), layout);
+	}
 	await tap("返回");
 	await panel.locator('input[type="range"]').first().fill("3");
 	await tap("国战规则");

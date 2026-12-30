@@ -42,7 +42,7 @@
       <template v-else-if="page === 'display'">
         <SettingRows :fields="categories[category]" />
         <p v-if="category === '卡牌'" class="note">隐藏卡牌背景后，重开对局即可看到纯文字牌面。</p>
-        <p v-if="category === '武将'" class="note">选将样式在下次选将时生效。</p>
+        <p v-if="category === '武将'" class="note">主将在上、左或左上方。仅亮一将时沿用原排布。</p>
         <label v-if="category === '操作'">界面缩放
           <select :value="zoom" @change="changeZoom">
             <option v-for="size in sizes" :key="size">{{ size }}</option>

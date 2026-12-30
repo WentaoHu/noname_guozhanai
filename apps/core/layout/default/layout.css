@@ -2956,6 +2956,53 @@ div.select-all:not(.card):not(.player) {
 	overflow: hidden;
 }
 
+/* 国战双将只改变牌框内的立绘；暗将的可见性仍由 unseen / unseen2 控制。 */
+#arena[data-gz-portraits] {
+	--gz-inset: 10px;
+}
+#arena[data-gz-portraits].slim_player { --gz-inset: 7px; }
+#arena[data-gz-portraits].lslim_player { --gz-inset: 5px; }
+#arena[data-gz-portraits].mslim_player { --gz-inset: 5px; }
+#arena[data-gz-portraits].uslim_player { --gz-inset: 3px; }
+
+/* 沿用上下布局的显示范围，自己能看暗置双将，其他席位仅亮一将时保留单将构图。 */
+#arena[data-gz-portraits="side"] {
+	--gz-portrait-width: 50%;
+	--gz-portrait-height: calc(100% - var(--gz-inset));
+	--gz-main-radius: 8px 0 0 8px;
+	--gz-vice-radius: 0 8px 8px 0;
+	--gz-main-focus: 47%;
+	--gz-vice-focus: 54%;
+}
+#arena[data-gz-portraits="staggered"] {
+	--gz-portrait-width: 80%;
+	--gz-portrait-height: 62%;
+	--gz-portrait-shadow: 0 0 0 1px #ddc89b99, 0 2px 6px #0008;
+}
+#window #arena:is([data-gz-portraits="side"], [data-gz-portraits="staggered"])
+	> .player.fullskin2:not(.minskin):is(:not(.unseen):not(.unseen2), [data-position="0"]) {
+	/* 覆盖各桌面布局自带的固定尺寸和裁剪，不改动武将名、血条或暗置透明度。 */
+	> :is(.avatar, .avatar2) {
+		width: calc(var(--gz-portrait-width) - var(--gz-inset)) !important;
+		height: calc(var(--gz-portrait-height) - var(--gz-inset)) !important;
+		background-size: cover;
+		clip-path: none !important;
+		box-shadow: var(--gz-portrait-shadow, none);
+	}
+	> .avatar {
+		left: var(--gz-inset) !important;
+		top: var(--gz-inset) !important;
+		background-position: var(--gz-main-focus, 50%) top !important;
+		border-radius: var(--gz-main-radius, 6px) !important;
+	}
+	> .avatar2 {
+		left: calc(100% - var(--gz-portrait-width)) !important;
+		top: calc(100% - var(--gz-portrait-height)) !important;
+		background-position: var(--gz-vice-focus, 50%) top !important;
+		border-radius: var(--gz-vice-radius, 6px) !important;
+	}
+}
+
 .equips {
 	width: 112px;
 	height: 77px;
