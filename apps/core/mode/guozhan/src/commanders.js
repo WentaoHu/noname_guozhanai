@@ -485,7 +485,7 @@ async function payPrintCost(event, player) {
 }
 
 function removalCost(player, name) {
-	return get.guozhanRank(name, player) + (protectsLife(player, name) ? 10 : 0);
+	return get.guozhanRemovalCost(player, name === player.name1 ? 0 : 1, player) + (protectsLife(player, name) ? 10 : 0);
 }
 
 // 仅用自己手中可实际救援的牌。不要调用 canSave，它也包含统领自身的虚拟牌。
@@ -525,13 +525,13 @@ function wantsToPrint(event, player, name, extra) {
 	}
 	// 主动进攻不按翼从的名义价值抵扣损失。借队友的统领时，只考虑可低成本移除的武将。
 	const affordable = printOptions(player, name).some(({ general, owner }) =>
-		removableSlots(player, general).some(slot => removalCost(player, names(player)[slot]) <= (owner === player ? 5 : 3)));
+		removableSlots(player, general).some(slot => removalCost(player, names(player)[slot]) < (owner === player ? 5.5 : 3.5)));
 	if (!affordable) return false;
 	if (name === "huogong") {
 		const suits = new Set(player.getCards("h").filter(card => lib.filter.cardDiscardable(card, player, "huogong"))
 			.map(card => get.suit(card, player)));
 		const cheapSlot = printOptions(player, name).some(({ general }) => removableSlots(player, general)
-			.some(slot => !protectsLife(player, names(player)[slot]) && get.guozhanRank(names(player)[slot], player) <= 3));
+			.some(slot => removalCost(player, names(player)[slot]) < 3.5));
 		if (suits.size < (cheapSlot ? 2 : 3)) return false;
 		return game.hasPlayer(target => attitudeOf(player, target) < 0 && target.hp + (target.hujia || 0) <= 1
 			&& player.canUse(card, target) && get.effect(target, card, player, player) > 0

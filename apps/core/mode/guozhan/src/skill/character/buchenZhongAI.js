@@ -57,27 +57,27 @@ export function rescueTrick(t, p) {
 	return enemy(p, t.target) && !get.is.damageCard(t.card) && get.effect(t.target, t.card, t.player, p) < 0;
 }
 
-export function slotValue(p, slot) {
+export function slotValue(p, slot, viewer) {
 	const id = p["name" + (slot + 1)];
 	const skills = get.character(id, 3);
 	const limited = skills.some(s => lib.skill[s]?.limited && !p.awakenedSkills.includes(s));
-	return get.guozhanRank(id, p) + (limited || protectsLife(p, id) ? 8 : 0);
+	return get.guozhanRemovalCost(p, slot, viewer) + (limited || protectsLife(p, id) ? 8 : 0);
 }
 
 export function swapPlan(p, slot, other) {
 	const slots = generalSlots(other).filter(i => canSwap(p, slot, other, i));
-	const second = slots.sort((a, b) => slotValue(other, a) - slotValue(other, b) || b - a)[0];
+	const second = slots.sort((a, b) => slotValue(other, a, other) - slotValue(other, b, other) || b - a)[0];
 	if (second == null) return null;
 	const ready = p.getExpansions("gz_bc_jianshu").length >= other.hp;
 	// 交换出去的武将仍归队友。忠勤可立即救命时，优先保留全队的疏。
-	const value = get.guozhanRank("gz_xf_huangquan") + (ready ? 4 : 1);
-	return slotValue(other, second) <= value ? { second } : null;
+	const value = get.guozhanReplacementValue(other, second, "gz_xf_huangquan", other) + (ready ? 4 : 1);
+	return slotValue(other, second, other) <= value ? { second } : null;
 }
 
 export function recommend(p, x, pool) {
 	if (!pool.length || (!x.isUnseen(0) && get.is.jun(x.name1))) return enemy(p, x) ? 10 / x.hp : -1;
 	if (isAlly(p, x) && !x.isUnseen(0)) {
-		const gain = Math.max(...pool.map(id => get.guozhanRank(id))) - slotValue(x, 0);
+		const gain = Math.max(...pool.map(id => get.guozhanReplacementValue(x, 0, id, p))) - slotValue(x, 0, p);
 		return gain > 0 ? gain : -1;
 	}
 	return -1;

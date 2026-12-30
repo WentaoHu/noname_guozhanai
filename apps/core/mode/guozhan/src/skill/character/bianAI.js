@@ -16,7 +16,7 @@ export function shouldReplaceVice(player) {
 	if (protectsLife(player, player.name2)) return false;
 	const skills = get.character(player.name2).skills;
 	if (skills.some(key => lib.skill[key]?.limited && !player.awakenedSkills.includes(key))) return false;
-	return get.guozhanRank(player.name2, player) <= 3;
+	return get.guozhanRemovalCost(player, 1, player) < 3.5;
 }
 
 export function reservePeach(player) {

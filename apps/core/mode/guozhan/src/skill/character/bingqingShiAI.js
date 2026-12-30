@@ -44,7 +44,7 @@ export function courageChoice(player, source, diff) {
 	if (!player.canRemoveCharacter()) return 0;
 	const enemy = source?.isIn() && attitudeOf(player, source) < 0;
 	const urgent = player.hp === 1 && !ownCount(player, "tao");
-	const cheap = get.guozhanRank(player.name2, player) <= 3;
+	const cheap = get.guozhanRemovalCost(player, 1, player) < 3.5;
 	if (!protectsLife(player, player.name2) && (urgent || (enemy && cheap && diff >= 3))) return diff > 0 ? 1 : 0;
 	return diff > 0 ? 0 : 1; // 可摸则摸，否则取消
 }
@@ -55,15 +55,14 @@ export function rescueSwap(viewer, dying, donor) {
 	if (publicRevival(viewer, dying)) return;
 	for (const first of [0, 1]) {
 		if (viewer !== dying && dying.isUnseen(first)) continue;
-		const saved = dying["name" + (first + 1)];
 		for (const second of [0, 1]) {
 			if (viewer !== donor && donor.isUnseen(second)) continue;
 			const given = donor["name" + (second + 1)];
 			if (!canSwap(dying, first, donor, second)) continue;
 			const rescue = protectsLife(donor, given);
-			const cost = get.guozhanRank(given, donor);
-			const gain = get.guozhanRank(saved, dying) - cost;
-			const score = rescue ? 20 + gain : cost <= 3 && gain >= 3 ? gain : 0;
+			const cost = get.guozhanRemovalCost(donor, second, viewer);
+			const gain = get.guozhanRemovalCost(dying, first, viewer) - cost;
+			const score = rescue ? 20 + gain : cost < 3.5 && gain >= 3 ? gain : 0;
 			if (score > (best?.score ?? 0)) best = { first, second, score };
 		}
 	}

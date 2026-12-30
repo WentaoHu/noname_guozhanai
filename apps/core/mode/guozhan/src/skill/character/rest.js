@@ -18852,7 +18852,7 @@ export default {
 			return player.hasViceCharacter();
 		},
 		check(event, player) {
-			return player.hp <= 1 || get.guozhanRank(player.name2, player) <= 3;
+			return player.hp <= 1 || get.guozhanRemovalCost(player, 1, player) < 3.5;
 		},
 		content() {
 			"step 0";

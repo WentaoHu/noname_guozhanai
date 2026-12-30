@@ -57,12 +57,8 @@ function gainFollower(player, name) {
 // 穿心只比较本次亮出的翼从。原副将的暗将信息仅用于本人决定是否换将。
 function deputyCost(viewer, defender) {
 	if (viewer !== defender && defender.isUnseen(1)) return 5;
-	const deputy = defender.name2;
-	const skills = followerSkills(deputy);
-	const active = skills.filter(skill => !defender.awakenedSkills.includes(skill));
-	if (!active.length) return 0;
-	let cost = Math.max(1, get.guozhanRank(deputy));
-	if (viewer === defender || !defender.isUnseen(0)) cost += get.guozhanPairSynergy(defender.name1, deputy);
+	const { active } = get.guozhanView(defender, viewer)[1];
+	let cost = get.guozhanRemovalCost(defender, 1, viewer);
 	if (active.some(key => lib.skill[key]?.zhenfa || lib.skill[key]?.limited)) cost += 2;
 	if (active.includes("gz_yiji") && defender.hp > 2) cost += 1;
 	return cost;

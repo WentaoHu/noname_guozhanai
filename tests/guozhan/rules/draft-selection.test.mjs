@@ -29,7 +29,7 @@ export async function assertDraftSelection() {
 		for (let i = 0; i < 1000; i++) if (sampleDraftPair(synthetic, () => (i + 0.5) / 1000, 1) === synthetic[0].pair) first++;
 		assert(Math.abs(first - 731) <= 1, "T=1 analytical distribution");
 		eq(strong.synergy, 7, "Guan/Zhang synergy counted once");
-		eq(strong.mainRank + strong.deputyRank, get.guozhanRank(guan) + get.guozhanRank(zhang), "rank components");
+		eq(strong.mainRank + strong.deputyRank, get.guozhanBaseRank(guan) + get.guozhanBaseRank(zhang), "rank components");
 		eq(strong.total, strong.mainRank + strong.deputyRank + strong.synergy + strong.healthScore + strong.perfectPair, "sum of components");
 		assert(strong.perfectPair > 0, "perfect pair bonus enabled");
 		eq(strong.health, { hp: game.players[0].hp, maxHp: game.players[0].maxHp, singleHp: !!game.players[0].singleHp }, "matches actual initialized HP");

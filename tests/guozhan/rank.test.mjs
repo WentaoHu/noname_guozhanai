@@ -88,21 +88,21 @@ test("同档不同分、普通与特殊路径优先级、限定技、鏖战回�
 		assert.equal(get.guozhanRank(id, spent), rank);
 	}
 	assert.equal(get.guozhanRank("gz_pangtong", { awakenedSkills: [] }), 6);
-	assert.equal(get.guozhanRank("gz_pangtong", spent), 1);
+	assert.equal(get.guozhanRank("gz_pangtong", spent), 3);
 	status._aozhan = true;
 	assert.equal(get.guozhanRank("gz_caocao"), 1);
 	assert.equal(get.guozhanBaseScore("gz_caocao"), 45);
 	assert.equal(get.guozhanRank("gz_pangtong"), 6);
-	assert.equal(get.guozhanRank("gz_pangtong", spent), 1);
+	assert.equal(get.guozhanRank("gz_pangtong", spent), 3);
 	assert.equal(get.guozhanRank("missing"), 0);
 });
 
 test("可见威胁不计暗副，双亮后才计组合", async () => {
 	const { get } = await loadGet();
 	const player = { name1: "gz_guanyu", name2: "gz_zhangfei", awakenedSkills: [], isUnseen: slot => slot === 1 };
-	assert.equal(get.guozhanVisibleRank(player), 4);
+	assert.equal(get.guozhanVisibleRank(player), 4.4);
 	player.isUnseen = () => false;
-	assert.equal(get.guozhanVisibleRank(player), 4 + 3 + 7);
+	assert.equal(get.guozhanVisibleRank(player), 4.4 + 3.4 + 7);
 });
 
 async function published(records) {
