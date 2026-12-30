@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { loadPublicRoster } from "./public-roster.mjs";
 
 const root = process.argv[2] ?? "test-results/guozhan";
 const files = (await readdir(root, { recursive: true, withFileTypes: true }))
@@ -47,7 +48,9 @@ const batchDir = join(path, "..");
 const summary = JSON.parse(await readFile(join(batchDir, "summary.json"), "utf8"));
 assert.equal(summary.requested, 4);
 assert.equal(summary.finished, 4);
-assert.equal(summary.coverage.eligible, 190);
+const roster = await loadPublicRoster();
+assert.equal(summary.coverage.eligible, roster.length);
+assert.deepEqual(summary.coverage.rows.map(row => row.id).sort(), roster.map(row => row.id).sort());
 const legacy = JSON.parse(await readFile(join(batchDir, "game-1.json"), "utf8"));
 assert.equal(Object.hasOwn(legacy, "experiment"), false);
 assert.equal(Object.hasOwn(legacy, "experimentErrors"), false);
