@@ -4828,7 +4828,7 @@ div[data-decoration="bronze"]::after {
 
 /* Imported complete card faces already include their name, type and printed range.
  * Keep the engine's card footprint (including oblong handcards), show the
- * entire artwork, and retain only live suit/rank and game-state markers. */
+ * entire artwork across the full card, and retain only live suit/rank and game-state markers. */
 .card.complete-face:not(.infohidden):not(.equips > .card) {
 	background: #403a32 !important;
 }
@@ -4836,7 +4836,7 @@ div[data-decoration="bronze"]::after {
 	inset: 0 !important;
 	width: 100% !important;
 	height: 100% !important;
-	background-size: contain !important;
+	background-size: 100% 100% !important;
 	background-position: center !important;
 	background-repeat: no-repeat !important;
 	border-radius: inherit;
