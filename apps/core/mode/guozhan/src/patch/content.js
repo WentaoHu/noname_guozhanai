@@ -495,6 +495,8 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 			next.dialog.close();
 			showingFree = !showingFree;
 			next.dialog = showingFree ? freeDialog : initialDialog;
+			// 快速切回时取消上次 close 安排的延迟移除。
+			next.dialog.fix();
 			next.dialog.open();
 			game.check(next);
 			updateActions();
