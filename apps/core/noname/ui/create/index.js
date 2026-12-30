@@ -2629,6 +2629,10 @@ export class Create {
 			// 从菜单开始的滑动不触发全局手势。
 			ui.roundmenu.addEventListener("touchstart", e => e.stopPropagation());
 		} else if (lib.config.touchscreen) {
+			// 可拖动菜单在 touchend 打开；阻止随后合成的 click 落在设置弹窗外又将它关闭。
+			if (get.mode() === "guozhan") {
+				ui.roundmenu.addEventListener("touchend", e => e.preventDefault(), { passive: false });
+			}
 			ui.roundmenu.addEventListener("touchstart", function (e) {
 				_status.draggingroundmenu = true;
 				ui.roundmenu._dragorigin = {

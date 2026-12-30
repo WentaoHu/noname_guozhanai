@@ -111,7 +111,7 @@ try {
 	});
 	await tap("完成");
 	await page.getByRole("button", { name: "牌堆", exact: true }).tap();
-	await page.locator('input[name="deck"]').last().check();
+	await page.locator(".deck-panel").getByRole("button", { name: "汉晋应变", exact: true }).tap();
 	await page.locator(".deck-panel header button").tap();
 	assert.match(await splash.innerText(), /6 人 · 汉晋应变/);
 	await page.reload();
@@ -172,6 +172,12 @@ try {
 	await panel.waitFor({ state: "hidden" });
 	await character.tap();
 	await page.locator(".dialog .button.character.selected").first().waitFor();
+	await menu.tap();
+	await panel.waitFor();
+	await tap("继续游戏");
+	// 切换到新版后旋转回竖屏，选将时轻点圆钮应只打开一次菜单。
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.waitForFunction(() => document.querySelector("#window").classList.contains("guozhan-portrait"));
 	await menu.tap();
 	await tap("高级设置");
 	await tap("旧版菜单");

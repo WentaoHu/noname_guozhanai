@@ -1,4 +1,4 @@
-/* 仅国战手杀布局的手机竖屏。单位为缩放前的游戏坐标。 */
+/* 国战五种布局共用手机竖屏。单位为缩放前的游戏坐标。 */
 #window.guozhan-portrait {
 	--guanxing-scale: 1.54;
 	overflow: clip;
@@ -19,6 +19,8 @@
 #window.guozhan-portrait #arena {
 	/* 下家与上家的下边缘留出操作栏、技能提示与手牌的位置。 */
 	--lower-seat: calc(100% - 525px);
+	/* 对称、默认和新版的武将框宽 150，宽屏和手杀宽 120。 */
+	--seat-width: 150px;
 	--hand-area-bottom: 0px;
 	top: calc(80px + var(--guozhan-top));
 	height: calc(100% - 80px - var(--guozhan-top) - var(--guozhan-safe));
@@ -71,7 +73,7 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	min-height: 52px;
+	min-height: max(52px, calc(44px / var(--game-ui-scale) - 8px));
 	line-height: 1.2;
 	padding: 4px 10px;
 }
@@ -273,14 +275,71 @@
 	height: 13px;
 }
 
+/* 默认与宽屏把自己的武将和装备放在两端。 */
+#window.guozhan-portrait #arena.mobile > .player[data-position="0"] {
+	left: 0;
+	width: 100%;
+}
+
+#window.guozhan-portrait #arena.mobile #handcards1 {
+	left: 120px;
+	width: calc(100% - 240px);
+}
+
+/* 避开手气卡提示；已有拖动偏移的菜单仍沿用原来的坐标原点。 */
+#window.guozhan-portrait #arena.phone > #roundmenu:is(.guozhan-fixed, :not([style*="translate"])) {
+	top: auto;
+	left: auto;
+	right: 8px;
+	bottom: 160px;
+	transform-origin: bottom right;
+	scale: max(1, calc(0.88 / var(--game-ui-scale)));
+}
+
+#window.guozhan-portrait #arena.mobile > :is(#me, #mebg) {
+	height: 120px;
+}
+
+#window.guozhan-portrait #arena.mobile.oblongcard > :is(#me, #mebg) {
+	height: 140px;
+}
+
+/* 对称布局保留居中的本人和左右两组手牌。 */
+#window.guozhan-portrait[data-portrait-layout="newlayout"] #arena > .player[data-position="0"] {
+	left: calc(50% - 75px);
+}
+
+#window.guozhan-portrait[data-portrait-layout="newlayout"] #arena > #me {
+	top: auto;
+	height: 150px;
+}
+
+#window.guozhan-portrait[data-portrait-layout="newlayout"] #arena > #me > :is(#handcards1, #handcards2) {
+	width: calc(50% - 86px);
+	top: 0;
+	height: 128px;
+	padding: 20px 0 0;
+	overflow-x: auto;
+	overflow-y: hidden;
+}
+
+#window.guozhan-portrait[data-portrait-layout="newlayout"] #arena > #me > #handcards2 {
+	left: auto;
+	right: 0;
+}
+
+#window.guozhan-portrait #arena.long {
+	--seat-width: 120px;
+}
+
 /* 从自己的右下家逆时针排列。中间空出结算和出牌区。 */
 #window.guozhan-portrait #arena:is([data-number="4"], [data-number="5"], [data-number="6"], [data-number="7"], [data-number="8"]) > .player:not([data-position="0"]) {
 	top: var(--seat-y, 0);
-	left: var(--seat-x, calc(50% - 60px));
+	left: var(--seat-x, calc(50% - var(--seat-width) / 2));
 }
 
 #window.guozhan-portrait #arena > .player[data-position="1"] {
-	--seat-x: calc(100% - 120px);
+	--seat-x: calc(100% - var(--seat-width));
 	--seat-y: var(--lower-seat);
 }
 
@@ -296,7 +355,7 @@
 }
 
 #window.guozhan-portrait #arena:is([data-number="7"], [data-number="8"]) > .player[data-position="2"] {
-	--seat-x: calc(100% - 120px);
+	--seat-x: calc(100% - var(--seat-width));
 	--seat-y: calc(var(--lower-seat) / 2);
 }
 
@@ -308,12 +367,12 @@
 
 #window.guozhan-portrait #arena[data-number="8"] > .player[data-position="3"],
 #window.guozhan-portrait #arena[data-number="6"] > .player[data-position="2"] {
-	--seat-x: calc(50% + 83px);
+	--seat-x: calc(50% + var(--seat-width) / 2 + 23px);
 }
 
 #window.guozhan-portrait #arena[data-number="8"] > .player[data-position="5"],
 #window.guozhan-portrait #arena[data-number="6"] > .player[data-position="4"] {
-	--seat-x: calc(50% - 203px);
+	--seat-x: calc(50% - var(--seat-width) * 1.5 - 23px);
 }
 
 #window.guozhan-portrait #arena[data-number="5"] > .player[data-position="2"],
@@ -323,7 +382,7 @@
 
 #window.guozhan-portrait #arena[data-number="5"] > .player[data-position="3"],
 #window.guozhan-portrait #arena[data-number="7"] > .player[data-position="4"] {
-	--seat-x: calc(50% - 132px);
+	--seat-x: calc(50% - var(--seat-width) - 12px);
 }
 
 #window.guozhan-portrait #arena > .dialog:not(.nobutton):not(.fullwidth) {
