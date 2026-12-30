@@ -499,6 +499,17 @@ export const scenarios = [
 		seat("gz_guanyu", "gz_weiyan", "shu", 5, 5),
 		seat("gz_lvmeng", "gz_sunshangxiang", "wu", 4, 4),
 	], slash, 2, { hp: 2, skills: { gz_piganlidan: 1 } }),
+	// 受赠者先尝试无目标的陷嗣选牌，再由备份技能指定刘封。
+	scene("32 披肝沥胆受赠后用陷嗣出杀", [
+		seat("gz_zhangfei", "gz_shibing_zhoucang", "shu", 4, 4, { hand: ["sha:heart:10"] }),
+		seat("gz_bq_liufeng", "gz_liubei", "ye", 4, 4, { hand: ["sha:club:6", "shan:spade:2"] }),
+		seat("gz_wangping", "gz_weiyan", "shu", 4, 4),
+		seat("gz_lvmeng", "gz_sunshangxiang", "wu", 4, 4),
+	], { type: "sequence", player: 1, plays: [
+		{ type: "addToExpansion", player: 2, card: "sha", slots: ["gz_bq_xiansi"] },
+		{ type: "addToExpansion", player: 2, card: "shan", slots: ["gz_bq_xiansi"] },
+		slash,
+	] }, 2, { hp: 2, expansions: [] }),
 	scene("32 周仓取得实际使用的闪", [
 		seat("gz_huangyueying", "gz_shibing_zhoucang", "shu", 3, 3, { hand: ["sha:heart:10"] }),
 		seat("gz_lvmeng", "gz_sunshangxiang", "wu", 4, 4, { hand: ["shan:heart:11"] }),
