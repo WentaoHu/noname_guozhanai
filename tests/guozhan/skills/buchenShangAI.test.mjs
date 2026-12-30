@@ -93,6 +93,10 @@ export const scenarios = [
 		{ hand: ["tao:heart"], skills: { gz_bc_mijiao: 0 } }, sequence({ type: "showCards", player: 3, card: "tao" }, use)),
 	scene("米教 仍给友方补牌不雷击", [wu, { ...zhang, hand: ["shan:diamond"] }, { ...qun, hp: 1 }, shu], 3,
 		{ hand: ["sha:spade"], hp: 1 }),
+	scene("直言 孙皓以残蚀替换摸牌后不展示也不回复", [
+		{ ...qun, equip: ["bagua:club", "zhuge:spade"] },
+		{ ...yu, vice: "gz_bq_sunhao", hp: 1, equip: [] }, shu, wei,
+	], 2, { hp: 1, handNames: ["bagua", "zhuge"] }, end),
 	scene("直言 已知八卦优先救一血队友", [qun, yu, ally, wei], 3,
 		{ hp: 2, equip: ["bagua:club"] }, sequence({ type: "discardEquip" }, end)),
 	scene("直言 纵玄牌已被摸走不再推断牌顶", [qun, yu, ally, wei], 2,
