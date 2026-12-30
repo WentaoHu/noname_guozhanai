@@ -18,8 +18,25 @@
 | 孟观 | `gz_bq_mengguan` | `ol_guohuai.mp3` | 借音 |
 | 李秀 | `gz_bq_lixiu` | `xinxianying.mp3` | 借音 |
 | 司马衷 | `gz_bq_simazhong` | `re_zhanghe.mp3` | 借音 |
-
-## 技能来源
+| 刘渊 | `gz_bc_liuyuan` | `clan_wangyun.mp3` | 借音 |
+| 王基 | `gz_bc_wangji` | `wangji.mp3` | 同名或同角色版本 |
+| 谯周 | `gz_bc_qiaozhou` | `qiaozhou.mp3` | 同名或同角色版本 |
+| 吾彦 | `gz_bc_wuyan` | `wuyan.mp3` | 同名或同角色版本 |
+| 向秀 | `gz_bc_xiangxiu` | `mp_xiangxiu.mp3` | 同名或同角色版本 |
+| 傅嘏 | `gz_bc_fugu` | `re_guojia.mp3` | 借音 |
+| 刘氏 | `gz_bc_liushi` | `ol_caiwenji.mp3` | 借音 |
+| 鲁芝 | `gz_bc_luzhi` | `luzhi.mp3` | 同名或同角色版本 |
+| 罗宪 | `gz_bc_luoxian` | `luoxian.mp3` | 同名或同角色版本 |
+| 周处 | `gz_bc_zhouchu` | `jin_zhouchu.mp3` | 同名或同角色版本 |
+| 阮籍 | `gz_bc_ruanji` | `ruanji.mp3` | 同名或同角色版本 |
+| 杨骏 | `gz_bc_yangjun` | `clan_xunchen.mp3` | 借音 |
+| 呼延氏 | `gz_bc_huyanshi` | `re_wangyi.mp3` | 借音 |
+| 司马孚 | `gz_bc_simafu` | `mb_simafu.mp3` | 同名或同角色版本 |
+| 霍弋 | `gz_bc_huoyi` | `re_machao.mp3` | 借音 |
+| 陶璜 | `gz_bc_taohuang` | `taohuang.mp3` | 同名或同角色版本 |
+| 刘伶 | `gz_bc_liuling` | `mp_liuling.mp3` | 同名或同角色版本 |
+| 杨艳&杨芷 | `gz_bc_yangyanyangzhi` | `yangyan.mp3` | 同名或同角色版本 |
+| 郭槐 | `gz_bc_guohuai` | `jin_guohuai.mp3` | 同名或同角色版本 |
 
 ## 技能来源
 
@@ -35,3 +52,16 @@
 - `gz_hj_feilu` ← `skill/rezhuikong*.mp3`
 - `gz_hj_miluan` ← `skill/hanzhan*.mp3`
 - `gz_hj_huihua` ← `skill/xhzhiyan*.mp3`
+- `gz_bc_yueyuan` ← `skill/olluanji*.mp3`
+- `gz_bc_huanchao` ← `skill/reguicai*.mp3`
+- `gz_bc_daxian` ← `skill/jushou*.mp3`
+- `gz_bc_gongqin` ← `skill/rejieyin*.mp3`
+- `gz_bc_jiecao` ← `skill/sbliuli*.mp3`
+- `gz_bc_jiezhao` ← `skill/sbguidao*.mp3`
+- `gz_bc_hefu` ← `skill/sbxiaoji*.mp3`
+- `gz_bc_yongyi` ← `skill/olzhenlie*.mp3`
+- `gz_bc_zhongjue` ← `skill/reganglie*.mp3`
+- `gz_bc_siju` ← `skill/sbshensu*.mp3`
+- `gz_bc_fuji` ← `skill/reguose*.mp3`
+- `gz_bc_huomai` ← `skill/shangshi*.mp3`
+- `gz_bc_yidu` ← 本机 Noname `skill/yidu*.mp3`，独立文件名和映射。

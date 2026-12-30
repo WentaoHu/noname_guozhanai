@@ -41,14 +41,14 @@ async function loadGet() {
 }
 
 test("公开名单逐 ID、技能、基准和发布数据一致", async () => {
-	assert.deepEqual(publicPacks.map(pack => roster.filter(r => r.pack === pack).length), [60,15,15,12,12,12,12,6,12,12,6,15,15,15]);
-	assert.equal(reviews.length, 219);
+	assert.deepEqual(publicPacks.map(pack => roster.filter(r => r.pack === pack).length), [60,15,15,12,12,12,12,6,12,12,6,21,21,22]);
+	assert.equal(reviews.length, 238);
 	assert.equal(new Set(benchmarks).size, 30);
 	validate(reviews, roster);
 	const source = await readFile(new URL("info/baseRatings.generated.js", mode), "utf8");
 	assert.equal(source.replaceAll("\r\n", "\n"), projection(reviews));
-	assert.equal(new Set(Object.values(guozhan).flat()).size, 271);
-	assert.equal(Object.values(guozhan).flat().length, 271);
+	assert.equal(new Set(Object.values(guozhan).flat()).size, 290);
+	assert.equal(Object.values(guozhan).flat().length, 290);
 	const { get } = await loadGet();
 	for (const row of reviews) {
 		assert.equal(get.guozhanBaseScore(row.id), row.baseScore, row.id);
@@ -156,7 +156,7 @@ test("晋版本隔离：登记版本的技能均在本扩展定义，不从旧�
 		assert.equal(roster.some(row => row.id === id), false, id);
 	}
 	const ids = roster.filter(row => maintainedJin(row.id));
-	assert.equal(ids.length, 29);
+	assert.equal(ids.length, 48);
 	const scripts = new URL("skill/character/", root);
 	for (const file of await readdir(scripts)) {
 		if (!file.endsWith(".js")) continue;

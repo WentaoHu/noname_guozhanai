@@ -72,11 +72,11 @@ test("选将后无快照及部分技能记录缺失", () => {
 
 test("当前公开目录：晋将按维护批次纳入，兼容公开目录和武将技能分母", async () => {
 	const rows = await loadPublicRoster();
-	assert.equal(rows.length, 219);
-	assert.equal(rows.reduce((n, row) => n + row.skills.length, 0), 399);
+	assert.equal(rows.length, 238);
+	assert.equal(rows.reduce((n, row) => n + row.skills.length, 0), 433);
 	assert.equal(new Set(rows.map(r => r.id)).size, rows.length);
-	assert.equal(rows.filter(r => r.group === "jin" || r.doubleGroup.includes("jin")).length, 29);
-	assert.deepEqual(["shang", "zhong", "xia"].map(part => rows.filter(r => r.pack === "guozhan_buchen_" + part).length), [15, 15, 15]);
+	assert.equal(rows.filter(r => r.group === "jin" || r.doubleGroup.includes("jin")).length, 48);
+	assert.deepEqual(["shang", "zhong", "xia"].map(part => rows.filter(r => r.pack === "guozhan_buchen_" + part).length), [21, 21, 22]);
 	assert.equal(rows.find(r => r.id === "gz_han_luojun").pack, "guozhan_fenbi");
 	assert.equal(rows.find(r => r.id === "gz_mengda").group, "wei");
 	assert.ok(rows.some(r => r.id === "gz_hulie"));
@@ -94,8 +94,8 @@ test("离线 CLI 跨包合并、重复目录防重、完整公开分母及 HTML"
 		const report = JSON.parse(await readFile(join(dir, "summary.json")));
 		assert.equal(report.requested, 3);
 		assert.equal(report.synthetic, true);
-		assert.equal(report.coverage.eligible, 219);
-		assert.equal(report.coverage.skills, 399);
+		assert.equal(report.coverage.eligible, 238);
+		assert.equal(report.coverage.skills, 433);
 		assert.equal(report.coverage.played, 3);
 		assert.equal(report.coverage.recorded, 2);
 		assert.equal(report.coverage.verifiedRecorded, 1);

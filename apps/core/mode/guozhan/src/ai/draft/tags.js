@@ -80,6 +80,26 @@ export const tags = {
 	gz_bq_mengguan: { gz_bq_jinu: { demand: "cards" }, gz_bq_tianshu: { demand: "judgment" } },
 	gz_bq_lixiu: { gz_bq_tijun: { supply: "equipment" }, gz_bq_shizhong: { demand: "sha" } },
 	gz_bq_simazhong: { gz_bq_chunzhi: { demand: "cards" }, gz_bq_lingduo: { supply: "damage-trick" } },
+	// 不臣上中下
+	gz_bc_liuyuan: { gz_bc_yueyuan: { demand: "cards" } },
+	gz_bc_wangji: { gz_bc_qizhi: { supply: "cards" }, gz_bc_jinqu: { demand: "cards" } },
+	gz_bc_qiaozhou: { gz_bc_huiming: { supply: "topdeck" }, gz_bc_jiguo: { demand: "cards" } },
+	gz_bc_wuyan: { gz_bc_pingjiang: { demand: "cards" }, gz_bc_huilan: { demand: "sha" } },
+	gz_bc_xiangxiu: { gz_bc_kongyin: { supply: "equipment" }, gz_bc_youhua: { demand: "cards" } },
+	gz_bc_fugu: { gz_bc_huanchao: { supply: "cards" }, gz_bc_daxian: { demand: "cards" } },
+	gz_bc_liushi: { gz_bc_gongqin: { supply: "cards" }, gz_bc_jiecao: { demand: "cards" } },
+	gz_bc_luzhi: { gz_bc_weijing: { supply: "sha" }, gz_bc_qingzhong: { supply: "cards" } },
+	gz_bc_luoxian: { gz_bc_jieshou: { supply: "cards" } },
+	gz_bc_zhouchu: { gz_bc_chuhai: { demand: "sha" } },
+	gz_bc_ruanji: { gz_bc_xingshen: { supply: "damaged" }, gz_bc_lishang: { demand: "cards" } },
+	gz_bc_yangjun: { gz_bc_jiezhao: { demand: "cards" } },
+	gz_bc_huyanshi: { gz_bc_hefu: { supply: "cards" }, gz_bc_yongyi: { demand: "damaged" } },
+	gz_bc_simafu: { gz_bc_zhangding: { supply: "cards" }, gz_bc_tongjun: { demand: "cards" } },
+	gz_bc_huoyi: { gz_bc_zhongjue: { demand: "cards" }, gz_bc_siju: { supply: "damaged" } },
+	gz_bc_taohuang: { gz_bc_luyi: { demand: "cards" }, gz_bc_pofu: { supply: "cards" } },
+	gz_bc_liuling: { gz_bc_youyou: { supply: "cards" }, gz_bc_huhu: { demand: "cards" } },
+	gz_bc_yangyanyangzhi: { gz_bc_fuji: { supply: "cards" }, gz_bc_huomai: { demand: "cards" } },
+	gz_bc_guohuai: { gz_bc_zhefu: { demand: "basic" }, gz_bc_yidu: { demand: "cards" } },
 };
 
 const supplyValue = { sha: 4, judgment: 4, "lose-equip": 4, cards: 3, topdeck: 3, damaged: 4, equipment: 3, basic: 3, "elemental-sha": 4, chain: 4 };

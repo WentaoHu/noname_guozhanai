@@ -1,3 +1,4 @@
+import * as jinAI from "./jinDefianceAI.js";
 import { game, get, lib, ui, _status } from "noname";
 import * as xia from "./buchenXiaAI.js";
 import { createDecisionContext } from "../../ai/context.js";
@@ -252,6 +253,7 @@ const skills = {
 		async cost(e, t, p) {
 			e.result = await p
 				.chooseTarget("雍仪：选择有明置武将的其他角色", (_, p, x) => x !== p && positions(x, false).length)
+				.set("ai", x => jinAI.hostile(get.player(), x))
 				.forResult();
 		},
 		async content(e, t, p) {
@@ -413,7 +415,7 @@ const skills = {
 		trigger: { global: "dying" },
 		filter: (e, p) => e.player !== p && e.player.isMajor() && e.player.countCards("h") && p.countCards("h"),
 		async cost(e, t, p) {
-			e.result = await p.chooseCard("恸君：交换一张手牌", "h").forResult();
+			e.result = await p.chooseCard("恸君：交换一张手牌", "h").set("ai", jinAI.pickMaterial).forResult();
 		},
 		async content(e, t, p) {
 			const cards = (await p.choosePlayerCard(t.player, "h", true).forResult()).cards;
@@ -542,6 +544,7 @@ const skills = {
 					"hidden"
 				);
 			},
+			check: jinAI.deathTrick,
 			backup(l) {
 				return {
 					selectCard: -1,
@@ -620,7 +623,8 @@ const skills = {
 			const winner = r.winner;
 			if (winner && winner !== p && p.getCards("h").includes(e.cards[0])) await p.give(e.cards, winner);
 		},
-		ai: { order: 6, result: { target: 1 } },
+		check: jinAI.comparePrize,
+		ai: { order: 6, result: { target: (p, t) => t === p ? 1 : -0.5 } },
 	},
 	pofu: {
 		enable: "chooseToUse",
@@ -665,6 +669,7 @@ const skills = {
 		},
 	},
 	huhu: {
+		check: (_e, p) => p.countCards("h", "tao") === 0 || p.hp < 0,
 		trigger: { player: "dying" },
 		limited: true,
 		skillAnimation: true,
@@ -840,6 +845,7 @@ const skills = {
 		},
 	},
 	fuji: {
+		check: (_e, p) => jinAI.keepHand(p),
 		trigger: { player: "phaseZhunbeiBegin" },
 		async content(e, t, p) {
 			await p.draw(2);
@@ -890,7 +896,7 @@ const skills = {
 		trigger: { player: ["useCardAfter", "respondAfter"] },
 		filter: (e, p) => p !== _status.currentPhase && get.type(e.card) === "basic" && !_status.dying.length,
 		async cost(e, t, p) {
-			e.result = await p.chooseTarget("哲妇：选择体力值不小于你的角色", (_, p, x) => x.hp >= p.hp).forResult();
+			e.result = await p.chooseTarget("哲妇：选择体力值不小于你的角色", (_, p, x) => x.hp >= p.hp).set("ai", x => jinAI.retaliate(get.player(), x)).forResult();
 		},
 		async content(e, t, p) {
 			const x = e.targets[0];

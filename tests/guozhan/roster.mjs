@@ -103,8 +103,8 @@ try {
 			assert.deepEqual(expected, [groups], id);
 			assert.equal(enabled, !groups.includes("jin"), id);
 			assert.equal(jinOff, !groups.includes("jin"), id);
-			assert.equal(expansion, !groups.includes("jin"), id);
-			assert.equal(await dialog.locator('[data-character="' + id + '"]').count(), Number(enabled), id);
+			assert.equal(expansion, true, id);
+			assert.equal(await dialog.locator('[data-character="' + id + '"]').count(), Number(expansion), id);
 		}
 	}
 	const mengda = dialog.locator('[data-character="gz_mengda"]');
