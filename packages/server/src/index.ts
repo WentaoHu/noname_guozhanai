@@ -304,7 +304,9 @@ const handlers = {
 	},
 };
 
-const wss = new WebSocketServer({ port: 8082 });
+// 自动复测由操作系统分配独立端口，避免进入玩家正在使用的大厅。
+const testHost = process.env.NONAME_TEST_LOBBY_HOST;
+const wss = new WebSocketServer(testHost ? { host: testHost, port: 0 } : { port: 8082 });
 
 wss.on("connection", (ws, req) => {
 	const client = ws as Client;
@@ -410,4 +412,10 @@ wss.on("connection", (ws, req) => {
 	});
 });
 
-console.log("Server listening on port 8082");
+wss.once("listening", () => {
+	const address = wss.address();
+	if (address && typeof address !== "string") {
+		console.log("Server listening on port", address.port);
+		if (testHost) process.send?.(address.port);
+	}
+});

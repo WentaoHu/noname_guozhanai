@@ -5,7 +5,7 @@
     <header>
       <button v-if="page !== root" @click="page = root">返回</button>
       <h2 id="settings-title">{{ titles[page] }}</h2>
-      <button @click="close">{{ playing ? "继续游戏" : "完成" }}</button>
+      <button @click="close">{{ playing && !waiting ? "继续游戏" : "完成" }}</button>
     </header>
     <nav v-if="page === 'display'" class="categories" aria-label="显示与操作分类">
       <button v-for="name in categoryNames" :key="name" :aria-pressed="category === name"
@@ -13,18 +13,30 @@
     </nav>
     <main :key="page === 'display' ? category : page" :class="page">
       <template v-if="page === 'quick'">
-        <section class="actions">
+        <section v-if="!waiting" class="actions">
           <button @click="run(ui.click.auto)" :disabled="ui.auto?.classList.contains('hidden')">{{ _status.auto ? "取消托管" : "托管" }}</button>
           <button @click="run(ui.click.pause)">记录</button>
         </section>
+        <button v-else class="link" @click="page = 'network'">联机资料与网络</button>
         <section class="volume">
           <SettingRows :fields="volume" />
         </section>
         <nav class="quick-links">
           <button class="link" @click="page = 'display'">显示与操作</button>
-          <button class="link" @click="page = 'help'">国战规则</button>
+          <button v-if="!waiting" class="link" @click="page = 'help'">国战规则</button>
           <button class="link" @click="page = 'advanced'">高级设置</button>
         </nav>
+      </template>
+      <template v-else-if="page === 'network'">
+        <label>联机昵称
+          <input v-model.trim="nickname" maxlength="12" @change="saveNickname" />
+        </label>
+        <label>联机大厅
+          <input v-model.trim="hall" placeholder="IP:8082" @change="saveHall" />
+        </label>
+        <label>显示大厅按钮
+          <input type="checkbox" role="switch" :checked="get.config('hall_button', 'connect')" @change="toggleHall" />
+        </label>
       </template>
       <template v-else-if="page === 'home'">
         <button class="link" @click="page = 'rules'">对局规则</button>
@@ -57,7 +69,7 @@
       <article v-else-if="page === 'help'" v-html="lib.help['国战模式']"></article>
     </main>
     <footer v-if="page === 'quick'" class="actions end">
-      <button @click="leave(false)">重新开始</button>
+      <button v-if="!online" @click="leave(false)">重新开始</button>
       <button @click="leave(true)">返回主屏</button>
     </footer>
   </dialog>
@@ -65,14 +77,14 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from "vue";
-import { game, lib, ui, _status } from "noname";
+import { game, get, lib, ui, _status } from "noname";
 import { volume, display, sound, table, cards, generals } from "./guozhanSettings.js";
 import SettingRows from "./SettingRows.vue";
 
-const props = defineProps<{ playing?: boolean }>();
+const props = defineProps<{ playing?: boolean; online?: boolean; waiting?: boolean }>();
 const emit = defineEmits(["close", "legacy"]);
 const panel = ref<HTMLDialogElement>();
-const titles = { home: "设置", rules: "对局规则", quick: "快捷菜单", display: "显示与操作", advanced: "高级设置", help: "国战规则" };
+const titles = { home: "设置", rules: "对局规则", quick: "快捷菜单", network: "联机资料与网络", display: "显示与操作", advanced: "高级设置", help: "国战规则" };
 const categories = { 操作: display, 背景: table, 卡牌: cards, 武将: generals };
 const categoryNames = Object.keys(categories) as (keyof typeof categories)[];
 const category = ref<keyof typeof categories>("操作");
@@ -83,6 +95,23 @@ const moreRules = ["double_hp", "free_choose", "change_identity", "change_choice
 const zoom = ref(lib.config.ui_zoom || "100%");
 const sizes = [...new Set(["75%", "85%", "90%", "100%", "110%", "125%", "150%", zoom.value])]
   .sort((a,b) => parseInt(a) - parseInt(b));
+
+const nickname = ref(lib.config.connect_nickname || "无名玩家");
+const hall = ref(get.config("hall_ip", "connect") || lib.hallURL);
+
+function saveNickname() {
+  const name = nickname.value.replace(/[<>&]/g, "");
+  nickname.value = !name || get.is.banWords(name) ? "无名玩家" : name;
+  game.saveConfig("connect_nickname", nickname.value);
+  game.saveConfig("connect_nickname", nickname.value, "connect");
+}
+function saveHall() {
+  hall.value ||= lib.hallURL;
+  game.saveConfig("hall_ip", hall.value, "connect");
+}
+function toggleHall(event: Event) {
+  lib.mode.connect.config.hall_button.onclick((event.target as HTMLInputElement).checked);
+}
 
 function changeZoom(event: Event) {
   const select = event.target as HTMLSelectElement;
@@ -113,13 +142,9 @@ async function run(action: () => void) {
   action();
 }
 function leave(home: boolean) {
-  if (!_status.over && !confirm(home ? "结束当前对局并返回主屏？" : "放弃当前对局并重新开始？")) return;
-  if (home) {
-    sessionStorage.setItem(lib.configprefix + "returnToSplash", "true");
-    game.exitOnlineRoom();
-  } else {
-    game.restartOnlineRoom();
-  }
+  if (!props.waiting && !_status.over && !confirm(home ? "结束当前对局并返回主屏？" : "放弃当前对局并重新开始？")) return;
+  if (home) game.returnToSplash();
+  else game.restartOnlineRoom();
 }
 onMounted(() => { if (props.playing) open(); });
 onBeforeUnmount(close);
@@ -152,6 +177,20 @@ header,.actions,:deep(label) { display: flex; align-items: center; gap: 10px; }
 header { flex: none; padding: 12px 18px; border-bottom: 1px solid #ffffff29; }
 h2 { flex: 1; font-size: 21px; margin: 0; }
 main { min-height: 0; padding: 8px 18px 14px; overflow: auto; touch-action: pan-y; }
+.network input:not([type=checkbox]) {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 55%;
+  min-height: 44px;
+  padding: 6px 9px;
+  border: 1px solid #867755;
+  border-radius: 7px;
+  font: inherit;
+  user-select: text;
+  -webkit-user-select: text;
+  color: #f5efe3;
+  background: #111412;
+}
 button,:deep(select) {
   color: inherit;
   font: inherit;

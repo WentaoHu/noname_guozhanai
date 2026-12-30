@@ -18,7 +18,7 @@ export const startMenu = function (connectMenu) {
 	const actions = ui.create.div(".menu-start-actions", start);
 
 	/** 启动按钮 */
-	let startButton = ui.create.div(".menubutton.menu-start-button.highlight", "启动", actions, function () {
+	let startButton = ui.create.div(".menubutton.menu-start-button.highlight", connectMenu ? "创建房间" : "启动", actions, function () {
 		if (this.animating || this.classList.contains("dim")) {
 			return;
 		}

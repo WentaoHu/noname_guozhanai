@@ -9,7 +9,7 @@ export default () => {
 		start() {
 			var directstartmode = lib.config.directstartmode;
 			ui.create.menu(true);
-			event.textnode = ui.create.div("", "输入联机地址");
+			event.textnode = document.createElement("output");
 			var createNode = function () {
 				if (event.created) {
 					return;
@@ -39,21 +39,30 @@ export default () => {
 				}
 
 				event.created = true;
-				var node = ui.create.div(".shadowed");
-				node.style.width = "400px";
-				node.style.height = "30px";
-				node.style.lineHeight = "30px";
-				node.style.fontFamily = "xinwei";
-				node.style.fontSize = "30px";
-				node.style.padding = "10px";
-				node.style.left = "calc(50% - 210px)";
-				node.style.top = "calc(50% - 20px)";
-				node.style.whiteSpace = "nowrap";
-				node.textContent = lib.config.last_ip || lib.hallURL;
-				node.contentEditable = true;
-				node.style.webkitUserSelect = "text";
-				node.style.textAlign = "center";
-				node.style.overflow = "hidden";
+				const content = ui.create.connectPanel("联机");
+				const form = document.createElement("form");
+				form.className = "online-address";
+				const label = document.createElement("label");
+				label.htmlFor = "lobby-address";
+				label.textContent = "大厅地址";
+				const node = document.createElement("input");
+				node.id = label.htmlFor;
+				node.type = "text";
+				node.spellcheck = false;
+				node.autocomplete = "off";
+				node.autocapitalize = "off";
+				node.placeholder = "主机 IP:8082";
+				node.value = lib.config.last_ip || lib.hallURL || "";
+				const hint = document.createElement("small");
+				hint.textContent = "同一局域网可输入房主的 IP 和端口，连接本机可填 local。";
+				const text = event.textnode;
+				text.className = "online-message";
+				text.setAttribute("role", "status");
+				text.textContent = "";
+				content.append(form);
+				form.append(label, node, hint);
+				ui.ipnode = node;
+				ui.iptext = text;
 
 				var resolveConnectAddress = function (ip) {
 					var address = (ip || "").trim();
@@ -87,8 +96,10 @@ export default () => {
 				}
 				var connect = function (e) {
 					e?.preventDefault();
-					const input = node.textContent.trim();
+					const input = node.value.trim();
 					if (!input) {
+						node.focus();
+						text.textContent = "请填写大厅地址";
 						return;
 					}
 					event.textnode.textContent = "正在连接...";
@@ -108,34 +119,18 @@ export default () => {
 							return;
 						}
 						if (event.textnode) {
-							alert("连接失败");
-							event.textnode.textContent = "输入联机地址";
+							event.textnode.textContent = "连接失败，请检查大厅地址和端口。";
 						}
 					});
 				};
-				node.addEventListener("keydown", function (e) {
-					if (e.key == "Enter") {
-						connect(e);
-					}
-				});
-				ui.window.appendChild(node);
-				ui.ipnode = node;
-
-				var text = event.textnode;
-				text.style.width = "400px";
-				text.style.height = "30px";
-				text.style.lineHeight = "30px";
-				text.style.fontFamily = "xinwei";
-				text.style.fontSize = "30px";
-				text.style.padding = "10px";
-				text.style.left = "calc(50% - 200px)";
-				text.style.top = "calc(50% - 80px)";
-				text.style.textAlign = "center";
-				ui.window.appendChild(text);
-				ui.iptext = text;
-
-				const actions = ui.create.div(".connect-address-actions", ui.window);
-				ui.create.div(".menubutton.highlight.large.pointerdiv", "连接", actions, connect);
+				form.addEventListener("submit", connect);
+				const actions = document.createElement("footer");
+				actions.className = "connect-address-actions";
+				const submit = document.createElement("button");
+				submit.type = "submit";
+				submit.textContent = "连接";
+				submit.className = "online-primary";
+				actions.append(submit);
 				ui.ipbutton = actions;
 
 				const recent = document.createElement("select");
@@ -144,21 +139,21 @@ export default () => {
 					if (recent.selectedOptions[0]?.dataset.clear) {
 						game.saveConfig("recentConnectAddresses", []);
 					} else if (recent.value) {
-						node.textContent = recent.value;
+						node.value = recent.value;
 					}
 					renderRecentAddresses();
 				});
-				actions.appendChild(recent);
+				form.append(recent, text, actions);
 				renderRecentAddresses();
 
-				ui.hall_button = ui.create.system(
-					"联机大厅",
-					function () {
-						node.textContent = get.config("hall_ip") || lib.hallURL;
-						connect();
-					},
-					true
-				);
+				ui.hall_button = document.createElement("button");
+				ui.hall_button.type = "button";
+				ui.hall_button.textContent = "联机大厅";
+				ui.hall_button.addEventListener("click", () => {
+					node.value = get.config("hall_ip") || lib.hallURL;
+					connect();
+				});
+				actions.prepend(ui.hall_button);
 				if (!get.config("hall_button")) {
 					ui.hall_button.style.display = "none";
 				}
@@ -168,14 +163,13 @@ export default () => {
 							var text2 = text.split("\n")[2];
 							var ip = resolveConnectAddress(text2.slice(5));
 							if (ip.length > 0 && text2.startsWith("联机地址:")) {
-								node.textContent = ip;
+								node.value = ip;
 								event.textnode.textContent = "正在连接...";
 								clearTimeout(event.timeout);
 								rememberAddress(ip);
 								game.connect(ip, function (success) {
 									if (!success && event.textnode) {
-										alert("邀请链接解析失败");
-										event.textnode.textContent = "输入联机地址";
+										event.textnode.textContent = "邀请链接解析失败";
 									}
 									if (success) {
 										_status.read_clipboard_text = text;

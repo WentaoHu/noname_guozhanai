@@ -635,6 +635,9 @@ export class UI {
 			document.body.style.height = height + "px";
 			document.body.style.transform = "";
 		}
+		if (ui.connectStartBar?.isConnected && ui.connectStartButton?.isConnected) {
+			ui.updateConnectPlayerPositions();
+		}
 	}
 	update() {
 		for (var i = 0; i < ui.updates.length; i++) {
@@ -746,12 +749,19 @@ export class UI {
 		temporaryPlayer.remove();
 		const halfNumberOfPlayers = Math.round(numberOfPlayers / 2);
 		const upperPercentage = 100 / (halfNumberOfPlayers + 1);
-		const scale = 10 / numberOfPlayers;
+		// 两行座位只使用房间栏和操作按钮之间的可见空间，横屏时优先缩小座位。
+		const frame = ui.window.getBoundingClientRect();
+		const top = ui.connectStartBar.getBoundingClientRect().bottom - frame.top;
+		const bottom = ui.connectStartButton.getBoundingClientRect().top - frame.top;
+		const rowHeight = (bottom - top) / 2;
+		const firstRow = top + rowHeight / 2;
+		const uiScale = frame.height / ui.window.offsetHeight;
+		const scale = Math.min(1, 10 / numberOfPlayers, (rowHeight - 8) / (2 * halfHeight * uiScale));
 		for (let ordinal = 0; ordinal < halfNumberOfPlayers; ordinal++) {
 			const selector = `#window>.player.connect[data-position='${ordinal}']`;
 			const css = {
 				left: `calc(${upperPercentage * (ordinal + 1)}% - ${halfWidth}px)`,
-				top: `calc(${100 / 3}% - ${halfHeight}px)`,
+				top: `${firstRow / uiScale - halfHeight}px`,
 			};
 			if (scale < 1) {
 				css["transform"] = `scale(${scale})`;
@@ -765,7 +775,7 @@ export class UI {
 			const selector = `#window>.player.connect[data-position='${ordinal}']`;
 			const css = {
 				left: `calc(${lowerPercentage * (ordinal - halfNumberOfPlayers + 1)}% - ${halfWidth}px)`,
-				top: `calc(${(100 * 2) / 3}% - ${halfHeight}px)`,
+				top: `${(firstRow + rowHeight) / uiScale - halfHeight}px`,
 			};
 			if (scale < 1) {
 				css["transform"] = `scale(${scale})`;
