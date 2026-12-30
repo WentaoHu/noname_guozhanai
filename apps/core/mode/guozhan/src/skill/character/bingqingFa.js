@@ -1,3 +1,4 @@
+import { swapPayoff } from "./jinArsenalAI.js";
 import { game, get, lib, ui } from "noname";
 import { generalSlots, offerSwap } from "../../generalSwap.js";
 import { voices } from "./bingqingVoices.js";
@@ -374,7 +375,7 @@ const skills = {
 					if (!costs?.length) return;
 					await player.chooseUseTarget(card, costs, true);
 				},
-				ai: { order: 2, result: { player: 1 } },
+				ai: { order: 2, result: { player: player => swapPayoff(player, damageChoices(player)) } },
 			},
 		},
 	},

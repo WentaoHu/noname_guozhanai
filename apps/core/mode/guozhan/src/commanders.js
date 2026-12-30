@@ -779,7 +779,8 @@ export const commanderSkills = {
 				filterCard: card => get.name(card) === "sha",
 				filterTarget: (card, user, target) => player.inRange(target) && lib.filter.targetEnabled(card, user, target),
 				ai1: card => 6 - get.value(card),
-				ai2: target => get.effect(target, { name: "sha" }, receiver, receiver),
+				// 陷嗣等技能先无目标选牌，再由备份技能指定出杀目标。
+				ai2: target => target ? get.effect(target, { name: "sha" }, receiver, receiver) : 1,
 			});
 		},
 	},

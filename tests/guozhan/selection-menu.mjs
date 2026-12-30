@@ -34,7 +34,7 @@ try {
 	});
 	await splash.tap();
 	await page.locator(".dialog .button.character").first().waitFor();
-	const candidates = page.locator("#arena.choose-character .dialog:visible .button.character");
+	const candidates = page.locator("#arena.choose-character .dialog:not(.removing):visible .button.character");
 	async function checkBadges() {
 		const cards = await candidates.evaluateAll(async nodes => {
 			const { get } = await import("/noname.js");

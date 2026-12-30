@@ -1,3 +1,4 @@
+import { fireRaid, expedition, extraTarget, groupPlan, keepDefense } from "./hanjinFormationAI.js";
 import { recruitmentGain } from "../../commanders.js";
 import { evaluateFollower, generalLoss } from "../../ai/commander.js";
 import { attitudeOf, isAlly } from "../../ai/queries.js";
@@ -455,7 +456,7 @@ export default {
 				mod: { attackRange: (player, range) => range + (player.storage.gz_hj_lierong_range || 0) },
 			},
 		},
-		ai: { order: 6, result: { player: 1 } },
+		ai: { order: 6, result: { player: fireRaid } },
 	},
 	gz_hj_qinbian: {
 		trigger: { player: "phaseJieshuBegin" },
@@ -476,7 +477,7 @@ export default {
 				position: "h",
 				viewAs: { name: "zhujinqiyuan" },
 				filterTarget: (_card, player, target) => (player.storage.gz_hj_qinbian_targets || []).includes(target),
-				check: card => 6 - get.value(card),
+				check: keepDefense,
 			},
 		},
 	},
@@ -487,20 +488,22 @@ export default {
 		async content(_event, trigger, player) {
 			const extra = Math.min(2, game.countPlayer(current => current !== trigger.target && !trigger.targets.includes(current)));
 			if (!extra) return;
-			const result = await player.chooseTarget([1, extra], `弭乱：额外指定至多${extra}名目标`, (_card, _player, target) => target !== trigger.target && !trigger.targets.includes(target) && lib.filter.targetEnabled2(trigger.card, player, target)).forResult();
+			const result = await player.chooseTarget([1, extra], `弭乱：额外指定至多${extra}名目标`, (_card, _player, target) => target !== trigger.target && !trigger.targets.includes(target) && lib.filter.targetEnabled2(trigger.card, player, target))
+				.set("ai", target => extraTarget(trigger.card, player, target)).forResult();
 			for (const target of result.targets || []) trigger.getParent().targets.add(target);
 		},
 	},
 	gz_hj_huihua: {
 		trigger: { player: "phaseJieshuBegin" },
+		check: (_event, player) => groupPlan(player).score > 0,
 		async content(_event, _trigger, player) {
 			const groups = [...new Set(game.filterPlayer(current => current.identity && !["unknown", "ye"].includes(current.identity)).map(current => current.identity))];
 			if (!groups.length) return;
-			const control = await player.chooseControl(groups).set("prompt", "惠化：选择一个势力").forResult("control");
+			const control = await player.chooseControl(groups).set("prompt", "惠化：选择一个势力").set("ai", () => Math.max(0, groups.indexOf(groupPlan(player).identity))).forResult("control");
 			const members = game.filterPlayer(current => current.identity === control);
 			const covered = members.every(current => player.hasHistory("useCard", event => event.targets?.includes(current)));
 			if (!covered) return;
-			const choice = await player.chooseControl("摸牌", "弃牌").set("prompt", "惠化：令该势力各摸一张或各弃一张手牌").forResult("control");
+			const choice = await player.chooseControl("摸牌", "弃牌").set("prompt", "惠化：令该势力各摸一张或各弃一张手牌").set("ai", () => groupPlan(player).choice ?? 0).forResult("control");
 			for (const current of members.sortBySeat()) {
 				if (choice === "摸牌") await current.draw();
 				else if (current.countCards("h")) await current.chooseToDiscard("h", true);
@@ -539,7 +542,7 @@ export default {
 				},
 			},
 		},
-		ai: { order: 1, result: { player: 1 } },
+		ai: { order: 8, result: { player: expedition } },
 	},
 	gz_hj_xianjie: {
 		enable: "chooseToUse",

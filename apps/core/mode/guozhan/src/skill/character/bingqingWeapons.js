@@ -85,7 +85,10 @@ export const attackSkills = {
 					const list = options(player, target);
 					if (!list.length) return;
 					const name = list.length === 1 ? list[0] : list[await player.chooseControl(list.map(key => get.translation(key)))
-						.set("prompt", "畜鸣：选择对其使用的锦囊").set("ai", () => 0).forResult("index")];
+						.set("prompt", "畜鸣：选择对其使用的锦囊").set("ai", () => {
+						const victim = victims(target).some(t => get.damageEffect(t, target, player) > 0);
+						return Math.max(0, list.indexOf(victim ? "jiedao" : "guohe"));
+					}).forResult("index")];
 					if (name === "guohe") {
 						await player.useCard({ name, isCard: true }, target);
 						return;
@@ -95,7 +98,16 @@ export const attackSkills = {
 						.set("choices", choices).set("ai", p => get.damageEffect(p, get.event().owner, get.player())).set("owner", target).forResult("targets");
 					if (targets?.length) await player.useCard({ name, isCard: true, storage: { gzBqChuming: true } }, [target, targets[0]]);
 				},
-				ai: { order: 4, result: { target: 1 } },
+				ai: {
+					order: 4,
+					result: {
+						player(player, target) {
+							// 酒和杀先交给对方。只有借刀可打到敌人时才给队友。
+							if (get.attitude(player, target) <= 0 || !options(player, target).includes("jiedao")) return 0;
+							return victims(target).some(t => get.damageEffect(t, target, player) > 0) ? 1 : 0;
+						},
+					},
+				},
 			},
 		},
 	},

@@ -7,6 +7,12 @@ const assets = JSON.parse(await readFile("dist/web/game/asset.json", "utf8"));
 assert.ok(assets.includes("image/character/default_silhouette_male.jpg"));
 const archived = /db_wenyang\.|\/db(quedi|zhuifeng|chongjian|choujue)\d+\.mp3$/;
 assert.deepEqual(assets.filter(file => archived.test(file)), []);
+// 同名正式武将播放国战专用文件，展品的旧音频不随网页发布。
+const audioIndex = JSON.parse(await readFile("dist/web/web-files.json", "utf8"));
+for (const id of ["caozhen", "fuwan", "gaoshun", "chengpu", "sunhao", "caochun"]) {
+	assert.ok(!audioIndex["audio/die"][1].includes(id + ".mp3"), id);
+	assert.ok(!assets.includes("audio/die/" + id + ".mp3"), id);
+}
 
 const browser = await launchBrowser();
 try {
@@ -31,7 +37,31 @@ try {
 		game.saveConfig(key, { ...lib.config[key], showUnmaintained: true, packs: { ...lib.config[key]?.packs, guozhan_double: true, guozhan_others: true, guozhan_sp: true, guozhan_other: true } });
 	});
 	await open();
+	// 不开启晋势力也能查阅各分包。双势力按卡面第一势力排序，保留另一侧的标注。
+	const factionOrder = [..."汉魏蜀吴群晋"];
+	for (const [label, counts] of [
+		["阵势变权", [12, 12, 12, 12]],
+		["矢弩发", [12, 12, 6]],
+		["不臣", [21, 21, 22]],
+		["分壁", [6]],
+		["君主", [5]],
+		["偏将&士兵", [24]],
+	]) {
+		await button(label).click();
+		const sections = await dialog.locator(".roster-section").evaluateAll(nodes =>
+			nodes.map(node => [...node.querySelectorAll("[data-character] small")].map(el => el.textContent[0]))
+		);
+		assert.deepEqual(sections.map(groups => groups.length), counts, label);
+		for (const groups of sections) {
+			assert.deepEqual(groups, groups.slice().sort((a, b) => factionOrder.indexOf(a) - factionOrder.indexOf(b)), label);
+		}
+		if (label === "阵势变权") {
+			assert.equal(await dialog.locator("[data-character]").first().locator("small").innerText(), "汉");
+			assert.equal(await dialog.locator('[data-character="gz_hj_weiguan"]').count(), 1);
+		}
+	}
 	await button("标准").click();
+	assert.deepEqual(await dialog.locator(".roster-section h3").allTextContents(), factionOrder);
 	assert.equal(await button("晋标准").count(), 0);
 	assert.equal(await dialog.locator('[data-character^="gz_hanjin_jin_"]').count(), 15);
 	const caoren = dialog.locator('[data-character="gz_caoren"]');
@@ -150,6 +180,7 @@ try {
 	assert.deepEqual(await page.evaluate(() => window.museumLeak), []);
 	await exhibits.last().click();
 	const detail = museum.locator("dialog");
+	assert.equal(await detail.locator("audio, video, .skill-voice").count(), 0);
 	assert.match(await detail.innerText(), /王祥[\s\S]*冰心/);
 	assert.equal(await detail.getByRole("switch").count(), 0);
 	await detail.locator("img").evaluate(image => image.decode());
@@ -172,8 +203,8 @@ try {
 			assert.deepEqual(expected, [groups], id);
 			assert.equal(enabled, !groups.includes("jin"), id);
 			assert.equal(jinOff, !groups.includes("jin"), id);
-			assert.equal(expansion, !groups.includes("jin"), id);
-			assert.equal(await dialog.locator('[data-character="' + id + '"]').count(), Number(enabled), id);
+			assert.equal(expansion, true, id);
+			assert.equal(await dialog.locator('[data-character="' + id + '"]').count(), Number(expansion), id);
 		}
 	}
 	const mengda = dialog.locator('[data-character="gz_mengda"]');
@@ -257,6 +288,7 @@ try {
 	await page.reload();
 	await open();
 	await button("标准").click();
+	assert.deepEqual(await dialog.locator(".roster-section h3").allTextContents(), factionOrder);
 	assert.equal(await toggle("司马炎").innerText(), "已启用");
 	await button("不臣").click();
 	assert.equal(await toggle("唐咨").getAttribute("aria-checked"), "false");
@@ -368,7 +400,7 @@ try {
 		const ids = get.guozhanPrepareChoicePool(members);
 		if (ids.filter(id => id.startsWith("gz_hanjin_jin_")).length !== 15) throw Error("晋标准选将人数异常");
 		const { guozhanRosterCharacterVisible } = await import("/mode/guozhan/src/pool.js");
-		if (ids.some(id => !guozhanRosterCharacterVisible(lib.character[id], id))) throw Error("旧晋将混入选将池");
+		if (ids.some(id => !guozhanRosterCharacterVisible(lib.character[id], id))) throw Error("归档旧晋将混入选将池");
 		if (ids.includes("gz_db_wenyang")) throw Error("旧配置使已归档文鸯回到选将池");
 		const vice = lib.element.Player.prototype.getGuozhanGroup.call({ name1: "gz_zhonghui", name2: "gz_mengda" }, 1);
 		return {
@@ -380,7 +412,32 @@ try {
 		};
 	});
 	assert.deepEqual(result, { vice: "shu", mengda: true, tangzi: false, groups: ["wei", "shu"], wei: false, shu: true, jin: true });
-	console.log("PASS 双势力旧将归档、不臣三篇势力、晋将按分包登记与汉晋应变开放、主页将池保存、立绘及禁魏后的孟达配将");
+	// 联机从房间配置读取分包。旧档即使勾选过展品，也只能选本版登记的晋将。
+	const online = await page.evaluate(async () => {
+		const { get, lib, _status } = await import("/noname.js");
+		const { guozhanExpansionSwitches, guozhanCharacterFactions } = await import("/mode/guozhan/src/pool.js");
+		_status.connectMode = true;
+		_status.mode = "hanjin";
+		delete _status.guozhanPoolSettings;
+		const packs = Object.fromEntries(guozhanExpansionSwitches.map(([, pack]) => [pack, true]));
+		lib.configOL = {
+			...lib.configOL,
+			characterPack: ["mode_guozhan"],
+			banned: [],
+			guozhanPool: { packs: { ...packs, guozhan_jin: true, guozhan_sp: true }, factions: { jin: true }, hanjinAdaptation: true },
+		};
+		const count = () => get.guozhanEnabledCharacters().filter(id => guozhanCharacterFactions(lib.character[id]).includes("jin")).length;
+		const all = count();
+		lib.configOL.guozhanPool.packs.guozhan_default = false;
+		const expansions = count();
+		lib.configOL.guozhanPool.factions.jin = false;
+		const disabled = count();
+		lib.configOL.guozhanPool.factions.jin = true;
+		lib.configOL.guozhanPool.hanjinAdaptation = false;
+		return [all, expansions, disabled, count()];
+	});
+	assert.deepEqual(online, [48, 33, 0, 0]);
+	console.log("PASS 双势力旧将归档、不臣三篇势力、晋将按维护名单与汉晋应变条件开放、主页将池保存、立绘及禁魏后的孟达配将");
 } finally {
 	await browser.close();
 }

@@ -12573,7 +12573,9 @@ const skills = {
 			const target = event.targets[0];
 			let shouldRecover = false;
 			const result = await target.draw({ visible: true }).forResult();
-			const card = result.cards[0];
+			// 孙皓的残蚀可以取消这次摸牌，改为获得其他角色的牌。
+			const card = result?.cards?.[0];
+			if (!card) return;
 			if (get.type(card) == "equip") {
 				if (target.getCards("h").includes(card) && target.hasUseTarget(card)) {
 					await target.chooseUseTarget(card, true, "nopopup");

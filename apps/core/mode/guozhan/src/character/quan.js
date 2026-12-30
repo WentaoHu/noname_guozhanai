@@ -85,14 +85,21 @@ export default {
 		skills: ["gz_hj_yajun", "gz_hj_daixing"],
 		img: "image/guozhan/character/gz_cuiyan.jpg",
 	}),
+	gz_hj_weiguan: new Character({
+		sex: "male",
+		group: "jin",
+		hp: 3,
+		maxHp: 3,
+		skills: ["gz_hj_chengxi", "gz_hj_zhuizhu"],
+		img: "image/guozhan/character/gz_hj_weiguan.jpg",
+	}),
 	gz_jiananfeng: new Character({
 		sex: "female",
 		group: "jin",
 		hp: 3,
 		maxHp: 3,
 		skills: ["gz_hj_shangbai", "gz_hj_feilu"],
-		isUnseen: true,
-		img: "image/character/default_silhouette_female.jpg",
+		img: "image/guozhan/character/gz_jiananfeng.jpg",
 	}),
 };
 

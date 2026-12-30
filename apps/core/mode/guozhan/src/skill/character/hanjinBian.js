@@ -1,3 +1,4 @@
+import { showOrHurt, keepDefense } from "./hanjinFormationAI.js";
 import { attitudeOf, isAlly, ownCount } from "../../ai/queries.js";
 import { sidaoScore } from "./fenbiAI.js";
 import { equipmentPlan, firstEquip, lethal, reservePeach, shouldReplaceVice, copyTrick } from "./bianAI.js";
@@ -409,7 +410,7 @@ export default {
 		async content(_event, trigger, player) {
 			trigger.player.markAuto("gz_hj_yingzheng_used", [player]);
 			trigger.player.addTempSkill("gz_hj_yingzheng_clear");
-			const give = await trigger.player.chooseBool(`应政：是否令${get.translation(player)}获得此牌？`).forResult("bool");
+			const give = await trigger.player.chooseBool(`应政：是否令${get.translation(player)}获得此牌？`).set("ai", () => attitudeOf(trigger.player, player) > 0).forResult("bool");
 			if (!give) return;
 			const cards = (trigger.cards || []).filter(card => get.position(card, true) === "d");
 			if (cards.length) await player.gain(cards, "gain2");
@@ -418,10 +419,11 @@ export default {
 	},
 	gz_hj_bolv: {
 		enable: "phaseUse",
+		filter: (_event, player) => player.countCards("h") > 0,
 		usable: 1,
 		filterTarget: true,
 		async content(event, _trigger, player) {
-			const recast = await player.chooseCard("h", true, "拨律：重铸一张手牌").forResult();
+			const recast = await player.chooseCard("h", true, "拨律：重铸一张手牌").set("ai", c => -get.value(c, player)).forResult();
 			const card = recast.cards?.[0];
 			if (!card) return;
 			const suit = get.suit(card, player);
@@ -431,12 +433,13 @@ export default {
 			event.target.addTempSkill("gz_hj_bolv_mark", { player: "useCardAfter" });
 		},
 		subSkill: { mark: { charlotte: true, onremove: true, intro: { content: storage => `下一张应变牌条件改为${storage}` } } },
-		ai: { order: 6, result: { target: 1 } },
+		ai: { order: 6, result: { target: (player, target) => target === player ? 1 : 0 } },
 	},
 	gz_hj_huru: {
 		usable: 1,
 		trigger: { player: "damageBegin2", source: "damageBegin2" },
 		filter: event => event.source?.countCards("h") && event.player.countCards("h"),
+		check: (event, player) => attitudeOf(player, event.player) > 0 && attitudeOf(player, event.source) <= 0,
 		async content(_event, trigger, player) {
 			const sourceCard = (await trigger.source.chooseCard("h", true, "忽辱：展示一张手牌").forResult()).cards?.[0];
 			const hurtCard = (await trigger.player.chooseCard("h", true, "忽辱：展示一张手牌").forResult()).cards?.[0];
@@ -451,16 +454,17 @@ export default {
 		enable: "phaseUse",
 		usable: 1,
 		filterCard: true,
+		check: keepDefense,
 		filterTarget: (_card, _player, target) => target.countCards("h"),
 		async content(event, _trigger, player) {
-			const control = await event.target.chooseControl("展示手牌", "受到伤害").set("prompt", "武督").forResult("control");
+			const control = await event.target.chooseControl("展示手牌", "受到伤害").set("prompt", "武督").set("ai", () => showOrHurt(event.target)).forResult("control");
 			if (control === "展示手牌") {
 				event.target.addTempSkill("gz_hj_wudu_show", { player: "phaseAfter" });
 				event.target.markSkill("gz_hj_wudu_show");
 			} else await event.target.damage(player);
 		},
 		subSkill: { show: { charlotte: true, mark: true, intro: { content: "手牌对所有角色可见" } } },
-		ai: { order: 6, result: { target: -1 } },
+		ai: { order: 6, result: { target: (_p, t) => t.hasSkill("gz_hj_wudu_show") ? 0 : -Math.min(t.countCards("h"), 4) } },
 	},
 	gz_hj_lianzi: {
 		enable: "phaseUse",
