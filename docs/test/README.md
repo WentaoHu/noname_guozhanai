@@ -30,6 +30,30 @@ $env:HARNESS_BROWSER = "chromium"
 
 macOS / Linux 使用 `export HARNESS_BROWSER=chromium`。正常情况下无需额外启动 Node.js 游戏服务器。
 
+## 联机托管
+
+每个 PR 独立并行运行「国战联机双端托管 1 局」。在 GitHub Actions 的「国战联机」运行页可下载 `guozhan-online-results` 双端报告，也可以手动触发复跑。同一 PR 推送新提交时会取消旧的联机检查。
+
+在仓库根目录执行以下命令即可构建网页、启动临时网页服务和 8082 大厅，跑完一局后自动关闭。网页使用随机端口，可以同时在 8080 打开另一份游戏。大厅使用项目原有的监听设置，测试期间请留出 8082 端口。
+
+```powershell
+pnpm test:guozhan:online
+```
+
+已有本次版本的 `dist/web` 时，可跳过构建。两端默认在本机回环地址上运行。用 `--host` 可以指定本机局域网地址。若已自行启动 `pnpm dev:lan` 和 8082 大厅，第三条命令会复用现有服务，在该大厅中按房间号入座。
+
+```powershell
+node tests/guozhan/online.mjs
+node tests/guozhan/online.mjs --host 192.168.68.103
+node tests/guozhan/online.mjs --host 192.168.68.103 --existing
+```
+
+两个独立浏览器会话进入同一间八人国战房，使用汉晋应变、晋势力和已开放的普通分包。房主和客机分别开启托管，其他六席由电脑补齐。脚本核对房主收到的客机托管状态、实际出牌进度和双方结算。
+
+已有构建时，`node tests/guozhan/online-errors.mjs` 可单独验证事件最后一步抛错后的处理和缺省鏖战音乐，不用等随机对局触发鏖战。
+
+每局在 `test-results/online/<时间戳>/report.json` 中保存双端异常栈、事件链、最近事件、技能 ID、座位和耗时。联机由房主执行主要技能事件，客机通常只记录少量本地事件。异常后仍可推进时会继续收集到结算，最终以非零状态退出。断线、房主事件连续 90 秒无进展或整局超过 900 秒也会失败。可用 `--timeout 1200` 调整总时限。每次随机选将，按报告中的实际出场和技能记录判断覆盖范围。
+
 ## 2. 自动托管整局测试
 
 ### 常用指令

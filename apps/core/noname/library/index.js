@@ -12853,6 +12853,7 @@ export class Library {
 						if (mode.game) {
 							game.getIdentityList = mode.game.getIdentityList;
 							game.updateState = mode.game.updateState;
+							game.registerGuozhanCharacter = mode.game.registerGuozhanCharacter;
 							game.getRoomInfo = mode.game.getRoomInfo;
 						}
 						if (mode.element && mode.element.player) {
@@ -12956,6 +12957,7 @@ export class Library {
 						game.getIdentityList = mode.game.getIdentityList;
 						game.getIdentityList2 = mode.game.getIdentityList2;
 						game.updateState = mode.game.updateState;
+						game.registerGuozhanCharacter = mode.game.registerGuozhanCharacter;
 						game.showIdentity = mode.game.showIdentity;
 					}
 					if (mode.element && mode.element.player) {

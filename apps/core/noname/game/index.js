@@ -2965,7 +2965,8 @@ export class Game {
 			return;
 		}
 		if (_status._aozhan) {
-			const aozhanBGMConfiguration = lib.config.mode_config.guozhan.aozhan_bgm;
+			// 联机客机可能尚未打开国战菜单，使用模式定义的默认曲目。
+			const aozhanBGMConfiguration = lib.config.mode_config.guozhan?.aozhan_bgm ?? lib.mode.guozhan.config.aozhan_bgm.init;
 			if (aozhanBGMConfiguration == "disabled") {
 				return;
 			}
