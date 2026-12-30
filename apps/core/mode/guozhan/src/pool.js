@@ -1,9 +1,11 @@
+import { maintainedJin } from "./jinRoster.js";
 import { lib } from "noname";
 
 export const guozhanFactions = ["wei", "shu", "wu", "qun", "han", "jin"];
 
 export const guozhanCategories = [
 	{ label: "标准", packs: ["guozhan_default", "guozhan_han"], standard: true },
+	{ label: "晋标准", packs: ["guozhan_hanjin_jin"] },
 	{ label: "阵势变权", packs: ["guozhan_zhen", "guozhan_shi", "guozhan_bian", "guozhan_quan"] },
 	{ label: "矢弩发", packs: ["guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa"] },
 	{ label: "SP", packs: ["guozhan_sp"], byFaction: true, unmaintained: true },
@@ -17,6 +19,7 @@ export const guozhanCategories = [
 
 export const guozhanExpansionSwitches = [
 	["国战标准", "guozhan_default"],
+	["晋标准", "guozhan_hanjin_jin"],
 	["阵", "guozhan_zhen"],
 	["势", "guozhan_shi"],
 	["矢", "guozhan_bingqing_shi"],
@@ -31,6 +34,7 @@ export const guozhanExpansionSwitches = [
 	["分壁", "guozhan_fenbi"],
 ];
 
+// 晋标准须由玩家明确启用，选择汉晋应变牌堆本身不开放晋将。
 const defaultPacks = new Set(["guozhan_default", "guozhan_jun", "guozhan_yexinjia"]);
 
 export function guozhanPoolConfigKey(online) {
@@ -45,8 +49,11 @@ export function showUnmaintainedGuozhan(settings) {
 	return settings.showUnmaintained === true;
 }
 
-// 晋将保留完整定义供开发和资源检查。双势力的另一侧也不能绕过限制。
-export function guozhanRosterCharacterVisible(info) {
+// 仅开放标准包晋将，旧晋包及含晋的多势力武将继续归档。
+export function guozhanRosterCharacterVisible(info, id) {
+	if (info.group === "jin" && !info.doubleGroup?.length) {
+		return maintainedJin(id) || id === "gz_shibing_fuxin_sishi" || id === "gz_shibing_wenhu";
+	}
 	return info.group !== "jin" && !info.doubleGroup?.includes("jin");
 }
 
@@ -54,11 +61,17 @@ export function guozhanCommandersEnabled(settings) {
 	return settings.commanders !== false;
 }
 
-export function guozhanFactionEnabled(settings, faction) {
-	return faction !== "jin" && (settings.factions?.[faction] ?? true);
+export function canEnableJin(settings, mode) {
+	return mode === "hanjin" && settings.hanjinAdaptation !== false;
 }
 
-export function guozhanPackEnabled(settings, pack) {
+export function guozhanFactionEnabled(settings, faction, mode) {
+	if (faction === "jin" && !guozhanPackEnabled(settings, "guozhan_hanjin_jin", mode)) return false;
+	return settings.factions?.[faction] ?? true;
+}
+
+export function guozhanPackEnabled(settings, pack, mode) {
+	if (pack === "guozhan_hanjin_jin" && !canEnableJin(settings, mode)) return false;
 	// The Han roster is one section of the standard pack.
 	const key = pack === "guozhan_han" ? "guozhan_default" : pack;
 	if (key === "guozhan_buchen_xia") return settings.packs?.[key] ?? settings.packs?.guozhan_single ?? false;
@@ -85,10 +98,10 @@ export function guozhanCharacterFactions(info) {
 	return info.doubleGroup?.length ? info.doubleGroup : [info.group];
 }
 
-export function guozhanCharacterEnabled(settings, name, info, pack) {
-	if (!guozhanRosterCharacterVisible(info)) return false;
+export function guozhanCharacterEnabled(settings, name, info, pack, mode) {
+	if (!guozhanRosterCharacterVisible(info, name)) return false;
 	if (name.startsWith("gz_jun_") && settings.jun !== true) return false;
 	if (info.group === "ye" && settings.wild !== true) return false;
-	if (pack && !guozhanPackEnabled(settings, pack)) return false;
-	return guozhanCharacterFactions(info).some(group => !guozhanFactions.includes(group) || guozhanFactionEnabled(settings, group));
+	if (pack && !guozhanPackEnabled(settings, pack, mode)) return false;
+	return guozhanCharacterFactions(info).some(group => !guozhanFactions.includes(group) || guozhanFactionEnabled(settings, group, mode));
 }

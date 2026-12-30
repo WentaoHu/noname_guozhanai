@@ -13,7 +13,11 @@ async function setup(event, scenario) {
 	lib.config.ignore_error = false;
 	lib.config.background_speak = false;
 	lib.config.game_speed = "vvfast";
-	lib.card.list = lib.guozhanPile.slice();
+	if (scenario.hanjin) {
+		const { buildHanjinPile } = await import("/mode/guozhan/src/info/hanjinPile.js");
+		_status.mode = "hanjin";
+		lib.card.list = buildHanjinPile(["wei", "shu", "wu", "qun", "han", "jin"], false);
+	} else lib.card.list = lib.guozhanPile.slice();
 	if (scenario.inpile) lib.inpile = [...new Set(lib.card.list.map(card => card[2]).filter(name => lib.card[name]))].sort(lib.sort.card);
 	if (scenario.commanders != null) _status.guozhanPoolSettings = { commanders: scenario.commanders };
 	game.fixedPile = !scenario.benchmark;
@@ -72,6 +76,16 @@ export async function runScenario(event) {
 		if (!player) throw Error("断言座位无效");
 		if (scenario.bots === "all") _status.auto = true;
 		observe(decisions, trace, scenario.bots);
+		// 只固定穿心亮出的三名翼从。合法将池由技能计算，选将和换将仍走原决策流程。
+		if (scenario.chuanxinFollowers) {
+			const shown = scenario.chuanxinFollowers;
+			lib.skill.gz_hj_chuanxin.drawFollowers = pool => {
+				if (shown.length !== 3 || new Set(shown).size !== 3 || !shown.every(id => pool.includes(id))) {
+					throw Error("穿心场景须提供三名不同且可用的翼从：" + shown.join("、"));
+				}
+				return shown.slice();
+			};
+		}
 		// 保留初始座次，便于同时核对伤害、资源与离场角色。
 		const seats = game.players.slice();
 		await execute(scenario.action);

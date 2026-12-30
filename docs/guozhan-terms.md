@@ -89,6 +89,21 @@
 
 一种新的能力关键字，即观看牌堆顶的X张牌，将其中任意张以任意顺序置于牌堆顶，其余以任意顺序置于牌堆底。（类似诸葛亮的“观星”）
 
+## 晋标准包结算
+
+[晋标准技能](../apps/core/mode/guozhan/src/skill/character/jinStandard.js) 使用独立前缀 `gz_hanjin_jin_`。编号和版本见[核对表](./hanjin/晋势力标准包.md)。
+
+| 时机 | 结算 |
+| --- | --- |
+| 出牌阶段开始与回合结束 | 司马师【泰然】在 phaseUseBegin 记录失去体力数与弃牌数，暂按 phaseEnd 逐次回复并摸牌。 |
+| 使用应变牌 | 贾充【通法】在 useCard1 每次支付只可无视一个未满足条件。印刷条目走 yingbian，附加条目在 useCard2 变更目标前逐项检查。 |
+| 本回合用牌 | 张华【风物】统计本回合所有角色实际使用的牌。仅打出不计。 |
+| 指定后持续生效 | 王濬【克清】在 useCard、respond 分别检查目标当前是否横置。以独立临时技能保留指定关系，来源死亡时清除。 |
+| 回合内第二次使用 | 羊徽瑜【慈威】在 useCard 读取本回合 useCard 历史第二项。useCard2 完成应变增减目标后，将选定目标加入 excluded。纯打出走 respond。 |
+| 弃置操作者与批次 | 夏侯徽【宜室】从 loseAfter、loseAsyncAfter 读取 discarder。自弃可从 discard 父事件还原操作者。getlx 为 false 的子事件留给批次统一处理。两次获得前分别复查弃牌堆位置。 |
+| 本次使用造成伤害 | 【柔克】【乘流】【前驱】在使用结束后按 damage 历史匹配用牌父事件和牌对象，包含已死亡者的伤害记录。见 [damageBy](../apps/core/mode/guozhan/src/skill/character/jinStandard.js)。 |
+| 技能随将牌失去 | 【扼绝】按将牌 ID 保存失技。明置时在 [player.js](../apps/core/mode/guozhan/src/patch/player.js) 复核来源，交换时由 [generalSwap.js](../apps/core/mode/guozhan/src/generalSwap.js) 转移。 |
+
 ## 伤害和用牌
 
 | 文案 | 引擎时机 | 参考与边界 |

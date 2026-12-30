@@ -3,8 +3,9 @@ import { lib, game, ui, get, ai, _status } from "noname";
 export class PlayerGuozhan extends lib.element.Player {
 	// 应期只参与两张武将牌的初始体力上限计算。
 	getInitialMaxHpBonus(main, deputy) {
-		if (!main || !deputy || (main !== "gz_simayi" && deputy !== "gz_simayi")) return 0;
-		const character = get.character(main === "gz_simayi" ? deputy : main);
+		const simayi = ["gz_simayi", "gz_hanjin_jin_simayi"];
+		if (!main || !deputy || (!simayi.includes(main) && !simayi.includes(deputy))) return 0;
+		const character = get.character(simayi.includes(main) ? deputy : main);
 		return character?.group === "ye" || character?.doubleGroup?.length > 1 ? 2 : 0;
 	}
 
@@ -739,7 +740,13 @@ export class PlayerGuozhan extends lib.element.Player {
 			}
 			// @ts-expect-error 类型就是这么写的
 			this.hiddenSkills.remove(skills[i]);
-			// @ts-expect-error 类型就是这么写的
+			const lost = this.storage.gz_hanjin_jin_lost;
+			if (lost) {
+				const sources = [this.name1, this.name2].filter((id, index) =>
+					id && !this.isUnseen(index) && get.character(id, 3)?.includes(skills[i])
+				);
+				if (sources.length && sources.every(id => lost[id]?.includes(skills[i]))) continue;
+			}
 			this.addSkill(skills[i]);
 		}
 		this.checkConflict();
@@ -851,7 +858,15 @@ export class PlayerGuozhan extends lib.element.Player {
 		if (name2.indexOf("gz_shibing") == 0) {
 			return false;
 		}
-		const buchenPairs = {
+		const modePairs = {
+			gz_hanjin_jin_simayan: ["gz_hanjin_jin_zhanghua"],
+			gz_hanjin_jin_simazhao: ["gz_hanjin_jin_simashi"],
+			gz_hanjin_jin_jiachong: ["gz_hanjin_jin_simazhao"],
+			gz_hanjin_jin_wangyuanji: ["gz_hanjin_jin_simazhao"],
+			gz_hanjin_jin_xiahouhui: ["gz_hanjin_jin_simashi"],
+			gz_hanjin_jin_zhangchunhua: ["gz_hanjin_jin_simayi"],
+			gz_hanjin_jin_yanghuiyu: ["gz_hanjin_jin_simashi"],
+			gz_hanjin_jin_wangjun: ["gz_hanjin_jin_yanghu"],
 			gz_yanrou: ["gz_han_liuyu"],
 			gz_bc_liuji: ["gz_sunquan"],
 			gz_bc_duangui: ["gz_han_zhangrang"],
@@ -864,7 +879,6 @@ export class PlayerGuozhan extends lib.element.Player {
 			gz_bc_wuyan: ["gz_lukang"],
 			gz_re_xushu: ["gz_sp_zhugeliang", "gz_pangtong"],
 			gz_wujing: ["gz_sunjian"],
-			gz_bc_fugu: ["gz_jin_simashi"],
 			gz_bc_baoxin: ["gz_yujin"],
 			gz_bc_liuzan: ["gz_zhugeke"],
 			gz_bc_liubiao: ["gz_huangzu"],
@@ -873,9 +887,8 @@ export class PlayerGuozhan extends lib.element.Player {
 			gz_xf_sufei: ["gz_ganning"],
 			gz_bc_maridi: ["gz_han_caiyong"],
 			gz_zhugeke: ["gz_dingfeng"],
-			gz_jin_guohuai: ["gz_jin_jiachong"],
 		};
-		if (buchenPairs[name1]?.includes(name2) || buchenPairs[name2]?.includes(name1)) return true;
+		if (modePairs[name1]?.includes(name2) || modePairs[name2]?.includes(name1)) return true;
 		if (choosing && lib.character[name1][1] != "ye" && lib.character[name2][1] != "ye" && lib.character[name1][1] != lib.character[name2][1]) {
 			return false;
 		}

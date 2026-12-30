@@ -43,12 +43,15 @@ async function setupMatch({ selected, deck, adaptation, experiment }) {
 		for (const pack of ["guozhan_default", "guozhan_han"]) if (!enabled.includes(pack)) enabled.push(pack);
 	}
 	if (enabled.some(key => !packs[key]?.length)) throw Error("Invalid character pack");
-	const { guozhanRosterCharacterVisible } = await import("/mode/guozhan/src/pool.js");
-	const pool = new Set(enabled.flatMap(key => packs[key]).filter(id => guozhanRosterCharacterVisible(mode.characterPack.mode_guozhan[id])));
+	const { canEnableJin, guozhanRosterCharacterVisible } = await import("/mode/guozhan/src/pool.js");
+	if (enabled.includes("guozhan_hanjin_jin") && !canEnableJin({ hanjinAdaptation: adaptation }, deck)) {
+		throw Error("晋标准须使用汉晋应变牌堆并开启应变");
+	}
+	const pool = new Set(enabled.flatMap(key => packs[key]).filter(id => guozhanRosterCharacterVisible(mode.characterPack.mode_guozhan[id], id)));
 	if (!selected && pool.size !== 40) throw Error("请核对矢弩发与不臣上将池");
 	lib.config.guozhan_pool = {
 		packs: Object.fromEntries(Object.keys(packs).map(key => [key, enabled.includes(key)])),
-		factions: { jin: false },
+		factions: { jin: enabled.includes("guozhan_hanjin_jin") },
 		showUnmaintained: false,
 	};
 	lib.config.mode_config.guozhan.player_number = 8;
@@ -75,10 +78,17 @@ async function setupMatch({ selected, deck, adaptation, experiment }) {
 		if (text) void window.savePlay("gameLog", { eventIndex: events, text });
 		return result;
 	};
+	// 选将结束后即保存初始配将。浏览器第一次轮询前可能已移除副将，士兵不应替代选将记录。
+	let openingSeats;
+	function captureSeats() {
+		if (openingSeats || !game.me?.name1 || !game.players.every(p => p.name1 && p.name2)) return;
+		openingSeats = game.players.map(p => [p.name1, p.name2]);
+	}
 	lib.announce.subscribe("Noname.Game.Event.Changed", ([event]) => {
 		if (!event || seen.has(event)) return;
 		// 选将前开启托管，让引擎为我方也走 chooseCharacter 的随机配对分支。
 		if (event.name === "chooseCharacter" && !_status.auto) ui.click.auto("forced");
+		captureSeats();
 		seen.add(event);
 		events++;
 		const entry = {
@@ -125,8 +135,9 @@ async function setupMatch({ selected, deck, adaptation, experiment }) {
 		round: game.roundNumber, phase: game.phaseNumber, alive: game.players.length,
 	});
 	window.readSeats = () => {
-		if (!game.me?.name1 || !game.players.every(p => p.name2)) return;
-		const seats = game.players.map(p => [p.name1, p.name2]);
+		captureSeats();
+		if (!openingSeats) return;
+		const seats = openingSeats;
 		if (seats.length !== 8 || new Set(seats.flat()).size !== 16 || seats.flat().some(id => !pool.has(id))) throw Error("座次或分包异常 " + JSON.stringify(seats));
 		if (!_status.auto) throw Error("托管未开启");
 		return seats;

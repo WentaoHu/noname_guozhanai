@@ -12,7 +12,7 @@ const profile = (id, slot, disabled = []) =>
 	general(id, skills(id), continuousRank(guozhanBaseScore(id)), slot, key => disabled.includes(key));
 
 test("AI-04 公开分包、技能版本与冲突明细", () => {
-	assert.equal(pool.size, 190);
+	assert.equal(pool.size, 205);
 	for (const [id, annotation] of Object.entries(tags)) {
 		assert.ok(pool.has(id), id);
 		for (const skill of Object.keys(annotation)) assert.ok(skills(id).includes(skill), id + " " + skill);
@@ -84,4 +84,18 @@ test("AI-04 多项限定消耗、无技能、翼从和新增未标注武将", ()
 	assert.equal(general("new", ["a"], 6, 0).strength, 6);
 	assert.equal(general("gz_shibing1wei", [], 0, 0).strength, 0);
 	assert.ok(general("gz_shibing_hubao", ["gz_bq_hubao"], 2, 0).strength > 0);
+});
+
+test("AI-04 晋标准：逐将有评分和实际技能标签，失去技能后解除组合", () => {
+	const ids = [...pool].filter(([, row]) => row.pack === "guozhan_hanjin_jin").map(([id]) => id);
+	assert.equal(ids.length, 15);
+	for (const id of ids) {
+		assert.ok(pool.has(id), id);
+		assert.ok(guozhanBaseScore(id) > 0, id);
+		assert.equal(profile(id, 0).fallback, false, id);
+		assert.equal(runtimeRank([profile(id, 0, skills(id))], 0), 0);
+	}
+	const a = profile("gz_hanjin_jin_simazhao", 0), b = profile("gz_hanjin_jin_jiachong", 1);
+	assert.ok(contributions([a, b]).some(row => row.effectKey === "cards"));
+	assert.deepEqual(contributions([a, profile(b.id, 1, skills(b.id))]), []);
 });

@@ -48,9 +48,25 @@ export const tags = {
 	gz_panjun: { gz_bc_guanwei: { demand: "cards" } },
 	gz_xf_sufei: { gz_bc_shujian: { demand: "cards" } },
 	gz_zhuling: { gz_bc_jixian: { supply: "cards" } },
+	// 晋标准：限定技消耗后退出估值，顺流只在副将槽生效。
+	gz_hanjin_jin_simayan: { gz_hanjin_jin_chuitong: { supply: "equipment" }, gz_hanjin_jin_xingtu: { demand: "equipment" } },
+	gz_hanjin_jin_simashi: { gz_hanjin_jin_tairan: { supply: "cards" } },
+	gz_hanjin_jin_simazhao: { gz_hanjin_jin_zhaoran: { supply: "cards" }, gz_hanjin_jin_xiezheng: { demand: "basic" } },
+	gz_hanjin_jin_jiachong: { gz_hanjin_jin_tongfa: { supply: "cards" }, gz_hanjin_jin_beishi: { demand: "cards" } },
+	gz_hanjin_jin_yanghu: { gz_hanjin_jin_rouke: { supply: "elemental-sha" }, gz_hanjin_jin_shunliu: { slot: 1, demand: "elemental-sha" } },
+	gz_hanjin_jin_wangyuanji: { gz_hanjin_jin_shiren: { supply: "cards" }, gz_hanjin_jin_xuxia: { demand: "cards" } },
+	gz_hanjin_jin_xiahouhui: { gz_hanjin_jin_yishi: { supply: "cards" }, gz_hanjin_jin_shiduo: { demand: "cards" } },
+	gz_hanjin_jin_simayi: { gz_hanjin_jin_quanbian: { supply: "topdeck" }, gz_hanjin_jin_zhouting: { demand: "topdeck" } },
+	gz_hanjin_jin_zhangchunhua: { gz_hanjin_jin_shangshi: { demand: "cards" } },
+	gz_hanjin_jin_zhanghuyuechen: { gz_hanjin_jin_guoyi: { demand: "basic" } },
+	gz_hanjin_jin_yanghuiyu: { gz_hanjin_jin_ciwei: { demand: "cards" }, gz_hanjin_jin_hongxun: { supply: "cards" } },
+	gz_hanjin_jin_wangjun: { gz_hanjin_jin_chengliu: { supply: "chain" }, gz_hanjin_jin_keqing: { demand: "chain" } },
+	gz_hanjin_jin_wenyang: { gz_hanjin_jin_lvli: { supply: "cards" } },
+	gz_hanjin_jin_shibao: { gz_hanjin_jin_qianqu: { demand: "sha" } },
+	gz_hanjin_jin_zhanghua: { gz_hanjin_jin_fuli: { supply: "cards" }, gz_hanjin_jin_fengwu: { demand: "cards" } },
 };
 
-const supplyValue = { sha: 4, judgment: 4, "lose-equip": 4, cards: 3, topdeck: 3, damaged: 4 };
+const supplyValue = { sha: 4, judgment: 4, "lose-equip": 4, cards: 3, topdeck: 3, damaged: 4, equipment: 3, basic: 3, "elemental-sha": 4, chain: 4 };
 const conflicts = { red: -2, "draw-phase": -4 };
 // Overrides change the value of an existing match. They cannot create one
 // when a skill is absent, spent, disabled or in the wrong position.

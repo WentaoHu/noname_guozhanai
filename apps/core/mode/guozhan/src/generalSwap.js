@@ -95,23 +95,32 @@ async function resolveSwap(event) {
 		const owner = players[i];
 		const skills = get.character(name, 3).filter(skill => lib.skill[skill]);
 		const spent = skills.filter(skill => owner.awakenedSkills.includes(skill));
+		const lost = owner.storage.gz_hanjin_jin_lost?.[name] || [];
 		const petitions = name === "gz_xf_huangquan" && players[0] !== players[1] ? owner.getExpansions("gz_bc_jianshu").slice() : [];
-		return { owner, skills, spent, petitions };
+		return { owner, skills, spent, lost, name, petitions };
 	});
 	// 国战原有的主副将技在此标志下跳过开局扣减体力上限。
 	const previous = _status._isSwitchPos;
 	try {
 		_status._isSwitchPos = true;
 		game.broadcastAll(setSlots, players, slots, generals);
-		for (const { owner, skills, spent } of moved) {
+		for (const { owner, skills, spent, name, lost } of moved) {
+			if (lost.length) delete owner.storage.gz_hanjin_jin_lost[name];
 			for (const skill of spent) owner.restoreSkill(skill);
-			owner.removeSkill(skills);
+			owner.removeSkill(skills.filter(skill => !lost.includes(skill)));
 		}
-		for (const [i, { skills, spent }] of moved.entries()) {
+		for (const [i, { skills, spent, name, lost }] of moved.entries()) {
 			const recipient = players[1 - i];
-			recipient.addSkill(skills.filter(skill => !lib.skill[skill]?.zhuSkill || recipient.isZhu2()));
+			if (lost.length) {
+				recipient.storage.gz_hanjin_jin_lost ??= {};
+				recipient.storage.gz_hanjin_jin_lost[name] = lost;
+			}
+			recipient.addSkill(skills.filter(skill => !lost.includes(skill) && (!lib.skill[skill]?.zhuSkill || recipient.isZhu2())));
 			for (const skill of spent) recipient.awakenSkill(skill);
 			recipient.checkConflict();
+		}
+		if (moved.some(item => item.lost.length)) {
+			for (const player of new Set(players)) player.syncStorage("gz_hanjin_jin_lost");
 		}
 	} finally {
 		_status._isSwitchPos = previous;

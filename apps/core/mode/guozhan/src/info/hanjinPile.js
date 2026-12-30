@@ -193,9 +193,8 @@ export const hanjinLordEquipment = {
 export const hanjinBasePile = Object.values(partitions).flat();
 
 // Build fresh tuples before the engine shuffles or mutates lib.card.list.
-// Jin remains closed even if it appears in a stale settings object.
 export function buildHanjinPile(activeFactions, wild = false, settings = {}) {
-	const active = new Set(activeFactions.filter(faction => faction !== "jin"));
+	const active = new Set(activeFactions);
 	return hanjinBasePile.flatMap(([suit, number, name, nature, tags]) => {
 		const lord = hanjinLordEquipment[name];
 		if (lord && (settings.hanjinLordDisabled?.[name] === true || !(lord.faction === "wild" ? wild === true : active.has(lord.faction)))) {

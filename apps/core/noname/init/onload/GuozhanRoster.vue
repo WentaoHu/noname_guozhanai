@@ -14,11 +14,12 @@
     <p v-else-if="!roster" role="status">将池加载失败，请关闭后重试</p>
     <section v-else-if="configuring" class="roster-body" aria-label="将池设置">
       <p>单机设置自动保存，下局生效。开启超过四个势力时，每局随机保留四个。</p>
+      <p v-if="jinLocked">启用晋标准包前，请在国战牌堆中选择「汉晋应变」并开启应变。</p>
       <section v-for="group in controls" :key="group.label" class="roster-section">
         <h3>{{ group.label }}</h3>
         <div class="options">
           <button v-for="option in group.items" :key="option.key" type="button" role="switch"
-            :aria-checked="option.enabled" @click="saveOption(group.field, option.key, !option.enabled)">
+            :disabled="blocked(option.key)" :aria-checked="option.enabled" @click="saveOption(group.field, option.key, !option.enabled)">
             {{ option.label }}
           </button>
         </div>
@@ -47,7 +48,7 @@
           <div class="identity-row">
             <h3>{{ characterName(selected) }} · {{ factions(selected) }}</h3>
             <strong v-if="commander" class="commander">统领</strong>
-            <button v-if="!category.followers" type="button" role="switch" :aria-checked="!banned.includes(selected)"
+            <button v-if="!category.followers" type="button" role="switch" :disabled="blocked(selected)" :aria-checked="!blocked(selected) && !banned.includes(selected)"
               @click="toggleCharacter(selected)">{{ status(selected) }}</button>
           </div>
           <div class="abilities">
@@ -104,7 +105,7 @@
               <button v-if="category.followers" type="button" role="switch" :aria-checked="guozhanCommandersEnabled(settings)"
                 @click="saveOption('', 'commanders', !guozhanCommandersEnabled(settings))">启用统领</button>
               <template v-else>
-                <button type="button" role="switch" :aria-checked="packEnabled(section.ids[0])"
+                <button type="button" role="switch" :disabled="blocked(section.ids[0])" :aria-checked="packEnabled(section.ids[0])"
                   @click="togglePack(section.ids[0])">{{ packLabel(section.ids[0]) }}</button>
                 <small>入池 {{ section.ids.filter(available).length }} / {{ section.ids.length }}</small>
               </template>
@@ -118,7 +119,7 @@
                   <small>{{ factions(id) }}</small>
                 </button>
                 <button v-if="!category.followers" type="button" role="switch" :aria-label="characterName(id)"
-                  :aria-checked="!banned.includes(id)" @click="toggleCharacter(id)">{{ status(id) }}</button>
+                  :disabled="blocked(id)" :aria-checked="!blocked(id) && !banned.includes(id)" @click="toggleCharacter(id)">{{ status(id) }}</button>
               </li>
             </ul>
           </section>
@@ -135,7 +136,7 @@ import { game, get, lib } from "noname";
 import {
   guozhanCharacterFactions, guozhanCharacterEnabled, guozhanCommandersEnabled, guozhanExpansionSwitches, guozhanFactionEnabled, guozhanPackEnabled,
   guozhanCategories, guozhanCategoryPacks, guozhanFactions, guozhanPackMembership,
-  guozhanPoolConfigKey, guozhanRosterCharacterVisible, readGuozhanPoolSettings, showUnmaintainedGuozhan,
+  canEnableJin, guozhanPoolConfigKey, guozhanRosterCharacterVisible, readGuozhanPoolSettings, showUnmaintainedGuozhan,
 } from "../../../mode/guozhan/src/pool.js";
 
 type Category = (typeof guozhanCategories)[number];
@@ -157,6 +158,11 @@ const loading = ref(false);
 const configuring = ref(false);
 const banned = shallowRef<string[]>([]);
 const settings = shallowRef(readGuozhanPoolSettings(false));
+const deckMode = ref("normal");
+const jinLocked = computed(() => !canEnableJin(settings.value, deckMode.value));
+function blocked(key: string) {
+  return jinLocked.value && (key === "jin" || key === "guozhan_hanjin_jin" || key.startsWith("gz_hanjin_jin_"));
+}
 const category = shallowRef<Category>(guozhanCategories[0]);
 const selected = ref<string | null>(null);
 const commander = computed(() => {
@@ -174,7 +180,7 @@ const sections = computed(() => {
   const current = category.value;
   const ids = Object.keys(characters).filter(id => {
     const info = characters[id];
-    if (!guozhanRosterCharacterVisible(info)) return false;
+    if (!guozhanRosterCharacterVisible(info, id)) return false;
     if (current.followers) return id.startsWith("gz_shibing_");
     return !info.isUnseen && !id.startsWith("gz_shibing");
   });
@@ -194,11 +200,11 @@ const sections = computed(() => {
 const controls = computed(() => {
   const config = settings.value;
   return [
-    { label: "势力", field: "factions", items: guozhanFactions.filter(key => key !== "jin").map(key => ({
-      key, label: translate(key), enabled: guozhanFactionEnabled(config, key),
+    { label: "势力", field: "factions", items: guozhanFactions.map(key => ({
+      key, label: translate(key), enabled: guozhanFactionEnabled(config, key, deckMode.value),
     })) },
     { label: "分包", field: "packs", items: guozhanExpansionSwitches.map(([label, key]) => ({
-      key, label, enabled: guozhanPackEnabled(config, key),
+      key, label, enabled: guozhanPackEnabled(config, key, deckMode.value),
     })) },
     { label: "特殊规则", field: "", items: [
       { key: "jun", label: "君主", enabled: config.jun === true },
@@ -215,7 +221,10 @@ function toggleSettings() {
 }
 
 function saveOption(field: string, key: string, value: boolean) {
-  const config = settings.value;
+  if (blocked(key)) return;
+  let config = settings.value;
+  // 直接点亮晋势力时一并开启必需的晋标准包。禁用该包时仍由将池规则统一拦截。
+  if (key === "jin" && value) config = { ...config, packs: { ...config.packs, guozhan_hanjin_jin: true } };
   settings.value = field ? { ...config, [field]: { ...config[field], [key]: value } } : { ...config, [key]: value };
   game.saveConfig(guozhanPoolConfigKey(false), settings.value);
 }
@@ -233,7 +242,7 @@ function packLabel(id: string) {
 }
 
 function packEnabled(id: string) {
-  return guozhanPackEnabled(settings.value, packKey(id));
+  return guozhanPackEnabled(settings.value, packKey(id), deckMode.value);
 }
 
 function togglePack(id: string) {
@@ -241,10 +250,11 @@ function togglePack(id: string) {
 }
 
 function available(id: string) {
-  return !banned.value.includes(id) && guozhanCharacterEnabled(settings.value, id, roster.value!.characters[id], packKey(id));
+  return !banned.value.includes(id) && guozhanCharacterEnabled(settings.value, id, roster.value!.characters[id], packKey(id), deckMode.value);
 }
 
 function status(id: string) {
+  if (blocked(id)) return "需应变";
   if (banned.value.includes(id)) return "已禁用";
   if (!packEnabled(id)) return "分包关";
   if (available(id)) return "已启用";
@@ -254,6 +264,7 @@ function status(id: string) {
 }
 
 function toggleCharacter(id: string) {
+  if (blocked(id)) return;
   banned.value = banned.value.includes(id) ? banned.value.filter(name => name !== id) : [...banned.value, id];
   game.saveConfig("guozhan_banned", banned.value);
 }
@@ -262,6 +273,7 @@ async function open() {
   configuring.value = false;
   banned.value = lib.config.guozhan_banned || [];
   settings.value = readGuozhanPoolSettings(false);
+  deckMode.value = lib.config.mode_config.guozhan?.guozhan_mode || "normal";
   if (!categories.value.includes(category.value)) chooseCategory(categories.value[0]);
   dialog.value?.showModal();
   if (roster.value || loading.value) return;
@@ -530,6 +542,7 @@ function usePlaceholder(event: Event) {
 .roster-header h2 { margin-right: auto; font-size: 18px; }
 .options { position: static; display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 8px; margin-top: 6px; }
 .roster-dialog [role="switch"] { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 6px; background: #362e26; }
+.roster-dialog [role="switch"]:disabled { opacity: .55; cursor: not-allowed; }
 .roster-dialog [role="switch"]::before {
   content: ""; width: 24px; height: 14px; border-radius: 8px; flex: none;
   background: radial-gradient(circle at 7px center, #eee 5px, transparent 6px) #766c61;

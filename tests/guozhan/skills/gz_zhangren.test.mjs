@@ -1,6 +1,7 @@
 export const scenarios = [false, true].map(accept => ({
 	name: accept ? "庞德与张任穿心，目标改换副将，仅受一点伤害" : "庞德与张任穿心，目标拒换副将，伤害加一",
 	seed: 6,
+	chuanxinFollowers: ["gz_shibing_huche", "gz_shibing_xiangbing", "gz_shibing_wudang"],
 	players: [
 		{ main: "gz_caocao", vice: "gz_zhangliao" },
 		{ main: "gz_sunquan", vice: "gz_ganning", hp: 4, maxHp: 4, hand: ["shan:heart:7"] },
@@ -12,7 +13,7 @@ export const scenarios = [false, true].map(accept => ({
 		{ player: 3, skill: "gz_qun_menghan", type: "chooseBool", result: true },
 		{ player: 2, skill: "sha", type: "chooseToUse", result: false },
 		{ player: 3, skill: "gz_hj_chuanxin", type: "chooseBool", result: true },
-		// 固定种子下选第三张，验证按钮返回的武将 ID 能直接用于换将。
+		// 选第三张，验证按钮返回的武将 ID 能直接用于换将。
 		{ player: 3, skill: "gz_hj_chuanxin", type: "chooseButton", result: [2] },
 		{ player: 2, skill: "gz_hj_chuanxin", type: "chooseBool", result: accept },
 		// 目标拒绝换将后，张任自己获得无当飞军；本次伤害即可选择发动。

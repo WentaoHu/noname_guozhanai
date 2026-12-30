@@ -102,7 +102,7 @@ export function scriptDecision(event, player, queue, trace) {
 			const zone = current.player.getCards(current.position);
 			const cards = result.cards.map(index => zone[index]);
 			const [min, max] = get.select(current.selectCard);
-			if (!target || !current.filterTarget(null, current.player, target) || get.select(current.selectTarget).join() !== "1,1" ||
+			if (!target || !current.filterTarget(cards[0], current.player, target) || get.select(current.selectTarget).join() !== "1,1" ||
 				cards.length < min || (max >= 0 && cards.length > max) || new Set(cards).size !== cards.length ||
 				cards.some(card => !card || !current.filterCard(card, current.player, current))) throw Error("非法选牌或目标");
 			current.result = { bool: true, cards, targets: [target] };

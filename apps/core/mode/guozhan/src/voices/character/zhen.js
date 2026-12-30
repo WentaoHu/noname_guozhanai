@@ -1,9 +1,4 @@
 export default {
-	"#gz_dengai:die": "君不知臣，臣不知君，罢了……罢了……",
-	"#tuntian_gz_dengai1": "积谷于此，以制四方。",
-	"#tuntian_gz_dengai2": "留得良田在，何愁不破敌？",
-	"#jixi_gz_dengai1": "哪里走！！",
-	"#jixi_gz_dengai2": "谁占到先机，谁就胜了。",
 	"#ziliang1": "吃饱了，才有力气为国效力。",
 	"#ziliang2": "兵，断不可无粮啊。",
 

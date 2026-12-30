@@ -249,7 +249,6 @@ export const characterPackMenu = function (connectMenu) {
 		ui.create.div(".guozhan-pool-note", "开关在下一局生效。启用超过四个势力时，每局随机保留四个。", page);
 		title("按势力");
 		for (const faction of guozhanFactions) {
-			if (faction === "jin") continue;
 			addPoolToggle(page, mode, get.translation(faction),
 				settings => guozhanFactionEnabled(settings, faction),
 				(settings, enabled) => { settings.factions = { ...settings.factions, [faction]: enabled }; }
@@ -324,7 +323,7 @@ export const characterPackMenu = function (connectMenu) {
 			var boolAI = lib.config[`forbidai_user_${mode}`];
 			for (var i in _info) {
 				const characterInfo = _info[i];
-				if (characterInfo.isUnseen || (category && (i.startsWith("gz_shibing") || !guozhanRosterCharacterVisible(characterInfo)))) {
+				if (characterInfo.isUnseen || (category && (i.startsWith("gz_shibing") || !guozhanRosterCharacterVisible(characterInfo, i)))) {
 					continue;
 				}
 				if (connectMenu && lib.connectBanned.includes(i)) {
@@ -421,7 +420,7 @@ export const characterPackMenu = function (connectMenu) {
 				const settings = category && readGuozhanPoolSettings(usesConnectPackConfig(mode));
 				const info = this.guozhanExtension ? lib.characterPack[this.guozhanExtension]?.[this.link] : _info[this.link];
 				const pack = this.guozhanExtension || membership[this.link] || "guozhan_other";
-				if (settings && info) this.classList.toggle("forcehide", !guozhanRosterCharacterVisible(info));
+				if (settings && info) this.classList.toggle("forcehide", !guozhanRosterCharacterVisible(info, this.link));
 				const disabledByPool = settings && info && !guozhanCharacterEnabled(settings, this.link, info, pack);
 				if (disabledByPool || _list?.includes(this.link)) {
 					this.classList.add("banned");
@@ -449,7 +448,7 @@ export const characterPackMenu = function (connectMenu) {
 			const heading = label => ui.create.div(".guozhan-section-title", label, page);
 			if (category) {
 				if (category.standard || category.byFaction) {
-					const factions = category.byFaction ? guozhanFactions : guozhanFactions.filter(faction => faction !== "jin");
+					const factions = guozhanFactions;
 					for (const group of factions) {
 						const ids = list2.filter(id => category.packs.includes(membership[id]) && _info[id].group === group);
 						if (!ids.length) continue;

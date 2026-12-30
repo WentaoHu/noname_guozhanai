@@ -4,6 +4,8 @@
 
 [任务依赖清单](tasks.yaml) · [共享架构](architecture.md) · [分阶段验收协议](benchmark.md) · [国战测试指南](../test/README.md)
 
+[晋势力开发与验收约定](jin-maintenance.md)
+
 ## 四个交付阶段
 
 | 阶段 | 玩家能观察到的变化 | 此时做到哪里就停 |

@@ -1,10 +1,23 @@
+import { maintainedJin } from "../../apps/core/mode/guozhan/src/jinRoster.js";
 import { mkdir, readFile, readdir, realpath, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { loadPublicRoster } from "./public-roster.mjs";
 
 const unique = values => [...new Set(values)];
-const visible = row => !row.excluded && row.group !== "jin" && !row.doubleGroup?.includes("jin");
+// 历史记录可能未附晋势力，已注销的 ID 不能以缺省势力回流。
+const retiredJin = new Set([
+	"gz_jun_jin_simayi", "gz_simaliang", "gz_wangjun", "gz_malong",
+	"gz_simalun", "gz_jin_guohuai", "gz_wenyang", "gz_bailingyun",
+	"gz_sunxiù", "gz_yangjun", "gz_wangxiang", "gz_jin_zhangchunhua",
+	"gz_new_jin_zhangchunhua", "gz_jin_simayi", "gz_new_jin_simayi", "gz_jin_wangyuanji",
+	"gz_jin_simazhao", "gz_jin_xiahouhui", "gz_jin_simashi", "gz_duyu",
+	"gz_zhanghuyuechen", "gz_jin_yanghuiyu", "gz_simazhou", "gz_shibao",
+	"gz_weiguan", "gz_zhongyan", "gz_yangyan", "gz_zuofen",
+	"gz_xuangongzhu", "gz_xinchang", "gz_yangzhi", "gz_jin_jiachong",
+	"gz_jin_yanghu", "gz_dengai",
+]);
+const visible = row => !row.excluded && !retiredJin.has(row.id) && ((row.group !== "jin" && !row.doubleGroup?.includes("jin")) || maintainedJin(row.id));
 const number = value => Number.isFinite(value) && value >= 0;
 const sum = (values, key) => values.reduce((total, value) => total + (value[key] ?? 0), 0);
 
@@ -100,7 +113,7 @@ export function summarizeCoverage(games, publicRoster) {
 
 const escape = value => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 const packs = {
-	guozhan_default: "标准", guozhan_han: "标准·汉", guozhan_zhen: "阵", guozhan_shi: "势",
+	guozhan_default: "标准", guozhan_han: "标准·汉", guozhan_hanjin_jin: "标准·晋", guozhan_zhen: "阵", guozhan_shi: "势",
 	guozhan_bian: "变", guozhan_quan: "权", guozhan_fenbi: "分壁",
 	guozhan_bingqing_shi: "矢", guozhan_bingqing_nu: "弩", guozhan_bingqing_fa: "发",
 	guozhan_buchen_shang: "不臣·上", guozhan_buchen_zhong: "不臣·中", guozhan_buchen_xia: "不臣·下",

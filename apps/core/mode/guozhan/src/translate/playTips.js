@@ -1,5 +1,20 @@
 // 实战建议按公开国战 ID 编写。作者原文保留在 tips.js，搭档建议也计入每将三条上限。
 export default {
+	gz_hanjin_jin_simayan_play_notes: "☆ 垂统拿走濒死敌人的防具前，先看救援后谁还在他的攻击范围内。",
+	gz_hanjin_jin_simashi_play_notes: "☆ 泰然压低体力前先给自己留好防牌，夷灭能收掉关键目标再冒险。",
+	gz_hanjin_jin_simazhao_play_notes: "☆ 昭然公开手牌后，先打出只剩一张的花色，把补到的牌用在本阶段。",
+	gz_hanjin_jin_jiachong_play_notes: "☆ 通法给应变添效果也要留反击的同类别牌，别把悖弑要用的最后一张锦囊送走。",
+	gz_hanjin_jin_yanghu_play_notes: "☆ 柔克先看受伤角色与谁相邻，再决定要不要改冰杀触发顺流。",
+	gz_hanjin_jin_wangyuanji_play_notes: "☆ 识人最多问三家，先问手牌少、声明结果容易核实的对手。",
+	gz_hanjin_jin_xiahouhui_play_notes: "☆ 宜室等同势力角色弃掉关键牌再收回，手里有大点牌再找手牌多的人识度。",
+	gz_hanjin_jin_simayi_play_notes: "☆ 权变规划好各花色第一张牌，先把同花色的后续用途算清再换牌。",
+	gz_hanjin_jin_zhangchunhua_play_notes: "☆ 伤逝要补牌就盯住手牌多的角色，准备扼绝时先选好能舍掉的技能。",
+	gz_hanjin_jin_zhanghuyuechen_play_notes: "☆ 果毅挑有牌的敌人发动，先留足自己回合外要用的基本牌。",
+	gz_hanjin_jin_yanghuiyu_play_notes: "☆ 慈威盯住敌方回合的第二张牌，弃牌前先评估这张牌会伤到谁。",
+	gz_hanjin_jin_wangjun_play_notes: "☆ 乘流维持手牌数领先再用伤害牌，结算后横置的敌人可以接克清。",
+	gz_hanjin_jin_wenyang_play_notes: "☆ 膂力体力高时优先补手牌，回合结束前留意有没有人空手可开夺气。",
+	gz_hanjin_jin_shibao_play_notes: "☆ 前驱留一张杀等队友准备阶段使用，先看队友有没有余牌助战。",
+	gz_hanjin_jin_zhanghua_play_notes: "☆ 复礼额外摸牌前想好展示哪张牌，让队友能用得上这个牌名。",
 	// guozhan_default
 	gz_caocao_play_notes: "☆ 奸雄先摸再弃。挨一刀摸到【桃】，大可把桃留下，别为了捡张普通【杀】又搭进去一张好牌。\n\n☆ 挨了【南蛮入侵】倒值得捡，轮到你时先看看刚才谁没交出【杀】。",
 	gz_simayi_play_notes: "☆ 狼顾摸走了上家的牌，先别急着用。下家头上的【乐不思蜀】，正缺你这张红桃呢。\n\n☆ 推荐搭档：甄宓。洛神翻红时用鹰视换上黑牌，改判用的牌还能拿回来。",
