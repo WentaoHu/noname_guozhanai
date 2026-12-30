@@ -1,4 +1,7 @@
 import { lib, game, get, ui, _status } from "noname";
+import {
+	aidCost, bloodCost, conscriptionTarget, contestTarget, counterCost, deflectCost, extraUseTarget, levyCard, levyTarget, linkedTarget,
+} from "./jinStandardAI.js";
 
 const same = (a, b) => a === b || (!!b && a.isFriendOf(b));
 const shown = p => [p.name1, p.name2].filter((id, i) =>
@@ -7,6 +10,7 @@ const shown = p => [p.name1, p.name2].filter((id, i) =>
 const prefix = "gz_hanjin_jin_";
 const limited = { limited: true, skillAnimation: true, animationColor: "thunder" };
 const active = { enable: "phaseUse", usable: 1, ai: { order: 7, result: { player: 1 } } };
+const targeted = target => ({ ...active, ai: { order: active.ai.order, result: { target } } });
 const record = { charlotte: true, onremove: true };
 function damageBy(use) {
 	// changeHp 中是体力变动事件。按本次使用查找实际受伤者，包含死亡者并排除嵌套用牌。
@@ -211,7 +215,7 @@ const skills = {
 				await give(p, actor, actor.hp);
 			}
 		},
-		ai: { order: 8, result: { target: -1 } },
+		ai: { order: 8, result: { target: conscriptionTarget } },
 	},
 	tongfa: {
 		trigger: { global: "useCard1" }, direct: true,
@@ -231,7 +235,7 @@ const skills = {
 		trigger: { target: "useCardToTarget" }, direct: true,
 		filter: (e, p) => e.player !== p && e.targets.length === 1 && (e.card.name === "sha" || get.type2(e.card) === "trick") && p.hasCard(c => get.type2(c) === get.type2(e.card), "he"),
 		async content(e, t, p) {
-			if (!await p.chooseToDiscard("悖弑：弃置同类别牌并取消目标", "he", c => get.type2(c) === get.event().kind).set("kind", get.type2(t.card)).forResultBool()) return;
+			if (!await p.chooseToDiscard("悖弑：弃置同类别牌并取消目标", "he", c => get.type2(c) === get.event().kind).set("kind", get.type2(t.card)).set("use", t).set("ai", deflectCost).forResultBool()) return;
 			p.logSkill(e.name);
 			t.targets.remove(p);
 			t.getParent().triggeredTargets2?.remove(p);
@@ -314,7 +318,7 @@ const skills = {
 		trigger: { global: "damageEnd" }, usable: 1, direct: true,
 		filter: (e, p) => e.player.isIn() && shown(e.player) < shown(p) && p.countCards("he") >= 2,
 		async content(e, t, p) {
-			if (await p.chooseToGive(t.player, "he", 2, "恤下：交给其两张牌并摸两张牌").forResultBool()) {
+			if (await p.chooseToGive(t.player, "he", 2, "恤下：交给其两张牌并摸两张牌").set("recipient", t.player).set("ai", aidCost).forResultBool()) {
 				p.logSkill(e.name, t.player);
 				await p.draw(2);
 			} else p.storage.counttrigger[e.name]--;
@@ -341,7 +345,8 @@ const skills = {
 		},
 	},
 	shiduo: {
-		...active, filterTarget: (_, p, x) => p.canCompare(x),
+		...targeted(contestTarget),
+		filterTarget: (_, p, x) => p.canCompare(x),
 		async content(e, t, p) {
 			const x = e.target;
 			if ((await p.chooseToCompare(x).forResult()).bool) {
@@ -426,10 +431,11 @@ const skills = {
 		},
 	},
 	guoyi: {
-		...active, position: "he", filterCard: c => get.type(c) === "basic",
+		...targeted(levyTarget),
+		position: "he", filterCard: c => get.type(c) === "basic",
 		selectCard: [1, Infinity], selectTarget: () => ui.selected.cards.length,
 		filterTarget: (c, p, x) => x !== p && x.countCards("he"), multitarget: true, multiline: true,
-		check: c => 6 - get.value(c),
+		check: levyCard,
 		async content(e, t, p) {
 			const choices = new Set();
 			for (const x of e.targets.sortBySeat()) {
@@ -455,7 +461,7 @@ const skills = {
 		filter: (e, p) => e.player !== p && e.player === _status.currentPhase &&
 			e.player.getHistory("useCard")[1] === e && p.countDiscardableCards(p, "he"),
 		async content(e, t, p) {
-			if (!await p.chooseToDiscard("慈威：弃置一张牌", "he").forResultBool()) return;
+			if (!await p.chooseToDiscard("慈威：弃置一张牌", "he").set("use", t).set("ai", counterCost).forResultBool()) return;
 			p.logSkill(e.name);
 			if (["basic", "trick"].includes(get.type(t.card))) {
 				if (!t.targets?.length) return;
@@ -503,7 +509,8 @@ const skills = {
 		},
 	},
 	keqing: {
-		...active, filterTarget: (_, p, x) => p !== x && x.isLinked(),
+		...targeted(linkedTarget),
+		filterTarget: (_, p, x) => p !== x && x.isLinked(),
 		async content(e, t, p) {
 			// 牌面技能只负责指定目标，结算已建立的关系由独立技能维护。
 			const key = "gz_hanjin_jin_keqing_discard";
@@ -524,6 +531,7 @@ const skills = {
 	},
 	lvli: {
 		trigger: { source: "damageSource" }, usable: 1,
+		check: bloodCost,
 		filter: (e, p) => p.countCards("h") < p.hp || canDiscardHand(p),
 		async content(e, t, p) {
 			const n = p.countCards("h");
@@ -595,7 +603,8 @@ const skills = {
 		},
 	},
 	fengwu: {
-		...active, selectTarget: [1, 3], filterTarget: true, multitarget: true, multiline: true,
+		...targeted(extraUseTarget),
+		selectTarget: [1, 3], filterTarget: true, multitarget: true, multiline: true,
 		async content(e, t, p) {
 			for (const x of e.targets.sortBySeat()) {
 				if (!x.isIn()) continue;
