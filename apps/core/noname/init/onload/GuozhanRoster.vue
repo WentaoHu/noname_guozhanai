@@ -223,7 +223,9 @@ function toggleSettings() {
 
 function saveOption(field: string, key: string, value: boolean) {
   if (blocked(key)) return;
-  const config = settings.value;
+  let config = settings.value;
+  // 直接点亮晋势力时一并开启必需的晋标准包。禁用该包时仍由将池规则统一拦截。
+  if (key === "jin" && value) config = { ...config, packs: { ...config.packs, guozhan_hanjin_jin: true } };
   settings.value = field ? { ...config, [field]: { ...config[field], [key]: value } } : { ...config, [key]: value };
   game.saveConfig(guozhanPoolConfigKey(false), settings.value);
 }
