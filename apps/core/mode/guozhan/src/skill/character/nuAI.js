@@ -1,8 +1,9 @@
+import { attitudeOf, ownCount } from "../../ai/queries.js";
 import { game, get } from "noname";
 
 // 只用自己的牌、公开装备和其他角色的手牌数。濒危队友拿到防御牌的收益优先于座次。
 export function aidNeed(player, target) {
-	if (player !== target && get.attitude(player, target) <= 0) return 0;
+	if (player !== target && attitudeOf(player, target) <= 0) return 0;
 	const hand = target.countCards("h");
 	const danger = target.hp <= 1 ? 5 : target.hp === 2 ? 2 : 0;
 	return 1 + danger + Math.max(0, 3 - hand);
@@ -13,7 +14,7 @@ function lionHeal(target, card) {
 }
 
 export function carriageScore(player, from, card) {
-	const enemy = get.attitude(player, from) < 0;
+	const enemy = attitudeOf(player, from) < 0;
 	let score = get.equipValue(card, player);
 	const old = player.getEquip(card);
 	if (old && old !== card) score -= get.equipValue(old, player);
@@ -41,7 +42,7 @@ export function borrowScore(player, other, card, use) {
 	let score = old ? -Math.max(0, get.equipValue(old, player)) : 0;
 	if (old && old === player.storage.gz_bq_bajia) return 0;
 	if (attack) {
-		if (get.attitude(player, other) >= 0) return 0;
+		if (attitudeOf(player, other) >= 0) return 0;
 		if (lionHeal(other, card)) return 0;
 		if (armor && card.name === "tengjia" && fire) return 0;
 		if (armor && card.name === "baiyin" && boosted) score += 6;
@@ -54,7 +55,7 @@ export function borrowScore(player, other, card, use) {
 			score += 4;
 		}
 	}
-	if (lionHeal(other, card)) score += get.attitude(player, other) > 0 ? 4 : -6;
+	if (lionHeal(other, card)) score += attitudeOf(player, other) > 0 ? 4 : -6;
 	return score;
 }
 
@@ -67,7 +68,7 @@ export function discardValue(target, card) {
 
 export function discardGain(player, target) {
 	if (player === target || !target.countDiscardableCards(player, "he")) return 0;
-	if (get.attitude(player, target) >= 0) return 0;
+	if (attitudeOf(player, target) >= 0) return 0;
 	const hand = target.countDiscardableCards(player, "h");
 	const equipment = target.getDiscardableCards(player, "e");
 	return Math.max(hand ? 3 : 0, ...equipment.map(c => discardValue(target, c)));
@@ -85,12 +86,12 @@ export function bowCost(player, card) {
 	const equipped = get.position(card) === "e";
 	const attack = player.getCards("hs", c => c !== card && get.name(c, player) === "sha").some(sha =>
 		game.hasPlayer(t => {
-			if (get.attitude(player, t) >= 0 || player.inRange(t)) return false;
+			if (attitudeOf(player, t) >= 0 || player.inRange(t)) return false;
 			if (get.distance(player, t) > player.getAttackRange() + 4) return false;
 			return player.canUse(sha, t, false, true) && get.effect(t, sha, player, player) > 0;
 		}));
 	if (!attack && !gain) return 0;
-	if (["tao", "jiu"].includes(get.name(card)) || (get.name(card) === "shan" && player.countCards("h", "shan") === 1)) return 0;
+	if (["tao", "jiu"].includes(get.name(card)) || (get.name(card) === "shan" && ownCount(player, "shan") === 1)) return 0;
 	if (equipped && (get.subtype(card) === "equip1" || (get.subtype(card) === "equip2" && player.hp <= 2))) return 0;
 	return gain + (attack ? 7 : 0) - get.value(card, player);
 }
@@ -99,7 +100,7 @@ export function reliefScore(player, target) {
 	const need = aidNeed(player, target);
 	if (!need) return 0;
 	const draws = game.filterPlayer(t => t.inRange(target)).reduce((sum, t) => {
-		const mightPay = get.attitude(t, target) <= 0 && (t.getEquip(1) || t.countCards("h"));
+		const mightPay = attitudeOf(t, target) <= 0 && (t.getEquip(1) || t.countCards("h"));
 		return sum + (mightPay ? 0.65 : 1);
 	}, 0);
 	if (!draws || (draws < 1.5 && target.hp > 2)) return 0;
@@ -112,7 +113,7 @@ export function kangruiChoice(player, target, phase) {
 	// phaseDiscard 在内容第一步写入 num，之后的上限变化不会重算这次弃牌数。
 	if (!phase || phase.name === "phaseJieshu" || target.skipList.includes("phaseDiscard")) return 2;
 	if (phase.name === "phaseDiscard" && phase.num != null) return 2;
-	if (get.attitude(player, target) >= 0) return 2;
+	if (attitudeOf(player, target) >= 0) return 2;
 	const pressure = Math.min(target.getHandcardLimit(), target.countCards("h"));
 	if (phase.name === "phaseDiscard") return pressure > 0 ? 1 : 2;
 	return pressure >= 2 && target.countCards("h") >= target.hp + 1 ? 1 : 2;

@@ -1,3 +1,4 @@
+import { attitudeOf } from "../../ai/queries.js";
 import { game, get, lib } from "noname";
 import { aidNeed } from "./nuAI.js";
 
@@ -74,7 +75,7 @@ export const followerSkills = {
 			const { bool } = await player.chooseToDiscard("he", get.prompt2("gz_bq_xianzhen"), campCost)
 				.set("ai", c => {
 					const target = trigger.player;
-					if (get.attitude(player, target) >= 0 || trigger.num >= target.hp) return 0;
+					if (attitudeOf(player, target) >= 0 || trigger.num >= target.hp) return 0;
 					const lethal = trigger.num + 1 >= target.hp;
 					if (get.name(c, player) === "tao" && (!lethal || player.hp <= 2)) return 0;
 					if (get.name(c, player) === "jiu" && player.hp <= 1) return 0;

@@ -1,3 +1,4 @@
+import { attitudeOf } from "../../ai/queries.js";
 import { yajunCard, yajunTarget } from "./fenbiAI.js";
 import { game, get, lib, ui, _status } from "noname";
 import {
@@ -17,7 +18,7 @@ function fudiTargets(player, source) {
 
 function fudiScore(target, player) {
 	const effect = get.damageEffect(target, player, player);
-	if (get.attitude(player, target) >= 0 || effect <= 0) return Math.min(0, effect);
+	if (attitudeOf(player, target) >= 0 || effect <= 0) return Math.min(0, effect);
 	// 只在合法、伤害有利的敌人之间比较威胁度。
 	return Math.max(1, get.guozhanThreat(player, target));
 }
@@ -496,7 +497,7 @@ export default {
 		// 实际伤害已结算，濒死求桃尚未开始。被防止的伤害不会触发。
 		trigger: { source: "damage" },
 		filter: event => event.card?.name === "sha" && event.num > 0 && event.player.isIn() && _status.currentPhase,
-		check: (event, player) => get.attitude(player, event.player) < 0,
+		check: (event, player) => attitudeOf(player, event.player) < 0,
 		logTarget: "player",
 		async content(_event, trigger) {
 			const target = trigger.player;
