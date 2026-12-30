@@ -1,0 +1,185 @@
+/* global document, localStorage */
+import { log } from "node:console";
+import assert from "node:assert/strict";
+import { launchBrowser, origin, serveGuozhan } from "./harness/browser.mjs";
+
+// 无论菜单内容有多长，按钮都要在打开时可见并能直接点到。
+async function checkQuickMenu(panel) {
+	const layout = await panel.evaluate(dialog => {
+		const controls = [...dialog.querySelectorAll("button, label")];
+		const rects = controls.map(el => el.getBoundingClientRect());
+		const inaccessible = controls.filter((el, index) => {
+			const r = rects[index];
+			const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+			return !el.contains(hit) || rects.slice(index + 1).some(other =>
+				other.left < r.right && other.right > r.left && other.top < r.bottom && other.bottom > r.top
+			);
+		});
+		const main = dialog.querySelector("main");
+		return [main.scrollHeight - main.clientHeight, main.scrollWidth - main.clientWidth, inaccessible.map(el => el.innerText)];
+	});
+	assert.deepEqual(layout, [0, 0, []]);
+}
+
+const browser = await launchBrowser();
+try {
+	const page = await browser.newPage({ hasTouch: true, viewport: { width: 844, height: 390 } });
+	page.setDefaultTimeout(10000);
+	const errors = [];
+	page.on("pageerror", error => errors.push(error.message));
+	page.on("dialog", async dialog => {
+		if (!dialog.message().includes("是否切换到触屏模式")) errors.push(dialog.message());
+		await dialog.dismiss();
+	});
+	await serveGuozhan(page);
+	await page.addInitScript(() => localStorage.setItem("gplv3_noname_alerted", "true"));
+	const splash = page.locator('#splash > div[link="guozhan"]');
+	const panel = page.locator(".gz-settings[open]");
+	const tap = text => panel.getByText(text, { exact: true }).tap();
+	await page.goto(origin);
+	await splash.waitFor();
+	await page.evaluate(async () => {
+		const { game, lib } = await import("/noname.js");
+		game.saveConfig("version", lib.version);
+		game.saveConfig("phonelayout", true);
+		await new Promise(resolve => game.saveConfig("touchscreen", true, false, resolve));
+	});
+	await page.reload();
+	// 启动页窄卡与宽卡使用不同排版，切换后等标题完成过渡再测量。
+	await splash.waitFor();
+	for (const style of ["style1", "style2"]) {
+		await splash.evaluate(async (card, style) => {
+			card.parentElement.dataset.splash_style = style;
+			await Promise.all(card.getAnimations({ subtree: true }).map(animation => animation.finished));
+		}, style);
+		assert.equal(await splash.evaluate(card => {
+			const title = card.querySelector(".splashtext").getBoundingClientRect();
+			const rules = card.querySelector(".adjust").getBoundingClientRect();
+			return rules.left < title.right && rules.right > title.left && rules.top < title.bottom && rules.bottom > title.top;
+		}), false, style);
+	}
+	await page.locator(".adjust").tap();
+	await panel.locator("select").first().selectOption("6");
+	await tap("完成");
+	await page.locator(".home-settings").tap();
+	await tap("显示与操作");
+	await panel.locator("label").filter({ hasText: "游戏速度" }).locator("select").selectOption("fast");
+	await tap("背景");
+	const [background] = await panel.locator("select").first().selectOption({ index: 1 });
+	await tap("卡牌");
+	await panel.locator("select").first().selectOption("wood");
+	const [back] = await panel.locator("select").nth(1).selectOption({ index: 0 });
+	await tap("武将");
+	await panel.locator("select").first().selectOption("wood");
+	await panel.locator("select").nth(1).selectOption("gold");
+
+	const layout = panel.locator("label").filter({ hasText: "布局" }).locator("select");
+	const layouts = await page.evaluate(async () => {
+		const { lib } = await import("/noname.js");
+		return Object.keys(lib.configMenu.appearence.config.layout.item);
+	});
+	assert.deepEqual(await layout.locator("option").evaluateAll(items => items.map(item => item.value)), layouts);
+	await layout.selectOption("mobile");
+	await page.waitForFunction(async () => {
+		const { ui } = await import("/noname.js");
+		return ui.css.layout.href.endsWith("/mobile/layout.css") && !!ui.css.layout.sheet;
+	});
+	await tap("完成");
+	await page.getByRole("button", { name: "牌堆", exact: true }).tap();
+	await page.locator('input[name="deck"]').last().check();
+	await page.locator(".deck-panel header button").tap();
+	assert.match(await splash.innerText(), /6 人 · 汉晋应变/);
+	await page.reload();
+	await splash.waitFor();
+	assert.match(await splash.innerText(), /6 人 · 汉晋应变/);
+	await splash.tap();
+	const character = page.locator(".dialog .button.character.selectable").first();
+	await character.waitFor();
+	assert.deepEqual(await page.evaluate(async () => {
+		const { game, lib } = await import("/noname.js");
+		return [game.players.length, lib.config.game_speed];
+	}), [6, "fast"]);
+
+	assert.deepEqual(await page.evaluate(async () => {
+		const { lib, ui } = await import("/noname.js");
+		return [lib.config.image_background, lib.config.card_style, lib.config.cardback_style,
+			lib.config.player_style, lib.config.border_style, ui.css.player_stylesheet.sheet.cssRules[0].style.backgroundImage.includes("wood.jpg")];
+	}), [background, "wood", back, "wood", "gold", true]);
+
+	const menu = page.locator("#roundmenu");
+	await menu.tap();
+	for (const [width, height] of [[844, 390], [1004, 443], [667, 375], [568, 320], [390, 844], [360, 740], [320, 568], [1024, 768], [1440, 900]]) {
+		await page.setViewportSize({ width, height });
+		await checkQuickMenu(panel);
+	}
+	await page.setViewportSize({ width: 844, height: 390 });
+	await tap("显示与操作");
+	await tap("卡牌");
+	await panel.locator("select").first().selectOption("music");
+	await page.waitForFunction(async () => {
+		const { ui } = await import("/noname.js");
+		return ui.css.card_style.href.endsWith("/card/music.css") && !!ui.css.card_style.sheet;
+	});
+	await tap("武将");
+	assert.equal(await layout.inputValue(), "mobile");
+	for (const style of layouts.filter(key => key !== "mobile")) {
+		await layout.selectOption(style);
+		await page.waitForFunction(async style => {
+			const { ui, lib, game } = await import("/noname.js");
+			return lib.config.layout === style && game.layout === style &&
+				ui.css.layout.href.endsWith("/" + style + "/layout.css") && !!ui.css.layout.sheet &&
+				!document.querySelector(".loading-screen");
+		}, style);
+	}
+	await tap("返回");
+	await panel.locator('input[type="range"]').first().fill("3");
+	await tap("国战规则");
+	assert.ok(await panel.locator("article > div").evaluateAll(titles =>
+		titles.length > 0 && titles.every(title => title.getBoundingClientRect().bottom <= title.nextElementSibling.getBoundingClientRect().top)
+	));
+	assert.ok((await panel.locator("article").innerText()).length > 50);
+	assert.equal(await panel.locator("main").evaluate(main => {
+		main.scrollTop = main.scrollHeight;
+		return main.scrollTop > 0 && main.scrollWidth <= main.clientWidth;
+	}), true);
+	await tap("返回");
+	await tap("继续游戏");
+	await panel.waitFor({ state: "hidden" });
+	await character.tap();
+	await page.locator(".dialog .button.character.selected").first().waitFor();
+	await menu.tap();
+	await tap("高级设置");
+	await tap("旧版菜单");
+	await page.locator(".menu-container:not(.hidden) .menu-tab").first().waitFor();
+	assert.deepEqual(await page.evaluate(async () => {
+		const { lib, _status } = await import("/noname.js");
+		return [lib.config.volumn_audio, _status.paused2];
+	}), [3, true]);
+	await page.close();
+
+	// 桌面端的「选项」按钮走系统栏点击路径，需覆盖真实鼠标事件冒泡。
+	const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+	desktop.on("pageerror", error => errors.push(error.message));
+	desktop.on("dialog", async dialog => {
+		if (dialog.message().includes("返回主屏")) await dialog.accept();
+		else await dialog.dismiss();
+	});
+	await serveGuozhan(desktop);
+	await desktop.addInitScript(() => localStorage.setItem("gplv3_noname_alerted", "true"));
+	await desktop.goto(origin);
+	const start = desktop.locator('#splash > div[link="guozhan"]');
+	await start.waitFor();
+	await desktop.evaluate(async () => {
+		const { game, lib } = await import("/noname.js");
+		game.saveConfig("version", lib.version);
+	});
+	await start.click();
+	await desktop.locator(".menu-container.hidden").first().waitFor({ state: "attached" });
+	await desktop.getByText("选项", { exact: true }).first().click();
+	await desktop.locator(".gz-settings[open]").getByText("返回主屏", { exact: true }).click();
+	await start.waitFor();
+	assert.deepEqual(errors, []);
+	log("国战双卡面、九种视口快捷菜单、外观切换与保存、规则排版及旧版菜单通过");
+} finally {
+	await browser.close();
+}

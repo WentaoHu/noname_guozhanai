@@ -24,6 +24,7 @@ import { ref } from "vue";
 import { game, lib } from "noname";
 import { hanjinLordEquipment } from "../../../mode/guozhan/src/info/hanjinPile.js";
 import { guozhanPoolConfigKey, readGuozhanPoolSettings } from "../../../mode/guozhan/src/pool.js";
+const emit = defineEmits(["change"]);
 const dialog = ref<HTMLDialogElement>();
 const mode = ref("normal");
 const settings = ref<any>({});
@@ -41,6 +42,7 @@ function saveMode(value:string){
   mode.value=value;
   game.saveConfig("guozhan_mode",value,"guozhan");
   game.saveConfig("connect_guozhan_mode",value,"guozhan");
+  emit("change");
 }
 function saveSettings(patch:any){
   for(const online of [false,true]){

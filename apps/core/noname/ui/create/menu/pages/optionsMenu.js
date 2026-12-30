@@ -1,3 +1,4 @@
+import { sharedSettings } from "../../../../init/onload/guozhanSettings.js";
 import { menuContainer, popupContainer, updateActive, setUpdateActive, updateActiveCard, setUpdateActiveCard, menux, menuxpages, menuUpdates, openMenu, clickToggle, clickSwitcher, clickContainer, clickMenuItem, createMenu, createConfig } from "../index.js";
 import { ui, game, get, ai, lib, _status } from "noname";
 import { nonameInitialized } from "@/util/index.js";
@@ -345,7 +346,22 @@ export const optionsMenu = function (connectMenu) {
 						};
 					}
 				}
-				var cfgnode = createConfig(cfg);
+				const cfgnode = createConfig(cfg);
+				// 这些控件在开局时创建，快捷菜单可能随后改动同一份配置。
+				if (sharedSettings.has(j)) {
+					menuUpdates.push(() => {
+						const { config, choosing } = cfgnode._link;
+						const value = lib.config[config._name] ?? config.init;
+						if (choosing) {
+							cfgnode._link.current = value;
+							choosing.textContent = config.item[value];
+						} else if (config.input) {
+							cfgnode.lastChild.textContent = value;
+						} else {
+							cfgnode.classList.toggle("on", value);
+						}
+					});
+				}
 				if (cfg.type == "autoskill") {
 					autoskillNodes.push(cfgnode);
 					// cfgnode.style.transition='all 0s';

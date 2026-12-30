@@ -712,7 +712,7 @@ function initSheet() {
 		}
 		ui.css.player_stylesheet = lib.init.sheet(
 			`#window .player{ 
-				background-image:"${str}"
+				background-image:${str}
 			}`
 		);
 	}

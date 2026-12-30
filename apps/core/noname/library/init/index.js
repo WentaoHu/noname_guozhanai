@@ -387,11 +387,6 @@ export class LibInit {
 	}
 
 	layout(layout, nosave) {
-		const loadingScreen = ui.create.div(".loading-screen", document.body),
-			loadingScreenStyle = loadingScreen.style;
-		loadingScreenStyle.animationDuration = "1s";
-		loadingScreenStyle.animationFillMode = "forwards";
-		loadingScreenStyle.animationName = "opacity-0-1";
 		if (layout == "default") {
 			layout = "mobile";
 		}
@@ -399,6 +394,18 @@ export class LibInit {
 			game.saveConfig("layout", layout);
 		}
 		game.layout = layout;
+		// 启动页已有布局样式表，牌桌和手牌节点要到开局后才创建。
+		if (!ui.arena) {
+			ui.css.layout.href = lib.assetURL + "layout/" + layout + "/layout.css";
+			ui.css.phone.href = get.is.phoneLayout() ? lib.assetURL + "layout/default/phone.css" : "";
+			return;
+		}
+
+		const loadingScreen = ui.create.div(".loading-screen", document.body),
+			loadingScreenStyle = loadingScreen.style;
+		loadingScreenStyle.animationDuration = "1s";
+		loadingScreenStyle.animationFillMode = "forwards";
+		loadingScreenStyle.animationName = "opacity-0-1";
 		ui.arena.hide();
 		new Promise(resolve => setTimeout(resolve, 500))
 			.then(() => {
