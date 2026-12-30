@@ -5067,6 +5067,11 @@ export const Content = {
 					delete ui.tempnowuxie;
 				}
 			});
+			const interval = { short: 500, medium: 1000, long: 2000 }[lib.config.ai_play_delay];
+			if (interval && result.bool && !event.skipped && !event.isMine() && !event.isOnline()) {
+				// 所选停顿为固定时长，独立于游戏速度。
+				await _status.pauseManager.setDelay(delay(interval));
+			}
 		},
 		async (event, trigger, player) => {
 			await event.trigger("phaseUseEnd");
