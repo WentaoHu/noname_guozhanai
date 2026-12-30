@@ -1,8 +1,9 @@
+import { runPage } from "./harness/scenario-page.mjs";
 import assert from "node:assert/strict";
-import { launchBrowser, origin, serveGuozhan } from "./harness/browser.mjs";
+import { launchBrowser } from "./harness/browser.mjs";
 import { readdir, mkdir, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
-import { stackFrameLimit, createDiagnostics, acceptPageError, installDiagnostics } from "./harness/diagnostics.mjs";
+import { stackFrameLimit, createDiagnostics } from "./harness/diagnostics.mjs";
 import { resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -32,37 +33,20 @@ async function run(scenario, index) {
 	const diagnostics = createDiagnostics(stackFrames);
 	const page = await browser.newPage({ serviceWorkers: "block" });
 	try {
-		await serveGuozhan(page, "harness/game.mjs");
-		await installDiagnostics(page, diagnostics, message => errors.push(message));
-		await page.addInitScript(data => {
-			localStorage.setItem("gplv3_noname_alerted", "true");
-			// Scenario start is replaced by the harness; slow CI must not hit the app's
-			// 10s startup reset watchdog before the bounded scenario assertions finish.
-			localStorage.setItem("noname_0.9_loadtime", "60000");
-			window.scenario = data;
-			let state = data.seed;
-			Math.random = () => {
-				state = (Math.imul(1664525, state) + 1013904223) >>> 0;
-				return state / 4294967296;
-			};
-		}, scenario);
-		page.on("pageerror", error => {
-			acceptPageError(diagnostics, error);
-			errors.push(error.stack || error.message);
-		});
-		page.on("dialog", async dialog => {
-			errors.push(dialog.message());
-			await dialog.dismiss();
-		});
-		await page.goto(origin + "/", { timeout: 20000 });
-		await page.locator('#splash > div[link="guozhan"]').click({ timeout: 12000 });
-		await page.waitForFunction(() => window.report, null, { timeout: 20000 });
-		const report = await page.evaluate(async () => {
-			await window.flushGuozhanDiagnostics();
-			return window.report;
-		});
-		if (report.error) throw Error(report.error);
-		if (errors.length || diagnostics.exceptionCount) throw Error("浏览器执行异常");
+		const report = await runPage(page, scenario, errors, diagnostics);
+		if (scenario.benchmark) {
+			const { result, metrics, actionSequence } = report.experimentCheck;
+			assert.equal(result.id, scenario.benchmark.id);
+			assert.ok(metrics[0].effectiveCalls && actionSequence.count);
+			const { id } = metrics[0].policy;
+			if (id === "low-card") {
+				assert.ok(metrics[0].changed);
+				assert.equal(result.pass, false, "The negative control must miss lethal");
+				assert.deepEqual(result.actual.actions, ["sha"]);
+			}
+			console.log(id, result.actual.actions, result.reason ?? "accepted");
+			return { result, actionSequence };
+		}
 		console.log("PASS", scenario.name);
 		if (process.env.HARNESS_TRACE) console.log(await page.evaluate(() => window.trace));
 		return report.experimentCheck ?? null;
