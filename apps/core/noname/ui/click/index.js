@@ -1,5 +1,38 @@
 import { lib, game, get, _status, ui } from "noname";
 import { createCharacterReaderPanels, createRuleNotes } from "../ruleNotes.js";
+import { createApp } from "vue";
+import GuozhanSettings from "../../init/onload/GuozhanSettings.vue";
+
+function useQuickMenu() {
+	return lib.config.mode === "guozhan" && !_status.connectMode;
+}
+
+function toggleQuickMenu(visible) {
+	if (!visible) {
+		if (ui.shortcut.settings) {
+			ui.shortcut.settings.unmount();
+			ui.shortcut.settings = null;
+			// 圆钮的点击由模态框截断，不能让下一次选将吞掉这次点击。
+			_status.clicked = false;
+			ui.shortcut.classList.remove("guozhan-quick");
+			if (ui.shortcut.resumeGame) game.resume2();
+		}
+		return;
+	}
+	ui.shortcut.resumeGame = !_status.paused2;
+	game.pause2();
+	ui.shortcut.classList.add("guozhan-quick");
+	const host = document.createElement("section");
+	ui.shortcut.appendChild(host);
+	const app = createApp(GuozhanSettings, {
+		playing: true,
+		onClose: () => ui.click.shortcut(false),
+	});
+	app.onUnmount(() => host.remove());
+	ui.shortcut.settings = app;
+	app.mount(host);
+}
+
 export class Click {
 	/**
 	 * @type {() => void}
@@ -603,6 +636,7 @@ export class Click {
 				window.StatusBar.hide();
 			}
 			ui.window.classList.remove("shortcutpaused");
+			toggleQuickMenu(false);
 		} else {
 			if (lib.config.show_favmode) {
 				ui.favmode.style.display = "";
@@ -619,6 +653,7 @@ export class Click {
 				ui.shortcut.autobutton.classList.remove("active");
 			}
 			ui.window.classList.add("shortcutpaused");
+			if (useQuickMenu()) toggleQuickMenu(true);
 		}
 	}
 	favouriteCharacter(e) {
@@ -888,6 +923,11 @@ export class Click {
 				ui.click.shortcut();
 				break;
 			case "menu":
+				if (useQuickMenu()) {
+					game.closePopped();
+					ui.click.shortcut();
+					break;
+				}
 				if (ui.click.configMenu) {
 					game.closePopped();
 					game.pause2();
@@ -4627,10 +4667,22 @@ export class Click {
 		}
 		return false;
 	}
-	config() {
+	config(event) {
+		if (useQuickMenu() && ui.menuContainer?.classList.contains("hidden")) {
+			// 桌面端的窗口点击处理会在同一次冒泡中关闭快捷菜单。
+			event?.stopPropagation?.();
+			game.closePopped();
+			ui.click.shortcut();
+			return;
+		}
+		ui.click.legacyConfig();
+	}
+	legacyConfig() {
 		if (!ui.click.configMenu) {
 			return;
 		}
+		// 旧版菜单接管暂停，避免关闭快捷菜单后异步恢复对局。
+		if (ui.shortcut.settings) ui.shortcut.resumeGame = false;
 		if (_status.paused2) {
 			_status.config2 = false;
 		} else {
