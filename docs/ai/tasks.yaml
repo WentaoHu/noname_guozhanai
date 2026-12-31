@@ -141,8 +141,8 @@ tasks:
     depends_on: [AI-07]
     migration: capability
     optional: false
-    status: planned
-    pr: null
+    status: in_progress
+    pr: 226
   - id: AI-10
     title: "有限深度出牌规划"
     type: ai
