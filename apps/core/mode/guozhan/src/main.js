@@ -10,6 +10,7 @@ import { guozhanFactions, guozhanCharacterFactions } from "./pool.js";
  * @type {ContentFuncByAll}
  */
 export const start = async (event, trigger, player) => {
+	let playerFirst;
 	// 首先检查是否在播放录像
 	const playback = localStorage.getItem(lib.configprefix + "playback");
 
@@ -214,6 +215,8 @@ export const start = async (event, trigger, player) => {
 			await _status.brawl.chooseCharacterBefore();
 		}
 
+		playerFirst = game.players.randomGet();
+		updateGuozhanSeatLabels(playerFirst);
 		// @ts-expect-error 祖宗之法就是这么写的
 		await game.chooseCharacter();
 	}
@@ -223,39 +226,13 @@ export const start = async (event, trigger, player) => {
 		_status.coinCoeff = get.coinCoeff([game.me.name1, game.me.name2]);
 	}
 
-	let playerFirst;
-	// @ts-expect-error 祖宗之法就是这么写的
-	if (_status.cheat_seat) {
-		// @ts-expect-error 祖宗之法就是这么写的
-		let seat = _status.cheat_seat.link;
-		if (seat == 0) {
-			playerFirst = game.me;
-		} else {
-			playerFirst = game.players[game.players.length - seat];
-		}
-		if (!playerFirst) {
-			playerFirst = game.me;
-		}
-		// @ts-expect-error 祖宗之法就是这么写的
-		delete _status.cheat_seat;
-	} else {
-		playerFirst = game.players[Math.floor(Math.random() * game.players.length)];
-	}
+	playerFirst ??= game.players.randomGet();
 
 	broadcastAll(() => game.preloadGuozhanAudio());
 	await event.trigger("gameStart");
 
 	await game.gameDraw(playerFirst);
-	broadcastAll(player => {
-		for (let i = 0; i < game.players.length; ++i) {
-			var seatNum = get.distance(player, game.players[i], "absolute");
-			game.players[i].name = `unknown${seatNum}`;
-			game.players[i].node.name_seat = ui.create.div(".name.name_seat", get.seatTranslation(seatNum), game.players[i]);
-			// if(game.players[i]==game.me){
-			// 	lib.translate[game.players[i].name]+='（你）';
-			// }
-		}
-	}, playerFirst);
+	broadcastAll(updateGuozhanSeatLabels, playerFirst, true);
 
 	const players = get.players(lib.sort.position);
 	const info = [];
@@ -287,6 +264,16 @@ export const start = async (event, trigger, player) => {
 
 	await game.phaseLoop(playerFirst);
 };
+
+function updateGuozhanSeatLabels(firstPlayer, assignNames = false) {
+	for (const player of game.players) {
+		const seat = get.distance(firstPlayer, player, "absolute");
+		const label = player.node.name_seat ??= ui.create.div(".name.name_seat", player);
+		label.textContent = get.seatTranslation(seat);
+		delete label.dataset.nature;
+		if (assignNames) player.name = `unknown${seat}`;
+	}
+}
 
 async function prepareGuozhanPool(count) {
 	delete _status.guozhanPoolSettings;

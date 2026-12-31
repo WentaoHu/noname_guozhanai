@@ -782,10 +782,7 @@ export class PlayerGuozhan extends lib.element.Player {
 		this.checkConflict();
 		// @ts-expect-error 类型就是这么写的
 		if (!this.viceChanged) {
-			var initdraw = get.config("initshow_draw");
-			if (_status.connectMode) {
-				initdraw = lib.configOL.initshow_draw;
-			}
+			const initdraw = _status.connectMode ? lib.configOL.initshow_draw : "mark";
 			// @ts-expect-error 类型就是这么写的
 			if (!_status.initshown && !_status.overing && initdraw != "off" && this.isAlive() && _status.mode != "mingjiang") {
 				this.popup("首亮");
@@ -857,15 +854,7 @@ export class PlayerGuozhan extends lib.element.Player {
 	 * @returns { boolean }
 	 */
 	perfectPair(choosing) {
-		if (_status.connectMode) {
-			if (!lib.configOL.zhulian) {
-				return false;
-			}
-		} else {
-			if (!get.config("zhulian")) {
-				return false;
-			}
-		}
+		if (_status.connectMode && !lib.configOL.zhulian) return false;
 		var name1 = this.name1;
 		var name2 = this.name2;
 		const junFilter = (name1, name2, reverse) => {

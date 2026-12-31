@@ -38,7 +38,7 @@ export const scenarios = [
 	scene("14", "张让滔乱保留暗槽，优先可用锦囊", seat("han", "han_zhangrang", "han_hejin"), [{ ...wei, hp: 2 }, wu]),
 	scene("15", "出牌阶段亮锁定技闺秀", core, [wei, wu], ["vice"]),
 	scene("16", "姜维阵法召唤优先亮闺秀", core, [seat("shu", "jiangwei", "zhaoyun"), wei, wu]),
-	scene("17", "首亮与珠联开关、换将和已领奖励", pair),
+	scene("17", "首亮、珠联、换将和已领奖励", pair),
 	scene("18", "同一公开场面更换对手暗将不改判", plain, [{ ...wei, hidden: ["vice"] }, wu]),
 ];
 
@@ -60,7 +60,6 @@ export async function assertReveal(id) {
 		_status.guozhanPoolSettings = { factions: { jin: true }, hanjinAdaptation: true };
 		p.trueIdentity = "han";
 	}
-	Object.assign(lib.config.mode_config.guozhan, { zhulian: id === "3", initshow_draw: "draw" });
 	_status.initshown = id !== "6a";
 	p.phaseNumber = id === "8" ? 6 : 1;
 	game.roundNumber = p.phaseNumber;
@@ -116,10 +115,11 @@ export async function assertReveal(id) {
 		check(p.isUnseen(0) === (id === "16") && !p.isUnseen(1), "未亮闺秀");
 	} else if (id === "17") {
 		const decide = () => get.guozhanReveal(p, [-1, 0, 1, 2], { random: () => 0 }).slot;
+		p._mingzhied = true;
 		check(decide() === -1, "无奖励");
 		_status.initshown = false;
 		check([0, 1].includes(decide()), "不应为首亮双亮");
-		lib.config.mode_config.guozhan.zhulian = true;
+		p._mingzhied = false;
 		check(decide() === 2, "未计珠联");
 		p.viceChanged = true;
 		check(decide() === -1, "换将后虚计奖励");
@@ -156,7 +156,7 @@ export async function assertReveal(id) {
 			check(!p.hasMark("zhulianbihe_mark"), "重复奖励");
 		}
 		if (id === "4" || id === "5") check(p.isUnseen(), "无效暴露");
-		if (id === "6a") check(!p.isUnseen(0) && p.isUnseen(1) && p.countCards("h") === 2, "禁亮");
+		if (id === "6a") check(!p.isUnseen(0) && p.isUnseen(1) && p.countMark("xianqu_mark") === 1, "禁亮与先驱");
 		if (id === "9") check(!p.isUnseen(0) && p.isUnseen(1), "玩家选择");
 		if (id === "8") check(!p.isUnseen(), "空等");
 	}

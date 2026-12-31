@@ -4,7 +4,6 @@ import { canSwap } from "../generalSwap.js";
 
 import { PlayerGuozhan as Player } from "./player.js";
 
-const html = String.raw;
 const delay = ms =>
 	new Promise(resolve => {
 		let timeout = setTimeout(() => {
@@ -20,9 +19,6 @@ const delay = ms =>
  */
 export const chooseCharacterContent = async (event, _trigger, _player) => {
 	ui.arena.classList.add("choose-character");
-
-	Reflect.set(event, "addSetting", addSetting);
-	Reflect.set(event, "removeSetting", removeSetting);
 
 	// 再战的角色选择
 	const chosen = lib.config.continue_name || [];
@@ -206,110 +202,9 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 
 	return;
 
-	/**
-	 * @param {Dialog} dialog
-	 */
-	function addSetting(dialog) {
-		const seatNode = dialog.add("选择座位");
-		if (typeof seatNode === "object" && seatNode instanceof HTMLElement) {
-			seatNode.classList.add("add-setting");
-		}
-
-		const seats = document.createElement("table");
-		seats.classList.add("add-setting");
-		seats.style.margin = "0";
-		seats.style.width = "100%";
-		seats.style.position = "relative";
-
-		for (let i = 1; i <= game.players.length; ++i) {
-			const td = ui.create.div(".shadowed.reduce_radius.pointerdiv.tdnode");
-			td.innerHTML = html`<span>${get.cnNumber(i, true)}</span>`;
-			Reflect.set(td, "link", i - 1);
-
-			seats.appendChild(td);
-
-			td.addEventListener("pointerup", onPointerup);
-
-			/**
-			 * @param {PointerEvent} event
-			 */
-			function onPointerup(event) {
-				// 对于输入，必须被识别为“主要输入”，如鼠标左键或单点触控
-				// 如果不是主要输入，则忽略
-				if (!event.isPrimary) {
-					return;
-				}
-
-				// 对于鼠标来说，必须是左键点击（对应click）
-				if (event.button != 0) {
-					return;
-				}
-
-				// 如果目前有正在拖拽的元素，就忽略当前点击
-				if (_status.dragged) {
-					return;
-				}
-				// 后面不知道，略过
-				// @ts-expect-error 祖宗之法就是这么写的
-				if (_status.justdragged) {
-					return;
-				}
-				// @ts-expect-error 祖宗之法就是这么写的
-				if (_status.cheat_seat) {
-					// @ts-expect-error 祖宗之法就是这么写的
-					_status.cheat_seat.classList.remove("bluebg");
-					// @ts-expect-error 祖宗之法就是这么写的
-					if (_status.cheat_seat == this) {
-						// @ts-expect-error 祖宗之法就是这么写的
-						delete _status.cheat_seat;
-						return;
-					}
-				}
-				this.classList.add("bluebg");
-				// @ts-expect-error 祖宗之法就是这么写的
-				_status.cheat_seat = this;
-			}
-		}
-
-		dialog.content.appendChild(seats);
-
-		dialog.add(ui.create.div(".placeholder.add-setting"));
-		dialog.add(ui.create.div(".placeholder.add-setting"));
-		if (get.is.phoneLayout()) {
-			dialog.add(ui.create.div(".placeholder.add-setting"));
-		}
-	}
-
-	function removeSetting() {
-		const event = get.event();
-		/** @type {Dialog?} */
-		const dialog = Reflect.get(event, "dialog");
-		if (dialog == null) {
-			return;
-		}
-
-		dialog.style.height = "";
-		Reflect.deleteProperty(dialog, "_scrollset");
-
-		const list = dialog.querySelectorAll(".add-setting");
-
-		for (const node of list) {
-			node.remove();
-		}
-
-		ui.update();
-	}
-
 	function createChooseCharacterDialog() {
-		const dialog = ui.create.dialog("选择角色", "hidden", [chooseList, "character"]);
+		const dialog = ui.create.dialog("选择武将", "hidden", [chooseList, "character"]);
 		addChoiceHint(dialog);
-
-		// 如果是乱斗模式，添加额外的设置
-		if (!_status.brawl || !_status.brawl.noAddSetting) {
-			if (get.config("change_identity")) {
-				addSetting(dialog);
-			}
-		}
 
 		const next = game.me.chooseButton(dialog, true, 2);
 
@@ -413,9 +308,11 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 			return;
 		}
 		const node = ui.create.div(".text.center.guozhan-choice-hint");
-		node.style.width = "100%";
-		node.style.margin = "0 0 8px";
-		node.innerHTML = hints.join("<br>");
+		for (const hint of hints) {
+			const line = document.createElement("span");
+			line.textContent = hint;
+			node.append(line);
+		}
 		const caption = dialog.content.querySelector(".caption");
 		if (caption?.nextSibling) {
 			dialog.content.insertBefore(node, caption.nextSibling);
@@ -426,12 +323,14 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 
 	function createCharacterDialog() {
 		const eligible = new Set(get.guozhanPrepareChoicePool(get.guozhanEnabledCharacters({ ignoreAI: true })));
-		return ui.create.characterDialog(
+		const dialog = ui.create.characterDialog(
 			"heightset",
 			"onlypack:mode_guozhan",
 			name => !eligible.has(name),
 			get.config("onlyguozhanexpand") ? "expandall" : undefined
 		);
+		addChoiceHint(dialog);
+		return dialog;
 	}
 
 	function createSelectionActions(next, initialDialog) {
@@ -441,6 +340,13 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 		pair.className = "guozhan-pair";
 		const main = document.createElement("span");
 		const vice = document.createElement("span");
+		const seat = game.me.node.name_seat?.textContent;
+		if (seat) {
+			const ownSeat = document.createElement("span");
+			ownSeat.className = "guozhan-own-draft-seat";
+			ownSeat.textContent = seat + " · 你";
+			pair.append(ownSeat);
+		}
 		pair.append(main, vice);
 		toolbar.append(pair);
 		toolbar.setAttribute("role", "group");
@@ -461,8 +367,6 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 		confirm.classList.add("primary");
 		next.custom.add.button = updateActions;
 		next.custom.add.window = updateActions;
-		Reflect.set(event, "refreshGuozhanSelectionActions", updateActions);
-		Reflect.set(event, "guozhanInitialDialog", initialDialog);
 		updateActions();
 
 		function placeToolbar() {
@@ -472,13 +376,15 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 		}
 
 		function updateActions() {
-			changeButton.hidden = !canCustomize || !get.config("change_choice");
-			freeButton.hidden = !canCustomize || (!showingFree && !get.config("free_choose"));
+			changeButton.hidden = !canCustomize;
+			freeButton.hidden = !canCustomize;
 			changeButton.disabled = showingFree;
 			freeButton.textContent = showingFree ? "返回候选" : "自由选将";
 			const [first, second] = ui.selected.buttons;
 			main.textContent = first ? "主将 · " + get.translation(first.link) : "主将 · 待选";
 			vice.textContent = second ? "副将 · " + get.translation(second.link) : "副将 · 待选";
+			main.toggleAttribute("data-filled", !!first);
+			vice.toggleAttribute("data-filled", !!second);
 			confirm.disabled = ui.selected.buttons.length !== 2;
 		}
 
@@ -531,8 +437,6 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 		return () => {
 			wideScreen.removeEventListener("change", placeToolbar);
 			toolbar.remove();
-			Reflect.deleteProperty(event, "refreshGuozhanSelectionActions");
-			Reflect.deleteProperty(event, "guozhanInitialDialog");
 			ui.arena.classList.remove("guozhan-local-selection");
 		};
 	}

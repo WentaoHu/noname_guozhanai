@@ -34,8 +34,13 @@ export async function assertDraftSelection() {
 		assert(strong.perfectPair > 0, "perfect pair bonus enabled");
 		eq(strong.health, { hp: game.players[0].hp, maxHp: game.players[0].maxHp, singleHp: !!game.players[0].singleHp }, "matches actual initialized HP");
 		lib.config.mode_config.guozhan.zhulian = false;
-		eq(get.guozhanDraftOptions(list).find(option => key(option.pair) === key([guan, zhang])).perfectPair, 0, "perfect pair disabled");
-		lib.config.mode_config.guozhan.zhulian = true;
+		const pairScore = () => get.guozhanDraftOptions(list).find(option => key(option.pair) === key([guan, zhang])).perfectPair;
+		eq(pairScore(), strong.perfectPair, "offline perfect pair ignores legacy setting");
+		_status.connectMode = true;
+		lib.configOL.zhulian = false;
+		eq(pairScore(), 0, "online perfect pair can be disabled");
+		lib.configOL.zhulian = true;
+		_status.connectMode = false;
 		eq(get.guozhanSelectDraftPair([]), undefined, "empty list");
 		eq(get.guozhanSelectDraftPair([guan, guan]), undefined, "duplicate cannot pair with itself");
 		eq(get.guozhanSelectDraftPair([guan, cao]), undefined, "no legal pair");

@@ -249,6 +249,11 @@ test("AI-02 isolates opening draws from unrelated world/UI random consumption", 
 		const source = await readFile(new URL("../../apps/core" + path, import.meta.url), "utf8");
 		const transformed = scopeOpeningSource(path, source);
 		for (const hook of expected) assert.ok(transformed.includes(hook));
+		if (path.endsWith("/main.js")) {
+			const firstSeat = 'window.ai02OpeningScope("first-seat", () => game.players.randomGet())';
+			assert.ok(transformed.includes(`playerFirst = ${firstSeat};`));
+			assert.ok(transformed.includes(`playerFirst ??= ${firstSeat};`));
+		}
 		assert.throws(() => scopeOpeningSource(path, "unrecognized upstream content"), /opening hook mismatch/);
 	}
 	function sample(worldNoise) {

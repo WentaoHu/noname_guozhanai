@@ -3929,6 +3929,7 @@ export class Library {
 								game.me.classList.remove("linked2");
 							}
 						}
+						if (get.mode() == "guozhan") ui.updatehl();
 					},
 				},
 				cardtempname: {
@@ -6713,13 +6714,6 @@ export class Library {
 					frequent: true,
 					restart: true,
 				},
-				aozhan: {
-					name: "鏖战模式",
-					init: true,
-					frequent: true,
-					restart: true,
-					intro: "若开启此选项，则将在游戏中引入“鏖战模式”的规则：<br>当游戏中仅剩四名或更少角色时（七人以下游戏时改为三名或更少），若此时全场没有超过一名势力相同的角色，则从一个新的回合开始，游戏进入鏖战模式直至游戏结束。<br>◇在鏖战模式下，【桃】只能当做【杀】或【闪】使用或打出，不能用来回复体力。<br>注：进入鏖战模式后，即使之后有两名或者更多势力相同的角色出现，仍然不会取消鏖战模式。",
-				},
 				separatism: {
 					name: "群雄割据",
 					init: false,
@@ -6736,17 +6730,6 @@ export class Library {
 						<br>①神势力武将牌单独明置时，若当前势力为神或由神势力提供，可自选势力
 						<br>②两张神势力武将牌同时明置时，可自选势力
 						<br>③神势力武将牌和确定势力的武将牌A同时明置时，势力为A武将牌的势力`,
-				},
-				initshow_draw: {
-					name: "首亮奖励",
-					item: {
-						off: "关闭",
-						draw: "摸牌",
-						mark: "标记",
-					},
-					init: "mark",
-					frequent: true,
-					intro: "第一个明置身份牌的角色可获得摸牌奖励",
 				},
 				viewnext: {
 					name: "观看下家副将",
@@ -6786,12 +6769,6 @@ export class Library {
 						}
 					},
 				},
-				zhulian: {
-					name: "珠联璧合",
-					init: true,
-					// frequent:true,
-					intro: "主将和副将都明置后，若为特定组合，可获得【珠联璧合】标记",
-				},
 				changeViceType: {
 					name: "副将变更方式",
 					init: "default",
@@ -6829,69 +6806,15 @@ export class Library {
 					restart: true,
 					intro: "若开启此选项，晋势力武将将使用OL【文德武备】版本；否则使用线下【紫气东来】【受命于天】版本。",
 				},
-				double_hp: {
-					name: "双将体力上限",
-					init: "pingjun",
-					item: {
-						hejiansan: "和减三",
-						pingjun: "平均值",
-						zuidazhi: "最大值",
-						zuixiaozhi: "最小值",
-						zonghe: "相加",
-					},
-					restart: true,
-				},
-				free_choose: {
-					name: "自由选将",
-					init: true,
-					onclick(bool) {
-						game.saveConfig("free_choose", bool, this._link.config.mode);
-						if (get.mode() != this._link.config.mode || (!_status.event.getParent().showConfig && !_status.event.showConfig)) {
-							return;
-						}
-						_status.event.getParent("chooseCharacter")?.refreshGuozhanSelectionActions?.();
-					},
-				},
 				onlyguozhanexpand: {
 					name: "默认展开自由选将",
 					init: false,
 					restart: true,
 					intro: "开启后自由选将对话框将默认显示全部武将",
 				},
-				change_identity: {
-					name: "自由选择座位",
-					init: true,
-					onclick(bool) {
-						game.saveConfig("change_identity", bool, this._link.config.mode);
-						if (get.mode() != "guozhan" || (!_status.event.getParent().showConfig && !_status.event.showConfig)) {
-							return;
-						}
-						const dialog = _status.event.getParent("chooseCharacter")?.guozhanInitialDialog;
-						if (!dialog) return;
-						if (!_status.brawl || !_status.brawl.noAddSetting) {
-							if (!dialog.querySelector("table") && get.config("change_identity")) {
-								_status.event.getParent().addSetting(dialog);
-							} else {
-								_status.event.getParent().removeSetting(dialog);
-							}
-						}
-						ui.update();
-					},
-				},
-				change_choice: {
-					name: "开启换将卡",
-					init: true,
-					onclick(bool) {
-						game.saveConfig("change_choice", bool, this._link.config.mode);
-						if (get.mode() != "guozhan" || (!_status.event.getParent().showConfig && !_status.event.showConfig)) {
-							return;
-						}
-						_status.event.getParent("chooseCharacter")?.refreshGuozhanSelectionActions?.();
-					},
-				},
 				change_card: {
 					name: "开启手气卡",
-					init: "disabled",
+					init: "twice",
 					item: {
 						disabled: "禁用",
 						once: "一次",

@@ -47,10 +47,6 @@
       </template>
       <template v-else-if="page === 'rules'">
         <SettingRows :fields="rules" />
-        <details>
-          <summary>更多规则</summary>
-          <SettingRows :fields="moreRules" />
-        </details>
       </template>
       <template v-else-if="page === 'display'">
         <section v-if="category === '主页'" class="styles" aria-label="主页样式">
@@ -109,8 +105,7 @@ function selectStyle(id: keyof typeof styles) {
 }
 const root = props.playing ? "quick" : "home";
 const page = ref<keyof typeof titles>(root);
-const rules = ["player_number", "choice_num", "initshow_draw", "aozhan"];
-const moreRules = ["double_hp", "free_choose", "change_identity", "change_choice", "change_card", "zhulian"];
+const rules = ["player_number", "choice_num", "change_card"];
 const zoom = ref(lib.config.ui_zoom || "100%");
 const sizes = [...new Set(["75%", "85%", "90%", "100%", "110%", "125%", "150%", zoom.value])]
   .sort((a,b) => parseInt(a) - parseInt(b));
@@ -221,7 +216,7 @@ button,:deep(select) {
   cursor: pointer;
 }
 button { min-height: 44px; font-weight: 600; }
-button:hover,summary:hover { color: #ffdb94; }
+button:hover { color: #ffdb94; }
 button:disabled { opacity: .5; }
 header button:last-child { background: #665237; }
 .actions { margin: 6px 0; }
@@ -230,12 +225,11 @@ footer.end { flex: none; margin: 0; padding: 12px 18px; border-top: 1px solid #f
 .end button { min-height: 48px; font-size: 18px; }
 .end button:first-child { color: #ffd8bf; background: #47362c; border-color: #b78665; }
 .end button:last-child { color: #2a2012; background: #ebc98e; border-color: #ffdc9e; }
-:deep(label),.link,summary { min-height: 46px; border-bottom: 1px solid #ffffff1c; }
+:deep(label),.link { min-height: 46px; border-bottom: 1px solid #ffffff1c; }
 :deep(label) { justify-content: space-between; }
 :deep(select) { max-width: 56%; min-width: min(145px, 44vw); text-overflow: ellipsis; }
 .link { display: block; width: 100%; text-align: left; padding: 0; border-width: 0 0 1px; background: transparent; border-radius: 0; }
 .link::after { content: "›" / ""; float: right; font-size: 21px; color: #d7b97e; }
-summary { line-height: 46px; cursor: pointer; color: #e4c694; }
 .styles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-top: 12px; }
 .styles button { min-width: 0; padding: 6px 6px 10px; }
 .styles img { display: block; width: 100%; margin-bottom: 8px; border-radius: 5px; }

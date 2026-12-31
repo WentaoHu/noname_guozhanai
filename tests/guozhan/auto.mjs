@@ -89,8 +89,6 @@ async function setupMatch({ observe, selected, deck, adaptation, experiment }) {
 	};
 	lib.config.mode_config.guozhan.player_number = 8;
 	lib.config.mode_config.guozhan.guozhan_mode = deck;
-	// The settings menu can load after AI drafting has already started.
-	lib.config.mode_config.guozhan.zhulian ??= lib.mode.guozhan.config.zhulian.init;
 	lib.config.guozhan_pool.hanjinAdaptation = adaptation;
 	const closed = enabled.filter(key => !guozhanPackEnabled(lib.config.guozhan_pool, key));
 	if (closed.length) throw Error("该分包不能用于托管选将：" + closed.join("、"));

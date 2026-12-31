@@ -2467,6 +2467,23 @@ div.select-all:not(.card):not(.player) {
 #arena.guozhan-local-selection > #control {
 	visibility: hidden;
 }
+#arena.guozhan-local-selection > .player > .name_seat {
+	opacity: 1 !important;
+	pointer-events: none;
+}
+#arena.guozhan-local-selection > .player[data-position="0"]:has(> .name_seat) {
+	outline: 2px solid #eac884;
+	outline-offset: -2px;
+}
+.content > .text.guozhan-choice-hint {
+	box-sizing: border-box;
+	width: 100%;
+	margin: 0 0 8px;
+	padding-inline: 4px;
+}
+.guozhan-choice-hint > span {
+	display: block;
+}
 #window {
 	--guozhan-actions-bottom: calc(max(22px, env(safe-area-inset-bottom) + 6px) / var(--game-ui-scale, 1));
 }
@@ -2478,7 +2495,8 @@ div.select-all:not(.card):not(.player) {
 		max-height: calc(100% - 100px - var(--guozhan-actions-bottom));
 	}
 }
-.guozhan-pair {
+.guozhan-pair,
+.guozhan-own-draft-seat {
 	display: none;
 }
 #window > .guozhan-selection-actions {
@@ -2556,6 +2574,10 @@ div.select-all:not(.card):not(.player) {
 	color: #ffe0a2;
 }
 .guozhan-candidate-wide .guozhan-choice-hint {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	column-gap: 20px;
 	font-size: clamp(17px, 1vw, 23px);
 	line-height: 1.4;
 	color: #f2ddba;
@@ -2605,12 +2627,32 @@ div.select-all:not(.card):not(.player) {
 	display: flex;
 	flex: none;
 	flex-wrap: wrap;
-	justify-content: center;
-	gap: 12px;
-	padding: 10px 8px 12px;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 8px;
+	margin: 4px clamp(12px, 2.1vw, 44px) 0;
+	padding: 10px 4px 12px;
+	border-top: 1px solid #ad85555e;
+}
+.guozhan-candidate-wide .guozhan-pair {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-inline-end: auto;
+	font-size: clamp(15px, 0.95vw, 20px);
+}
+.guozhan-candidate-wide .guozhan-pair > span {
+	padding: 5px 8px;
+	border: 1px solid #936f46;
+	border-radius: 5px;
+	background: #1c150fa6;
+}
+.guozhan-candidate-wide .guozhan-pair > span[data-filled] {
+	border-color: #92ad73;
+	color: #e7f4cf;
 }
 .guozhan-candidate-wide > .guozhan-selection-actions > button {
-	min-width: clamp(112px, 9vw, 190px);
+	min-width: clamp(104px, 8vw, 164px);
 	min-height: 48px;
 	padding: 7px 16px;
 	border-color: #a17a4b;
@@ -4935,9 +4977,18 @@ div[data-decoration="bronze"]::after {
 	color: #a82424;
 }
 
-/* Imported complete card faces already include their name, type and printed range.
- * Keep the engine's card footprint (including oblong handcards), show the
- * entire artwork across the full card, and retain only live suit/rank and game-state markers. */
+/* Imported complete faces already include the name, type and printed range. */
+.handcards > .card.complete-face {
+	width: auto;
+	aspect-ratio: 93 / 130;
+	transition-property: opacity, transform, background-color, box-shadow;
+}
+.handcards > .card.complete-face > .info {
+	transform: none !important;
+}
+.handcards > .card.complete-face > .info > span {
+	display: inline !important;
+}
 .card.complete-face:not(.infohidden):not(.equips > .card) {
 	background: #403a32 !important;
 }

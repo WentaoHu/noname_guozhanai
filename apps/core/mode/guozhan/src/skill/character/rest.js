@@ -16306,8 +16306,6 @@ export default {
 			}
 			if (_status.connectMode && !lib.configOL.aozhan) {
 				return false;
-			} else if (!_status.connectMode && !get.config("aozhan")) {
-				return false;
 			}
 			if (_status._aozhan) {
 				return false;

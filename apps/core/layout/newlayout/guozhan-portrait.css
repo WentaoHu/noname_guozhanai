@@ -238,24 +238,6 @@
 	text-align: center;
 }
 
-#window.guozhan-portrait #arena.choose-character table.add-setting {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: center;
-	gap: 6px;
-	padding: 8px 0 0;
-}
-
-#window.guozhan-portrait #arena.choose-character .add-setting > .tdnode {
-	box-sizing: border-box;
-	flex: 0 1 11%;
-	height: 53px;
-	line-height: 53px;
-	font-size: 23px !important;
-	margin: 0 !important;
-	padding: 0 !important;
-}
-
 #window.guozhan-portrait #arena.choose-character .button.character.newstyle > .name {
 	font-size: 23px;
 	line-height: 1.1;
@@ -394,6 +376,9 @@
 #window.guozhan-portrait #arena.choose-character > :is(.player, #me, #mebg) {
 	visibility: hidden;
 }
+#window.guozhan-portrait #arena.guozhan-local-selection > .player > .name_seat {
+	display: none;
+}
 
 #window.guozhan-portrait #arena.choose-character > .dialog:has(.button.character) {
 	left: 0 !important;
@@ -476,8 +461,21 @@
 	display: flex;
 	width: 100%;
 	justify-content: space-around;
+	gap: 6px;
 	color: #ffdfac;
 	line-height: 1.65;
+}
+#window.guozhan-portrait .guozhan-own-draft-seat {
+	display: inline;
+	flex: none;
+	color: #ffe8ad;
+	font-weight: 700;
+}
+#window.guozhan-portrait .guozhan-pair > span {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 #window.guozhan-portrait .guozhan-selection-actions > button {

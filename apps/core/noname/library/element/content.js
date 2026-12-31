@@ -3723,6 +3723,7 @@ export const Content = {
 		} while (player != end);
 
 		event.changeCard = get.config("change_card");
+		if (get.mode() == "guozhan") event.changeCard ??= lib.mode.guozhan.config.change_card.init;
 		if (_status.connectMode || (lib.config.mode == "single" && _status.mode != "wuxianhuoli") || (lib.config.mode == "doudizhu" && _status.mode == "online") || (lib.config.mode != "identity" && lib.config.mode != "guozhan" && lib.config.mode != "doudizhu" && lib.config.mode != "single")) {
 			event.changeCard = "disabled";
 		}

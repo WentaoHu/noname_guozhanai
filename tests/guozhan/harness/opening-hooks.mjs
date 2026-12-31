@@ -12,10 +12,15 @@ export function scopeOpeningSource(path, source) {
 			"active = candidates.filter(canReuse).randomGet() || candidates.randomGet();",
 			'active = window.ai02OpeningScope("factions", () => candidates.filter(canReuse).randomGet() || candidates.randomGet());',
 			"active factions");
+		const firstSeat = 'window.ai02OpeningScope("first-seat", () => game.players.randomGet())';
+		source = exact(source,
+			"playerFirst = game.players.randomGet();",
+			`playerFirst = ${firstSeat};`,
+			"first seat before local draft");
 		return exact(source,
-			"Math.floor(Math.random() * game.players.length)",
-			'window.ai02OpeningScope("first-seat", () => Math.floor(Math.random() * game.players.length))',
-			"first seat");
+			"playerFirst ??= game.players.randomGet();",
+			`playerFirst ??= ${firstSeat};`,
+			"first seat fallback");
 	}
 	if (path === "/mode/guozhan/src/patch/content.js") {
 		// With forced auto the existing draft implementation has no await in its
