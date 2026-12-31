@@ -44,10 +44,6 @@ jobs:
         run: node tests/guozhan/run.mjs "AI-02" --verify-ai-repro
       - name: 验证汉晋装备与牌堆规则
         run: node tests/guozhan/run.mjs hanjin-deck --parallel 5
-      - name: 模拟 4 局八人实战（固定种子，两组 AI 策略对照）
-        run: node tests/guozhan/auto.mjs 4 --packs guozhan_default,guozhan_han --deck normal --seed 521 --compare low-positive --parallel 5 --verbose
-      - name: 核对 AI 对战报告
-        run: node tests/guozhan/verify-ai-report.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -55,14 +51,41 @@ jobs:
           path: test-results/guozhan
           if-no-files-found: ignore
 
+  paired:
+    name: AI 策略配对实战与报告校验
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 10.32.1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm --filter . --filter noname... install --frozen-lockfile
+      - run: pnpm build:web
+      - name: 模拟 4 局八人实战（固定种子，两组 AI 策略对照）
+        run: node tests/guozhan/auto.mjs 4 --packs guozhan_default,guozhan_han --deck normal --seed 521 --compare low-positive --parallel 5 --verbose
+      - name: 核对 AI 对战报告
+        run: node tests/guozhan/verify-ai-report.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai02-paired-results
+          path: test-results/guozhan
+          if-no-files-found: ignore
+
   full-pool-regression:
-    name: 全将池模拟 5 局实战（${{ matrix.name == 'normal' && '普通牌堆' || matrix.name == 'hanjin' && '汉晋牌堆' || '汉晋牌堆，关闭应变' }}）
+    name: 全将池模拟 ${{ matrix.games }} 局实战（${{ matrix.deck.name == 'normal' && '普通牌堆' || matrix.deck.name == 'hanjin' && '汉晋牌堆' || '汉晋牌堆，关闭应变' }}）
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        include:
+        games: [3, 2]
+        deck:
           - name: normal
             flags: '--deck normal'
           - name: hanjin
@@ -80,12 +103,12 @@ jobs:
           cache: pnpm
       - run: pnpm --filter . --filter noname... install --frozen-lockfile
       - run: pnpm build:web
-      - name: 模拟 5 局八人实战（全将池）
-        run: node tests/guozhan/auto.mjs 5 --packs guozhan_default,guozhan_han,guozhan_zhen,guozhan_shi,guozhan_bian,guozhan_quan,guozhan_fenbi,guozhan_bingqing_shi,guozhan_bingqing_nu,guozhan_bingqing_fa,guozhan_buchen_shang,guozhan_buchen_zhong,guozhan_buchen_xia ${{ matrix.flags }} --parallel 5 --verbose
+      - name: 模拟全将池八人实战
+        run: node tests/guozhan/auto.mjs ${{ matrix.games }} --packs guozhan_default,guozhan_han,guozhan_zhen,guozhan_shi,guozhan_bian,guozhan_quan,guozhan_fenbi,guozhan_bingqing_shi,guozhan_bingqing_nu,guozhan_bingqing_fa,guozhan_buchen_shang,guozhan_buchen_zhong,guozhan_buchen_xia ${{ matrix.deck.flags }} --parallel 5 --verbose
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ai02-regression-${{ matrix.name }}
+          name: ai02-regression-${{ matrix.deck.name }}-${{ matrix.games }}
           path: test-results/guozhan
           if-no-files-found: ignore
 

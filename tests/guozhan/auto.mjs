@@ -370,11 +370,11 @@ try {
 		const report = await play(browser, index, adaptation, deck).catch(error => ({
 			index, reportId: randomUUID(), coverageVersion: 2, status: "failed", resourceErrors: 0, ...createDiagnostics(stackFrames), errors: [{ type: "runner", message: error.message, count: 1 }],
 		}));
-		if (shibeiGames) {
-			report.mode = deck;
-			if (report.status === "finished" && (report.deck?.mode !== deck || report.deck?.adaptation !== adaptation)) {
-				report.errors.push({ type: "deck", message: "牌堆与应变分组不符", count: 1 });
-			}
+		if (shibeiGames) report.mode = deck;
+		// Standalone CI groups must pass the same deck audit as a mixed batch.
+		if (report.status === "finished" && (shibeiGames || deck === "hanjin" || deck === "hanjin_shibei") &&
+			(report.deck?.mode !== deck || report.deck?.adaptation !== (deck === "hanjin" && adaptation))) {
+			report.errors.push({ type: "deck", message: "牌堆与应变分组不符", count: 1 });
 		}
 		if (withoutAdaptation || shibeiGames) report.adaptation = adaptation;
 		const { experiment: _experiment, experimentErrors: _experimentErrors, ...legacyReport } = report;

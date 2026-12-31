@@ -24,6 +24,7 @@ export function snapshot(player) {
 		maxHp: player.maxHp,
 		awakened: player.awakenedSkills.slice().sort(),
 		linked: player.isLinked(),
+		turned: player.isTurnedOver(),
 		expansions: names(player.getCards("x")).sort(),
 		inGame: player.isIn(),
 		marks: Object.fromEntries(Object.keys(player.marks).filter(skill => player.countMark(skill) > 0).map(skill => [skill, player.storage[skill]])),

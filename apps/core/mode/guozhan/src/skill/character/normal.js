@@ -1,3 +1,4 @@
+import { discardPlan, safeFlip } from "./discardPlan.js";
 import { attitudeOf, isAlly, knownHandOf, ownCount } from "../../ai/queries.js";
 import { compareCard, shuishanTarget } from "./fenbiAI.js";
 import { lib, game, ui, get, ai, _status } from "noname";
@@ -1092,7 +1093,10 @@ export default {
 			await target.turnOver();
 			await target.draw(2);
 			if (target.countDiscardableCards(target, "he") < 4) return;
-			const result = await target.chooseToDiscard("he", 4, "放逐：弃置四张牌并平置。若这些牌的牌名字数之和大于7，你失去1点体力").set("ai", card => (target.isTurnedOver() ? 6 : 0) - get.value(card)).forResult();
+			const score = target.hp <= 1 && target.isTurnedOver()
+				? discardPlan(target, safeFlip)
+				: card => (target.isTurnedOver() ? 6 : 0) - get.value(card);
+			const result = await target.chooseToDiscard("he", 4, "放逐：弃置四张牌并平置。若这些牌的牌名字数之和大于7，你失去1点体力").set("ai", score).forResult();
 			if (!result.bool) return;
 			if (target.isTurnedOver()) await target.turnOver();
 			const letters = result.cards.reduce((sum, card) => sum + get.translation(card.name).length, 0);
