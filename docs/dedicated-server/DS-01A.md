@@ -1,0 +1,34 @@
+# DS-01A · 本地启动与资源基线
+
+**直接执行本任务并开 PR。** 提供可独立启动和停止的运行环境，完成 DS-05 的空闲采样基础。最终命令由 E 接线。
+
+建议模型为 Sol High。直接合并前置为无。本任务的交付范围为 scripts/dedicated/runtime/、tests/guozhan/dedicated/runtime.test.mjs、docs/dedicated-server/runtime.md。若确需新增依赖，仅此任务负责对应清单与锁文件。
+
+## 开工检查
+
+1. 读根目录 [AGENTS.md](../../AGENTS.md)、[依赖清单](tasks.yaml)、[公共接口](contract.md)、[验收矩阵](acceptance.md) 和 [路线图](roadmap.md)。无需聊天记录。核对当前 main 上的真实路径和既有实现。
+2. 确认前置能力已合入、没有重复进行的 DS-01A PR。若缺前置，报告具体缺口和仍可独立验证的部分，不伪造依赖或接管其他任务。
+3. 从最新 origin/main 创建独立 worktree 和分支 `ds/01a-lan`。沿用仓库安装与构建流程。下方新增文件与命令均为本项交付约定，缺少时由本项实现。
+
+## 执行步骤
+
+1. 参考 scripts/dev.ts、tests/guozhan/harness/browser.mjs、packages/server/src/index.ts。用现有 playwright-core 发现 Chromium，说明 Windows 首次安装。仅向局域网提供游戏静态资源和大厅，不暴露开发文件服务、测试注入或调试端口。
+2. 实现 contract.md 中的 parseOptions 与 startRuntime。检查构建、可用地址、端口与就绪状态。打印手机 URL，区分监听地址和本机访问地址。测试使用隔离端口，不触碰玩家的 8082。
+3. 只创建一个浏览器，允许上层反复创建独立上下文。处理启动中途失败、重复停止、Windows 子进程回收。记录空闲 CPU、进程组内存及采样口径，缺测项写明。
+
+## 验收和证据
+
+先完成本项实现，再从仓库根目录执行以下专项命令，补跑下列场景。
+
+```sh
+node --test tests/guozhan/dedicated/runtime.test.mjs
+```
+
+- [ ] 覆盖默认值、三人、非法数字、AI 不足、端口冲突、浏览器缺失与启动失败回滚。
+- [ ] 真实启动后访问网页、完成大厅握手、创建并释放两个上下文，停止两次仍可重启。交付 runtime/index.mjs 和独立验证方法，不依赖 B/C。
+
+## 交接
+
+提交本项代码、测试和必要文档，向 main 开独立 PR，标题以 `[DS-01A]` 开头。写清基线 SHA、变更文件、实际命令与结果、未验项、复现步骤和接口影响。向 [DS-01E](DS-01E.md) 交接可复用入口与已知限制。不自动合并。
+
+[返回任务索引](README.md)

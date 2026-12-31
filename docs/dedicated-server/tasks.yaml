@@ -1,0 +1,102 @@
+# 直接合并依赖。status 是规划时的快照，执行前核查 main 和 PR。
+schema_version: 1
+baseline: "31c4ecaf41085a193c2906a14ab837958c2afab1"
+tasks:
+  - id: DS-00
+    title: "主机与座位审计"
+    doc: DS-00.md
+    phase: 1
+    depends_on: []
+    model: "Astra High"
+    status: planned
+  - id: DS-01A
+    title: "本地启动与资源基线"
+    doc: DS-01A.md
+    phase: 1
+    depends_on: []
+    model: "Sol High"
+    status: planned
+  - id: DS-01B
+    title: "无界面主机与真人入座"
+    doc: DS-01B.md
+    phase: 1
+    depends_on: [DS-00]
+    model: "Astra High"
+    status: planned
+  - id: DS-01C
+    title: "对局循环与提前结束"
+    doc: DS-01C.md
+    phase: 1
+    depends_on: [DS-00]
+    model: "Astra Medium"
+    status: planned
+  - id: DS-01D
+    title: "双客机黑盒验收"
+    doc: DS-01D.md
+    phase: 1
+    depends_on: []
+    model: "Sol High"
+    status: planned
+  - id: DS-01E
+    title: "接线、连续两局与发布验收"
+    doc: DS-01E.md
+    phase: 1
+    depends_on: [DS-01A, DS-01B, DS-01C, DS-01D]
+    model: "Astra High"
+    status: planned
+  - id: DS-02
+    title: "多房间与会话隔离"
+    doc: DS-02.md
+    phase: 2
+    depends_on: [DS-01E]
+    model: "Sol High"
+    status: planned
+  - id: DS-03
+    title: "管理权限与房主移交"
+    doc: DS-03.md
+    phase: 2
+    depends_on: [DS-02]
+    model: "Astra Medium"
+    status: planned
+  - id: DS-04
+    title: "断线、临时托管与恢复"
+    doc: DS-04.md
+    phase: 2
+    depends_on: [DS-03]
+    model: "Astra High"
+    status: planned
+  - id: DS-05
+    title: "容量评测与资源回收"
+    doc: DS-05.md
+    phase: 3
+    depends_on: [DS-02]
+    model: "Sol Medium"
+    status: planned
+  - id: DS-06
+    title: "私人大厅与房间邀请"
+    doc: DS-06.md
+    phase: 3
+    depends_on: [DS-03, DS-04]
+    model: "Sol High"
+    status: planned
+  - id: DS-07
+    title: "Azure 部署与按需启动"
+    doc: DS-07.md
+    phase: 3
+    depends_on: [DS-05, DS-06]
+    model: "Sol High"
+    status: planned
+  - id: DS-08
+    title: "无座位主机与八真人"
+    doc: DS-08.md
+    phase: 4
+    depends_on: [DS-04]
+    model: "Astra High"
+    status: planned
+  - id: DS-09
+    title: "快照与进程重启恢复"
+    doc: DS-09.md
+    phase: 4
+    depends_on: [DS-04, DS-08]
+    model: "Astra High"
+    status: planned
