@@ -22,16 +22,16 @@ node tests/guozhan/benchmark.mjs --mode mixed --games 20 --seed 521 --parallel 5
 
 ### 计时与复现
 
-AI-10 在真实负载下可能触及 20 毫秒时限，导致完全相同的策略和随机输入走不同分支。配对页默认 `plannerClock=frozen`，在每次同步规划的预算判断中固定起始时刻，保留原搜索深度和候选上限。实际决策、规划、Shadow 耗时和整局超时仍用真实时钟。此模式衡量固定搜索条件下的策略。另用 `--wall-clock` 做真实超时回退和负载复测，分开报告。A/A 出现实际动作、终局或余牌摘要漂移时，整对按 `aa-mismatch` 排除。若两腿所有席位都未改分，动作、余牌或终局却不同，程序按 `unexplained-drift` 排除。查 `groups[].drift` 和两腿原始候选，局部按钮编号会随候选改变。默认的生产游戏、托管、固定场景均不装配规划时钟钩子。
+AI-10 在真实负载下可能触及 20 毫秒时限，导致完全相同的策略和随机输入走不同分支。配对页默认 `plannerClock=frozen`，在每次同步规划的预算判断中固定起始时刻，保留原搜索深度和候选上限。实际决策、规划、Shadow 耗时和整局超时仍用真实时钟。此模式衡量固定搜索条件下的策略。另用 `--wall-clock` 做真实超时回退和负载复测，分开报告。A/A 出现实际动作、终局或余牌摘要漂移时，整对按 `aa-mismatch` 排除。若两腿所有席位都未改分，动作、余牌或终局却不同，程序按 `unexplained-drift` 排除。查 `groups[].drift` 和两腿原始候选，局部按钮编号会随候选改变。生产游戏、托管与普通固定场景仍使用真实时钟。
 
 ```sh
 node tests/guozhan/run.mjs AI-02 --verify-ai-repro
-node tests/guozhan/run.mjs AI-02 --verify-ai-repro --freeze-planner-clock
+node tests/guozhan/run.mjs AI-02 --verify-ai-repro --wall-clock
 node tests/guozhan/benchmark.mjs --mode focal --games 2 --aa --wall-clock --seed 521 --parallel 5
 node tests/guozhan/auto.mjs 5 --packs guozhan_default,guozhan_han --deck hanjin --seed 521 --fast --parallel 5 --verbose
 ```
 
-前两条是复现专项，保留原协议先串行再五并发，不能额外指定普通并发参数。第一条使用原时钟。第二条显式复用配对页的固定预算时钟，检查等输入下的索引结果，保留所有原题、答案和动作摘要断言。两次结果分别报告。
+前两条是复现专项，保留原协议先串行再五并发，不能额外指定普通并发参数。第一条与 PR 检查相同，默认固定 AI-10 的同步规划预算，兼容原有显式参数 `--freeze-planner-clock`。第二条恢复真实时钟，用于排查负载引起的超时回退。两次都按索引严格比较原题的结果和动作摘要，分别报告。两种时钟选项互斥。
 
 `auto.mjs --fast` 仅在本次手动托管跳过动画等待和绘制，仍按原生时钟执行策略。默认托管不变。慢速 Cloud 启动页可在运行固定场景前设置环境变量 `HARNESS_SPLASH_TIMEOUT_MS=60000`，它仅控制启动页点击等待。旧版 L1 长局可加 `--timeout 300000`，避免网页在对局完成前触发加载保护。长局可在跑批前指定 `--timeout 600000`，重跑命令会带上原值。
 

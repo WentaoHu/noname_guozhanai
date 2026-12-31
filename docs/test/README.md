@@ -25,7 +25,7 @@ node tests/guozhan/shared-report.mjs <结果目录> reveal
 
 所有命令均在仓库根目录执行。整局托管用于发现游戏异常、卡局和技能发动覆盖盲区；技能场景测试用于验证具体规则与效果。
 
-本机、Codex Cloud 和 CI 的 `auto.mjs`、`run.mjs`、`benchmark.mjs` 每次运行默认最多并发 5 个任务。总数不足 5 时只跑原定样本。`--verify-ai-repro` 仍先串行，再以 5 并发对照。AI-03 的 3 与 5 对比实验保留两组参数。
+本机、Codex Cloud 和 CI 的 `auto.mjs`、`run.mjs`、`benchmark.mjs` 每次运行默认最多并发 5 个任务。总数不足 5 时只跑原定样本。`--verify-ai-repro` 仍先串行，再以 5 并发对照。两轮默认固定 AI-10 同步规划的预算时钟，保留真实耗时和场景超时。另加 `--wall-clock` 可复查真实负载下的回退差异。AI-03 的 3 与 5 对比实验保留两组参数。
 
 ## 1. 准备环境
 

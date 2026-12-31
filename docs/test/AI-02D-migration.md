@@ -73,7 +73,7 @@ node tests/guozhan/benchmark.mjs --mode focal --games 2 --offset 2 --stage play 
 - L0 固定题 12/12 次有效，65.3 秒。基线 6/6，low-card 4/6，第 1、2 题新增漏杀。L1 首轮 8 局被网页 60 秒加载保护打断，4 个四局组排除。测试宿主加载保护改为至少等待场景设置的超时，`--mode 1v1 --games 20 --timeout 300000` 原样本重跑 20/20 有效，272.9 秒。baseline 8 胜，low-card 12 胜，有效调用 3489/2986。小局实战结果不作为八人胜率证据。
 - L2 的 1v2、1v1v1 各 6/6 局有效，分别 34.4 和 34.4 秒。原生首选均 3/3，反排对照均 0/3。1v2 原生追击 1/2，保留 seed 521 的漏追击。反排策略没有追击机会，命中率为空。L3 的 2v2 为 12/12 局，82.7 秒，两侧均有转交 2/2、救援 1/1、解乐 1/1、避免帮敌 1/1。
 - 汉晋开关应变各用标准双包、相同起始种子运行 `auto.mjs 5 --fast --verbose`，分别 67 和 76 秒，各 5/5 正常，资源错误 0。十局 deckAudit.exact 均为真。连同普通组共 15/15。托管仅检验兼容性。
-- 原时钟 `run.mjs AI-02 --verify-ai-repro` 的 48 题串行及五并发单项断言通过，但最终逐索引对比失败。AI-02B 第 2 题两次均命中，动作计数 5 和 9。AI-02C 的 1v2 lethal / late-seat 均先选 3，追击从未选变为选 2。保留原命令、题目、断言、并发和 CI。为区分运行负载，提供显式 `--freeze-planner-clock` 辅助复核，不以辅助结果覆盖原时钟记录。
+- 在 PR 初版，原时钟 `run.mjs AI-02 --verify-ai-repro` 的 48 题串行及五并发单项断言通过，但最终逐索引对比失败。AI-02B 第 2 题两次均命中，动作计数 5 和 9。AI-02C 的 1v2 lethal / late-seat 均先选 3，追击从未选变为选 2。当时另用 `--freeze-planner-clock` 复核。下文记录 PR 检查后测试时钟默认值的变化。
 - 同样 48 题使用固定规划预算重跑，串行与五并发逐项一致。九批 L4 报告（六批主对照、补样、选将、势备 Git 版本）分别运行 `paired-replay.mjs`，9/9 与原 summary 完全相同。普通 focal 离线检查仍以 1 退出，保留 9/10。
 
 ## 同步 main 后补验
@@ -88,6 +88,12 @@ node tests/guozhan/benchmark.mjs --mode focal --games 2 --offset 2 --stage play 
 ```sh
 node tests/guozhan/benchmark.mjs --mode mixed --games 2 --seed 521 --deck hanjin --packs public-jin --baseline 8f8cf08a2 --candidate 767f43057 --parallel 5 --timeout 600000
 ```
+
+## PR #257 检查复核
+
+- [AI 复现失败日志](https://github.com/WentaoHu/noname_guozhanai/actions/runs/53013663915/job/164149417605)中，AI-02B 第 2 题串行与五并发都选择酒、火杀并击杀，动作计数分别为 5 和 10。AI-10 同步规划在真实负载下可能触发 20 毫秒回退。复现专项默认给两轮相同的固定规划预算，保留 48 题、先串行再五并发、逐索引结果与动作摘要断言。真实计时复查使用 `node tests/guozhan/run.mjs AI-02 --verify-ai-repro --wall-clock`。普通固定场景、AI-10 超时测试、生产时钟和 CI 配置不变。
+- [联机失败日志](https://github.com/WentaoHu/noname_guozhanai/actions/runs/53013663972/job/164149417875)中，两端已正常结算。等待室切到 568×320 后，按钮中心命中座位。窗口 resize 防抖 500 毫秒后还可能有 500 毫秒 CSS 过渡，原 900 毫秒固定等待可能过早取样。测试在等待室额外确认防抖结束、座位和按钮过渡停止，最多等 5 秒，随后照常执行边界、遮挡和重叠断言。
+- Cloud 按顺序运行 prepare、相关 Node 单测 109/109、默认复现 48 题两轮逐项一致、汉晋牌堆 4/4、联机 UI 9 个页面状态各 16 个尺寸全部通过（181 秒）。浏览器固定场景沿用 Cloud 启动页等待设置。原生时钟的失败记录仍保留，不将固定预算的复现结果外推为真实负载下已完全确定。
 
 ## 回退
 

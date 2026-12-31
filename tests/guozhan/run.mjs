@@ -1,4 +1,5 @@
 import { DEFAULT_PARALLEL, parseParallel, runInSlots, scenarioIndices } from "./harness/slots.mjs";
+import { freezeReproPlanner } from "./harness/opening-hooks.mjs";
 import { runPage } from "./harness/scenario-page.mjs";
 import assert from "node:assert/strict";
 import { launchBrowser } from "./harness/browser.mjs";
@@ -15,6 +16,7 @@ const { values, positionals } = parseArgs({
 		"stack-frames": { type: "string" },
 		"verify-ai-repro": { type: "boolean", default: false },
 		"freeze-planner-clock": { type: "boolean" },
+		"wall-clock": { type: "boolean" },
 		parallel: { type: "string" },
 		"skill-ai": { type: "boolean", default: false },
 		shard: { type: "string" },
@@ -24,8 +26,7 @@ if (positionals.length > 1) throw Error("请指定至多一个场景过滤关键
 const pattern = positionals[0] ?? "";
 const skillAI = values["skill-ai"];
 const verifyAIRepro = values["verify-ai-repro"];
-const freezePlanner = values["freeze-planner-clock"];
-if (freezePlanner && !verifyAIRepro) throw Error("--freeze-planner-clock requires --verify-ai-repro");
+const freezePlanner = freezeReproPlanner(values);
 const concurrency = parseParallel(values.parallel ?? (verifyAIRepro ? 1 : DEFAULT_PARALLEL));
 if (verifyAIRepro && concurrency !== 1) throw Error("AI 复现检查必须先串行运行");
 if (verifyAIRepro && skillAI) throw Error("--skill-ai 与 --verify-ai-repro 不能同时使用");
@@ -124,7 +125,7 @@ function runScenarios(limit, offset = 0) {
 }
 
 try {
-	if (freezePlanner) console.log("AI-02 planner clock: frozen");
+	if (verifyAIRepro) console.log("AI-02 planner clock:", freezePlanner ? "frozen" : "wall");
 	console.log("固定场景数", indices.length, "并发上限", concurrency);
 	const results = await runScenarios(concurrency);
 	if (["AI-02", "AI-02D"].includes(pattern) && !process.exitCode) verifyGroup(results);

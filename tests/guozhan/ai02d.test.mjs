@@ -181,6 +181,18 @@ test("AI-02D offline Brier separates held cards from actual responses", () => {
 	assert.equal(result.identity.brier, null);
 });
 
+test("AI-02 repro fixes the planner budget only for the reproducibility protocol", async () => {
+	const { freezeReproPlanner } = await import("./harness/opening-hooks.mjs");
+	const repro = { "verify-ai-repro": true };
+	assert.equal(freezeReproPlanner({}), false);
+	assert.equal(freezeReproPlanner(repro), true);
+	assert.equal(freezeReproPlanner({ ...repro, "freeze-planner-clock": true }), true);
+	assert.equal(freezeReproPlanner({ ...repro, "wall-clock": true }), false);
+	assert.throws(() => freezeReproPlanner({ "wall-clock": true }));
+	assert.throws(() => freezeReproPlanner({ "freeze-planner-clock": true }));
+	assert.throws(() => freezeReproPlanner({ ...repro, "freeze-planner-clock": true, "wall-clock": true }));
+});
+
 test("AI-02D planner clock isolates decision deadlines without changing timing observations", async () => {
 	const { scopePlannerClock } = await import("./harness/opening-hooks.mjs");
 	const { readFile } = await import("node:fs/promises");

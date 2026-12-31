@@ -32,7 +32,18 @@ export function scopeOpeningSource(path, source) {
 	return null;
 }
 
-// Only in paired test pages. Freeze AI-10's elapsed-time input during one
+// Serial and concurrent repro must receive the same planner budget even
+// when the OS deschedules a renderer. Ordinary scenarios retain real time.
+export function freezeReproPlanner(options) {
+	const verify = options["verify-ai-repro"];
+	const frozen = options["freeze-planner-clock"];
+	const wall = options["wall-clock"];
+	if ((wall || frozen) && !verify) throw Error("Planner clock options require --verify-ai-repro");
+	if (wall && frozen) throw Error("Choose only one planner clock");
+	return Boolean(verify && !wall);
+}
+
+// Only in paired and repro test pages. Freeze AI-10's elapsed-time input during one
 // synchronous projection. Search keeps its original depth and beam limits.
 // The observer and outer game watchdog continue to measure wall time.
 export function scopePlannerClock(source) {
