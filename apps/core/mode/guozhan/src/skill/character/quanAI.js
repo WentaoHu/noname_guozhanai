@@ -1,5 +1,6 @@
+import { response } from "../../ai/knowledge/index.js";
 import { keepBasic } from "../../ai/tactical.js";
-import { isEnemy, attitudeOf, isAlly, knownHandOf, ownCount, viewFor } from "../../ai/queries.js";
+import { isEnemy, attitudeOf, isAlly, ownCount, viewFor } from "../../ai/queries.js";
 import { game, get, lib, ui } from "noname";
 import { lethal, reservePeach } from "./bianAI.js";
 import { publicRevival, rescueEstimate } from "./shiRescue.js";
@@ -174,7 +175,7 @@ export function dingjunButton(button) {
 	if (!isEnemy(recipient, target)) return 0;
 	if (effect <= 0) return effect;
 	// 对方已明示有闪时，回交廉价牌还能触发恩怨。
-	const knownDodge = knownHandOf(recipient, target).some(card => card.name === "shan");
+	const knownDodge = response(recipient, target, "shan")?.pLegal === 1;
 	const spare = recipient.countCards("he", card => keepCost(card, recipient) <= 5);
 	if (knownDodge && spare >= 2 && !recipient.hasSkillTag("directHit_ai", false, { card, target })) return 0;
 	// 空手残敌可能当场出局，优先于回交两牌让法正摸一张。
@@ -190,7 +191,7 @@ function iceSurvival(player, cost) {
 	if (player.hasSkill("gz_hj_keshou") && others.length >= 2 && lib.filter.cardEnabled({ name: "shan" }, player, "forceEnable")) return true;
 	if (heal && !player.hasSkillTag("noSave")) return true;
 	return game.hasPlayer(mate => mate !== player && isAlly(player, mate)
-		&& mate.getKnownCards(player).some(card => get.name(card, mate) === "tao" && mate.canSaveCard(card, player)));
+		&& response(player, mate, "tao", { dying: player })?.pLegal === 1);
 }
 
 export function jueyanCard(card) {

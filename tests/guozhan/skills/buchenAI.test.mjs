@@ -98,4 +98,8 @@ export const scenarios = [
 		sequence({ type: "damage", player: 1, target: 3, amount: 3, nature: "fire" }, turn), { hp: 1, ...skill("yibian", 1) }, 2),
 	test("异变不攻击队友", [unit("gz_bc_zhangbaozhangliang"), { ...partner, main: "gz_caoren", hp: 5, maxHp: 5 }, ...others.map(o => ({ ...o, identity: "wei" }))],
 		sequence({ type: "damage", player: 1, target: 3, amount: 3, nature: "fire" }, turn), { hp: 2, ...skill("yibian", 0) }, 2),
+	...["shan:diamond", "wuzhong:heart"].map(last =>
+		support("AI-09 SR-001 观微异色不窥视队友暗牌 " + last, "gz_panjun", "wei", ["shandian:spade"],
+			{ phases: ["phaseUse", "phaseDraw"], ...skill("guanwei", 1) }, play("zhuge", "bagua"),
+			{ hand: [...gear.hand, "shan:diamond", "shan:heart", last] })),
 ];

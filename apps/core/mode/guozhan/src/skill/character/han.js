@@ -1,5 +1,6 @@
+import { response, responseView } from "../../ai/knowledge/index.js";
 import { knownCards } from "../../ai/tactical.js";
-import { isEnemy, attitudeOf, isAlly, knownHandOf, ownCount, viewFor } from "../../ai/queries.js";
+import { isEnemy, attitudeOf, isAlly, ownCount, viewFor } from "../../ai/queries.js";
 import { canUseJiebing, jiebingButton, minzeCard, minzeTarget } from "./fenbiAI.js";
 import { game, get, lib, ui, _status } from "noname";
 
@@ -151,14 +152,11 @@ function qiuyuanScore(player, target, use) {
 	return priority + Math.min(3, get.guozhanThreat(player, target) / 8);
 }
 
-function duelScore(viewer, actor, target, gift) {
+function duelScore(viewer, actor, target, gift, view = responseView(viewer)) {
 	const duel = { name: "juedou", isCard: true };
 	if (actor === target || attitudeOf(viewer, target) >= 0 || !actor.canUse(duel, target)) return 0;
 	const shaCount = current => {
-		const view = viewFor(viewer, current);
-		const known = knownCards(view, current.playerid);
-		return known.filter(card => card.name === "sha").length
-			+ view.unknownHandCount(current.playerid) * 0.25
+		return (view.estimate(current, "sha", { type: "respond" })?.expected ?? 0)
 			+ (current === actor && gift && get.name(gift, viewer) === "sha" ? 1 : 0);
 	};
 	// A tie favors the user of Duel, since its target has to respond first.
@@ -169,7 +167,8 @@ function duelScore(viewer, actor, target, gift) {
 }
 
 function bestDuel(viewer, actor, gift) {
-	return Math.max(0, ...game.filterPlayer().map(target => duelScore(viewer, actor, target, gift)));
+	const view = responseView(viewer);
+	return Math.max(0, ...game.filterPlayer().map(target => duelScore(viewer, actor, target, gift, view)));
 }
 
 function lianjiSupport(player, target, card) {
@@ -177,10 +176,10 @@ function lianjiSupport(player, target, card) {
 	const subtype = get.subtype(card);
 	const canAttack = game.hasPlayer(enemy => attitudeOf(target, enemy) < 0 && target.canUse({ name: "sha", isCard: true }, enemy));
 	if (name === "tao" && target.isDamaged() && target.hp <= 2) return 4;
-	if (name === "shan" && target.hp <= 2 && !knownHandOf(player, target).some(known => known.name === "shan")) return 3;
-	if (name === "jiu" && (target.hp <= 1 || (canAttack && knownHandOf(player, target).some(known => known.name === "sha")))) return 3;
+	if (name === "shan" && target.hp <= 2 && response(player, target, "shan")?.pLegal !== 1) return 3;
+	if (name === "jiu" && (target.hp <= 1 || (canAttack && response(player, target, "sha")?.pLegal === 1))) return 3;
 	if ((subtype === "equip1" || subtype === "equip4") && !target.getEquip(subtype) && target.canEquip(card)) return 3;
-	if (name === "sha" && canAttack && target.countCards("h") <= 2) return 3;
+	if (name === "sha" && canAttack && (response(player, target, "sha")?.pLegal ?? 1) < 0.5) return 3;
 	return 0;
 }
 

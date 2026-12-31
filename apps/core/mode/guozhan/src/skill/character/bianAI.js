@@ -1,4 +1,5 @@
-import { attitudeOf, isAlly, knownHandOf, ownCount } from "../../ai/queries.js";
+import { response } from "../../ai/knowledge/index.js";
+import { attitudeOf, isAlly, ownCount } from "../../ai/queries.js";
 import { game, get, lib } from "noname";
 import { publicRevival, visibleSkill } from "./shiRescue.js";
 
@@ -40,9 +41,8 @@ export function copyTrick(event, player) {
 	if (card.name === "huogong" && !player.hasCard(item => lib.filter.cardDiscardable(item, player, "huogong"), "h")) return false;
 	const good = available.filter(target => {
 		if (target !== player && attitudeOf(player, target) < 0) {
-			const known = knownHandOf(player, target);
-			if (known.some(item => item.name === "wuxie")) return false;
-			if (card.name === "huogong" && target.hp === 1 && lib.skill._gz_commander.hiddenCard(target, "wuxie")) return false;
+			if (response(player, target, "wuxie")?.pLegal === 1) return false;
+			if (card.name === "huogong" && target.hp === 1 && lib.skill._gz_commander.publicCounterspell(target)) return false;
 		}
 		if (info.changeTarget) {
 			const group = [target];

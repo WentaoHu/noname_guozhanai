@@ -13,11 +13,17 @@ async function setup(event, scenario) {
 	lib.config.ignore_error = false;
 	lib.config.background_speak = false;
 	lib.config.game_speed = "vvfast";
-	if (scenario.hanjin) {
+	if (scenario.shibei) {
+		const { buildHanjinShibeiPile } = await import("/mode/guozhan/src/info/hanjinPile.js");
+		_status.mode = "hanjin_shibei";
+		lib.card.list = buildHanjinShibeiPile(["wei", "shu", "wu", "qun", "han"], false);
+	} else if (scenario.hanjin) {
 		const { buildHanjinPile } = await import("/mode/guozhan/src/info/hanjinPile.js");
 		_status.mode = "hanjin";
 		lib.card.list = buildHanjinPile(["wei", "shu", "wu", "qun", "han", "jin"], false);
 	} else lib.card.list = lib.guozhanPile.slice();
+	const { startKnowledge } = await import("/mode/guozhan/src/ai/knowledge/index.js");
+	startKnowledge(lib.card.list);
 	if (scenario.inpile) lib.inpile = [...new Set(lib.card.list.map(card => card[2]).filter(name => lib.card[name]))].sort(lib.sort.card);
 	if (scenario.commanders != null) _status.guozhanPoolSettings = { commanders: scenario.commanders };
 	game.fixedPile = !scenario.benchmark;

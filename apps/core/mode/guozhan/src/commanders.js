@@ -1,7 +1,7 @@
 import { evaluateFollower, followerView, generalLoss } from "./ai/commander.js";
 import { printAttackValue, printValue } from "./ai/commanderValue.js";
-import { knownCards } from "./ai/tactical.js";
-import { attitudeOf, isAlly, knownHandOf, viewFor } from "./ai/queries.js";
+import { response, responseView } from "./ai/knowledge/index.js";
+import { attitudeOf, isAlly } from "./ai/queries.js";
 import { protectsLife } from "./skill/character/bianAI.js";
 import { visibleSkill } from "./skill/character/shiRescue.js";
 import { game, get, lib, ui, _status } from "noname";
@@ -598,13 +598,23 @@ function wantsToPrint(event, player, link) {
 			.map(card => get.suit(card, player)));
 		const cheapSlot = plans.some(plan => plan.loss < 3.5 && plan.score > 0);
 		if (suits.size < (cheapSlot ? 2 : 3)) return false;
+		const view = responseView(player);
 		return game.hasPlayer(target => attitudeOf(player, target) < 0 && target.hp + (target.hujia || 0) <= 1
 			&& player.canUse(card, target) && get.effect(target, card, player, player) > 0
-			&& !knownHandOf(player, target).some(item => ["tao", "jiu", "wuxie"].includes(item.name))
+			&& (view.estimate(target, "tao", { dying: target })?.pLegal ?? 1) < 1
+			&& (view.estimate(target, "wuxie")?.pLegal ?? 1) < 1
 			&& !publicCounterspell(target));
 	}
-	if (name === "jiu") return player.hasSha() && game.hasPlayer(target => !isAlly(player, target) && attitudeOf(player, target) < 0 && target.hp + (target.hujia || 0) <= 2 && player.canUse({ name: "sha", isCard: true }, target) && get.effect(target, { name: "sha" }, player, player) > 0);
-	return get.tag(card, "damage") && game.hasPlayer(target => attitudeOf(player, target) < 0 && target.hp + (target.hujia || 0) <= 1 && player.canUse(card, target) && get.effect(target, card, player, player) > 0);
+	if (name === "jiu") return player.hasSha() && game.hasPlayer(target =>
+		!isAlly(player, target) && attitudeOf(player, target) < 0 && target.hp + (target.hujia || 0) <= 2
+		&& (response(player, target, "shan")?.pLegal ?? 1) < 1 && player.canUse({ name: "sha", isCard: true }, target)
+		&& get.effect(target, { name: "sha" }, player, player) > 0);
+	return get.tag(card, "damage") && game.hasPlayer(target => {
+		if (attitudeOf(player, target) >= 0 || target.hp + (target.hujia || 0) > 1 || !player.canUse(card, target)) return false;
+		if (name === "sha" && response(player, target, "shan")?.pLegal === 1) return false;
+		if (name === "juedou" && !canAnswerDuel && response(player, target, "sha", { type: "respond" })?.pLegal === 1) return false;
+		return get.effect(target, card, player, player) > 0;
+	});
 }
 
 function mushunDiscarded(event, player) {
@@ -617,6 +627,7 @@ function mushunDiscarded(event, player) {
 export const commanderSkills = {
 	...xiyuanSkills,
 	_gz_commander: {
+		publicCounterspell,
 		enable: "chooseToUse",
 		ai2: () => 1,
 		onChooseToUse(event) {
@@ -891,9 +902,10 @@ export const commanderSkills = {
 					if (attitudeOf(player, target) >= 0 || !target.canUse({ name: "juedou", isCard: true }, player, false)) return 0;
 					// 发动者先出杀。按修正牌名计入突袭，只读取对方公开手牌和手牌数。
 					const attacks = player.countCards("hs", card => get.name(card, player) === "sha" && lib.filter.cardRespondable(card, player));
-					const view = viewFor(player, target);
-					const certain = knownCards(view, target.playerid).filter(card => card.name === "sha").length;
-					const replies = certain + Math.ceil(view.unknownHandCount(target.playerid) / 3);
+					const estimate = response(player, target, "sha", { type: "respond" });
+					if (!estimate || estimate.unknown) return 0;
+					const certain = Math.max(estimate.evidence.ready, Number(estimate.pLegal === 1));
+					const replies = Math.ceil(estimate.expected);
 					const rounds = Math.floor(attacks / (visibleSkill(player, target, "wushuang") ? 2 : 1));
 					const pressure = player.hasSkill("wushuang") ? 2 : 1;
 					if (rounds * pressure <= certain) return 0;

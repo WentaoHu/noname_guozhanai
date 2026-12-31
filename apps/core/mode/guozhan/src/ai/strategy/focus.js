@@ -35,7 +35,7 @@ export function objective(camps, own, target) {
 export function scoreTarget(goal, action) {
 	const { engine, lethal, defense, uncertain, reward, win, counter, support, cost = 0 } = action;
 	const certain = lethal && !defense && !uncertain && !action.fatalCounter;
-	const chance = !lethal || defense || action.fatalCounter ? 0 : certain ? 1 : 0.3;
+	const chance = !lethal || defense || action.fatalCounter ? 0 : certain ? 1 : 0.3 * (action.unopposed ?? 1);
 	const before = goal.ours - Math.max(goal.enemy, goal.rival);
 	const after = goal.ours + 0.55 * reward - Math.max(goal.enemy - (lethal ? goal.personal : 0.65 * (action.damage ?? 1)), goal.rival);
 	const swing = after - before;

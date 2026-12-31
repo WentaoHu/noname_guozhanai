@@ -1294,7 +1294,10 @@ export default {
 				return;
 			}
 
-			const picked = await player.chooseButton(["伪溃：弃置其中一张牌", cards], true).forResult();
+			// 只有完成观看才进入此分支。保留友方的高价值牌。
+			const picked = await player.chooseButton(["伪溃：弃置其中一张牌", cards], true)
+				.set("ai", button => (attitudeOf(player, target) < 0 ? 1 : -1) * get.value(button.link, target))
+				.forResult();
 			if (picked.bool) await target.discard(picked.links);
 		},
 		ai: {

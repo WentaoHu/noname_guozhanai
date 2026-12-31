@@ -1,3 +1,4 @@
+import { response } from "./knowledge/index.js";
 import { game, get, lib } from "noname";
 import { knownHandOf } from "./queries.js";
 import { visibleSkill } from "../skill/character/shiRescue.js";
@@ -33,7 +34,7 @@ export function followerView(viewer, recipient) {
 		loot: targets.some(other => other.countCards("e") && other.inRange(recipient)),
 		sameHp: enemies.some(other => other.hp === recipient.hp),
 		threat: enemies.some(other => other.inRange(recipient) && other.countCards("he") &&
-			(other.countCards("h") >= 2 || known(other, "sha"))),
+			(response(viewer, other, "sha")?.pLegal ?? 0) >= 0.35),
 	};
 }
 

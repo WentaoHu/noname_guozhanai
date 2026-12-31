@@ -1,3 +1,4 @@
+import { response } from "../../ai/knowledge/index.js";
 import { game, get, ui } from "noname";
 import { attitudeOf } from "../../ai/queries.js";
 
@@ -33,7 +34,7 @@ function equipmentSwapGain(player, target) {
 export function fireRaid(player) {
 	if (player.hp <= 1) return 0;
 	const sha = { name: "sha", nature: "fire", isCard: true };
-	const lethal = game.hasPlayer(t => attitudeOf(player, t) < 0 && t.hp === 1
+	const lethal = game.hasPlayer(t => attitudeOf(player, t) < 0 && t.hp === 1 && response(player, t, "shan")?.pLegal !== 1
 		&& player.canUse(sha, t, false) && get.effect(t, sha, player, player) > 0);
 	return lethal || (player.hp > 2 && player.hasUseTarget(sha)
 		&& player.getUseValue(sha) > 0) ? 1 : 0;
@@ -43,7 +44,7 @@ export function fireRaid(player) {
 export function expedition(player) {
 	if (player.hp <= 1 || get.guozhanRemovalCost(player, 1, player) >= 3.5) return 0;
 	const kill = player.getCards("h", "sha").some(c => game.hasPlayer(t =>
-		t.hp === 1 && attitudeOf(player, t) < 0 && player.canUse(c, t) && get.effect(t, c, player, player) > 0));
+		t.hp === 1 && attitudeOf(player, t) < 0 && response(player, t, "shan")?.pLegal !== 1 && player.canUse(c, t) && get.effect(t, c, player, player) > 0));
 	return kill ? 1 : 0;
 }
 

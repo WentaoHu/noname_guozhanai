@@ -1,4 +1,5 @@
-import { isEnemy, attitudeOf, isAlly, knownHandOf, ownCount } from "../../ai/queries.js";
+import { response } from "../../ai/knowledge/index.js";
+import { isEnemy, attitudeOf, isAlly, ownCount } from "../../ai/queries.js";
 import { game, get, lib, ui } from "noname";
 import { shouxiCost, xuanhuTarget, xuanhuDiscard, yujueCost, yujueChoice } from "./quanAI.js";
 import { publicRevival, rescueEstimate } from "./shiRescue.js";
@@ -66,7 +67,7 @@ const skills = {
 				// 只提高可获利伤害牌的优先级，保留先拆防具的机会。
 				const profitable = game.hasPlayer(target => {
 					if (attitudeOf(player, target) >= 0 || !player.canUse(card, target)) return false;
-					if (get.name(card, player) === "sha" && (target.getEquip(2) || knownHandOf(player, target).some(card => card.name === "shan"))) return false;
+					if (get.name(card, player) === "sha" && (target.getEquip(2) || response(player, target, "shan")?.pLegal === 1)) return false;
 					return get.effect(target, card, player, player) > 0;
 				});
 				if (!profitable) return;
@@ -199,7 +200,7 @@ const skills = {
 					if (player === target || !player.isFriendOf(target) || !target.isDamaged()) return;
 					// 普通杀造成一点伤害后回复两点。避免让队友濒死或浪费酒杀。
 					if (target.hp < 2 || get.nature(card) || player.hasSkill("jiu") || player.hasSkillTag("jueqing", false, target)) return;
-					if (knownHandOf(player, target).some(card => card.name === "shan")) return;
+					if (response(player, target, "shan")?.pLegal === 1) return;
 					return [1, 0, 0, 0.8];
 				},
 			},
@@ -227,7 +228,8 @@ const skills = {
 			// 当场失救不会移除吉平。若只能等到回合末，敌方还有时间过牌、再救。
 			const save = dying && event.getParent("_save", true);
 			// 从零血救回需要一张桃，每多欠一点体力再加一张。已轮过的救援者只参与下一次估计。
-			if (dying && rescueEstimate(player, target, save) < 0.55 - target.hp) return true;
+			// 被救后有移将风险，最后一张所需的桃达到三分之一张期望即保留。
+			if (dying && rescueEstimate(player, target, save) < 1 / 3 - target.hp) return true;
 			return target.hp >= 0 && rescueEstimate(player, target) < 0.2;
 		},
 		logTarget: "player",

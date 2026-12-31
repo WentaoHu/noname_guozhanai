@@ -2,6 +2,7 @@
 
 import { lib, game, ui, get, Get, ai, _status } from "noname";
 import { reveal, control } from "../ai/strategy/revealBoard.js";
+import { doublePressure } from "../ai/knowledge/index.js";
 import { board, evaluate } from "../ai/strategy/board.js";
 import { belief, hasEvidence, rememberGroup, viewedGroup } from "../ai/strategy/identity.js";
 import { guozhanBaseScore, guozhanRating } from "../info/baseRank.js";
@@ -31,6 +32,10 @@ export class GetGuozhan extends Get {
 			get.character(player["name" + (i + 1)], 3).some(skill => get.is.locked(skill)));
 		if (slots.length === 2) slots.push(2);
 		return reveal(player, [-1, ...slots], { random: () => 0 }).score;
+	}
+
+	guozhanDoublePressure(player, target, name) {
+		return doublePressure(player, target, name);
 	}
 
 	guozhanRating(id) {

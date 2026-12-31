@@ -1,3 +1,4 @@
+import { responseView } from "../knowledge/index.js";
 import { game, get, _status, lib } from "noname";
 import { publicRevival, visibleSkill } from "../../skill/character/shiRescue.js";
 import { assessCamp, objective, scoreDelay, scoreTarget } from "./focus.js";
@@ -79,18 +80,21 @@ export function evaluate(viewer, target, { engine, card, source = viewer, cost, 
 	const has = skill => visibleSkill(viewer, target, skill);
 	const counter = has("gz_yiji") ? 2 : has("gz_fangzhu") || has("gz_ganglie") ? 1.5 : 0;
 	let defense = false, uncertain = false, support = 0;
+	const view = lethal && responseView(viewer);
+	let unopposed = 1;
 	if (lethal) {
+		const dodge = !direct && view.estimate(target, "shan", { ignoreArmor: !!fireBonus });
+		if (dodge) unopposed *= 1 - (dodge.pPlay ?? 0);
 		defense = publicRevival(viewer, target) || (!direct && ((!fireBonus && target.getEquip(2)) ||
-			target.getKnownCards(viewer).some(c => get.name(c, target) === "shan")));
+			dodge.pLegal === 1));
 		uncertain = !direct && (!!card.nature || target.isLinked());
 	}
 	for (const [p, ally] of rows) {
 		if (p !== source && lethal) {
 			if (unresolved(viewer, p)) uncertain = true;
-			if (p.getKnownCards(viewer).some(c => {
-				const name = get.name(c, p);
-				return (name === "tao" || (p === target && name === "jiu")) && p.canSaveCard(c, target);
-			})) defense = true;
+			const rescue = view.estimate(p, "tao", { dying: target });
+			if (rescue.pLegal === 1) defense = true;
+			if (p === target || ally.side != null && ally.side === row.side) unopposed *= 1 - (rescue.pPlay ?? 0);
 		}
 		if (p === viewer || p === source || p === target || !ally.tempo || !p.isIn() ||
 			p.isUnseen() || !viewer.isFriendOf(p)) continue;
@@ -99,7 +103,7 @@ export function evaluate(viewer, target, { engine, card, source = viewer, cost, 
 	const { win, reward } = lethal ? outcome(viewer, source, target) : { win: false, reward: 0 };
 	const urgent = !direct && source === viewer && source.hp === 1 && source.countCards("h") <= 1 &&
 		_status.currentPhase === source && (source.hasSkill("gz_paoxiao") || source.getEquip("zhuge"));
-	const action = { engine, slash, damage, lethal, defense: !!defense, uncertain, reward, win, urgent: !!urgent, cost,
+	const action = { engine, slash, damage, lethal, unopposed, defense: !!defense, uncertain, reward, win, urgent: !!urgent, cost,
 		counter, support, fatalCounter: source.hp <= 1 && has("gz_ganglie") };
 	const result = scoreTarget(goal, action);
 	return Number.isFinite(result.score) ? { ...result, goal, action } : null;

@@ -1,7 +1,33 @@
+import { response } from "../ai/knowledge/index.js";
 import { forgetIdentity } from "../ai/strategy/identity.js";
 import { lib, game, ui, get, ai, _status } from "noname";
 
+const { mayHaveSha, mayHaveShan } = lib.element.Player.prototype;
+
+// Own-hand queries drive actual prompts. For another seat never fall back
+// to skillTagFilter: conversion callbacks there inspect the owner's hand.
+function estimateOther(target, viewer, name, type, ignore, format) {
+	if (!viewer?.playerid) viewer = _status.event?.player;
+	if (viewer === target) return;
+	const selected = Array.isArray(ignore) ? ignore : get.itemtype(ignore) === "card" ? [ignore] : [];
+	const answer = viewer && response(viewer, target, name, { type, ignore: selected });
+	// Missing observer or adapter failure: neutral uncertainty for a nonempty
+	// hand. No claim that a card is known or the attacker has a direct hit.
+	const odds = answer?.pPlay ?? (target.countCards("h") ? 0.5 : 0);
+	if (format === "odds") return odds;
+	if (format === "count") return answer?.expected ?? odds;
+	return odds >= 0.5;
+}
+
 export class PlayerGuozhan extends lib.element.Player {
+	mayHaveSha(viewer, type, ignore, format) {
+		return estimateOther(this, viewer, "sha", type, ignore, format) ?? mayHaveSha.call(this, viewer, type, ignore, format);
+	}
+
+	mayHaveShan(viewer, type, ignore, format) {
+		return estimateOther(this, viewer, "shan", type, ignore, format) ?? mayHaveShan.call(this, viewer, type, ignore, format);
+	}
+
 	// 应期只参与两张武将牌的初始体力上限计算。
 	getInitialMaxHpBonus(main, deputy) {
 		const simayi = ["gz_simayi", "gz_hanjin_jin_simayi"];

@@ -516,4 +516,10 @@ export const scenarios = [
 		seat("gz_zhangfei", "gz_huangzhong", "shu", 4, 4),
 		seat("gz_xuzhu", "gz_zhanghe", "wei", 4, 4),
 	], slash, 3, { handNames: ["shan"] }, { seed: 835 }),
+	scene("AI-09 SR-019 伪溃看完敌方手牌再选桃", [
+		seat("gz_caoren", "gz_dianwei", "wei", 4, 4),
+		seat("gz_zhangfei", "gz_huangyueying", "shu", 2, 4, { hand: ["shandian:spade:1", "tao:heart:4"] }),
+		seat("gz_lvmeng", "gz_sunshangxiang", "wu", 4, 4),
+		seat("gz_lvbu", "gz_mateng", "qun", 5, 5),
+	], phaseUse, 2, { handNames: ["shandian"], skills: { gz_weikui: 1 } }),
 ];
