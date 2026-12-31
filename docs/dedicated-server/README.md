@@ -30,9 +30,9 @@
 | [DS-01C 对局循环与提前结束](DS-01C.md) · [已合入 #245](https://github.com/WentaoHu/noname_guozhanai/pull/245) | [DS-00](DS-00.md) | Astra Medium |
 | [DS-01D 双客机黑盒验收](DS-01D.md) · [已合入 #240](https://github.com/WentaoHu/noname_guozhanai/pull/240) | 无 | Sol High |
 | [DS-01E 接线、连续两局与发布验收](DS-01E.md) · [已合入 #256](https://github.com/WentaoHu/noname_guozhanai/pull/256) | [DS-01A](DS-01A.md)、[DS-01B](DS-01B.md)、[DS-01C](DS-01C.md)、[DS-01D](DS-01D.md) | Astra High |
-| [DS-01F1 联机选项审计与配置接口](DS-01F1.md) | [DS-01E](DS-01E.md) | Astra High |
-| [DS-01F2 房间配置文件与持久化](DS-01F2.md) | [DS-01F1](DS-01F1.md) | Sol High |
-| [DS-01F3 主机应用配置与跨局继承](DS-01F3.md) | [DS-01F2](DS-01F2.md) | Astra High |
+| [DS-01F1 联机选项审计与 CLI 映射](DS-01F1.md) | [DS-01E](DS-01E.md) | Astra High |
+| [DS-01F2 配置合并与文件持久化](DS-01F2.md) | [DS-01F1](DS-01F1.md) | Sol High |
+| [DS-01F3 CLI 设房、主机应用与跨局继承](DS-01F3.md) | [DS-01F2](DS-01F2.md) | Astra High |
 | [DS-03A 单房管理员与开局控制](DS-03A.md) | [DS-01F3](DS-01F3.md) | Astra High |
 | [DS-03B 手机复用传统设置菜单](DS-03B.md) | [DS-01F1](DS-01F1.md) | Astra High |
 | [DS-03C 手机配置集成与实机验收](DS-03C.md) | [DS-03A](DS-03A.md)、[DS-03B](DS-03B.md) | Astra High |

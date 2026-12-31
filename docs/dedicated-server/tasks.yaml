@@ -52,21 +52,21 @@ tasks:
     status: merged
     pr: 256
   - id: DS-01F1
-    title: "联机选项审计与配置接口"
+    title: "联机选项审计与 CLI 映射"
     doc: DS-01F1.md
     phase: 2
     depends_on: [DS-01E]
     model: "Astra High"
     status: planned
   - id: DS-01F2
-    title: "房间配置文件与持久化"
+    title: "配置合并与文件持久化"
     doc: DS-01F2.md
     phase: 2
     depends_on: [DS-01F1]
     model: "Sol High"
     status: planned
   - id: DS-01F3
-    title: "主机应用配置与跨局继承"
+    title: "CLI 设房、主机应用与跨局继承"
     doc: DS-01F3.md
     phase: 2
     depends_on: [DS-01F2]
