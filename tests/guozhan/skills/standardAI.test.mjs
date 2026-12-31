@@ -487,6 +487,11 @@ export const scenarios = [
 		seat("gz_han_fuwan", "gz_han_caiyong", "han", 3, 3, { skills: ["aozhan"], hand: ["tao:heart:4"] }),
 		seat("gz_lvmeng", "gz_sunshangxiang", "wu", 4, 4),
 	], slash, 2, { hp: 3, hand: [], skills: { gz_han_botong_give: 0 } }, { commanders: false }),
+	scene("鏖战 单张桃在出牌阶段当杀", [
+		seat("gz_caocao", "gz_dianwei", "wei", 2, 4, { skills: ["aozhan"], hand: ["tao:heart:4"] }),
+		seat("gz_guanyu", "gz_zhangfei", "shu", 4, 4),
+		seat("gz_xuzhu", "gz_zhanghe", "wei", 4, 4),
+	], phaseUse, 1, { hp: 2, hand: [], useTargets: [["sha", 2]] }, { commanders: false, expectSeats: { 2: { hp: 3 } } }),
 	scene("31 伪溃失血后不再弃救援桃", [
 		seat("gz_caoren", "gz_dianwei", "wei", 1, 4),
 		seat("gz_zhanghe", "gz_xunyu", "wei", 4, 4, { hand: ["tao:heart:4"] }),

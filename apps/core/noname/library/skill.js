@@ -1507,8 +1507,10 @@ export default {
 		mod: {
 			cardname(card, player) {
 				if (card.name == "tao") {
-					const evt = get.event(),
-						viewAs = name => get.autoViewAs({ name: name, cards: [card] }, [card]);
+					const evt = get.event();
+					// 只用出牌或响应窗口判断转化。交牌等窗口的筛选可能再次查询实体桃的牌名。
+					if (evt?.name !== "chooseToUse" && evt?.name !== "chooseToRespond") return "sha";
+					const viewAs = name => get.autoViewAs({ name: name, cards: [card] }, [card]);
 					// 技能备份的过滤器用于选材料，不能拿来判断这张桃能否当杀或闪使用。
 					const filterCard = evt.skill && evt._backup ? evt._backup.filterCard : evt.filterCard;
 					if (
