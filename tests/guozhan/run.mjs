@@ -48,7 +48,10 @@ async function run(scenario, index) {
 	const page = await browser.newPage({ serviceWorkers: "block" });
 	try {
 		// 五个页面同时托管时，长场景可能超过默认的 20 秒结算时限。
-		const report = await runPage(page, scenario, errors, diagnostics, skillAI ? 45_000 : undefined);
+		// Keep the normal splash entry for the first bot scenario and for
+		// rule/benchmark protocols. Each page still gets a fresh context.
+		const direct = skillAI && !scenario.benchmark && index > 1;
+		const report = await runPage(page, scenario, errors, diagnostics, skillAI ? 45_000 : undefined, direct);
 		if (scenario.benchmark?.team) {
 			const { evaluate, validateWindow } = await import("./team-report.mjs");
 			const row = { ...scenario.benchmark, ...report.experimentCheck };

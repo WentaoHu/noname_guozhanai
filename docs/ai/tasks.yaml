@@ -221,7 +221,7 @@ tasks:
     depends_on: []
     migration: cleanup
     optional: false
-    status: planned
+    status: in_progress
     pr: null
   - id: ARCH-03
     title: "全局 AI 架构最终审计"

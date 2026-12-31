@@ -1,3 +1,4 @@
+import { planDecks } from "./deck-plan.mjs";
 import { parseParallel, runInSlots } from "./harness/slots.mjs";
 import { saveCoverage } from "./summary.mjs";
 import { installCoverage } from "./coverage.mjs";
@@ -12,7 +13,21 @@ import { stackFrameLimit, createDiagnostics, acceptPageError, installDiagnostics
 
 const { values, positionals } = parseArgs({
 	allowPositionals: true,
-	options: { packs: { type: "string" }, parallel: { type: "string" }, verbose: { type: "boolean", default: false }, deck: { type: "string", default: "normal" }, "no-adaptation": { type: "boolean", default: false }, "no-adaptation-games": { type: "string" }, seed: { type: "string" }, strategy: { type: "string" }, compare: { type: "string" }, "trace-ai": { type: "boolean", default: false }, "stack-frames": { type: "string" } },
+	options: {
+		observe: { type: "boolean" },
+		"shibei-games": { type: "string" },
+		packs: { type: "string" },
+		parallel: { type: "string" },
+		verbose: { type: "boolean", default: false },
+		deck: { type: "string", default: "normal" },
+		"no-adaptation": { type: "boolean", default: false },
+		"no-adaptation-games": { type: "string" },
+		seed: { type: "string" },
+		strategy: { type: "string" },
+		compare: { type: "string" },
+		"trace-ai": { type: "boolean", default: false },
+		"stack-frames": { type: "string" }
+	},
 });
 const stackFrames = stackFrameLimit(values["stack-frames"]);
 const count = Number(positionals[0] ?? 10);
@@ -21,21 +36,24 @@ if (!["normal","hanjin_shibei","hanjin"].includes(values.deck)) throw Error("dec
 const verbose = values.verbose;
 const log = message => { if (verbose) console.log(message); };
 const gameLog = (index, message) => log("[Game " + index + "/" + count + "] " + message);
-const output = join("test-results", "guozhan", new Date().toISOString().replaceAll(":", "-"));
-await mkdir(output, { recursive: true });
 
 const parallel = parseParallel(values.parallel);
-const selected = values.packs?.split(",");
+let selected = values.packs?.split(",");
+if (values.packs === "public" || values.packs === "public-jin") {
+	const { publicPacks } = await import("./public-roster.mjs");
+	selected = publicPacks.filter(id => values.packs === "public-jin" || id !== "guozhan_hanjin_jin");
+}
 const experiment = parseExperiment(values, count);
-const withoutAdaptation = Number(values["no-adaptation-games"] ?? 0);
-if (values["no-adaptation-games"] !== undefined && (
-	values.deck !== "hanjin" || values["no-adaptation"] || experiment ||
-	!Number.isSafeInteger(withoutAdaptation) || withoutAdaptation < 1 || withoutAdaptation >= count
-)) throw Error("--no-adaptation-games 仅用于汉晋混合测试，关闭应变的局数须大于 0 且小于总局数");
+const { withoutAdaptation, shibeiGames, at: matchAt } = planDecks(values, count, experiment);
+if (values.observe && (!selected || !experiment || values.seed === undefined || values.compare || shibeiGames || withoutAdaptation)) {
+	throw Error("--observe 需要显式分包、固定种子、单牌堆和单策略");
+}
+const output = join("test-results", "guozhan", new Date().toISOString().replaceAll(":", "-"));
+await mkdir(output, { recursive: true });
 const build = experiment ? await experimentBuild() : null;
 if (experiment) console.log("[AI experiment] seed=" + experiment.seed + " / " + experiment.strategy + (experiment.compare ? " vs " + experiment.compare : ""));
 
-async function setupMatch({ selected, deck, adaptation, experiment }) {
+async function setupMatch({ observe, selected, deck, adaptation, experiment }) {
 	const { lib, game, ui, get, ai, _status } = await import("/noname.js");
 	const recent = [];
 	const reveals = [];
@@ -80,6 +98,10 @@ async function setupMatch({ selected, deck, adaptation, experiment }) {
 	lib.config.ignore_error = false;
 	lib.config.auto_confirm = true;
 
+	if (observe) {
+		const { observeMatch } = await import("/tests/harness/observe.mjs");
+		window.readObservations = observeMatch({ game, lib, get, pool, enabled, _status });
+	}
 	const seen = new WeakSet();
 	const describe = player => player && ({
 		seat: player.getSeatNum?.(), main: player.name1, deputy: player.name2,
@@ -125,22 +147,29 @@ async function setupMatch({ selected, deck, adaptation, experiment }) {
 		if (recent.length > 30) recent.shift();
 	});
 	let deckAudit;
- const originalCards=ui.create.cards;
- ui.create.cards=function(...args){
-  const r=originalCards.apply(this,args);
-  if(deck==="hanjin" || deck==="hanjin_shibei"){
-   const declared=lib.card.list.map(c=>c.slice(0,5));
-   const tags=[...new Set([...declared.flatMap(c=>c[4]||[]),...Object.keys(_status.cardtag||{}).filter(tag=>tag.startsWith("yingbian_")||tag==="lianheng"||tag==="guo")])];
-   const actual=Array.from(ui.cardPile.childNodes).map(c=>[c.suit,c.number,c.name,c.nature??null,tags.filter(tag=>c.hasTag(tag))]);
-   const key=c=>JSON.stringify([c[0],c[1],c[2],c[3]||null,[...(c[4]||[])].sort()]);
-   const expected=declared.map(key).sort(), realized=actual.map(key).sort();
-   deckAudit={declared:declared.length,actual:actual.length,exact:JSON.stringify(expected)===JSON.stringify(realized),active:[...get.guozhanActiveFactions()],adaptation: deck==="hanjin" && adaptation};
-   if(!deckAudit.exact)throw Error("汉晋实际牌堆与定义不一致 "+JSON.stringify(deckAudit));
-  }
-  return r;
- };
- window.readDeck=()=>deckAudit;
- let ending;
+	const originalCards = ui.create.cards;
+	ui.create.cards = function (...args) {
+		const result = originalCards.apply(this, args);
+		if (observe || deck === "hanjin" || deck === "hanjin_shibei") {
+			const declared = lib.card.list.map(card => card.slice(0, 5));
+			const tags = [...new Set([
+				...declared.flatMap(c => c[4] || []),
+				...Object.keys(_status.cardtag || {}).filter(tag => tag.startsWith("yingbian_") || tag === "lianheng" || tag === "guo"),
+			])];
+			const actual = Array.from(ui.cardPile.childNodes).map(c => [c.suit, c.number, c.name, c.nature ?? null, tags.filter(tag => c.hasTag(tag))]);
+			const key = c => JSON.stringify([c[0], c[1], c[2], c[3] || null, [...(c[4] || [])].sort()]);
+			const expected = declared.map(key).sort(), realized = actual.map(key).sort();
+			deckAudit = {
+				mode: _status.mode, declared: declared.length, actual: actual.length,
+				exact: JSON.stringify(expected) === JSON.stringify(realized),
+				active: [...get.guozhanActiveFactions()], adaptation: deck === "hanjin" && adaptation,
+			};
+			if (!deckAudit.exact) throw Error("实际牌堆与定义不一致 "+JSON.stringify(deckAudit));
+		}
+		return result;
+	};
+	window.readDeck = () => deckAudit;
+	let ending;
 	const over = game.over;
 	game.over = function (result, ...args) {
 		const ret = over.call(this, result, ...args);
@@ -171,7 +200,7 @@ async function setupMatch({ selected, deck, adaptation, experiment }) {
 	return enabled;
 }
 
-async function play(browser, index, adaptation) {
+async function play(browser, index, adaptation, deck) {
 	const started = Date.now();
 	const page = await browser.newPage({ viewport: { width: 1280, height: 760 }, serviceWorkers: "block" });
 	const session = await page.context().newCDPSession(page);
@@ -224,7 +253,7 @@ async function play(browser, index, adaptation) {
 		}
 		await page.addInitScript(() => localStorage.setItem("gplv3_noname_alerted", "true"));
 		await page.goto(origin + "/");
-		const enabled = await page.evaluate(setupMatch, { selected, deck: values.deck, adaptation, experiment: experimentOptions });
+		const enabled = await page.evaluate(setupMatch, { observe: values.observe, selected, deck, adaptation, experiment: experimentOptions });
 		await page.evaluate(installCoverage, enabled);
 		await page.locator('#splash > div[link="guozhan"]').click();
 		const ok = page.getByText("确定", { exact: true }).last();
@@ -242,8 +271,8 @@ async function play(browser, index, adaptation) {
 		}
 		if (!report.seats) throw Error("选将超时");
 		report.deck = await page.evaluate(() => window.readDeck());
-		if (["hanjin","hanjin_shibei"].includes(values.deck) && !report.deck?.exact) throw Error("缺少实际牌堆验收");
-		gameLog(index, report.seats.length + " players initialized, deck " + values.deck + " / " + (report.deck?.actual ?? "legacy") + " cards");
+		if ((values.observe || ["hanjin","hanjin_shibei"].includes(deck)) && !report.deck?.exact) throw Error("缺少实际牌堆验收");
+		gameLog(index, report.seats.length + " players initialized, deck " + deck + " / " + (report.deck?.actual ?? "legacy") + " cards");
 		if (experimentOptions) collectExperiment(await page.evaluate(since => window.readAIExperiment(since), report.experiment?.decisions.length ?? 0));
 		report.roster = await page.evaluate(() => window.coverageRoster());
 		report.skills = await page.evaluate(() => window.skillCoverage());
@@ -291,6 +320,7 @@ async function play(browser, index, adaptation) {
 				});
 				if (experimentOptions) collectExperiment(await page.evaluate(since => window.readAIExperiment(since), report.experiment?.decisions.length ?? 0));
 				report.reveals = await page.evaluate(() => window.readReveals());
+				if (values.observe) report.observations = await page.evaluate(() => window.readObservations());
 				report.status = "finished";
 				break;
 			}
@@ -327,12 +357,18 @@ const browserVersion = experiment ? browser.version() : null;
 try {
 	results = await runInSlots(count, parallel, async offset => {
 		const index = offset + 1;
-		const adaptation = !values["no-adaptation"] && index <= count - withoutAdaptation;
-		gameLog(index, "Starting..." + (withoutAdaptation ? " adaptation=" + adaptation : ""));
-		const report = await play(browser, index, adaptation).catch(error => ({
+		const { deck, adaptation } = matchAt(index);
+		gameLog(index, "Starting..." + (withoutAdaptation || shibeiGames ? " deck=" + deck + " adaptation=" + adaptation : ""));
+		const report = await play(browser, index, adaptation, deck).catch(error => ({
 			index, reportId: randomUUID(), coverageVersion: 2, status: "failed", resourceErrors: 0, ...createDiagnostics(stackFrames), errors: [{ type: "runner", message: error.message, count: 1 }],
 		}));
-		if (withoutAdaptation) report.adaptation = adaptation;
+		if (shibeiGames) {
+			report.mode = deck;
+			if (report.status === "finished" && (report.deck?.mode !== deck || report.deck?.adaptation !== adaptation)) {
+				report.errors.push({ type: "deck", message: "牌堆与应变分组不符", count: 1 });
+			}
+		}
+		if (withoutAdaptation || shibeiGames) report.adaptation = adaptation;
 		const { experiment: _experiment, experimentErrors: _experimentErrors, ...legacyReport } = report;
 		await writeFile(join(output, "game-" + index + ".json"), JSON.stringify(legacyReport, null, 2));
 		if (report.exceptionStack) await writeFile(join(output, "game-" + index + "-stack.txt"), report.exceptionStack);
@@ -366,7 +402,7 @@ const summary = {
 	seconds: Math.round((Date.now() - started) / 1000),
 	resourceErrors: results.reduce((sum, r) => sum + r.resourceErrors, 0),
 	games: results.map(r => ({
-		index: r.index, ...(withoutAdaptation ? { adaptation: r.adaptation } : {}), status: r.status, seconds: r.seconds, rounds: r.state?.round,
+		index: r.index, ...(shibeiGames ? { mode: r.mode } : {}), ...(withoutAdaptation || shibeiGames ? { adaptation: r.adaptation } : {}), status: r.status, seconds: r.seconds, rounds: r.state?.round,
 		turns: r.state?.phase, events: r.state?.events, result: r.state?.ending?.result,
 	})),
 	errors: failures.map(r => ({
@@ -385,6 +421,14 @@ if (experiment) {
 	}
 }
 await saveCoverage(output, summary, results);
+if (values.observe) {
+	const { sealReports, checkBatch } = await import("./shared-report.mjs");
+	await sealReports(output, count, {
+		packs: selected, deck: values.deck, adaptation: !values["no-adaptation"],
+		experiment, build, browserVersion, parallel,
+	});
+	await checkBatch(output);
+}
 if (verbose) {
 	console.log(`[Batch] Finished ${summary.finished}/${count} | Clean ${summary.clean}/${count} | ${summary.seconds}s | Resource errors ${summary.resourceErrors}`);
 } else {

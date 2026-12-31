@@ -13,6 +13,7 @@
         "start": "pnpm build && pnpm serve",
         "generateTestPack": "pnpm build && tsx scripts/generateTestPack.ts",
         "test:guozhan": "pnpm build:web && node tests/guozhan/run.mjs",
+        "test:guozhan:prepare": "node tests/guozhan/web-build.mjs",
         "test:guozhan:built": "node tests/guozhan/run.mjs",
         "test:guozhan:audio": "node tests/guozhan/audio.mjs",
         "test:guozhan:online": "pnpm build:web && node tests/guozhan/online.mjs",
