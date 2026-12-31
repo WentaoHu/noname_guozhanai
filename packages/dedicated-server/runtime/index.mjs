@@ -150,7 +150,7 @@ export async function startRuntime({ options, signal, emit }) {
 		lifetime.addEventListener("abort", onAbort, { once: true });
 		printAddresses(webPort, lobbyPort);
 		emit({ type: "ready", origin, lobby });
-		return { origin, lobby, browser, stop, sample: intervalMs => sampleResources(browser, instance.pid, intervalMs) };
+		return { origin, lobby, browser, signal: lifetime, stop, sample: intervalMs => sampleResources(browser, instance.pid, intervalMs) };
 	} catch (error) {
 		await stop();
 		throw error;

@@ -245,7 +245,7 @@ test("大厅子进程尚未监听时中止，回收进程及两个端口", { tim
 	}
 });
 
-test("Linux 大厅和 Chromium 主进程异常退出均自动停服", { skip: process.platform !== "linux" }, async t => {
+test("大厅和 Chromium 主进程异常退出均自动停服", { skip: !["linux", "win32"].includes(process.platform) }, async t => {
 	for (const killLobby of [true, false]) {
 		const options = await ports();
 		const runtime = await start(options, undefined, () => {});
@@ -261,6 +261,8 @@ test("Linux 大厅和 Chromium 主进程异常退出均自动停服", { skip: pr
 		const disconnected = once(runtime.browser, "disconnected", { signal: AbortSignal.timeout(5000) });
 		process.kill(killLobby ? lobbyPid : chromiumPid, "SIGKILL");
 		await disconnected;
+		assert.ok(runtime.signal.aborted);
+		assert.match(runtime.signal.reason.message, killLobby ? /大厅意外退出/ : /Chromium 意外断开/);
 		await until(() => exited(lobbyPid) && exited(chromiumPid));
 		await released(options);
 		await runtime.stop();

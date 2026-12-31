@@ -121,6 +121,8 @@ async function finish(scope, game) {
 		}
 		return states.every(s => s.over && s.result);
 	}, "双方收到结算", 1200000);
+	console.log("双客结算", generation, await Promise.all(clients.map(c =>
+		c.page.evaluate(() => ds.ui.dialog.content.firstElementChild.textContent.trim()))));
 	await rebuilt(scope, service, generation, "normal");
 	for (const c of clients) assert.ok(await c.page.evaluate(() => ds._status.over && !ds.game.connectPlayers), "强拉进新房");
 }
