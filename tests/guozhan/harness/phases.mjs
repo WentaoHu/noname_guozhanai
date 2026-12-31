@@ -48,6 +48,9 @@ export async function execute({ type, player: seat, probeIndex, turn = seat, pha
 	} else if (type === "skill02Candidates") {
 		const { exercise } = await import("../skills/skill02Candidates.test.mjs");
 		await exercise(card);
+	} else if (type === "skill02Taoluan") {
+		const { finishTaoluan } = await import("../skills/skill02Slots.test.mjs");
+		await finishTaoluan();
 	} else if (type === "strategyProbe") {
 		const { assertStrategy } = await import("../rules/ai07.test.mjs");
 		await assertStrategy(card);
