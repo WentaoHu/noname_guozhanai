@@ -216,8 +216,9 @@ export const start = async (event, trigger, player) => {
 		}
 
 		playerFirst = game.players.randomGet();
+		updateGuozhanSeatLabels(playerFirst);
 		// @ts-expect-error 祖宗之法就是这么写的
-		await game.chooseCharacter().set("guozhanOpeningPlayer", playerFirst);
+		await game.chooseCharacter();
 	}
 
 	// 后面暂时不加注释了，等重构吧
@@ -231,16 +232,7 @@ export const start = async (event, trigger, player) => {
 	await event.trigger("gameStart");
 
 	await game.gameDraw(playerFirst);
-	broadcastAll(player => {
-		for (let i = 0; i < game.players.length; ++i) {
-			var seatNum = get.distance(player, game.players[i], "absolute");
-			game.players[i].name = `unknown${seatNum}`;
-			game.players[i].node.name_seat = ui.create.div(".name.name_seat", get.seatTranslation(seatNum), game.players[i]);
-			// if(game.players[i]==game.me){
-			// 	lib.translate[game.players[i].name]+='（你）';
-			// }
-		}
-	}, playerFirst);
+	broadcastAll(updateGuozhanSeatLabels, playerFirst, true);
 
 	const players = get.players(lib.sort.position);
 	const info = [];
@@ -272,6 +264,16 @@ export const start = async (event, trigger, player) => {
 
 	await game.phaseLoop(playerFirst);
 };
+
+function updateGuozhanSeatLabels(firstPlayer, assignNames = false) {
+	for (const player of game.players) {
+		const seat = get.distance(firstPlayer, player, "absolute");
+		const label = player.node.name_seat ??= ui.create.div(".name.name_seat", player);
+		label.textContent = get.seatTranslation(seat);
+		delete label.dataset.nature;
+		if (assignNames) player.name = `unknown${seat}`;
+	}
+}
 
 async function prepareGuozhanPool(count) {
 	delete _status.guozhanPoolSettings;

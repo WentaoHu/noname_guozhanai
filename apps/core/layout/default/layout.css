@@ -2467,26 +2467,11 @@ div.select-all:not(.card):not(.player) {
 #arena.guozhan-local-selection > #control {
 	visibility: hidden;
 }
-#arena.guozhan-local-selection > .player > .guozhan-draft-seat {
-	position: absolute;
-	inset: 8px auto auto 8px;
-	z-index: 3;
-	padding: 3px 8px;
-	border: 1px solid #a78a5c;
-	border-radius: 5px;
-	background: #221c15eb;
-	color: #f8e8c9;
-	font: 600 15px/1.35 system-ui, sans-serif;
-	white-space: nowrap;
+#arena.guozhan-local-selection > .player > .name_seat {
+	opacity: 1 !important;
 	pointer-events: none;
 }
-#arena.guozhan-local-selection > .player > .guozhan-draft-seat.self {
-	border-color: #fae3a4;
-	background: #eac884;
-	color: #271b0f;
-	text-shadow: none;
-}
-#arena.guozhan-local-selection > .player:has(> .guozhan-draft-seat.self) {
+#arena.guozhan-local-selection > .player[data-position="0"]:has(> .name_seat) {
 	outline: 2px solid #eac884;
 	outline-offset: -2px;
 }

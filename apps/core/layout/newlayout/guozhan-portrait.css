@@ -376,7 +376,7 @@
 #window.guozhan-portrait #arena.choose-character > :is(.player, #me, #mebg) {
 	visibility: hidden;
 }
-#window.guozhan-portrait #arena.guozhan-local-selection .guozhan-draft-seat {
+#window.guozhan-portrait #arena.guozhan-local-selection > .player > .name_seat {
 	display: none;
 }
 

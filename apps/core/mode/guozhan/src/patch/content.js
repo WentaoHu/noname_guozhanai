@@ -340,18 +340,13 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 		pair.className = "guozhan-pair";
 		const main = document.createElement("span");
 		const vice = document.createElement("span");
-		const ownSeat = document.createElement("span");
-		ownSeat.className = "guozhan-own-draft-seat";
-		const openingPlayer = Reflect.get(event, "guozhanOpeningPlayer");
-		const seatBadges = openingPlayer ? game.players.map(player => {
-			const seat = get.seatTranslation(get.distance(openingPlayer, player, "absolute"));
-			const isMe = player === game.me;
-			const badge = ui.create.div(".guozhan-draft-seat", isMe ? seat + " · 你" : seat, player);
-			badge.classList.toggle("self", isMe);
-			if (isMe) ownSeat.textContent = seat + " · 你";
-			return badge;
-		}) : [];
-		if (ownSeat.textContent) pair.append(ownSeat);
+		const seat = game.me.node.name_seat?.textContent;
+		if (seat) {
+			const ownSeat = document.createElement("span");
+			ownSeat.className = "guozhan-own-draft-seat";
+			ownSeat.textContent = seat + " · 你";
+			pair.append(ownSeat);
+		}
 		pair.append(main, vice);
 		toolbar.append(pair);
 		toolbar.setAttribute("role", "group");
@@ -441,7 +436,6 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 
 		return () => {
 			wideScreen.removeEventListener("change", placeToolbar);
-			seatBadges.forEach(badge => badge.remove());
 			toolbar.remove();
 			ui.arena.classList.remove("guozhan-local-selection");
 		};
