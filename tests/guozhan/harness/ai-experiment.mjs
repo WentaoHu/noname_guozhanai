@@ -116,6 +116,9 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 			activeDecision.focus = { version: "AI-07", ...result };
 		}
 	};
+	if (options.trace) get.guozhanRecordPlan = (actor, result, ms) => {
+		if (activeDecision?.seat === seatOf(actor)) activeDecision.plan = { version: "AI-10", ...result, ms };
+	};
 	const assigned = seat => initial && seat ? strategyFor(options, seat, versions) : { id: "baseline", version: versions.baseline };
 	const engineVersion = lib.version ?? null;
 	const tags = () => Object.keys(_status.cardtag || {});
@@ -267,6 +270,7 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 							entry.ranking = entry.candidates.filter(c => c.pass === "rank" && c.components.policyTotal != null)
 								.sort((a, b) => b.components.policyTotal - a.components.policyTotal).map(c => c.seat);
 						}
+						if (context.plan) entry.plan = context.plan;
 						entry.accepted = accepted;
 						entry.selected = selected;
 						entry.elapsedMs = performance.now() - started;

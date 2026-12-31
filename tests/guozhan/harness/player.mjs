@@ -18,6 +18,8 @@ export function initPlayer(player, spec, index) {
 		player.addSkill(skill);
 	}
 	for (const [mark, count] of Object.entries(marks)) player.addMark(mark, count, false);
+	// Mid-turn Jueyan fixtures start after the preparation cost.
+	if (spec.initialRange) player.storage.gz_hj_jueyan_range = 0;
 	if (hand.length) player.directgain(hand.map(createCard));
 	if (equip.length) player.directequip(equip.map(createCard));
 	for (const spec of judge) {

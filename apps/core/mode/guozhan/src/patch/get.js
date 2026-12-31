@@ -1,6 +1,7 @@
 // @ts-nocheck
 
 import { lib, game, ui, get, Get, ai, _status } from "noname";
+import { plannedOrder, plannedTarget } from "../ai/planner/index.js";
 import { reveal, control } from "../ai/strategy/revealBoard.js";
 import { doublePressure } from "../ai/knowledge/index.js";
 import { board, evaluate } from "../ai/strategy/board.js";
@@ -539,16 +540,21 @@ export class GetGuozhan extends Get {
 		return engine > 0 ? get.guozhanFocusScore(from, target, { card, engine }) : engine;
 	}
 
+	cacheOrder(item, candidates) {
+		return plannedOrder(item, candidates, c => super.cacheOrder(c));
+	}
+
 	// Default chooseToUse target callback. Ranking calls pass the candidates
 	// array as argument two. Keep explicit effect queries and linked damage intact.
 	cacheEffectUse(target, card, player, viewer, link) {
 		const engine = super.cacheEffectUse(target, card, player, viewer, link);
-		if (!(engine > 0) || !target || link || player || viewer || (card && !Array.isArray(card))) return engine;
+		if (!target || link || player || viewer || (card && !Array.isArray(card))) return engine;
 		const event = _status.event;
 		if (event?.name !== "chooseToUse" || (event.skill && !get.info(event.skill)?.viewAs)) return engine;
 		const attack = get.card();
-		if (attack?.name !== "sha" && attack?.name !== "lebu") return engine;
-		return get.guozhanFocusScore(event.player, target, { engine, card: attack });
+		const score = engine > 0 && (attack?.name === "sha" || attack?.name === "lebu")
+			? get.guozhanFocusScore(event.player, target, { engine, card: attack }) : engine;
+		return plannedTarget(event, target, score);
 	}
 
 	guozhanLegalPairs(list) {
