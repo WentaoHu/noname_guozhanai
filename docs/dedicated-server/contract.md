@@ -99,6 +99,29 @@ E 提供同步 emit(event)，在 stdout 每行输出 `DS_EVENT ` 加 JSON。A �
 | 03B | 设置菜单可注入 get/set/commit/cancel，默认沿用本机行为。独立模式只改临时草稿，03C 替换模拟传输 |
 | 03C / 03D | 03C 实现单房真实消息和 UI 接线，03D 校验多房作用域。常规大厅仅中转，不持有配置业务 |
 
+### F1 字段投影和草稿
+
+[字段矩阵](config-matrix.md)固定字段来源、准入与预检时机。[samples.mjs](../../tests/guozhan/dedicated/config/samples.mjs)是无 DOM 的合同夹具，F2 和 03B 各自导入，生产不得引用测试样例作默认值。F3 从同版本干净联机页导出纯 JSON 投影，Node 侧只消费投影。可离线生成的 CLI 目录与页面同源，帮助不加载 DOM。
+
+投影为 `{fields, catalogs, defaults, aliases}`。fields 按完整叶路径索引，值为 `{label, type, values?, catalog?, writable, apply, reason?}`，type 为 boolean、string 或 string[]，枚举用 values，ID 数组用 catalog 指向 catalogs，apply 为 waiting、rebuild 或 disabled。目录包括 characterPack、cardPack、characterIds、cardIds、trickIds 和装备键 equipmentIds。将池按 packs、factions、hanjinLordDisabled 的单个 ID 展开；数组为单叶。aliases 只用于 CLI。设置对象本身保持嵌套。只收投影中可写的自有键，不接受原型路径、别名、未知嵌套项、运行字段和隐式类型转换。
+
+|接口（本项仅定义）|约定|
+|---|---|
+|defaults(projection) → settings|深复制可写默认偏好。排除表转启用表；展开将池缺省值，装备禁用位缺省 false，可稀疏保存|
+|normalize(projection, file = {}, patch = {}) → {settings, temporaryPaths}|逐叶覆盖 defaults、文件、显式 CLI 补丁，先检查每层键与类型。数组替换，false 和 [] 保留。temporaryPaths 是补丁叶路径的去重数组，即使和档案同值也记录。无 I/O，不修改输入|
+|validate(projection, settings, preflight) → Promise<Result>|先校验完整偏好、域和 ID，再调用注入的 preflight(settings) 复用引擎八席配将检查，返回 {effective, restrictions}。restrictions 为路径到原因的映射。保留不满足条件的合法偏好，拒绝无合法发牌组合。不把本局随机选择带回设置|
+|toEngine(projection, settings, effective) → {config, apply}|仅投影有效联机键，附固定 player_number="8"，排除只读旧字段、控制参数与当局状态。config 为完整建房输入，apply 为路径到 waiting/rebuild 的映射。按变更路径取最严格时机，等待期更新也传完整嵌套值；回读后才能确认应用|
+
+同步校验失败抛出带 code、path、allowed? 的错误。异步 Result 为 `{ok:true,value}` 或 `{ok:false,error:{code,path,allowed?,revision?}}`，path 为字段路径或参数名。结构和 CLI 使用 UNKNOWN_KEY、READ_ONLY、TYPE、VALUE、UNKNOWN_ID、EMPTY_LIST、EMPTY_MEMBER、DUPLICATE、CONFLICT。配将不足为 NO_PAIRS；文件和控制层另有 NOT_FOUND、VERSION、WRITE_FAILED、REVISION_CONFLICT、FORBIDDEN、STALE_ROOM、APPLY_FAILED。失败不提交部分变更，已落盘但应用失败保留 revision 并阻止开局。
+
+03B 注入的适配器从 `{settings,effective,restrictions,temporaryPaths,revision,appliedRevision,canEdit}` 及本房编辑上下文创建深复制草稿。get(path) 返回副本，set(path,value) 仅改可写叶并记录明确编辑的路径，commit() → Promise<Result> 发送 changes，cancel() 丢弃草稿并释放编辑。失败保留可修正草稿，失权或换代销毁。成功返回最新快照，应用状态为 applied 或 rejoinRequired。03C 以可信连接绑定身份，在持久偏好上仅覆盖 changes，移除同路径临时值后另验运行配置。以下示例只改势包并清空禁将，临时追加的矢不写盘。
+
+```json
+{"instanceId":"server-a","roomKey":"default","roomId":"room-a","generation":2,"baseRevision":3,"requestId":"r1","editId":"e1","changes":{"guozhanPool.packs.guozhan_shi":false,"banned":[]}}
+```
+
+共享样例中 defaults 搭配缩小 catalogs 使用。mergeCases 的 expect、effective 按子集断言，cliCases.patch 是解析后的稀疏输入，error 表示整次拒绝，invalidSettings 逐项叠加到默认档测试。03B 可用 edit、mergeCases 模拟提交、取消和临时覆盖；F2 可独立测试归一化及错误码。F3 以 cli、aliases 和 help 对照离线帮助。
+
 ### 启动参数与配置合并（F1～F3）
 
 - F1 在同一字段清单中登记 [CLI 参数](roadmap.md)、合法 ID、类型和错误样例。映射 `--deck` 到 guozhan_mode，`--choice` 到 choice_num 的引擎类型，`--jin` / `--no-jin` 到 guozhanPool.factions.jin，`--packs` 到 guozhanPool.packs，`--banned` 到 banned。分包使用国战可玩分包 ID，避免混用通用 characterPack、禁用列表或显示名。
