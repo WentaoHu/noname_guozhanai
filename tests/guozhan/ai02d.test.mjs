@@ -55,6 +55,7 @@ test("AI-02D-2 mixed scores each seat across legs, then one delta per seed inclu
 	for (const r of rows) {
 		for (const e of r.ending.seats) e.outcome = r.sides[e.seat - 1] === "A" ? "loss" : "win";
 		r.ending.winnerSeat = r.sides.indexOf("B") + 1;
+		r.decisions[r.sides.indexOf("B")].candidates = [{ components: { engineTotal: 2, policyTotal: 1 / 3 } }];
 	}
 	const result = report();
 	assert.equal(result.validPairs, 1);
@@ -110,6 +111,18 @@ test("AI-02D-4 one bad leg excludes the full pair and keeps the failure and reru
 	assert.deepEqual(report().missing, [0, 1]);
 });
 
+test("AI-02D identical applied scores cannot explain different trajectories", async () => {
+	const { rows, report } = await example("mixed");
+	rows[1].actionSequence.digest = "different";
+	rows[1].decisions[0].selected = [{ type: "option", value: "other" }];
+	const result = report();
+	assert.equal(result.validPairs, 0);
+	assert.equal(result.verified, false);
+	assert.equal(result.reasons["unexplained-drift"], 1);
+	assert.equal(result.groups[0].drift[1].selected[0].value, "other");
+	assert.equal(result.groups[0].divergence, undefined);
+});
+
 test("AI-02D-5 independent views and cloned randomness, shadow throw never falls back into main", () => {
 	const view = { focus: { score: 4 } }, registry = testPolicies();
 	const policy = { id: "random", decide: (kind, score, v, random) => {
@@ -136,6 +149,7 @@ test("AI-02D-6 fixed offers allow a different draft, play requires the same gene
 	for (const stage of ["draft", "play"]) {
 		const { rows, report } = await example("focal", { stage });
 		const seat = rows[1].opening.seats[0];
+		if (stage === "draft") rows[1].decisions[0].scores[0].total = 2;
 		seat.main = seat.candidates[2];
 		assert.equal(report().validPairs, Number(stage === "draft"));
 		seat.candidates.reverse();

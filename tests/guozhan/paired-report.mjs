@@ -58,8 +58,12 @@ function compare(left, right, config) {
 		return JSON.stringify([firstSeat, activeFactions, pile, seats.map(s => [s.seat, s.candidates])]);
 	};
 	if (key(left) !== key(right)) return "opening-mismatch";
-	if (config.aa && (left.shadow?.differences || right.shadow?.differences || !equal(left.actionSequence, right.actionSequence) || !equal(left.ending, right.ending) ||
-		!equal(left.remaining, right.remaining))) return "aa-mismatch";
+	const drift = !equal(left.actionSequence, right.actionSequence) || !equal(left.ending, right.ending) ||
+		!equal(left.remaining, right.remaining);
+	if (config.aa && (left.shadow?.differences || right.shadow?.differences || drift)) return "aa-mismatch";
+	// If neither adapter ever changed the engine score, a different trajectory
+	// cannot be credited to the replacement. Check all seats, even in focal.
+	if (drift && [left, right].every(row => row.metrics.every(m => m.changed === 0))) return "unexplained-drift";
 	return null;
 }
 
@@ -132,6 +136,7 @@ export function pairedReport({ fixtures, config, protocol: p }, rows) {
 		const entry = { group, seed, rerun, reason, failures, legs };
 		groups.push(entry);
 		if (reason) {
+			if (reason === "unexplained-drift" || reason === "aa-mismatch") entry.drift = difference(...pair, config);
 			reasons[reason] = (reasons[reason] ?? 0) + 1;
 			continue;
 		}
@@ -155,7 +160,7 @@ export function pairedReport({ fixtures, config, protocol: p }, rows) {
 	const intervals = bootstrap(valid, p);
 	const complete = ratio(n, groups.length);
 	const biased = (groups.length - n) / groups.length > p.maxMissing || Math.abs(missing[0] - missing[1]) / groups.length > p.maxImbalance;
-	const verified = sides.every(side => !config.policies[side].commit || totals[side].projections > 0) && !["policy", "assignment", "aa-mismatch", "pool", "deck", "opening-mismatch"].some(k => reasons[k]);
+	const verified = sides.every(side => !config.policies[side].commit || totals[side].projections > 0) && !["policy", "assignment", "aa-mismatch", "unexplained-drift", "pool", "deck", "opening-mismatch"].some(k => reasons[k]);
 	const conclusion = classify({ interval: intervals?.points.interval, n, biased, verified, aa: config.aa,
 		p95: totals.B.decisionMs.p95, guards: !config.shadow || (shadow.calls > 0 && !shadow.errors && (!config.aa || !shadow.differences)) }, p);
 	return { validPairs: n, complete, missing, biased, verified, reasons, totals, bySeat: by("seat"), byFirst: by("first"), byFaction: by("identity"),

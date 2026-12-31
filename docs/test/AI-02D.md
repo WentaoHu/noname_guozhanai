@@ -22,7 +22,7 @@ node tests/guozhan/benchmark.mjs --mode mixed --games 20 --seed 521 --parallel 5
 
 ### 计时与复现
 
-AI-10 在真实负载下可能触及 20 毫秒时限，导致完全相同的策略和随机输入走不同分支。配对页默认 `plannerClock=frozen`，在每次同步规划的预算判断中固定起始时刻，保留原搜索深度和候选上限。实际决策、规划、Shadow 耗时和整局超时仍用真实时钟。此模式衡量固定搜索条件下的策略。另用 `--wall-clock` 做真实超时回退和负载复测，分开报告。A/A 出现实际动作、终局或余牌摘要漂移时，整对按 `aa-mismatch` 排除。默认的生产游戏、托管、固定场景均不装配规划时钟钩子。
+AI-10 在真实负载下可能触及 20 毫秒时限，导致完全相同的策略和随机输入走不同分支。配对页默认 `plannerClock=frozen`，在每次同步规划的预算判断中固定起始时刻，保留原搜索深度和候选上限。实际决策、规划、Shadow 耗时和整局超时仍用真实时钟。此模式衡量固定搜索条件下的策略。另用 `--wall-clock` 做真实超时回退和负载复测，分开报告。A/A 出现实际动作、终局或余牌摘要漂移时，整对按 `aa-mismatch` 排除。若两腿所有席位都未改分，动作、余牌或终局却不同，程序按 `unexplained-drift` 排除。查 `groups[].drift` 和两腿原始候选，局部按钮编号会随候选改变。默认的生产游戏、托管、固定场景均不装配规划时钟钩子。
 
 ```sh
 node tests/guozhan/run.mjs AI-02 --verify-ai-repro
@@ -47,6 +47,14 @@ node tests/guozhan/benchmark.mjs --mode focal --stage draft --strategy draft-bas
 第一条只替换 Basic 评分中与 AI-07 投影完全一致的选敌分。技能额外加分和 AI-10 规划优先级保持不变。查看 `totals.A.projections` 和 `totals.B.projections` 确认真实触发，另看 `changed` 改分数。结论限于此组件，不能推广到两个提交的全部 AI。第二条用当前合法组合及主副顺序，将扣除位置和协同分的试验公式与完整公式配对，复用同一次 softmax 抽样。
 
 `--baseline` 和 `--candidate` 同时提供，启动时解析成完整 SHA。只装载 [paired-refs.mjs](../../tests/guozhan/paired-refs.mjs) 中审核过的独立纯函数文件，按 Git blob 校验。未知版本、同实现异标签、选将和局内接口混用会报错。接入新版本时先查纯函数依赖、输入结构和信息边界，补同输入正反例，再登记 blob。带技能副作用的旧实现只能在隔离构建中另做固定题，不支持任意提交全量混战。
+
+### 实跑示例
+
+以下是势备牌堆的单对流程检查。在宿主 `90b355d78` 上，A、B 各有 36 次选敌投影实际重算。A 在 5 次评分中改变原分，616 个排序窗口都没有改变首选，两侧各有 3/8 席胜出。结论为 **Inconclusive**。分数改变未必改变动作，单对相同胜席数也不足以判定等效。
+
+```sh
+node tests/guozhan/benchmark.mjs --mode mixed --games 2 --seed 521 --deck hanjin_shibei --baseline 8f8cf08a24502c562e954b6755b21db1e7ffd16f --candidate 0b7edfde0d645c60f2e845a2cb758a9f1e27b78f --timeout 600000 --parallel 5
+```
 
 ## 将池与分组
 
