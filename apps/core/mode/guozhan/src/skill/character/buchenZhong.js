@@ -649,11 +649,16 @@ const skills = {
 		},
 	},
 	xingshen: {
-		check: (e, p) => !p.getHistory("useSkill", h => h.skill === e.name).length || p.countCards("he", c => jinAI.pickMaterial(c) > 0) >= 2,
+		check(_event, p) {
+			const used = xingshenUses(p);
+			// 重复发动时先按本次最低弃量数现有低值牌，摸到的牌事先未知。
+			return !used || p.countCards("he", card =>
+				lib.filter.cardDiscardable(card, p, "gz_bc_xingshen") && jinAI.pickMaterial(card) > 0) >= used + 1;
+		},
 		trigger: { global: "damageEnd" },
 		filter: (e, p) => ally(p, e.player),
 		async content(e, t, p) {
-			const n = p.getHistory("useSkill", u => u.skill === "gz_bc_xingshen").length;
+			const n = xingshenUses(p);
 			await p.draw();
 			await p.chooseToDiscard("he", [Math.max(1, n), Infinity], true);
 		},
@@ -971,6 +976,9 @@ const skills = {
 };
 function phaseDiscards(e, p) {
 	return p.getHistory("lose", l => l.type === "discard" && l.getParent("phaseDiscard") === e).flatMap(l => l.cards2);
+}
+function xingshenUses(player) {
+	return player.getHistory("useSkill", use => use.skill === "gz_bc_xingshen").length;
 }
 function aimed(o, p) {
 	return o.getHistory("useCard", u => u.targets?.includes(p)).length;
