@@ -3,6 +3,9 @@
     "version": "1.0.0",
     "private": true,
     "type": "module",
+    "scripts": {
+        "lint": "pnpm exec eslint . --global AbortController,AbortSignal,URL,WebSocket,clearTimeout,console,fetch,performance,process,setTimeout"
+    },
     "dependencies": {
         "playwright-core": "1.56.1",
         "serve-static": "^2.2.0"

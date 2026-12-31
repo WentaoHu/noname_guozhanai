@@ -1,3 +1,4 @@
+import { clearImmediate, setImmediate } from "node:timers";
 import timers from "node:timers/promises";
 
 const retryDelays = [1000, 2000, 4000];
@@ -12,11 +13,18 @@ async function play({ host, generation, target, signal, emit, snapshots }) {
 	const room = { generation, roomId: host.roomId };
 	let joined;
 	let seats;
+	let eligible = false;
 	let early;
 	let immediate;
 	try {
 		while (!signal.aborted) {
+			// 先发起读取，让同轮异步返回的 over 有机会先于提前结束送达。
 			const next = snapshots.next();
+			if (eligible && !early) {
+				early = new Promise(resolve => {
+					immediate = setImmediate(resolve, "allHumansDeadAndLeft");
+				});
+			}
 			const item = await (early ? Promise.race([next, early]) : next);
 			signal.throwIfAborted();
 			if (item === "allHumansDeadAndLeft") return item;
@@ -40,24 +48,28 @@ async function play({ host, generation, target, signal, emit, snapshots }) {
 			}
 
 			if (phase === "over") return "normal";
-			if (phase !== "playing" || early || !allHumansDeadAndLeft(seats, humans)) continue;
-
-			// 排空同一轮已入队的通知，让已确认的 over 优先。没有后续快照也立即收局。
-			early = new Promise(resolve => {
-				immediate = setImmediate(resolve, "allHumansDeadAndLeft");
-			});
+			if (phase !== "playing") continue;
+			eligible = allHumansDeadAndLeft(seats, humans);
+			if (!eligible && early) {
+				clearImmediate(immediate);
+				early = undefined;
+			}
 		}
 	} finally {
 		clearImmediate(immediate);
 	}
 }
 
-async function releaseHost(host, snapshots) {
-	// dispose 先结束快照流，唤醒仍在等待 next() 的迭代器。
+async function releaseRound(host, context, snapshots) {
+	// 即使页面释放失败，也要先关闭上下文，避免 return() 等待尚未完成的 next()。
 	try {
 		await host?.dispose();
 	} finally {
-		await snapshots?.return?.();
+		try {
+			await context?.close();
+		} finally {
+			await snapshots?.return?.();
+		}
 	}
 }
 
@@ -86,11 +98,7 @@ async function runRound({ runtime, options, createHost, signal, emit }, generati
 	} finally {
 		if (onAbort) signal.removeEventListener("abort", onAbort);
 		// 清理失败禁止再建房。
-		try {
-			await releaseHost(host, snapshots);
-		} finally {
-			await context?.close();
-		}
+		await releaseRound(host, context, snapshots);
 	}
 }
 

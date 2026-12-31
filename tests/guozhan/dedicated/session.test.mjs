@@ -352,3 +352,67 @@ test("dispose 失败仍关闭上下文并上报，不重建", async t => {
 	assert.equal(contexts.length, 1);
 	assert.equal(contexts[0].closes, 1);
 });
+
+test("T10 异步读取同轮已排队的正常终局，优先于提前结束", async t => {
+	const { host, events } = await setup(t);
+	const next = host.snapshots.next.bind(host.snapshots);
+	host.snapshots.next = () => host.queue[0]?.phase === "over" ? turn().then(next) : next();
+	host.waiting("AB");
+	host.playing("11", "11");
+	host.send("over", [seat("A", "11"), seat("B", "11")]);
+	await flush();
+	await flush();
+	assert.deepEqual(host.finishes, ["normal"]);
+	assert.equal(events.filter(e => e.type === "ended").length, 1);
+});
+
+test("T10 仲裁期间按最新同代快照复核，跨代 over 和跨房通知均无效", async t => {
+	const { host, events } = await setup(t);
+	host.waiting("AB");
+	host.playing("11", "11");
+	host.playing("11", "10");
+	await flush();
+	assert.deepEqual(host.finishes, []);
+	host.playing("11", "11");
+	host.send("over", [], { generation: 0 });
+	host.send("playing", [seat("A"), seat("B")], { roomId: "other" });
+	await flush();
+	assert.deepEqual(host.finishes, ["allHumansDeadAndLeft"]);
+	assert.equal(events.at(-1).generation, 2);
+});
+
+test("T12 停止时 dispose 失败，关闭 context 解锁挂起的读取并释放迭代器", async t => {
+	const { host, contexts, done, stop } = await setup(t);
+	host.dispose = async () => {
+		host.disposals++;
+		throw Error("page close failed");
+	};
+	contexts[0].close = async function () {
+		this.closes++;
+		host.wake.resolve();
+	};
+	const failed = assert.rejects(done, /page close failed/);
+	stop();
+	await flush();
+	const closes = contexts[0].closes;
+	host.wake.resolve();
+	await failed;
+	assert.equal(closes, 1);
+	assert.equal(host.listeners, 0);
+});
+
+test("T12 提前结束仲裁期间 Ctrl+C，迟到的 over 不结算、不再建房", async t => {
+	const { host, events, hosts, done, stop } = await setup(t);
+	host.waiting("AB");
+	await flush();
+	host.playing("11", "11");
+	// 本回调先于 play 在处理上述快照后安排的提前结束回调。
+	await turn();
+	stop();
+	host.over();
+	await done;
+	await flush();
+	assert.equal(hosts.length, 1);
+	assert.deepEqual(host.finishes, []);
+	assert.equal(events.at(-1).type, "started");
+});
