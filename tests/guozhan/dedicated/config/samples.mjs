@@ -62,6 +62,7 @@ export const cliCases = [
 	{ argv: ["--packs", "buchen_shang"], patch: enable(["guozhan_buchen_shang"]) },
 	{ argv: ["--packs", "bq_shi,shi"], patch: enable(["guozhan_bingqing_shi", "guozhan_shi"]) },
 	{ argv: ["--packs", "bq_nu,bq_fa"], patch: enable(["guozhan_bingqing_nu", "guozhan_bingqing_fa"]) },
+	{ argv: ["--packs", "bingqing,bq_shi,shi"], patch: enable([...aliases.bingqing, "guozhan_shi"]) },
 	{ argv: ["--packs", "bingqing,zhenshibianquan"], patch: enable([...aliases.bingqing, ...aliases.zhenshibianquan]) },
 	{ argv: ["--packs", "buchen,bingqing"], patch: enable([...aliases.buchen, ...aliases.bingqing]) },
 	{ argv: ["--packs", "all"], patch: enable(packIds) },
@@ -77,6 +78,7 @@ export const cliCases = [
 	{ argv: ["--banned", "gz_invalid"], error: "UNKNOWN_ID" },
 	{ argv: ["--jin", "--no-jin"], error: "CONFLICT" },
 	{ argv: ["--packs", "shi", "--packs", "bian"], error: "DUPLICATE" },
+	{ argv: ["--choice", "05"], error: "VALUE" },
 	{ argv: ["--choice", "11"], error: "VALUE" },
 	{ argv: ["--deck", "free"], error: "VALUE" },
 	{ argv: ["--only-packs", "shi"], error: "UNKNOWN_KEY" },
@@ -84,13 +86,28 @@ export const cliCases = [
 export const mergeCases = [
 	{ file: {}, patch: buchen, expect: { guozhanPool: { packs: { guozhan_default: true, ...buchen.guozhanPool.packs } } } },
 	{
+		file: { guozhanPool: { packs: { guozhan_quan: true, guozhan_buchen_shang: false } } },
+		patch: buchen,
+		expect: { guozhanPool: { packs: { guozhan_default: true, guozhan_quan: true, ...buchen.guozhanPool.packs } } },
+	},
+	{
 		file: { banned: ["gz_caocao"], aozhan: false, guozhanPool: { packs: { guozhan_default: false, guozhan_zhen: true }, factions: { jin: true } } },
 		patch: { ...buchen, banned: [] },
 		expect: { banned: [], aozhan: false, guozhanPool: { packs: { guozhan_default: false, guozhan_zhen: true, ...buchen.guozhanPool.packs }, factions: { jin: true } } },
 		effective: { guozhanPool: { factions: { jin: false } } },
 	},
 	{ file: { guozhan_mode: "hanjin", guozhanPool: { hanjinAdaptation: false } }, patch: { guozhanPool: { factions: { jin: true } } }, effective: { guozhanPool: { factions: { jin: false } } } },
-	{ file: {}, patch: enable(packIds), expect: { guozhanPool: { wild: false, jun: false, factions: { jin: false } } } },
+	{
+		file: { guozhan_mode: "hanjin", guozhanPool: { factions: { jin: true } } },
+		patch: { guozhan_mode: "hanjin_shibei" },
+		expect: { guozhan_mode: "hanjin_shibei", guozhanPool: { factions: { jin: true }, hanjinAdaptation: true } },
+		effective: { guozhanPool: { factions: { jin: false }, hanjinAdaptation: false } },
+	},
+	{
+		file: { guozhanPool: { packs: { guozhan_default: false } } },
+		patch: enable(packIds),
+		expect: { guozhanPool: { packs: enable(packIds).guozhanPool.packs, wild: false, jun: false, factions: { jin: false } } },
+	},
 ];
 export const invalidSettings = [
 	[{ gameStarted: true }, "UNKNOWN_KEY"], [{ guozhanPool: { packs: { shi: true } } }, "UNKNOWN_KEY"],
@@ -100,6 +117,24 @@ export const invalidSettings = [
 export const edit = {
 	instanceId: "server-a", roomKey: "default", roomId: "room-a", generation: 2, baseRevision: 3, requestId: "r1", editId: "e1",
 	changes: { "guozhanPool.packs.guozhan_shi": false, banned: [] },
+};
+
+const draftSettings = {
+	...defaults, banned: ["gz_caocao"],
+	guozhanPool: { ...defaults.guozhanPool, packs: { ...defaults.guozhanPool.packs, guozhan_shi: true, guozhan_bingqing_shi: true } },
+};
+export const draftCase = {
+	file: { banned: ["gz_caocao"], guozhanPool: { packs: { guozhan_shi: true } } },
+	snapshot: {
+		settings: draftSettings, effective: globalThis.structuredClone(draftSettings), restrictions: {},
+		temporaryPaths: ["guozhanPool.packs.guozhan_bingqing_shi"], revision: 3, appliedRevision: 3, canEdit: true,
+	},
+	request: edit,
+	expected: {
+		persisted: { banned: [], guozhanPool: { packs: { guozhan_shi: false, guozhan_bingqing_shi: false } } },
+		running: { banned: [], guozhanPool: { packs: { guozhan_shi: false, guozhan_bingqing_shi: true } } },
+		temporaryPaths: ["guozhanPool.packs.guozhan_bingqing_shi"],
+	},
 };
 
 // Mock projection shared by store and menu tests. Labels are fixture paths, not UI translations.

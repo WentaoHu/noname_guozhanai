@@ -1,6 +1,6 @@
 # DS-01F1 国战联机配置矩阵
 
-基线为 main `3bab40389`（含 #265、#266）。[协议](contract.md#f1-字段投影和草稿)约束 F2、F3、03B 的交接。[样例](../../tests/guozhan/dedicated/config/samples.mjs)可在无 DOM 的环境直接导入。本文记录传统行为及独立模式准入建议，DS-01E 尚未解析新增参数。
+初稿基于 main `3bab40389`（含 #265、#266），Cloud 复验基于 `53acc6a55`（已合入 #268）。[协议](contract.md#f1-字段投影和草稿)约束 F2、F3、03B 的交接。[样例](../../tests/guozhan/dedicated/config/samples.mjs)可在无 DOM 的环境直接导入。本文记录传统行为及独立模式准入建议，DS-01E 尚未解析新增参数。
 
 ## 读写与应用时机
 
@@ -40,14 +40,14 @@ G/patch/game.js getRoomInfo 还显示旧 guozhanpile 布尔值，未定义联机
 
 |字段 / 菜单|传统键、默认和域|分类 / 时机|实际消费|
 |---|---|---|---|
-|characterPack 武将包|characterPackMenu.js 写 connect_characters，默认排除 diy。值为 lib.connectCharacterPack 减排除项的 ID 数组|可用 / 建 T19|G/patch/get.js guozhanEnabledCharacters 取 mode_guozhan、允许的其他包与启用表交集，仍受分包、禁将和 filter 限制|
-|cardPack 卡牌包|cardPackMenu.js 写 connect_cards，默认排除 guozhan、yingbian。值为 lib.connectCardPack 减排除项的 ID 数组|条件 / 建 T18|switchMode 拼 cardPackList，随后 G/main.js 固定堆覆盖列表。不能据此切换国战牌堆，五堆内额外效果待证|
-|banned 禁将|connect_guozhan_banned，默认 []，现役可配置武将 ID 数组|可用 / 建 T21|characterPackMenu.js getBannedConfigName、单将写入；guozhanEnabledCharacters 先排除，禁将不因其包暂关而丢失|
+|characterPack 武将包|characterPackMenu.js 通用 togglePack 写 connect_characters，默认排除 diy。值为 lib.connectCharacterPack 减排除项的 ID 数组。干净国战武将页只有国战分类，未挂载通用包开关|引擎可用 / 建 T19|G/patch/get.js guozhanEnabledCharacters 取 mode_guozhan、允许的其他包与启用表交集，仍受分包、禁将和 filter 限制|
+|cardPack 卡牌包|cardPackMenu.js togglePack 写 connect_cards，默认排除 guozhan、yingbian，启用 extra、standard。值为 lib.connectCardPack 减排除项的 ID 数组|条件 / 建 T18|switchMode 拼 cardPackList，随后 G/main.js 用本局固定堆覆盖列表。牌堆内容由 guozhan_mode 决定，扩展附带效果待证|
+|banned 禁将|connect_guozhan_banned，默认 []，可被国战规则选用或替换的现役武将 ID 数组。characterPackMenu.js 的 getBannedConfigName 解析此键，国战分类中的联机 banCharacter 提前退出|引擎可用 / 建 T21|guozhanEnabledCharacters 先排除。禁将不因其包暂关而丢失。03B 核对草稿的编辑入口，F3 验证 CLI 和实际候选|
 |bannedcards 禁卡|connect_guozhan_bannedcards，默认 []，联机卡名 ID 数组|条件 / 建 T18|cardPackMenu.js 显示，N/get/index.js 详情写入。N/ui/create/index.js 3941 仅过滤未标 _replaced 的牌，汉晋两堆保留偏好但跳过过滤|
 |zhinang_tricks 设为智囊|connect_zhinang_tricks，默认 guohe、wuxie、wuzhong、dongzhuxianji，联机锦囊 ID 数组|条件 / 等|N/get/index.js 详情写入，get.zhinangs(false) 可读原表，普通调用过滤到在堆项，空表随机取锦囊。具体国战技能触发待证|
 |guozhanPool 将池开关|connect_guozhan_pool，原始缺省 {}，下表为展开偏好|可用 / 等 T19|G/patch/get.js guozhanPoolSettings 先取本局缓存，联机回读 configOL。G/main.js prepareGuozhanPool 选将前固定快照|
 
-前四行正是等待期缺口。两张通用包表的传统键存**排除**项，settings 存**启用**项。例如目录 [mode_guozhan,diy] 排除 [diy] 得 [mode_guozhan]，排除 [] 得全部，settings.characterPack=[] 则全关，须参加配将预检。不得用这些数组表达 --packs。
+前四行均缺席于等待期提交消息。`switchMode` 把禁将、禁卡和智囊数组的引用直接放进本地 `configOL`。卡牌详情原地修改数组，因此点「应用设置」前房主就能读到已变更的禁卡和智囊。等待期消息只携带智囊，这个房主回读不能证明禁卡已同步给客机。两张通用包表的传统键存**排除**项，settings 存**启用**项。例如目录 [mode_guozhan,diy] 排除 [diy] 得 [mode_guozhan]，排除 [] 得全部，settings.characterPack=[] 则全关，须参加配将预检。不得用这些数组表达 --packs。
 
 ## 将池、势力与牌堆
 
@@ -101,7 +101,7 @@ G/main.js prepareGuozhanPool 先过滤无可用将的势力，超过四个时枚
 
 - buchen 展开为 buchen_shang、buchen_zhong、buchen_xia。bingqing 展开为 bingqing_shi、bingqing_nu、bingqing_fa。zhenshibianquan 展开为 zhen、shi、bian、quan。all 为表中全部 12 项，含分壁。展开后只提交规范键。
 - guozhan_han、guozhan_hanjin_jin 共用标准开关。guozhan_jun、guozhan_yexinjia 各受独立布尔条件约束。分壁页复用同一开关。旧 guozhan_single 仅是引擎下篇回读兼容键。以上均不接受为新分包参数，翼从、历史博物馆、旧晋、EX/SP 也不接受。
-- 默认档运行 `--packs buchen` 得标准和三不臣。`--packs buchen,buchen_shang` 结果相同。已关标准并开阵的档得到阵和三不臣，标准仍关。`--packs buchen,unknown` 整次失败，不能先开三包。`--packs bq_shi,shi` 同时加矢和势。nu、fa 不作末段猜测。
+- 默认档运行 `--packs buchen` 得标准和三不臣。`--packs buchen,buchen_shang` 结果相同。已关标准并开阵的档得到阵和三不臣，标准仍关。`--packs buchen,unknown` 整次失败。`--packs bq_shi,shi` 同时加矢和势。`--packs bingqing,bq_shi,shi` 追加矢、弩、发、势各一次。`all` 显式包含标准包，因此会打开它，势力、君主、野心家仍沿用原偏好。nu、fa 不作末段猜测。
 
 |参数|传输与规则|
 |---|---|
@@ -127,5 +127,15 @@ node tests/guozhan/dedicated/config/audit.mjs
 ```
 
 - baseline 在隔离 VM 运行源码中的联机定义、菜单动态段、两条创建投影、等待提交及 changeRoomConfig，使用缩小通用目录和模拟房主。另以数据构造器替代 DOM Character，加载真实登记表及 pool.js，检查分包、势力、君主、野心家、统领、含晋双势力和五牌堆。只验证样例内的映射关系，未执行未来的 CLI 解析器。
-- audit 先执行 baseline，再用独立临时端口、空浏览器上下文和 DS-01E 的传统建房入口，导出 initial、fields、available、excluded、waiting、missing 与名单。点击等待期应用，核对候选数和实际将池查询。浏览器无法启动时显式失败，源码检查不替代页面证据。
-- 本次源码通过。Windows 沙箱内 Edge 在启动阶段退出，完整页面默认目录、动态字段差异和名单回读仍待复验。F3 补真实五堆、候选、手气卡、神将、坐骑缓存、智囊技能和跨局验证，03B 展示未证限制、只读项及原因，03C 核验真实提交与重入。T13～T16 无生产路径变更，不推断旧联机或长局已通过。
+- audit 先执行 baseline，再用独立临时端口、空浏览器上下文和 DS-01E 的传统建房入口，导出 `initial`、`fields`、`available`、`excluded`、`beforeApply`、`submitted`、`waiting`、`missing`、`rosters` 和 `packChanges`。浏览器无法启动时显式失败，源码检查不能代替页面证据。
+- F2 用 `projection`、`mergeCases` 和 `invalidSettings` 验证合并。03B 用同一投影及 `draftCase` 独立验证草稿。F3 用 `cli`、`aliases`、`cliCases` 和 `help` 对照参数与离线帮助。样例携带规范 ID 和预期子集，网页目录及规则校验仍来自当前引擎。
+
+### Cloud 验收记录
+
+|编号|隔离页面观察|后续覆盖|
+|---|---|---|
+|T17|干净等待房为八席，normal、候选数 "7"、禁将与禁卡为空，原始将池为 {}。菜单有 16 项定义，建房值省略隐藏的 junzhu。启用 24 个通用武将包与 2 个通用卡牌包，分别排除 diy 与 guozhan、yingbian|F2 验缺省补齐，F3 验配置档起服和实际满员开局|
+|T19|基于 get.guozhanEnabledCharacters 单独切换 12 个分包。汉晋应变启晋时，标准 90 名，阵、势、变、权、矢、弩各 12 名，发和分壁各 6 名，不臣为 21/21/22 名。无跨包增量。原版 75 名，禁曹操后 74 名。汉晋启晋 90 名，关闭应变或改到势备各回到 75 名|F3 验八席配对、最终抽取、统领和君主等规则，页面探针停在等待区|
+|T23|点击模式菜单选择 "8"、武将页开启「势」、卡牌页关闭标准卡包，并从卡牌详情禁过河拆桥及移出智囊。点应用后候选数、「势」和智囊进入消息，四项缺口仍省略。禁卡随主机共享数组即时变化。通用武将包和禁将以本机键注入，对照等待区的本机偏好与房主值|F3 验真实五堆、禁卡、候选、手气卡、神将、坐骑缓存、智囊技能和跨局。03B 展示条件与只读原因，03C 验真实提交、回读与重入|
+
+Cloud 使用 Node 24、pnpm 10.32.1、系统 Chromium。`pnpm test:guozhan:prepare` 和 `node tests/guozhan/dedicated/config/audit.mjs` 串行通过，补齐 #268 的 Windows Edge 启动缺口。T13～T16 的本项 diff 限于文档和测试。旧联机自然结算证据见 [#268 的 Actions](https://github.com/WentaoHu/noname_guozhanai/actions/runs/53035769693/job/164222909964)。双实例、停止回滚、旧单机全量和 Skill AI 未在本项重跑。
