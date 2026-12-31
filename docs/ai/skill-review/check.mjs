@@ -5,7 +5,7 @@ import { validate } from "../ranking-tools.mjs";
 import { loadPublicRoster, publicPacks } from "../../../tests/guozhan/public-roster.mjs";
 
 const root = new URL("../../../", import.meta.url);
-const read = path => readFileSync(new URL(path, root), "utf8");
+const read = path => readFileSync(new URL(path, root), "utf8").replaceAll("\r\n", "\n");
 const dir = "docs/ai/skill-review/";
 const audit = "docs/ai/skill-audit/";
 const rows = path => read(path + ".jsonl").trim().split("\n").map(JSON.parse);

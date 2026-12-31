@@ -55,6 +55,7 @@ async function run(scenario, index) {
 			assert.equal(validateWindow(row), null);
 			const labels = evaluate(row);
 			assert.ok(labels.length && row.actionSequence.count);
+			if (scenario.expectedHit != null) assert.equal(labels[0].hit, scenario.expectedHit, JSON.stringify(row.actual));
 			if (scenario.controlHit != null) {
 				assert.ok(row.metrics[row.team.focus - 1].changed);
 				assert.equal(labels[0].hit, scenario.controlHit, JSON.stringify(row.actual));
@@ -65,6 +66,7 @@ async function run(scenario, index) {
 		if (scenario.benchmark) {
 			const { result, metrics, actionSequence } = report.experimentCheck;
 			assert.equal(result.id, scenario.benchmark.id);
+			if (scenario.expectedHit != null) assert.equal(result.pass, scenario.expectedHit, JSON.stringify(result));
 			assert.ok(metrics[0].effectiveCalls && actionSequence.count);
 			const { id } = metrics[0].policy;
 			if (id === "low-card") {
@@ -72,7 +74,7 @@ async function run(scenario, index) {
 				assert.equal(result.pass, false, "The negative control must miss lethal");
 				assert.deepEqual(result.actual.actions, ["sha"]);
 			}
-			console.log(id, result.actual.actions, result.reason ?? "accepted");
+			console.log(scenario.name, result.actual.actions, result.reason ?? "accepted");
 			return { result, actionSequence };
 		}
 		console.log("PASS", scenario.name);

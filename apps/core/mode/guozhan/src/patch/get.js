@@ -526,7 +526,7 @@ export class GetGuozhan extends Get {
 		const event = _status.event;
 		if (event?.name !== "chooseToUse" || (event.skill && !get.info(event.skill)?.viewAs)) return engine;
 		const attack = get.card();
-		if (attack?.name !== "sha") return engine;
+		if (attack?.name !== "sha" && attack?.name !== "lebu") return engine;
 		return get.guozhanFocusScore(event.player, target, { engine, card: attack });
 	}
 

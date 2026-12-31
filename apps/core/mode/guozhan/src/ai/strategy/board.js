@@ -1,6 +1,6 @@
 import { game, get, _status, lib } from "noname";
 import { publicRevival, visibleSkill } from "../../skill/character/shiRescue.js";
-import { assessCamp, objective, scoreTarget } from "./focus.js";
+import { assessCamp, objective, scoreDelay, scoreTarget } from "./focus.js";
 
 // Rebuild for each query. Neither canUse nor any effect/attitude callback
 // belongs on this path (also used from rawAttitude).
@@ -63,6 +63,11 @@ export function evaluate(viewer, target, { engine, card, source = viewer, cost, 
 	if (!goal || !Number.isFinite(goal.threat) || viewer === target || get.guozhanLikelyAlly(viewer, target)) return null;
 	if (engine != null && !(engine > 0)) return null;
 	const row = rows.get(target);
+	if (card?.name === "lebu" && engine > 0) {
+		if (target.isUnseen() || !goal.rival) return null;
+		const result = scoreDelay(goal, engine, target.countCards("h"), row.tempo);
+		return Number.isFinite(result.score) ? result : null;
+	}
 	// The engine already values fire damage. Consult the armor's actual filter
 	// only to decide whether the damage crosses the elimination threshold.
 	const slash = card?.name === "sha";
