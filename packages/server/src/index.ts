@@ -306,7 +306,15 @@ const handlers = {
 
 // 自动复测由操作系统分配独立端口，避免进入玩家正在使用的大厅。
 const testHost = process.env.NONAME_TEST_LOBBY_HOST;
-const wss = new WebSocketServer(testHost ? { host: testHost, port: 0 } : { port: 8082 });
+function lobbyPort(value: string | undefined) {
+	if (value === undefined) return 8082;
+	if (!/^\d+$/.test(value) || Number(value) < 1 || Number(value) > 65535) {
+		throw Error("LOBBY_PORT 需要 1 到 65535 之间的整数");
+	}
+	return Number(value);
+}
+
+const wss = new WebSocketServer(testHost ? { host: testHost, port: 0 } : { port: lobbyPort(process.env.LOBBY_PORT) });
 
 wss.on("connection", (ws, req) => {
 	const client = ws as Client;
