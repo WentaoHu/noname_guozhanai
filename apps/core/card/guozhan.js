@@ -1052,11 +1052,11 @@ game.import("card", function () {
 					const reveal = "明置一张武将牌，然后摸一张牌";
 					const discard = "弃置一张装备牌";
 					if (!controls.includes(reveal)) return controls.includes(discard) ? discard : controls[0];
-					if (player.hasSkillTag("mingzhi_yes")) return reveal;
-					if (controls.includes(discard)) {
-						return player.hasSkillTag("mingzhi_no") || Math.random() < 0.5 ? discard : reveal;
-					}
-					return player.hasSkillTag("maixie_hp") || player.hp <= 2 || Math.random() < 0.5 ? reveal : "失去1点体力";
+					const avoid = controls.includes(discard) ? discard : "失去1点体力";
+					const cost = avoid === discard ? 1 : player.hp <= 1 ? 10 : player.hp === 2 ? 4 : 2;
+					const choice = get.guozhanReveal(player, [-1, 0, 1], { benefit: 1.5 + cost });
+					get.event().revealSlot = choice.slot;
+					return choice.slot >= 0 ? reveal : avoid;
 				},
 				async content(event) {
 					const { target } = event;
@@ -1073,14 +1073,15 @@ game.import("card", function () {
 					if (slots.length) options.push("明置一张武将牌，然后摸一张牌");
 					options.push("失去1点体力");
 					if (target.countCards("he", { type: "equip" })) options.push("弃置一张装备牌");
-					const { control } = await target.chooseControl(options).set("prompt", "敕令")
-						.set("ai", lib.card.chiling.chooseai).forResult();
+					const choice = target.chooseControl(options).set("prompt", "敕令").set("ai", lib.card.chiling.chooseai);
+					const { control } = await choice.forResult();
 					if (control === "失去1点体力") {
 						await target.loseHp();
 					} else if (control === "弃置一张装备牌") {
 						await target.chooseToDiscard("he", { type: "equip" }, true);
 					} else {
-						const { index } = slots.length === 1 ? { index: 0 } : await target.chooseControl("主将", "副将").set("prompt", "选择要明置的武将牌").forResult();
+						const { index } = slots.length === 1 ? { index: 0 } : await target.chooseControl("主将", "副将").set("prompt", "选择要明置的武将牌")
+							.set("ai", () => Math.max(0, slots.indexOf(choice.revealSlot))).forResult();
 						await target.showCharacter(slots[index]);
 						await target.draw();
 					}

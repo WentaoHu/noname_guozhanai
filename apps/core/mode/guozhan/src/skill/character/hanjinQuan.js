@@ -206,7 +206,7 @@ export default {
 					if (!choices.length) continue;
 					const { control } = await target.chooseControl([...choices, "cancel2"])
 						.set("prompt", "将略：是否明置武将牌，增加1点体力上限并回复1点体力？")
-						.set("ai", () => 0).forResult();
+						.set("ai", () => get.guozhanRevealControl(target, { benefit: 4 })).forResult();
 					const index = choices.indexOf(control);
 					if (index < 0) continue;
 					await target.showCharacter(slots[index] ?? 2, undefined, true);
