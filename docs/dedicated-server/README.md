@@ -1,12 +1,14 @@
 # 国战独立主机任务入口
 
+[Windows 安装和连续开局](lan.md) · [DS-01E 验收记录](results/DS-01E.md)
+
 给新线程发一句话即可，例如「读取并执行 `docs/dedicated-server/DS-01A.md`，按任务书完成验证并开 PR」。替换文件名即可切换任务。每份任务书都包含执行指令，线程自行读取引用文件。
 
 [产品目标与手动基线](roadmap.md) · [依赖清单](tasks.yaml) · [接口与分工](contract.md) · [验收矩阵](acceptance.md)
 
 ## 所有线程共用的架构边界
 
-[架构决策](roadmap.md)采用独立应用复用旧大厅。新增业务放在 `packages/dedicated-server/`，复用 `packages/server/` 的实现并启动独立实例。传统网页和大厅保留 8080 / 8082，独立主机规划使用 8090 / 8083。公共改动仅允许向后兼容的扩展。每个任务按 [接口约定](contract.md) 分工，并在 PR 说明对旧模式的影响及 [兼容性验证](acceptance.md) 结果。任务依赖与并行次序不变。
+[架构决策](roadmap.md)采用独立应用复用旧大厅。新增业务放在 `packages/dedicated-server/`，复用 `packages/server/` 的实现并启动独立实例。传统网页和大厅保留 8080 / 8082，独立主机使用 8090 / 8083。公共改动仅允许向后兼容的扩展。每个任务按 [接口约定](contract.md) 分工，并在 PR 说明对旧模式的影响及 [兼容性验证](acceptance.md) 结果。任务依赖与并行次序不变。
 
 ## 验收分工
 

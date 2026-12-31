@@ -83,6 +83,7 @@ export async function connect(scope, endpoint, name, legacy = false) {
 				};
 				socket.addEventListener("message", event => count(event.data, record.received));
 				testSockets.set(socket, record);
+				window.lastConnection = { record, lobby: new URL(socket.url).host };
 				return socket;
 			},
 		});
@@ -255,10 +256,13 @@ export async function state(client) {
 		};
 		const leaked = players.some(p => p !== game.me && p.getCards("h").some(card =>
 			!p.getShownCards().includes(card) && visible(card)));
-		const socket = testSockets.get(game.ws);
+		// selfclose removes game.ws after the confirmed result. Preserve the
+		// identity of the last actual connection for the post-game checks.
+		const closed = _status.over && !game.ws && window.lastConnection;
+		const socket = closed ? closed.record : testSockets.get(game.ws);
 		const result = !!_status.over && /^战斗(胜利|失败|结束)$/.test(ui.dialog?.content?.firstElementChild?.textContent?.trim());
 		return {
-			origin: location.origin, lobby: game.ws && new URL(game.ws.url).host, roomId: game.roomId,
+			origin: location.origin, lobby: closed ? closed.lobby : game.ws && new URL(game.ws.url).host, roomId: game.roomId,
 			connected: game.ws?.readyState === WebSocket.OPEN && !!socket && !window.wrongLobby,
 			socket: socket?.id, sentResults: socket?.sent.result ?? 0, messages: socket?.received.exec ?? 0,
 			id: game.me?.playerid, online: owner ? !game.online : !!game.online && game.me?.playerid === game.onlineID && !game.observe,
