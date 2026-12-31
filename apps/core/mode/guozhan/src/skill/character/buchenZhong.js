@@ -1,3 +1,4 @@
+import { discardPlan } from "./discardPlan.js";
 import * as jinAI from "./jinDefianceAI.js";
 import { attitudeOf, isAlly, ownCount } from "../../ai/queries.js";
 import { game, get, lib, ui, _status } from "noname";
@@ -57,7 +58,19 @@ const discardClubs = () =>
 		.filter(c => get.suit(c) === "club").length;
 async function save(p, t) {
 	await p.draw(4);
-	const { cards } = await p.chooseToDiscard("he", 4, true).forResult();
+	const score = discardPlan(p, options => {
+		if (t.isIn() && t.isDying() && attitudeOf(p, t) > 0 && lib.filter.cardSavable(virtual("tao"), p, t)) {
+			// 每种花色只需一张。与结算相同，使用当前有效花色。
+			const suits = new Map();
+			for (const option of options) {
+				const suit = get.suit(option.card);
+				if (lib.suit.includes(suit) && !suits.has(suit)) suits.set(suit, option);
+			}
+			if (suits.size === 4) return [...suits.values()];
+		}
+		return options.slice(0, 4);
+	});
+	const { cards } = await p.chooseToDiscard("he", 4, true).set("ai", score).forResult();
 	if (new Set(cards?.map(c => get.suit(c))).size === 4 && t.isIn() && t.isDying()) await p.useCard(virtual("tao"), t);
 }
 function route(p, t, dir) {

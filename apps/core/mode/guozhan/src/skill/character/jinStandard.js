@@ -1,3 +1,4 @@
+import { isAlly } from "../../ai/queries.js";
 import { lib, game, get, ui, _status } from "noname";
 import {
 	aidCost, bloodCost, conscriptionTarget, contestTarget, counterCost, deflectCost, extraUseTarget, levyCard, levyTarget, linkedTarget,
@@ -414,6 +415,7 @@ const skills = {
 		},
 	},
 	ejue: {
+		check: (e, p) => e.player !== p && !isAlly(p, e.player),
 		trigger: { source: "damageBegin1" },
 		filter: (e, p) => !p.countCards("h") && sacrificialSkills(p).length > 0,
 		async content(e, t, p) {

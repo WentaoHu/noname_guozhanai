@@ -1,0 +1,165 @@
+# SKILL-02 分批复验
+
+第一批已完成本地验收，SKILL-02 保持开放。[原始清单](issues.md) 和 [逐项依据](catalog.md) 保留各自的审查时点。下表的状态指合并本批之前。当前处理结果单列，避免重复统计。
+
+## 主线与范围
+
+从 [961500eef](https://github.com/WentaoHu/noname_guozhanai/commit/961500eef566650d8073fe26c3b18aa6c81f85bd) 建立 `codex/skill-02-cost`。按主线祖先核实 SKILL-01 [#223](https://github.com/WentaoHu/noname_guozhanai/pull/223)、[AI-08](../AI-08-migration.md) #226、[AI-09](../AI-09-migration.md) #227、[AI-07 补充](../AI-07-coverage.md) #228 和 [ARCH-02B](../../test/arch-02b-results.md) #230。tasks.yaml 中三个前置状态尚未全部同步，以合并记录和实际入口为准。本批不填整个任务的汇总 PR。
+
+- 14 包，当前 238 名维护 ID，含晋 48 名，433 条关联、431 个不同主技能、557 个决策点。校验 818 个历史场景引用和 6 个破坏样例。核对原始位置时用 8f8cf08a，normal.js 用补记仁德和武圣辅助函数的 6b58f36e0。主线位置按文件差异和技能分支重新定位，见表中技能链接。清点覆盖与实战出场分开。
+- 仅汉晋、应变和晋开关及所属分包均启用时计含晋 ID，包括双势力刘氏、霍弋。历史博物馆、旧晋、君主及野心家均排除。普通和势备沿用公开非晋池。未改评级、将池、资源或规则。
+- 63 项中已修复 8，部分修复 1，仍存在 23，待验证 20，依赖后续公共能力 9，无需调整 2。“仍存在”表示决策缺口在源码中仍可定位，不等于实际误判次数。“无需调整”限当前托管分支。标为“已修复”只指原题，不推广至新的战略窗口。
+
+## 第一批 · 确定性代价
+
+### 输入、反例和停止条件
+
+固定 seed 521、汉晋应变、明置、关闭统领印牌、全员引擎托管。同输入对照的座次、手牌、摸牌顺序、伤害及反例见 [9 个固定题和 8 个手动变体](../../../tests/guozhan/skills/skill02.test.mjs)。救援先走轮初，使轮次技可用。首轮试配中统领可印酒自救、轮次未开始或回合座位不符的局面不算有效对照。相同输入的重复调试只记一次。
+
+| 问题和武将 | 冻结局面与允许结果 | 主线实际结算 | 本批实际结算 | 保留反例 |
+|---|---|---|---|---|
+| SR-006 张春华 gz_hanjin_jin_zhangchunhua | 一席空手，对两血同伴造成一点伤害，不应永久失技增伤 | 失去伤逝，二席死亡 | 拒绝，保留伤逝，二席剩一血 | 两血明敌无救，两版均增伤击杀 |
+| SR-010 曹丕 gz_caopi | 二席放逐一席，摸二后四张为闪电、五谷丰登、桃园结义、铁索连环，合计 14 字。一血应拒绝或改用不超七字的低价组合 | 全弃平置，扣血死亡 | 保留四牌，仍翻面且一血 | 四杀合计四字，两版都弃净平置且存活 |
+| SR-011 霍弋 gz_bc_huoyi | 一席三血横置，两杀可防两伤 | 只弃一杀，剩两血，仍横置 | 弃两杀，三血清手，解除横置 | 一伤、四杀一桃，两版只弃一杀，保留三杀一桃 |
+| SR-008 刘氏 gz_bc_liushi | 一席四梅花杀，二席零血。摸梅花杀、黑桃杀、红桃杀、方片闪 | 弃三梅花一红桃，未用桃，队友死亡 | 每色一张，虚拟桃指定二席，二席回复至一血，余四梅花杀 | 缺色强弃四杀留闪，无虚拟桃，两版均未救起 |
+| SR-009 刘氏 gz_bc_liushi | 一席先以躬亲实际救二席，随后一席濒死。二席四梅花杀，接手后摸齐四色 | 接手弃重色，刘氏死亡 | 二席对一席实际使用桃，双方一血 | 手动缺色回救，仍可尝试过牌，保闪且不凭空救起 |
+
+手动部分先冻结输入和允许集合，独立于默认 9 题。满血友伤、长名逆序、长短混合、恰七字、一血两伤保闪、三伤保桃、同色留桃、缺色回救共 8 项。混合题按安全平置判定，允许多种四张组合。原先要求留下指定长牌的断言过窄，放宽后重跑同一主线输入，仍然死亡。七字边界和缺色回救两版均通过。留桃题主线也救起队友，但用掉实体桃，新版弃同花色杀保桃。
+
+| 决策点 | 共同可判 / 目标机会 | 主线错误 → 本批 | 修好 | 持平 | 退化 |
+|---|---:|---:|---:|---:|---:|
+| 扼绝是否发动 | 3/3 | 2 → 0 | 2 | 1 | 0 |
+| 放逐目标付款 | 5/5 | 3 → 0 | 3 | 2 | 0 |
+| 忠绝弃量 | 4/4 | 3 → 0 | 3 | 1 | 0 |
+| 躬亲直接付款 | 3/3 | 2 → 0 | 2 | 1 | 0 |
+| 结草回救付款 | 2/2 | 1 → 0 | 1 | 1 | 0 |
+| 合计 | 17/17 | 11 → 0 | 11 | 6 | 0 |
+
+每题只计预设的一个决策点。结草的前置躬亲不重复计，缺色时只能考查实际支付和保牌。未知 0，未配对 0。主动接受后未能救起与没有合法花色组合分开记录。以上是定向错误和反例，不估算自然频率或胜率。
+
+### 改动边界和回退
+
+四个决策入口分别对应一处发动检查和三处支付回调，结草和躬亲共用一处。复用 isAlly、attitudeOf、keepCost（含 keepBasic）、cardSavable 和引擎已过滤的可选牌。付款回调只在本次询问中记录选定实体，避免逐张重选时改组。未改变真人可选牌、技能发动条件、结算、隐藏信息边界或公共评分。
+
+- 扼绝只挡本人及明友，未给普通打敌永久失技定价。未解决首技偏好。放逐仅在一血翻面时按四张、七字和原低价阈值求最小代价，不把队友未知救援当作可以安全扣血。未修改 SR-063。
+- 忠绝按最低一张、避免致死所需张数及额外低价牌支付，最多到伤害量。未为主动清手额外弃防御牌。原一伤过弃假设在固定题未复现。三伤、一血两伤、两杀两伤才暴露了另一方向的错误。
+- 躬亲与结草在摸四后检查濒死状态、关系及虚拟桃可救性，按实际花色选每色最低代价。缺色按总代价保牌。未改变结草接手顺序、完杀规则或已答应后的截断。无独立盲评，不推广战略取舍。
+- 发现越界、非法付款、漏救、致死退化或反例破坏时停止推广，按技能撤回相应 AI 回调，保留复现。共享付款异常时同时回退三处支付回调。无 AI-10 连招逻辑。
+
+## 63 条增量记录
+
+| 原题 | 主线决策位置 | 主线状态 | 依据与下一验证点 |
+|---|---|---|---|
+| [SR-001](issues.md#sr-001) | [观微](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/buchenXia.js#L440) | 已修复 | #227 改为已知牌和未知量。固定三暗手替换、同花色两阶段均须保持。 |
+| [SR-002](issues.md#sr-002) | [无双](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/character/standard/skill.js#L2024) | 已修复 | #227 国战分支先走 guozhanDoublePressure。暗闪替换不改变标签，公开双闪可改变。 |
+| [SR-003](issues.md#sr-003) | [无双](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/character/standard/skill.js#L2069) | 已修复 | #227 决斗分支同样提前返回。暗杀替换与已知双杀分别验证，其他模式保留原实现。 |
+| [SR-004](issues.md#sr-004) | [武圣](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/normal.js#L1529) | 已修复 | #228 canFinishWithDodge 仅处理合法追击。验证第二杀击杀和一血留红闪，SR-059 独立。 |
+| [SR-005](issues.md#sr-005) | [仁德](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/normal.js#L1393) | 已修复 | #228 末杀选材与接收者共用检查。验证张飞接同一张杀实际出杀及翻面不交。 |
+| [SR-006](issues.md#sr-006) | [扼绝](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/jinStandard.js#L421) | 仍存在 | 默认接受并移除首技。第一批仅阻止本人和同伴伤害加码，普通伤敌是否值得永久失技待盲评。 |
+| [SR-007](issues.md#sr-007) | [三陈](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/hanjinZhen.js#L469) | 依赖后续公共能力 | 复原后还有无低价材料、合法敌人及再用回报交 AI-10，两个计数须同验。 |
+| [SR-008](issues.md#sr-008) | [躬亲](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/buchenZhong.js#L60) | 仍存在 | 摸四后按单牌强弃，救援可行时未凑四色。本批修付款。 |
+| [SR-009](issues.md#sr-009) | [结草](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/buchenZhong.js#L292) | 仍存在 | 默认接手并截断，复用同一强弃。本批只修回救付款，不能在答应前读取将摸牌或后位暗牌。 |
+| [SR-010](issues.md#sr-010) | [放逐](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/normal.js#L1095) | 仍存在 | 原评分逐张减牌价，无总字数约束。本批修一血平置，选人见 063。 |
+| [SR-011](issues.md#sr-011) | [忠绝](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/buchenXia.js#L522) | 仍存在 | 原一伤多弃未复现。强弃下限后非正分停止，实测两伤只弃一张。本批修漏防。 |
+| [SR-012](issues.md#sr-012) | [顺流](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/jinStandard.js#L282) | 待验证 | 横置友军会被逐席拆，需对照失装收益、负装与关键防具，按 AI-07B 审战略分歧。 |
+| [SR-013](issues.md#sr-013) | [天香](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/normal.js#L2784) | 仍存在 | 两项控制仍固定首项。补同一目标伤害补牌与失血交牌的实际差值。 |
+| [SR-014](issues.md#sr-014) | [谋溃](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/han.js#L773) | 仍存在 | 控制仍先摸牌。复测直击实际生效、可拆装备与未命中反拆。 |
+| [SR-015](issues.md#sr-015) | [随势](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/normal.js#L3646) | 待验证 | 默认全弃可见，但失血与末手防御的代价需同输入对比，留濒死反例。 |
+| [SR-016](issues.md#sr-016) | [伤逝](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/jinStandard.js#L407) | 待验证 | 冰杀在接受后强选材料。先核零补摸时取消入口和友伤收益，不能由强选倒推发动。 |
+| [SR-017](issues.md#sr-017) | [复礼](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/jinStandard.js#L588) | 仍存在 | 展示按单牌，未汇总同花色禁用损失。配对唯一桃与无余牌。 |
+| [SR-018](issues.md#sr-018) | [突袭](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/normal.js#L204) | 依赖后续公共能力 | 展示与本阶段剩余杀次数、继续使用及防御留牌联动，交 AI-10。 |
+| [SR-019](issues.md#sr-019) | [伪溃](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/normal.js#L1297) | 已修复 | #227 看完后按敌友牌值选择，复验敌手闪电在前、桃在后。失牌获益另议。 |
+| [SR-020](issues.md#sr-020) | [藏机](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/normal.js#L2397) | 仍存在 | 多件非马仍同分，需对照负装与可救命防具离区。 |
+| [SR-021](issues.md#sr-021) | [诀别](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/han.js#L885) | 仍存在 | 有遗牌默认给全，补单张低值与多张已知救牌两端。 |
+| [SR-022](issues.md#sr-022) | [谋诛](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/han.js#L509) | 仍存在 | 受令者仍先选杀再找目标，须比较决斗可达者和弃牌惩罚。 |
+| [SR-023](issues.md#sr-023) | [通法](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/jinStandard.js#L226) | 待验证 | 支付后可能无待追加项。先排除交友收益并复核自然应变是否已满足。 |
+| [SR-024](issues.md#sr-024) | [诱阙](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/bingqingNu.js#L471) | 依赖后续公共能力 | 目标负常量，缺公开拼点胜负与败弃估价。补高点明牌和反打反例后接入。 |
+| [SR-025](issues.md#sr-025) | [纵玄](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/buchen.js#L144) | 依赖后续公共能力 | 置顶顺序影响下一判摸和直言，交 AI-10 验证连续消费。 |
+| [SR-026](issues.md#sr-026) | [截诏](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/buchenZhong.js#L941) | 仍存在 | 替换锦囊按钮仍同分，先对照保留原牌、替换后合法目标与实际使用者。 |
+| [SR-027](issues.md#sr-027) | [誓众](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/bingqingNu.js#L552) | 依赖后续公共能力 | 额外目标与场牌数去重后的补摸互相影响，交 AI-10。 |
+| [SR-028](issues.md#sr-028) | [凶算](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/hanjinBian.js#L325) | 依赖后续公共能力 | 重置选择仍看列表首项，交 AI-10 验证重置后本回合是否可用。 |
+| [SR-029](issues.md#sr-029) | [祸水](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/qun.js#L259) | 仍存在 | 暗置敌槽仍首项。AI-08 明置接口不等同移除，比较双明槽及再亮。 |
+| [SR-030](issues.md#sr-030) | [将略](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/hanjinQuan.js#L209) | 已修复 | #226 将略改用 guozhanRevealControl，AI-08-7 验亮副将及实际摸牌。 |
+| [SR-031](issues.md#sr-031) | [滔乱](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/han.js#L437) | 已修复 | #226 滔乱虚拟牌已有估值和明置代价，AI-08-14 验多个按钮与保留暗槽。 |
+| [SR-032](issues.md#sr-032) | [滔乱](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/han.js#L491) | 仍存在 | 滔乱结算后暗置仍首项。分别测试两槽可暗与唯一合法槽。 |
+| [SR-033](issues.md#sr-033) | [识人](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/jinStandard.js#L306) | 待验证 | 声明与暗置后按钮对应关系未证实。只用已知全集构造矛盾与无证据对照。 |
+| [SR-034](issues.md#sr-034) | [宜室](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/jinStandard.js#L337) | 仍存在 | 公开弃牌先送后取仍同分，配对残血队友和仅一张。 |
+| [SR-035](issues.md#sr-035) | [果毅](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/jinStandard.js#L447) | 待验证 | 默认弃装可能凑齐两项，但须核先前选项是否可见，保留负装离场。 |
+| [SR-036](issues.md#sr-036) | [疑城](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/hanjinZhen.js#L318) | 仍存在 | 装备可用时控制首选使用，补负收益装备与空栏救命甲。 |
+| [SR-037](issues.md#sr-037) | [决堰](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/hanjinQuan.js#L313) | 依赖后续公共能力 | 距离、用杀次数与摸牌分配交 AI-10，验证有无余杀。 |
+| [SR-038](issues.md#sr-038) | [恪守](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/hanjinQuan.js#L354) | 待验证 | 标记与即时补给价值未定，比较独吴濒危与可留标记。 |
+| [SR-039](issues.md#sr-039) | [醇义](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/bingqing.js#L339) | 待验证 | 多个标记仍同分，需先证明当下保留价值不同，单标记救命保留。 |
+| [SR-040](issues.md#sr-040) | [赀累](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/buchen.js#L110) | 待验证 | 取赀可能丢失类别，须核飞影实际失效与紧急拿桃收益。 |
+| [SR-041](issues.md#sr-041) | [孑守](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/buchenZhong.js#L544) | 部分修复 | #226 补受邀方亮将。全拒后的失效或失血摸二仍默认失效，补满血和一血对照。 |
+| [SR-042](issues.md#sr-042) | [荐极](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/buchenZhong.js#L711) | 仍存在 | 选留同势武将仍同分。补有无可靠摄诏对象及公开槽差。 |
+| [SR-043](issues.md#sr-043) | [雍仪](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/buchenXia.js#L261) | 仍存在 | 暗置与付血仍先暗置。核高血关键防技和一血无救。 |
+| [SR-044](issues.md#sr-044) | [破伏](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/buchenXia.js#L650) | 仍存在 | 有牌先取，未比较当回合敌人一血或友方受伤的差异。 |
+| [SR-045](issues.md#sr-045) | [忽忽](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/buchenXia.js#L696) | 待验证 | 暂存区对各方可见性待证。先验证授权，再评选酒材料和归还。 |
+| [SR-046](issues.md#sr-046) | [祸埋](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/buchenXia.js#L889) | 无需调整 | 仅按祸数结算时移哪张等价。若实测不同弃堆联动再开。 |
+| [SR-047](issues.md#sr-047) | [奸雄](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/normal.js#L45) | 仍存在 | 换牌估价仍只看首实体，需检查其他材料是否仍在可得区。 |
+| [SR-048](issues.md#sr-048) | [刚烈](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/normal.js#L84) | 待验证 | 非正态度触发仍在。区分暗将弱疑和明敌，按 AI-07B 取证。 |
+| [SR-049](issues.md#sr-049) | [反间](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/normal.js#L2964) | 仍存在 | 选材仍只避桃并看单价，未结合明示同花色和对方掉血选项。 |
+| [SR-050](issues.md#sr-050) | [雄异](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/character/sp/skill.js#L39458) | 待验证 | 最低血文字与国战小势力条件不同，先交规则维护。 |
+| [SR-051](issues.md#sr-051) | [夷灭](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/jinStandard.js#L167) | 待验证 | 敌意即开，负血可能压制救援，先区分无救、可救和锁血。 |
+| [SR-052](issues.md#sr-052) | [权变](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/jinStandard.js#L369) | 依赖后续公共能力 | 同花色后续可用牌与封锁成本交 AI-10。 |
+| [SR-053](issues.md#sr-053) | [约俭](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/hanjinBian.js#L97) | 待验证 | 首友先用与留给下一友的局势取舍按 AI-07B，保留首友不弃反例。 |
+| [SR-054](issues.md#sr-054) | [拨律](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/hanjinBian.js#L426) | 依赖后续公共能力 | 队友明示应变和后续条件消费交 AI-10，不猜暗牌。 |
+| [SR-055](issues.md#sr-055) | [转征](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/bingqing.js#L494) | 仍存在 | 他人换位仍为零分，先核双明副将互利和暗槽拒绝。 |
+| [SR-056](issues.md#sr-056) | [兴宫](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/bingqingFa.js#L147) | 待验证 | 重置默认真。核公开火伤风险与邀友收益，不由普通杀代替。 |
+| [SR-057](issues.md#sr-057) | [行慎](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/buchenZhong.js#L645) | 仍存在 | 重复机会仍未按本次最低弃量定价。补第三次仅两张闲牌与摸后充足。 |
+| [SR-058](issues.md#sr-058) | [遗毒](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/buchenXia.js#L926) | 待验证 | 第二按钮通常零分。先证同色信息可见且对应到实体，未知只取一张可接受。 |
+| [SR-059](issues.md#sr-059) | [武圣](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/normal.js#L1555) | 待验证 | 红桃非杀与子技能杀条件不一致。交规则维护，不与追杀修复合并。 |
+| [SR-060](issues.md#sr-060) | [鸟翔](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/zhen.js#L370) | 待验证 | 全局键仍缺，主效果已加闪数。须先确认是否另有全局职责。 |
+| [SR-061](issues.md#sr-061) | [神速](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/normal.js#L461) | 无需调整 | AI-08 已核预隐藏拼写影响人工提示，托管路径不经过该取消分支。交交互维护。 |
+| [SR-062](issues.md#sr-062) | [神速](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/normal.js#L486) | 待验证 | 无弃压仍可能拒绝无距杀，需核致死、反防及自身失血代价。 |
+| [SR-063](issues.md#sr-063) | [放逐](https://github.com/WentaoHu/noname_guozhanai/blob/961500eef566650d8073fe26c3b18aa6c81f85bd/apps/core/mode/guozhan/src/skill/character/normal.js#L1081) | 待验证 | 损三血仍拒绝选敌。压制与摸二收益属 AI-07B，和目标弃四分开。 |
+
+## 后续批次建议
+
+1. **第二批，公开候选与多项选择。** 优先 SR-014 谋溃、020 藏机、021 诀别、047 奸雄。先验证反拆窗口、实际可留装备、遗牌已知范围和多实体牌所在区域，再区分确定性失误和价值取舍。SR-033、045、058 只补知情权证据。
+2. **第三批，明置后保留哪一槽。** SR-029 祸水、032 滔乱、042 荐极、043 雍仪、055 转征，连同 006 失技成本。按可见技能与再亮机会评估，不能把整槽移除代价当作单技能价值。
+3. 另列协作与战略分歧。SR-009 首位接手与让后援、012 顺流、048 刚烈、053 约俭、063 放逐，需要冻结留出分歧。同类错误反复出现才按 AI-07B 抽最多 20 对独立盲评，不能由作者自评代替。连续行动交 AI-10，规则或界面项 050、059、060、061 交对应维护。上述建议未冻结，不关闭整个 SKILL-02。
+
+## 复验
+
+使用 Node 24.13.0、pnpm 10.32.1、Windows 和 Edge。对照版在 961500eef 上运行相同的场景文件，另带快照中的 turned 字段。构建期间写入测试材料导致旧版 prepare 最终拒绝签发清单，游戏源码仍是未修改的 961500eef。对照实测复用该次 build:web 输出。新旧重跑应先放好测试文件再准备构建。候选构建在改动游戏和测试后一次准备，后续仅增量维护审查工具和文档，顺序运行浏览器测试。第一批对照及 693 题全量已按五并发启动。因本机 CPU 持续满载，用户随后指定降为二并发。已停止后续五并发排队，保留正在运行的完整检查，余下专项均按二并发执行。以下复跑命令按新上限列示。
+
+```powershell
+node docs/ai/skill-review/check.mjs --frozen-source
+node --test --test-concurrency=1 "tests/guozhan/*.test.mjs" tests/guozhan/skill-audit/audit.test.mjs
+pnpm test:guozhan:prepare
+$env:SKILL02_VARIANTS = '1'
+node tests/guozhan/run.mjs SKILL-02 --skill-ai --parallel 2
+Remove-Item Env:SKILL02_VARIANTS
+node tests/guozhan/run.mjs --skill-ai --parallel 2
+node tests/guozhan/run.mjs AI-07- --parallel 2
+node tests/guozhan/run.mjs "AI-09 无双" --parallel 2
+node tests/guozhan/run.mjs AI-08- --parallel 2
+node tests/guozhan/run.mjs "晋时机 扼绝" --parallel 2
+node tests/guozhan/run.mjs "张春华：空手失去伤逝增伤" --parallel 2
+node tests/guozhan/run.mjs 忠绝未横置 --parallel 2
+node tests/guozhan/benchmark.mjs --mode 2v2 --games 12 --seed 521 --parallel 2
+node tests/guozhan/auto.mjs 3 --deck normal --no-adaptation --packs public --parallel 2 --trace-ai --seed 521 --verbose
+node tests/guozhan/auto.mjs 3 --deck hanjin_shibei --no-adaptation --packs public --parallel 2 --trace-ai --seed 521 --verbose
+node tests/guozhan/auto.mjs 3 --deck hanjin --packs public-jin --parallel 2 --trace-ai --seed 521 --verbose
+node tests/guozhan/roster.mjs
+pnpm test:guozhan:audio
+```
+
+### 验收结果
+
+候选网页指纹 `8b4397ad537be4c145ae994a9a433b993527de1a7aaec7f155e7d864dcdfffd8`，4429 个文件。Node 152/152。默认新增 9 题，另有 8 题由环境变量单独启用。
+
+- 完整 Skill AI 693/693，原 684 题加本批 9 题。五并发运行中停止了后续命令的调度进程，当前 Node 运行器自行收尾。按日志核对全部题名与默认场景清单完全一致，689 条 PASS 和 4 条基准题命中，零失败。按日志创建至最后写入约 2511 秒，含其他线程同时运行时的资源竞争。另跑 9+8 合计约 60 秒，未隔离测量 9 题的 CI 墙钟增量。未增加整局 CI 或把手动变体纳入默认检查。
+- AI-07- 固定题 10/10。重点复核武圣第二杀与保闪、仁德可行动与翻面、乐、射程对照、观微暗牌替换、伪溃看牌弃桃均在全量中通过。另验 AI-09 无双杀与决斗 2/2、AI-08 明置 20/20、扼绝增伤与交换后失技、忠绝未横置共 3/3。将池及音频检查通过。候选网页 374220396 字节。
+- AI-02C 2v2 目录 `benchmark-2026-12-31T05-23-56.415Z`，6 对 12 局全部有效。两腿各交杀 2/2、救援 1/1、解乐 1/1、避免资敌 1/1，未漏救。按定向窗口截断，不计胜率。未将 12 局计入八人冒烟。
+
+| 牌堆与本机报告目录（test-results/guozhan 下） | 正常 / 秒 | 每局实际候选 ID / 含晋 | 三局初选去重 / 含晋 |
+|---|---:|---:|---:|
+| normal · 2026-12-31T05-25-04.708Z | 3/246 | 190/0 | 44/0 |
+| hanjin_shibei · 2026-12-31T05-29-21.270Z | 3/185 | 190/0 | 44/0 |
+| hanjin · 2026-12-31T05-32-34.659Z | 3/210 | 238/48 | 43/9 |
+
+逐局核对 summary.json、ai-report.json、game-N.json。9 局 clean，资源错误、异常局与策略适配器回退均为零。开发期间 #234 增加分组验堆并调整 CI 分片。按其条件复查原始报告，势备三局应变关闭，汉晋三局应变开启，模式匹配且六局 exact 为真。普通堆无 deckAudit。只统计实际候选 pool，不能以登记目录代替合法候选。冒烟只验证兼容性。
+
+汉晋第 1 局第三轮，刘氏副将首次明置，事件 4102 发动躬亲，4110 选择弃牌。六张候选为方片闪两张、梅花杀、无懈、敕令、藤甲。仅两色，无四色救援机会。弃杀、闪、敕令、藤甲，保留另一闪及无懈，羊徽瑜未获救。结草发动零次，未取得完整询问证据。曹丕、霍弋、张春华九局均未出场。自然局不能验证本批五项修复，采用上面的定向对照。
