@@ -28,11 +28,26 @@ export class GetGuozhan extends Get {
 		return control(player, context);
 	}
 
-	guozhanLockedReveal(player) {
-		const slots = [0, 1].filter(i => player.isUnseen(i) &&
-			get.character(player["name" + (i + 1)], 3).some(skill => get.is.locked(skill)));
+	guozhanLockedRevealSlots(player) {
+		if (player.hasSkillTag("nomingzhi", false, null, true)) return [];
+		const slots = [0, 1].filter(i => {
+			const name = player["name" + (i + 1)];
+			return name && player.isUnseen(i)
+				&& get.character(name, 3)?.some(skill => get.is.locked(skill))
+				&& game.checkMod(player, name, "unchanged", "guozhanRevealEnabled", player) !== false;
+		});
 		if (slots.length === 2) slots.push(2);
-		return reveal(player, [-1, ...slots], { random: () => 0 }).score;
+		return slots;
+	}
+
+	guozhanLockedReveal(player) {
+		return reveal(player, [-1, ...this.guozhanLockedRevealSlots(player)], { random: () => 0 }).score;
+	}
+
+	guozhanDingjunCanTarget(source, recipient, target) {
+		return target !== source && target !== recipient
+			&& this.inpileVCardList(link => link[2] === "sha")
+				.some(link => recipient.canUse({ name: "sha", nature: link[3], isCard: true }, target));
 	}
 
 	guozhanDoublePressure(player, target, name) {
