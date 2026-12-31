@@ -454,17 +454,24 @@ async function state(client) {
 	}
 }
 
-async function draw(match, round, auto = true) {
+async function draw(match, round) {
 	await Promise.all(round.clients.map(select));
 	await match.scope.wait(async () => (await Promise.all(round.clients.map(state))).every(s => s.seats.length === 8 && s.hand), "两客实际发到起手牌");
-	if (auto) {
-		for (const client of round.clients) await client.page.evaluate(() => { if (!ds._status.auto) ds.ui.click.auto(); });
-	}
+}
+
+async function respondWhilePlaying(clients) {
+	const states = await Promise.all(clients.map(state));
+	await Promise.all(clients.map((client, i) => {
+		const seat = states[i];
+		return seat.choosing && !seat.dead && !seat.over ? respond(client) : false;
+	}));
+	return states;
 }
 
 async function leaveDead(match, round) {
 	await writeFile(match.log + ".end", round.roomId + "\nallHumansDeadAndLeft");
-	await match.scope.wait(async () => (await Promise.all(round.clients.map(state))).every(s => s.dead && !s.over), "两席真实阵亡仍留房", 60000);
+	await match.scope.wait(async () => (await respondWhilePlaying(round.clients)).every(s => s.dead && !s.over),
+		"两席真实阵亡仍留房", 60000);
 	assert.equal(match.service.trace.phase, "playing");
 	await closeClients([round.clients[0]]);
 	const observing = await state(round.clients[1]);
@@ -497,15 +504,12 @@ for (const reason of ["normal", "allHumansDeadAndLeft"]) {
 		const bytes = await readFile(base, "utf8");
 		const match = await start(box, ["--config", base, "--deck", "yingbian", "--packs", "buchen", "--choice", "8"]);
 		const first = await enter(match);
-		await draw(match, first, reason !== "normal");
+		await draw(match, first);
 		const seats = (await Promise.all(first.clients.map(state)))[0].seats;
 		if (reason === "normal") {
 			await writeFile(match.log + ".end", first.roomId + "\nnormal");
 			await match.scope.wait(async () => {
-				const states = await Promise.all(first.clients.map(state));
-				// Real manual responses keep remote callbacks in their normal
-				// manual path while the six server-side seats use engine AI.
-				await Promise.all(first.clients.map((client, i) => states[i].choosing && !states[i].over ? respond(client) : false));
+				const states = await respondWhilePlaying(first.clients);
 				return states.every(s => s.over && s.result);
 			}, "双客收到正常结算", 60000);
 		} else {
@@ -516,7 +520,7 @@ for (const reason of ["normal", "allHumansDeadAndLeft"]) {
 		assert.deepEqual(second.armed.settings, first.armed.settings);
 		assert.ok(second.pile.yingbian && second.choices.every(choice => choice.count === 8));
 		packs(second, ["guozhan_shi", ...aliases.buchen]);
-		await draw(match, second, false);
+		await draw(match, second);
 		assert.ok((await state(second.clients[0])).seats.every(id => !seats.includes(id)));
 		await shutdown(match);
 		await closeClients(second.clients);
