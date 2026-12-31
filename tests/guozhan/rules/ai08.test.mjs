@@ -40,6 +40,11 @@ export const scenarios = [
 	scene("16", "姜维阵法召唤优先亮闺秀", core, [seat("shu", "jiangwei", "zhaoyun"), wei, wu]),
 	scene("17", "首亮、珠联、换将和已领奖励", pair),
 	scene("18", "同一公开场面更换对手暗将不改判", plain, [{ ...wei, hidden: ["vice"] }, wu]),
+	{ ...scene("19", "郭汜马腾可取消亮将，再单独明置马腾", seat("qun", "guosi", "mateng")), bots: true,
+		decisions: [
+			{ type: "chooseControl", player: 1, skill: "_mingzhisuodingji", result: 1 },
+			{ type: "chooseControl", player: 1, skill: "_mingzhisuodingji", result: 0 },
+		] },
 ];
 
 export async function assertReveal(id) {
@@ -131,6 +136,13 @@ export async function assertReveal(id) {
 		const before = decide();
 		other.reinit(other.name2, "gz_guojia", false);
 		check(before.slot >= 0 && JSON.stringify(decide()) === JSON.stringify(before), "暗将泄漏");
+	} else if (id === "19") {
+		const skill = "_mingzhisuodingji";
+		check(lib.skill[skill].filter({}, p) && get.guozhanLockedRevealSlots(p).join() === "1", "仅带马术的副将可亮");
+		await p.useSkill(skill);
+		check(p.isUnseen() && p.identity === "unknown" && lib.skill[skill].filter({}, p), "取消后保持暗置且仍可亮");
+		await p.useSkill(skill);
+		check(p.isUnseen(0) && !p.isUnseen(1) && !lib.skill[skill].filter({}, p), "仅明置马腾");
 	} else if (id === "1" || id === "6c") {
 		await other.loseHp(other.hp);
 		check(window.trace.some(e => e.skill === "_mingzhi2" || e.event === "_mingzhi2"), "未触发隐藏技能");
@@ -160,6 +172,6 @@ export async function assertReveal(id) {
 		if (id === "9") check(!p.isUnseen(0) && p.isUnseen(1), "玩家选择");
 		if (id === "8") check(!p.isUnseen(), "空等");
 	}
-	if (["6b", "6c", "9"].includes(id)) check(!calls.length, "不应评分");
+	if (["6b", "6c", "9", "19"].includes(id)) check(!calls.length, "不应评分");
 	else check(calls.length && !calls.some(c => c.fallback), "未走策略或回退 " + JSON.stringify(calls));
 }

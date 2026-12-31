@@ -150,7 +150,7 @@ export function zhengbiReturn(card) {
 function dingjunScore(player, recipient, victim, nature) {
 	if (victim === player || victim === recipient || !isEnemy(player, victim) || !isEnemy(recipient, victim)) return 0;
 	const attack = { name: "sha", nature, isCard: true };
-	if (!recipient.canUse(attack, victim, false)) return 0;
+	if (!recipient.canUse(attack, victim)) return 0;
 	const effect = get.effect(victim, attack, recipient, player);
 	if (effect <= 0) return 0;
 	return get.guozhanFocusScore(player, victim, { engine: effect, card: attack, source: recipient });
