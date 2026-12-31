@@ -252,7 +252,7 @@ tasks:
     migration: migration
     optional: false
     status: merged
-    pr: null
+    pr: 273
   - id: SKILL-03
     title: "全池技能 AI 复核"
     type: evaluation
