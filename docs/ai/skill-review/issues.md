@@ -36,26 +36,26 @@
 
 ## SR-004
 
-**关羽 · 武圣** · P1 · 高 · 历史复现，当前未重跑 · AI-07 历史定向
+**关羽 · 武圣** · P1 · 高 · 定向复现并修正，泛化待复核 · AI-07 扩展 a416f61d0 → fdcae047b
 
 - **局面**　关羽张飞普通杀后余红闪，仍能再杀致死
-- **[当前路径](https://github.com/WentaoHu/noname_guozhanai/blob/8f8cf08a24502c562e954b6755b21db1e7ffd16f/apps/core/mode/guozhan/src/skill/character/normal.js#L1526)**　AI-07 原生第3题两版均止步，主动材料为5减价值，具体短路点未定
+- **[当前路径](https://github.com/WentaoHu/noname_guozhanai/blob/8f8cf08a24502c562e954b6755b21db1e7ffd16f/apps/core/mode/guozhan/src/skill/character/normal.js#L1526)**　原主动材料为 5 减价值。关张首杀后，红闪从 −2 调整为 6，第二杀实际击杀。保留一血防御反例
 - **验收方向**　记录二次候选、顺序和材料分，确认可杀则续杀
 - **保留反例**　次数用完或无把握且需末闪
 - **去向**　SKILL-02 · AI-10
-- **回调对照**　构造价值6的红闪，主动选材为负一，响应为正。未证明原题取值。
+- **回调对照**　seed 521 固定第 3 题原版只出普通杀，候选追加武圣。第 4 题两版均保留红闪。未放开无次数、需保留第三方等情形
 - **历史分母**　AI-07 原生六题中五个致死机会漏一，非武圣单技分母
 
 ## SR-005
 
-**刘备 · 仁德** · P1 · 高 · 历史复现，当前未重跑 · AI-07 历史定向
+**刘备 · 仁德** · P1 · 高 · 定向复现并修正，泛化待复核 · AI-07 扩展 a416f61d0 → fdcae047b
 
 - **局面**　刘备可交杀，张飞能接杀打到敌人
-- **[当前路径](https://github.com/WentaoHu/noname_guozhanai/blob/8f8cf08a24502c562e954b6755b21db1e7ffd16f/apps/core/mode/guozhan/src/skill/character/normal.js#L1390)**　AI-07 seed 521 两版未交，满血少手是需要排查的分支
+- **[当前路径](https://github.com/WentaoHu/noname_guozhanai/blob/8f8cf08a24502c562e954b6755b21db1e7ffd16f/apps/core/mode/guozhan/src/skill/character/normal.js#L1390)**　末张杀无法有效自用时检查下家获牌、行动与射程。五个可交窗口从 0/5 到 5/5，翻面反例两版均 5/5
 - **验收方向**　比较自用与友军可达追击，检查赠牌后实际消费
 - **保留反例**　张飞翻面或被乐
 - **去向**　SKILL-02 · AI-07B
-- **回调对照**　构造两手价值4的杀，满血四时负一，三血时六。未证明原题拒绝原因。
+- **回调对照**　seed 521 刘备交杀候选由 −1 到 8，张飞使用原牌攻击第三席。下家有乐或无射程的固定题仍保留杀
 - **历史分母**　AI-07 第1组交杀和翻面反例共两题，通过一题
 
 ## SR-006

@@ -59,3 +59,19 @@ export function scoreTarget(goal, action) {
 			defense ? "defended" : lethal ? "uncertain" : "attrition",
 			...(counter ? ["retaliation"] : []), ...(support ? ["known-follow-up"] : [])] };
 }
+
+// A delay denies the next play phase. The engine strongly weights forced
+// discards (and thus low HP). In a three-sided fight, also price the usable
+// hand that would be locked, not a second copy of camp threat or kill value.
+export function scoreDelay(goal, engine, hand, tempo) {
+	const before = goal.ours - Math.max(goal.enemy, goal.rival);
+	const after = goal.ours - Math.max(goal.enemy - tempo, goal.rival);
+	const immediate = engine / (1 + engine / 2);
+	const denied = tempo > 0 ? 0.55 * Math.min(hand, 6) * (1 + tempo) / 2 : 0;
+	const balance = after - before;
+	return {
+		goal, before, after, certain: false, parts: { immediate, denied, balance },
+		score: immediate + denied + balance,
+		reasons: [goal.preserve ? "preserve-third" : "pressure", "delay"],
+	};
+}

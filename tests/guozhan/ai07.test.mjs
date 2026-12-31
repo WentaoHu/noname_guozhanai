@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { assessCamp, objective, scoreTarget } from "../../apps/core/mode/guozhan/src/ai/strategy/focus.js";
+import { assessCamp, objective, scoreDelay, scoreTarget } from "../../apps/core/mode/guozhan/src/ai/strategy/focus.js";
 
 const seat = (side, life, cards = 0, tempo = 1, rank = 4) => ({ side, life, cards, tempo, rank });
 const ours = seat("shu", 3, 1);
@@ -64,4 +64,28 @@ test("AI-07-6 no victory bonus from hidden rescue, redirects or lethal retaliati
 	for (const key of ["uncertain", "defense", "fatalCounter"]) {
 		assert.equal(hit(g, { ...end, [key]: true }).parts.finish, 0);
 	}
+});
+
+test("AI-07 delay discounts discard pressure and rechecks skipped phases", () => {
+	const opponent = seat("wu", 1, 1, 1.2);
+	const loaded = seat("wei", 4, 3, 0.8);
+	const rows = [ours, opponent, loaded];
+	const weakDelay = scoreDelay(goal(rows, opponent), 34, 1, 1.2);
+	const delay = scoreDelay(goal(rows, loaded), 2.6, 3, 0.8);
+	assert.ok(delay.score > weakDelay.score && delay.after > delay.before);
+	const skipped = scoreDelay(goal(rows, loaded), 2.6, 3, 0);
+	assert.equal(skipped.parts.denied, 0);
+	assert.equal(skipped.after, skipped.before);
+	assert.ok(skipped.score < weakDelay.score);
+});
+
+test("AI-07 keeps at least 100 uniquely named integration scenarios", async () => {
+	const cases = [];
+	for (const file of ["rules/ai07", "rules/ai07-matrix", "skills/ai07"]) {
+		const { scenarios } = await import("./" + file + ".test.mjs");
+		cases.push(...scenarios);
+	}
+	assert.ok(cases.length >= 100);
+	assert.equal(new Set(cases.map(s => s.name)).size, cases.length);
+	assert.ok(cases.every(s => s.name.includes("AI-07") && s.bots === "all"));
 });
