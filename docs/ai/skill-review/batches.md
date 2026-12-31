@@ -1,6 +1,6 @@
 # SKILL-02 分批复验
 
-第一批已完成本地验收，SKILL-02 保持开放。[原始清单](issues.md) 和 [逐项依据](catalog.md) 保留各自的审查时点。下表的状态指合并本批之前。当前处理结果单列，避免重复统计。
+[第一批 PR #236](https://github.com/WentaoHu/noname_guozhanai/pull/236) 已完成本地验收，SKILL-02 保持开放。[原始清单](issues.md) 和 [逐项依据](catalog.md) 保留各自的审查时点。下表的状态指合并本批之前。当前处理结果单列，避免重复统计。
 
 ## 主线与范围
 
