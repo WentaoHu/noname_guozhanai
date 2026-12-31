@@ -1,6 +1,7 @@
-# 直接合并依赖。status 是规划时的快照，执行前核查 main 和 PR。
+# 仅列可执行任务。DS-01F、DS-03 为分组。depends_on 是直接合并依赖，phase 只作排期。
+# merged 指实现已合入，不等于实机验收。开工前核实 main、在途 PR 和验收报告。
 schema_version: 1
-baseline: "31c4ecaf41085a193c2906a14ab837958c2afab1"
+baseline: "6380427aa458fd364363a9ece1697a7887ba7c58"
 tasks:
   - id: DS-00
     title: "主机与座位审计"
@@ -8,61 +9,109 @@ tasks:
     phase: 1
     depends_on: []
     model: "Astra High"
-    status: planned
+    status: merged
+    pr: 237
   - id: DS-01A
     title: "本地启动与资源基线"
     doc: DS-01A.md
     phase: 1
     depends_on: []
     model: "Sol High"
-    status: planned
+    status: merged
+    pr: 239
   - id: DS-01B
     title: "无界面主机与真人入座"
     doc: DS-01B.md
     phase: 1
     depends_on: [DS-00]
     model: "Astra High"
-    status: planned
+    status: merged
+    pr: 247
   - id: DS-01C
     title: "对局循环与提前结束"
     doc: DS-01C.md
     phase: 1
     depends_on: [DS-00]
     model: "Astra Medium"
-    status: planned
+    status: merged
+    pr: 245
   - id: DS-01D
     title: "双客机黑盒验收"
     doc: DS-01D.md
     phase: 1
     depends_on: []
     model: "Sol High"
-    status: planned
+    status: merged
+    pr: 240
   - id: DS-01E
     title: "接线、连续两局与发布验收"
     doc: DS-01E.md
     phase: 1
     depends_on: [DS-01A, DS-01B, DS-01C, DS-01D]
     model: "Astra High"
+    status: merged
+    pr: 256
+  - id: DS-01F1
+    title: "联机选项审计与配置接口"
+    doc: DS-01F1.md
+    phase: 2
+    depends_on: [DS-01E]
+    model: "Astra High"
+    status: planned
+  - id: DS-01F2
+    title: "房间配置文件与持久化"
+    doc: DS-01F2.md
+    phase: 2
+    depends_on: [DS-01F1]
+    model: "Sol High"
+    status: planned
+  - id: DS-01F3
+    title: "主机应用配置与跨局继承"
+    doc: DS-01F3.md
+    phase: 2
+    depends_on: [DS-01F2]
+    model: "Astra High"
+    status: planned
+  - id: DS-03A
+    title: "单房管理员与开局控制"
+    doc: DS-03A.md
+    phase: 2
+    depends_on: [DS-01F3]
+    model: "Astra High"
+    status: planned
+  - id: DS-03B
+    title: "手机复用传统设置菜单"
+    doc: DS-03B.md
+    phase: 2
+    depends_on: [DS-01F1]
+    model: "Astra High"
+    status: planned
+  - id: DS-03C
+    title: "手机配置集成与实机验收"
+    doc: DS-03C.md
+    phase: 2
+    depends_on: [DS-03A, DS-03B]
+    model: "Astra High"
     status: planned
   - id: DS-02
     title: "多房间与会话隔离"
     doc: DS-02.md
     phase: 2
-    depends_on: [DS-01E]
+    depends_on: [DS-01F3]
     model: "Sol High"
     status: planned
-  - id: DS-03
-    title: "管理权限与房主移交"
-    doc: DS-03.md
+  - id: DS-03D
+    title: "多房间管理权限隔离"
+    doc: DS-03D.md
     phase: 2
-    depends_on: [DS-02]
+    depends_on: [DS-02, DS-03C]
     model: "Astra Medium"
     status: planned
   - id: DS-04
     title: "断线、临时托管与恢复"
     doc: DS-04.md
     phase: 2
-    depends_on: [DS-03]
+    depends_on: [DS-03C]
     model: "Astra High"
     status: planned
   - id: DS-05
@@ -76,7 +125,7 @@ tasks:
     title: "私人大厅与房间邀请"
     doc: DS-06.md
     phase: 3
-    depends_on: [DS-03, DS-04]
+    depends_on: [DS-03D, DS-04]
     model: "Sol High"
     status: planned
   - id: DS-07
