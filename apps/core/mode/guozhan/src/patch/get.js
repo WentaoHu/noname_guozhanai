@@ -20,6 +20,11 @@ import {
 let assessing = false;
 
 export class GetGuozhan extends Get {
+	guozhanLogPlayerName(player) {
+		if (!player.name1 || !player.name2 || player.isUnseen(2)) return this.translation(player);
+		return `${this.translation(player.name1)}／${this.translation(player.name2)}`;
+	}
+
 	guozhanReveal(player, options, context) {
 		return reveal(player, options, context);
 	}

@@ -9256,8 +9256,16 @@ ${e instanceof Error ? e.stack : String(e)}`);
 		Array.from(arguments).forEach(value => {
 			const itemtype = get.itemtype(value);
 			if (itemtype == "player" || itemtype == "players") {
-				str += `<span class="bluetext">${get.translation(value)}</span>`;
-				str2 += get.translation(value);
+				let name;
+				if (get.guozhanLogPlayerName) {
+					name = itemtype === "players"
+						? value.map(player => get.guozhanLogPlayerName(player)).join("、")
+						: get.guozhanLogPlayerName(value);
+				} else {
+					name = get.translation(value);
+				}
+				str += `<span class="bluetext">${name}</span>`;
+				str2 += name;
 			} else if (itemtype == "cards" || itemtype == "card" || (typeof value == "object" && value && value.name)) {
 				str += `<span class="yellowtext">${get.translation(value)}</span>`;
 				str2 += get.translation(value);

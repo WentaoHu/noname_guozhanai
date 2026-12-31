@@ -101,6 +101,12 @@ export async function runScenario(event) {
 		actual.phases = trace.filter(entry => lib.phaseName.includes(entry.event)).map(entry => entry.event);
 		actual.orders = trace.filter(entry => entry.event === "chooseJunlingControl").map(entry => [entry.player, entry.junling]);
 		assertState(actual, scenario.expect, trace);
+		if (scenario.expectLogs) {
+			const lines = Array.from(ui.sidebar.children, entry => entry.textContent.trim());
+			for (const expected of scenario.expectLogs) {
+				if (!lines.includes(expected)) throw Error("记录缺少 " + expected + "，实际记录 " + JSON.stringify(lines));
+			}
+		}
 		for (const [seat, expected] of Object.entries(scenario.expectSeats || {})) {
 			try {
 				assertState(snapshot(seats[Number(seat) - 1]), expected, trace);
