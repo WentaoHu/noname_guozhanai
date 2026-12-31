@@ -57,6 +57,10 @@ export function clickSwitcher() {
 	}
 	var node = this;
 	this.classList.add("on");
+	if (this._link.config.openSwitcher) {
+		this._link.config.openSwitcher(this._link.menu, () => node.classList.remove("on"));
+		return;
+	}
 	if (this._link.menu) {
 		var pos1 = this.lastChild.getBoundingClientRect();
 		var pos2 = ui.window.getBoundingClientRect();
@@ -148,17 +152,17 @@ export function createMenu(connectMenu, tabs, config) {
 	});
 	if (connectMenu) {
 		menu.classList.add("center");
-		menuContainer.classList.add("centermenu");
+		config.position.classList.add("centermenu");
 	}
 	var menuTab = ui.create.div(".menu-tab", menu);
 	var menuContent = ui.create.div(".menu-content", menu);
-	if (lib.config.mode === "connect") {
+	if (config.close || lib.config.mode === "connect") {
 		menu.classList.add("online-menu");
 		const close = document.createElement("button");
 		close.type = "button";
 		close.className = "online-close";
 		close.textContent = "关闭";
-		close.addEventListener("click", () => clickContainer.call(config.position, connectMenu));
+		close.addEventListener("click", config.close || (() => clickContainer.call(config.position, connectMenu)));
 		menu.appendChild(close);
 	}
 	var clickTab = function () {
@@ -173,7 +177,7 @@ export function createMenu(connectMenu, tabs, config) {
 		this.classList.add("active");
 		menuContent.appendChild(this._link);
 	};
-	ui.click.menuTab = function (tab) {
+	const selectTab = function (tab) {
 		for (var i = 0; i < menuTab.childNodes.length; i++) {
 			if (menuTab.childNodes[i].innerHTML == tab) {
 				clickTab.call(menuTab.childNodes[i]);
@@ -181,6 +185,7 @@ export function createMenu(connectMenu, tabs, config) {
 			}
 		}
 	};
+	if (!config.close) ui.click.menuTab = selectTab;
 	var pages = [];
 	for (var i = 0; i < tabs.length; i++) {
 		var active = i === (config.init || 0);
@@ -196,7 +201,7 @@ export function createConfig(config, position) {
 	var node = ui.create.div(".config", config.name);
 	node._link = { config: config };
 	if (!config.clear) {
-		if (config.name != "开启") {
+		if (!config.noIntro && config.name != "开启") {
 			if (config.name == "屏蔽弱将") {
 				config.intro = "强度过低的武将（孙策除外）不会出现在选将框，也不会被AI选择";
 			} else if (config.name == "屏蔽强将") {

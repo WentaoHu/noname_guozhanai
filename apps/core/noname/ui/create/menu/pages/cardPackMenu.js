@@ -1,7 +1,7 @@
 import { menuContainer, popupContainer, updateActive, setUpdateActive, updateActiveCard, setUpdateActiveCard, menux, menuxpages, menuUpdates, openMenu, clickToggle, clickSwitcher, clickContainer, clickMenuItem, createMenu, createConfig } from "../index.js";
 import { ui, game, get, ai, lib, _status } from "noname";
 
-export const cardPackMenu = function (connectMenu) {
+export const cardPackMenu = function (connectMenu, settingsMenu = undefined) {
 	/**
 	 * 由于联机模式会创建第二个菜单，所以需要缓存一下可变的变量
 	 */
@@ -11,7 +11,7 @@ export const cardPackMenu = function (connectMenu) {
 	const cacheMenuxpages = menuxpages;
 	/** @type { HTMLDivElement } */
 	// @ts-expect-error ignore
-	var start = cacheMenuxpages.shift();
+	var start = settingsMenu?.page ?? cacheMenuxpages.shift();
 	var rightPane = start.lastChild;
 	var pileCreated = false;
 	const isBrowsablePack = name => name !== "zhanfa" && name !== "mode_derivation";
@@ -31,7 +31,8 @@ export const cardPackMenu = function (connectMenu) {
 		active.link.remove();
 		active = this;
 		this.classList.add("active");
-		updateActiveCard(this);
+		if (settingsMenu) refreshActive(this);
+		else updateActiveCard(this);
 		if (this.mode == "cardpile") {
 			this.create();
 		}
@@ -42,7 +43,7 @@ export const cardPackMenu = function (connectMenu) {
 			rightPane.appendChild(this.link);
 		}
 	};
-	setUpdateActiveCard(function (node) {
+	function refreshActive(node) {
 		if (!node) {
 			node = start.firstChild.querySelector(".active");
 			if (!node) {
@@ -52,12 +53,14 @@ export const cardPackMenu = function (connectMenu) {
 		if (!node.link) {
 			node._initLink();
 		}
+		const banned = settingsMenu?.get("bannedcards");
 		for (var i = 0; i < node.link.childElementCount; i++) {
 			if (node.link.childNodes[i].updateBanned) {
-				node.link.childNodes[i].updateBanned();
+				node.link.childNodes[i].updateBanned(banned);
 			}
 		}
-	});
+	}
+	if (!settingsMenu) setUpdateActiveCard(refreshActive);
 	var updateNodes = function () {
 		for (var i = 0; i < start.firstChild.childNodes.length; i++) {
 			var node = start.firstChild.childNodes[i];
@@ -162,7 +165,7 @@ export const cardPackMenu = function (connectMenu) {
 	var createModeConfig = function (mode, position) {
 		var info = lib.cardPack[mode];
 		let cardPack = lib.cardPackInfo[mode];
-		if (!lib.cardPile[mode] && cardPack && cardPack.list && Array.isArray(cardPack.list)) {
+		if (!settingsMenu && !lib.cardPile[mode] && cardPack && cardPack.list && Array.isArray(cardPack.list)) {
 			lib.cardPile[mode] = cardPack.list;
 		}
 		var page = ui.create.div("");
@@ -231,39 +234,53 @@ export const cardPackMenu = function (connectMenu) {
 					return -1;
 				}
 			});
-			var cfgnode = createConfig({
-				name: "开启",
-				_name: mode,
-				init: (() => {
-					// 扩展卡牌包开启逻辑
-					if (mode.startsWith("mode_extension")) {
-						const extName = mode.slice(15);
-						if (!game.hasExtension(extName) || !game.hasExtensionLoaded(extName)) {
-							return false;
-						}
-						// 这块或许应该在加载扩展时候写
-						if (lib.config[`extension_${extName}_cards_enable`] === undefined) {
-							game.saveExtensionConfig(extName, "cards_enable", true);
-						}
-						return lib.config[`extension_${extName}_cards_enable`] === true;
-					}
-					// 原逻辑
-					else {
-						return lib.config.cards.includes(mode);
-					}
-				})(),
-				onclick: togglePack,
-			});
-			if (!mode.startsWith("mode_") || (cardPack && cardPack.closeable)) {
-				page.appendChild(cfgnode);
+			if (settingsMenu) {
+				if (settingsMenu.supports("cardPack", mode)) {
+					page.appendChild(settingsMenu.control({ name: "开启卡牌包" }, "cardPack", mode));
+				}
 			} else {
-				page.style.paddingTop = "8px";
+				var cfgnode = createConfig({
+					name: "开启",
+					_name: mode,
+					init: (() => {
+						// 扩展卡牌包开启逻辑
+						if (mode.startsWith("mode_extension")) {
+							const extName = mode.slice(15);
+							if (!game.hasExtension(extName) || !game.hasExtensionLoaded(extName)) {
+								return false;
+							}
+							// 这块或许应该在加载扩展时候写
+							if (lib.config[`extension_${extName}_cards_enable`] === undefined) {
+								game.saveExtensionConfig(extName, "cards_enable", true);
+							}
+							return lib.config[`extension_${extName}_cards_enable`] === true;
+						}
+						// 原逻辑
+						else {
+							return lib.config.cards.includes(mode);
+						}
+					})(),
+					onclick: togglePack,
+				});
+				if (!mode.startsWith("mode_") || (cardPack && cardPack.closeable)) {
+					page.appendChild(cfgnode);
+				} else {
+					page.style.paddingTop = "8px";
+				}
 			}
 			if (lib.translate[mode + "_cardsInfo"]) {
 				var modeTranslation = "<p style=\"padding-left: 2em;\">" + lib.translate[mode + "_cardsInfo"] + "</p>";
 				page.insertAdjacentHTML('beforeend', modeTranslation);
 			}
 			var banCard = function (e) {
+				if (settingsMenu) {
+					const id = this.link[2];
+					settingsMenu.showCardOptions(get.translation(id), [
+						["禁用卡牌", "bannedcards", id],
+						["设为智囊", "zhinang_tricks", id],
+					]);
+					return;
+				}
 				if (_status.clicked) {
 					_status.clicked = false;
 					return;
@@ -277,9 +294,11 @@ export const cardPackMenu = function (connectMenu) {
 				_status.clicked = false;
 				delete this._banning;
 			};
-			var updateBanned = function () {
+			var updateBanned = function (banned) {
 				var list;
-				if (connectMenu) {
+				if (settingsMenu) {
+					list = banned;
+				} else if (connectMenu) {
 					var mode = cacheMenux.pages[0].firstChild.querySelector(".active");
 					if (mode && mode.mode) {
 						list = lib.config["connect_" + mode.mode + "_bannedcards"];
@@ -319,7 +338,7 @@ export const cardPackMenu = function (connectMenu) {
 					game.saveConfig("hiddenCardPack", lib.config.hiddenCardPack);
 				});
 			}
-			if ((!mode.startsWith("mode_") || (cardPack && cardPack.closeable)) && lib.cardPile[mode]) {
+			if (!settingsMenu && (!mode.startsWith("mode_") || (cardPack && cardPack.closeable)) && lib.cardPile[mode]) {
 				var cardpileNodes = [];
 				var cardpileexpanded = false;
 				if (!lib.config.bannedpile[mode]) {
@@ -471,11 +490,26 @@ export const cardPackMenu = function (connectMenu) {
 				ui.create.div(".menuplaceholder", page);
 			}
 		};
-		if (!get.config("menu_loadondemand")) {
+		if (!settingsMenu && !get.config("menu_loadondemand")) {
 			node._initLink();
 		}
 		return node;
 	};
+	if (settingsMenu) {
+		for (const [packName, cards] of Object.entries(lib.cardPack)) {
+			if (!isBrowsablePack(packName)) continue;
+			if (settingsMenu.supports("cardPack", packName) || cards.some(id => settingsMenu.supports("bannedcards", id) || settingsMenu.supports("zhinang_tricks", id))) {
+				createModeConfig(packName, start.firstChild);
+			}
+		}
+		const active = start.firstChild.firstChild;
+		if (active) {
+			active.classList.add("active");
+			refreshActive(active);
+			rightPane.appendChild(active.link);
+		}
+		return refreshActive;
+	}
 	if (!connectMenu && lib.config.show_ban_menu) {
 		lib.cardPack.mode_banned = [];
 		for (var i = 0; i < lib.config.all.mode.length; i++) {
