@@ -53,7 +53,8 @@ export async function pairedPlan(values, parallel) {
 	}));
 	if ((policies.A.source === policies.B.source) !== aa || (aa && strategy !== compare)) throw Error("Expected distinct implementations or explicit --aa");
 	const shadow = !values["no-shadow"];
-	const config = { mode, stage, strategy, compare, aa, shadow, games, offset, seed, deck, adaptation, packs, selected, pool, timeout, parallel, policies };
+	const plannerClock = values["wall-clock"] ? "wall" : "frozen";
+	const config = { plannerClock, mode, stage, strategy, compare, aa, shadow, games, offset, seed, deck, adaptation, packs, selected, pool, timeout, parallel, policies };
 	const versions = refs ? " --baseline " + policies.A.commit + " --candidate " + policies.B.commit
 		: " --strategy " + strategy + " --compare " + compare;
 	const fixtures = [];
@@ -62,7 +63,7 @@ export async function pairedPlan(values, parallel) {
 		const rerun = "node tests/guozhan/benchmark.mjs --mode " + mode + " --games 2 --offset " + (group - 1) +
 			" --stage " + stage + " --seed " + seed + versions +
 			" --deck " + deck + " --packs " + packs + (values["no-adaptation"] ? " --no-adaptation" : "") +
-			(aa ? " --aa" : "") + (shadow ? "" : " --no-shadow") + " --timeout " + timeout + " --parallel " + parallel;
+			(aa ? " --aa" : "") + (shadow ? "" : " --no-shadow") + (values["wall-clock"] ? " --wall-clock" : "") + " --timeout " + timeout + " --parallel " + parallel;
 		for (const [leg, sides] of assignmentsForMode(mode, groupSeed, group).entries()) {
 			fixtures.push({ group, leg, seed: groupSeed, sides, assignments: sides.map(s => ids[s]), rerun });
 		}

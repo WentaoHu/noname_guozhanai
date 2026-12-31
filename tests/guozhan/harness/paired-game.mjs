@@ -39,26 +39,29 @@ export async function installPaired({ game, get, lib, _status, ui }, options) {
 	let seats, index = 0;
 	const rescues = [], reveals = [], phases = [];
 	const seat = player => seats.indexOf(player) + 1;
-	const addVideo = game.addVideo;
-	game.addVideo = function (name, player, value, ...args) {
-		if (name === "showCharacter" && seats && !_status.overing && !_status.over) {
-			reveals.push({ index, seat: seat(player), slot: value, round: game.roundNumber });
-		}
-		return addVideo.call(this, name, player, value, ...args);
-	};
 	lib.announce.subscribe("Noname.Game.Event.Changed", ([event, previous]) => {
 		if (pending.has(previous) && previous.parent === event) {
 			const row = pending.get(previous);
 			pending.delete(previous);
 			if (previous.name === "phase") {
 				if (previous._phaseEndTriggered) phases.push(row);
-			}
-			else if (previous.player.hp > 0) rescues.push(row);
+			} else if (previous.player.hp > 0) rescues.push(row);
 		}
 		if (!event || seen.has(event)) return;
 		seen.add(event);
 		index++;
-		if (event.name === "gameDraw") seats = game.players.slice();
+		if (event.name === "gameDraw") {
+			seats = game.players.slice();
+			// The mode replaces game.addVideo on load. Observe after that
+			// boundary, when the actual $showCharacter has checked hidden slots.
+			const addVideo = game.addVideo;
+			game.addVideo = function (name, player, value, ...args) {
+				if (name === "showCharacter" && !_status.overing && !_status.over) {
+					reveals.push({ index, seat: seat(player), slot: value, round: game.roundNumber });
+				}
+				return addVideo.call(this, name, player, value, ...args);
+			};
+		}
 		if (!seats) return;
 		const { player, source } = event;
 		if (event.name === "phase") pending.set(event, seat(player));

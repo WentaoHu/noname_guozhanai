@@ -412,7 +412,7 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 		scopeOpening: (purpose, fn) => streams.scope("opening:" + purpose, fn),
 		failureContext() { return { eventIndex: eventIndex(), lastDecision, recentDecisions: decisions.slice(-5) }; },
 		snapshot(since = 0) {
-			return { engineVersion, packs: options.packs ?? null, pool: options.pool ?? null,
+			return { engineVersion: lib.version ?? engineVersion, packs: options.packs ?? null, pool: options.pool ?? null,
 				opening: initial && { ...initial, pile }, ending, calls: [...counters.values()],
 				actionSequence: { count: actionCount, digest: hex(actionHash) },
 				decisions: decisions.slice(since), decisionCount: decisions.length, omitted };

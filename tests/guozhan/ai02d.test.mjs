@@ -166,3 +166,16 @@ test("AI-02D offline Brier separates held cards from actual responses", () => {
 	assert.equal(result.played.total, 2);
 	assert.equal(result.identity.brier, null);
 });
+
+test("AI-02D planner clock isolates decision deadlines without changing timing observations", async () => {
+	const { scopePlannerClock } = await import("./harness/opening-hooks.mjs");
+	const { readFile } = await import("node:fs/promises");
+	const source = await readFile("apps/core/mode/guozhan/src/ai/planner/index.js", "utf8");
+	const scoped = scopePlannerClock(source);
+	assert.match(scoped, /actions, \{ start, now \}/);
+	assert.match(scoped, /summary, performance.now\(\) - start/);
+	assert.throws(() => scopePlannerClock(scoped));
+	const { config, fixtures } = await pairedPlan({ mode: "mixed", games: 2, "wall-clock": true }, 5);
+	assert.equal(config.plannerClock, "wall");
+	assert.match(fixtures[0].rerun, /--wall-clock/);
+});

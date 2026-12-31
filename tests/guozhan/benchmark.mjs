@@ -15,7 +15,7 @@ const string = { type: "string" };
 const { values } = parseArgs({ options: {
 	parallel: string, mode: string, games: string, seed: string, strategy: string, compare: string, only: string, offset: string,
 	aa: { type: "boolean" }, timeout: string,
-	baseline: string, candidate: string, stage: string, deck: string, packs: string, "no-adaptation": { type: "boolean" }, "no-shadow": { type: "boolean" },
+	baseline: string, candidate: string, stage: string, deck: string, packs: string, "no-adaptation": { type: "boolean" }, "no-shadow": { type: "boolean" }, "wall-clock": { type: "boolean" },
 } });
 const parallel = parseParallel(values.parallel);
 if (["focal", "mixed"].includes(values.mode)) {
@@ -24,7 +24,7 @@ if (["focal", "mixed"].includes(values.mode)) {
 } else await runSmall();
 
 async function runSmall() {
-	if (["baseline", "candidate", "stage", "deck", "packs", "no-adaptation", "no-shadow"].some(key => key in values)) throw Error("Eight-player options require focal or mixed");
+	if (["baseline", "candidate", "stage", "deck", "packs", "no-adaptation", "no-shadow", "wall-clock"].some(key => key in values)) throw Error("Eight-player options require focal or mixed");
 	const strategy = values.strategy ?? "baseline";
 	const multi = Object.hasOwn(templates, values.mode);
 	const config = {

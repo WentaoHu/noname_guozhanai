@@ -27,7 +27,7 @@ export async function runPage(page, scenario, errors, diagnostics, timeout = 200
 		await dialog.dismiss();
 	});
 	await page.goto(origin + "/", { timeout: 20000 });
-	if (!direct) await page.locator('#splash > div[link="guozhan"]').click({ timeout: 12000 });
+	if (!direct) await page.locator('#splash > div[link="guozhan"]').click({ timeout: Number(process.env.HARNESS_SPLASH_TIMEOUT_MS || 12000) });
 	await page.waitForFunction(() => window.report, null, { timeout });
 	const report = await page.evaluate(async () => {
 		await window.flushGuozhanDiagnostics();

@@ -80,8 +80,11 @@ export async function setupMatch({ fast, observe, selected, deck, adaptation, ex
 		// 选将前开启托管，让引擎为我方也走 chooseCharacter 的随机配对分支。
 		if (event.name === "chooseCharacter" && !_status.auto) {
 			ui.click.auto("forced");
-			// Keep layout and DOM events, omit paint in the headless timing run.
-			if (fast || experiment?.paired) document.documentElement.style.opacity = "0";
+			// Headless games use DOM state, not paint or CSS transitions.
+			if (fast || experiment?.paired) {
+				document.body.style.display = "none";
+				ui.refresh = () => {}; // Only forces a computed opacity read.
+			}
 		}
 		captureSeats();
 		seen.add(event);

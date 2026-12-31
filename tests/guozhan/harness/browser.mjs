@@ -1,5 +1,5 @@
 import { chromium } from "playwright-core";
-import { scopeOpeningSource } from "./opening-hooks.mjs";
+import { scopeOpeningSource, scopePlannerClock } from "./opening-hooks.mjs";
 import { readFile, stat } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -38,6 +38,10 @@ export async function serveGuozhan(page, entry, experiment = false, paired = fal
 		const base = test ? testRoot : root;
 		const file = resolve(base, test ? path.slice(7) : path.slice(1) || "index.html");
 		if (!file.startsWith(base + sep)) return route.fulfill({ status: 404 });
+		if (paired === "frozen" && path === "/mode/guozhan/src/ai/planner/index.js") {
+			const body = scopePlannerClock(await readFile(file, "utf8"));
+			return route.fulfill({ contentType: "text/javascript", body });
+		}
 		const opening = experiment && ["/mode/guozhan/src/main.js", "/mode/guozhan/src/patch/content.js"].includes(path);
 		if ((entry || paired) && !opening && !test && file.endsWith(".js")) {
 			if (!scripts.has(file)) scripts.set(file, readFile(file).catch(error => {

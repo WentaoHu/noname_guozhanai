@@ -21,7 +21,7 @@ async function play(browser, fixture, config, modules) {
 	async function run() {
 		page.on("pageerror", e => errors.push(e.message));
 		page.on("dialog", d => { errors.push(d.message()); void d.dismiss().catch(() => {}); });
-		await serveGuozhan(page, undefined, true, true);
+		await serveGuozhan(page, undefined, true, config.plannerClock);
 		for (const [id, body] of modules) {
 			await page.route(origin + "/tests/" + id + ".mjs", route => route.fulfill({ contentType: "text/javascript", body }));
 		}
@@ -32,14 +32,19 @@ async function play(browser, fixture, config, modules) {
 			localStorage.setItem("gplv3_noname_alerted", "true");
 			localStorage.setItem("noname_0.9_loadtime", "60000");
 		});
-		await page.goto(origin + "/");
+		await page.goto(origin + "/", { timeout: 60000 });
 		await page.evaluate(setupMatch, { observe: true, selected, deck, adaptation, experiment });
-		await page.locator('#splash > div[link="guozhan"]').click();
+		await page.locator('#splash > div[link="guozhan"]').click({ timeout: 60000 });
+		let next = 0;
 		const ok = page.getByText("确定", { exact: true }).last();
 		while (!errors.length && !diagnostics.exceptionCount) {
 			await page.waitForTimeout(350);
 			const state = await page.evaluate(() => window.matchAudit());
 			row.state = state;
+			if (performance.now() > next) {
+				next = performance.now() + 20000;
+				console.log(fixture.group, fixture.leg, state.round, state.alive, state.events, state.recent.at(-1)?.event);
+			}
 			if (!row.seats && state.auto) row.seats = await page.evaluate(() => window.readSeats());
 			if (state.over && state.ending) break;
 			if (!state.auto && await ok.isVisible()) {
