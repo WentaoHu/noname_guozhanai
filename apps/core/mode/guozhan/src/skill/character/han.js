@@ -436,9 +436,9 @@ const skills = {
 				&& cardChoices(event, player, ["basic", "trick"]).length > 0;
 		},
 		chooseButton: {
-			dialog(event, player) {
-				return ui.create.dialog("滔乱", [cardChoices(event, player, ["basic", "trick"]), "vcard"], "hidden");
-			},
+			check: taoluanValue,
+			dialog: (event, player) =>
+				ui.create.dialog("滔乱", [cardChoices(event, player, ["basic", "trick"]), "vcard"], "hidden"),
 			backup(links) {
 				return {
 					audio: "gz_han_taoluan",
@@ -1307,3 +1307,13 @@ const skills = {
 };
 
 export default Object.fromEntries(Object.entries(skills).map(([name, skill]) => ["gz_han_" + name, skill]));
+
+function taoluanValue(button) {
+	const player = get.player();
+	const slot = player.name1 === "gz_han_zhangrang" ? 0 : 1;
+	const response = get.event().getParent().type !== "phase";
+	const benefit = response ? 6 : player.getUseValue(virtualCard(button.link));
+	if (!(benefit > 0)) return 0;
+	const result = get.guozhanReveal(player, [slot], { benefit, skill: "gz_han_taoluan" });
+	return result.slot === slot ? result.score : 0;
+}

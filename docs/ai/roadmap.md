@@ -68,7 +68,7 @@
 | 2 | [AI-07 势力平衡与集火](AI-07-strategy.md) | AI-04、AI-06、AI-02C | 确定漏杀率、无收益误伤率、战略场景排序 | [已合并 #221](https://github.com/WentaoHu/noname_guozhanai/pull/221) |
 | 2 | [AI-07B 技能局势取舍复核](AI-02E-strategy.md) | AI-02E、AI-07 | 留出分歧盲评、重大退化 | 可选，待证据 |
 | 3 | [AI-09 已知牌记忆与响应概率](AI-09-strategy.md) | AI-02B | 响应概率 Brier 分数、预测覆盖率和校准分桶 | 待开发 |
-| 3 | [AI-08 主副将明置时机](AI-08-strategy.md) | AI-07 | 明置选项正确率、强制流程一致性、无效暴露率 | 待开发 |
+| 3 | [AI-08 主副将明置时机](AI-08-strategy.md) | AI-07 | 明置选项正确率、强制流程一致性、无效暴露率 | [审查中 #226](https://github.com/WentaoHu/noname_guozhanai/pull/226) |
 | 3 | [AI-10 有限深度出牌规划](AI-10-strategy.md) | AI-07、AI-09 | 连招场景通过率、平均净收益、p95 和回退率 | 待开发 |
 | 3 | [AI-11 性格与难度](AI-11-strategy.md) | AI-01、AI-07、AI-08 | 行为分布差异、基础场景下限、均衡策略等效 | 待开发 |
 | 3 | [AI-02D 八人国战 · 配对对照与 Shadow](AI-02D-strategy.md) | AI-07 | 完整配对率、阵营结果、分歧样例与区间 | 待开发 |

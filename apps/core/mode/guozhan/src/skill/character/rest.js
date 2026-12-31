@@ -16248,7 +16248,7 @@ export default {
 			if (choice.length == 2) {
 				choice.push("全部明置");
 			}
-			player.chooseControl(choice);
+			player.chooseControl(choice).set("ai", (_event, actor) => get.guozhanRevealControl(actor));
 			"step 1";
 			if (result.control) {
 				switch (result.control) {
@@ -16269,7 +16269,7 @@ export default {
 		ai: {
 			order: 11,
 			result: {
-				player: -99,
+				player: player => get.guozhanLockedReveal(player),
 			},
 		},
 	},
@@ -19443,75 +19443,14 @@ export default {
 					}
 				}
 			}
-			let choice = 1;
-			for (let i = 0; i < player.hiddenSkills.length; i++) {
-				if (lib.skill[player.hiddenSkills[i]].ai) {
-					let mingzhi = lib.skill[player.hiddenSkills[i]].ai.mingzhi;
-					if (mingzhi == false) {
-						choice = 0;
-						break;
-					}
-					if (typeof mingzhi == "function" && mingzhi(trigger, player) == false) {
-						choice = 0;
-						break;
-					}
-				}
-			}
-			let control;
-			if (player.isUnseen()) {
-				let group = lib.character[player.name1][1];
-				const result = await player
-					.chooseControl("bumingzhi", "明置" + get.translation(player.name1), "明置" + get.translation(player.name2), "tongshimingzhi", true)
-					.set("ai", (event, player) => {
-						if (player.hasSkillTag("mingzhi_yes")) {
-							return get.rand(1, 2);
-						}
-						if (player.hasSkillTag("mingzhi_no")) {
-							return 0;
-						}
-						var popu = get.population(lib.character[player.name1][1]);
-						if (popu >= 2 || (popu == 1 && game.players.length <= 4)) {
-							return Math.random() < 0.5 ? 3 : Math.random() < 0.5 ? 2 : 1;
-						}
-						if (choice == 0) {
-							return 0;
-						}
-						if (get.population(group) > 0 && player.wontYe()) {
-							return Math.random() < 0.2 ? (Math.random() < 0.5 ? 3 : Math.random() < 0.5 ? 2 : 1) : 0;
-						}
-						var nming = 0;
-						for (var i = 0; i < game.players.length; i++) {
-							if (game.players[i] != player && game.players[i].identity != "unknown") {
-								nming++;
-							}
-						}
-						if (nming == game.players.length - 1) {
-							return Math.random() < 0.5 ? (Math.random() < 0.5 ? 3 : Math.random() < 0.5 ? 2 : 1) : 0;
-						}
-						return Math.random() < (0.1 * nming) / game.players.length ? (Math.random() < 0.5 ? 3 : Math.random() < 0.5 ? 2 : 1) : 0;
-					})
-					.forResult();
-				control = result.control;
-			} else {
-				if (Math.random() < 0.5) {
-					choice = 0;
-				}
-				if (player.isUnseen(0)) {
-					const result = await player
-						.chooseControl("bumingzhi", "明置" + get.translation(player.name1), true)
-						.set("choice", choice)
-						.forResult();
-					control = result.control;
-				} else if (player.isUnseen(1)) {
-					const result = await player
-						.chooseControl("bumingzhi", "明置" + get.translation(player.name2), true)
-						.set("choice", choice)
-						.forResult();
-					control = result.control;
-				} else {
-					return;
-				}
-			}
+			if (!player.isUnseen(2)) return;
+			const controls = ["bumingzhi"];
+			if (player.isUnseen(0)) controls.push("明置" + get.translation(player.name1));
+			if (player.isUnseen(1)) controls.push("明置" + get.translation(player.name2));
+			if (player.isUnseen()) controls.push("tongshimingzhi");
+			const { control } = await player.chooseControl(...controls, true)
+				.set("ai", () => get.guozhanRevealControl(player, { phase: true, trigger }))
+				.forResult();
 			switch (control) {
 				case "明置" + get.translation(player.name1):
 					await player.showCharacter(0);
@@ -19541,61 +19480,24 @@ export default {
 				const bool2 = game.expandSkills(lib.character[player.name2][3]).includes(skill);
 				const info = get.info(skill);
 				const isLockedCost = get.is.locked(skill, player) && typeof info?.cost == "function";
-				const choice = (() => {
-					const yes = !info?.check || info?.check?.(trigger._trigger, player, trigger.triggername, trigger.indexedData);
-					if (!yes) {
-						return false;
-					}
-					if (player.hasSkillTag("mingzhi_no")) {
-						return false;
-					}
-					if (player.hasSkillTag("mingzhi_yes")) {
-						return true;
-					}
-					if (player.identity != "unknown") {
-						return true;
-					}
-					if (Math.random() < 0.5) {
-						return true;
-					}
-					if (info?.ai?.mingzhi === true) {
-						return true;
-					}
-					if (info?.ai?.maixie) {
-						return true;
-					}
-					const group = lib.character[player.name1][1];
-					const popu = get.population(lib.character[player.name1][1]);
-					if (popu >= 2 || (popu == 1 && game.players.length <= 4)) {
-						return true;
-					}
-					if (get.population(group) > 0 && player.wontYe()) {
-						return Math.random() < 0.2 ? true : false;
-					}
-					let nming = 0;
-					for (let i = 0; i < game.players.length; i++) {
-						if (game.players[i] != player && game.players[i].identity != "unknown") {
-							nming++;
-						}
-					}
-					if (nming == game.players.length - 1) {
-						return Math.random() < 0.5 ? true : false;
-					}
-					return Math.random() < (0.1 * nming) / game.players.length ? true : false;
-				})();
+				const decide = () => {
+					const source = trigger._trigger;
+					if (info.check && !info.check(source, player, trigger.triggername, trigger.indexedData)) return -1;
+					const slots = [0, 1].filter(i => i ? bool2 : bool1);
+					const rescue = ["gz_bc_gongqin", "gz_bc_huhu", "gz_hj_feilu", "gz_buqu", "gz_bq_zhouyou", "gz_han_xinji"].includes(skill);
+					const benefit = rescue ? 10 : info.ai?.maixie || info.check ? 4 : 3;
+					return get.guozhanReveal(player, [-1, ...slots], { benefit, trigger: source, skill }).slot;
+				};
 				if (bool1 && bool2) {
 					event.name1 = player.name1;
 					event.name2 = player.name2;
+					let preferred;
 					const result = await player
 						.chooseButton([`明置：请选择你要明置以发动【${get.translation(skill)}】的角色`, [[event.name1, event.name2], "character"]])
 						.set("ai", button => {
-							const { player, choice } = get.event();
-							if (!choice) {
-								return 0;
-							}
-							return 1;
+							preferred ??= decide();
+							return preferred >= 0 && button.link === player["name" + (preferred + 1)] ? 1 : 0;
 						})
-						.set("choice", choice)
 						.forResult();
 					if (result?.links?.length) {
 						const index = event.name1 == result.links[0] ? 0 : 1;
@@ -19609,7 +19511,7 @@ export default {
 					}
 				} else {
 					event.name1 = bool1 ? player.name1 : player.name2;
-					const result = await player.chooseBool(`是否明置${get.translation(event.name1)}以发动【${get.translation(skill)}】？`).set("choice", choice).forResult();
+					const result = await player.chooseBool(`是否明置${get.translation(event.name1)}以发动【${get.translation(skill)}】？`).set("ai", () => decide() >= 0).forResult();
 					if (result?.bool) {
 						const index = bool1 ? 0 : 1;
 						await player.showCharacter(index);
@@ -19765,9 +19667,7 @@ export default {
 					target
 						.chooseControl(list, "cancel2")
 						.set("prompt", "是否响应" + get.translation(player) + "发起的阵法召唤？")
-						.set("ai", function () {
-							return Math.random() < 0.5 ? 0 : 1;
-						});
+						.set("ai", (_event, responder) => get.guozhanRevealControl(responder, { benefit: 1.5 }));
 				} else {
 					event.goto(3);
 				}
