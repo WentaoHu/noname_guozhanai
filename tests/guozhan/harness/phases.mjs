@@ -26,6 +26,12 @@ export async function execute({ type, player: seat, probeIndex, turn = seat, pha
 		if (!seen) throw Error("没有经过穿心候选估值");
 	} else if (type === "commanderCheck") {
 		if (lib.skill._gz_commander.hiddenCard(actor, "shan")) throw Error("已有士兵时不能印闪");
+	} else if (type === "revealProbe") {
+		const { assertReveal } = await import("../rules/ai08.test.mjs");
+		await assertReveal(card);
+	} else if (type === "strategyMatrix") {
+		const { assertMatrix } = await import("../rules/ai07-matrix.test.mjs");
+		await assertMatrix(probeIndex);
 	} else if (type === "responseProbe") {
 		const { probe } = await import("../rules/ai09.test.mjs");
 		await probe(card);
@@ -33,9 +39,6 @@ export async function execute({ type, player: seat, probeIndex, turn = seat, pha
 		const defender = game.players[1];
 		await defender.showHandcards();
 		await actor.phaseUse();
-	} else if (type === "strategyMatrix") {
-		const { assertMatrix } = await import("../rules/ai07-matrix.test.mjs");
-		await assertMatrix(probeIndex);
 	} else if (type === "strategyProbe") {
 		const { assertStrategy } = await import("../rules/ai07.test.mjs");
 		await assertStrategy(card);

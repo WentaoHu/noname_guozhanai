@@ -31,9 +31,11 @@
 | --- | --- | --- |
 | [ARCH-01 公共 AI 全量迁移](ARCH-01-migration.md) | AI-03 | 公开 ID 审计覆盖、兼容调用迁移率 · [已合并 #181](https://github.com/WentaoHu/noname_guozhanai/pull/181) |
 | [ARCH-02 重复代码清理与持续检查](ARCH-02-cleanup.md) | ARCH-01 | 旧引用数、新增违规检出、反例误报 |
+| [ARCH-02B 构建与回归提速](../test/shared-regression-proposal.md) | 无 | PR 等待时间、重复构建次数、运行器分钟、必测目标与漏报 |
 | [ARCH-03 全局 AI 架构最终审计](ARCH-03-audit.md) | AI-11、ARCH-02、AI-05、AI-10 | 能力覆盖、未归类调用、未关闭缺口 |
 
 - AI-03 试点合并后，ARCH-01 即可开始。AI-02 也合并时，AI-02B 可与它并行。AI-04 不等 ARCH-01 或 ARCH-02。ARCH-01 只迁移当时已有公共能力，后续新增能力由对应 AI PR 自行接入。
+- **ARCH-02B 本轮优先启动（P1）**。与 AI-08、AI-09 并行，争取在 SKILL-02 批量修复前完成首轮提速。先复用同一提交的构建产物与兼容对局，再验证按风险分配牌堆和局数。与 ARCH-02 的 AI 代码清理独立，不阻塞策略交付。
 - ARCH-02 在 ARCH-01 合并后清理和防止重复。ARCH-03 等四个直接前置，是主线策略的最终审计，不依赖离线优化或可选研究。它与 AI-12 各自满足依赖后可以并行。
 - 同时改到同一个 helper 或武将回调时，由能力 PR 定义新契约，架构 PR 保留等价迁移。后合入者更新基线并复测交集，避免覆盖新行为。所有 PR 都按[迁移规范](architecture.md#migration)报告相关影响。
 
@@ -66,7 +68,7 @@
 | 2 | [AI-07 势力平衡与集火](AI-07-strategy.md) | AI-04、AI-06、AI-02C | 确定漏杀率、无收益误伤率、战略场景排序 | [已合并 #221](https://github.com/WentaoHu/noname_guozhanai/pull/221) |
 | 2 | [AI-07B 技能局势取舍复核](AI-02E-strategy.md) | AI-02E、AI-07 | 留出分歧盲评、重大退化 | 可选，待证据 |
 | 3 | [AI-09 已知牌记忆与响应概率](AI-09-strategy.md) | AI-02B | 响应概率 Brier 分数、预测覆盖率和校准分桶 | 待开发 |
-| 3 | [AI-08 主副将明置时机](AI-08-strategy.md) | AI-07 | 明置选项正确率、强制流程一致性、无效暴露率 | 待开发 |
+| 3 | [AI-08 主副将明置时机](AI-08-strategy.md) | AI-07 | 明置选项正确率、强制流程一致性、无效暴露率 | [审查中 #226](https://github.com/WentaoHu/noname_guozhanai/pull/226) |
 | 3 | [AI-10 有限深度出牌规划](AI-10-strategy.md) | AI-07、AI-09 | 连招场景通过率、平均净收益、p95 和回退率 | 待开发 |
 | 3 | [AI-11 性格与难度](AI-11-strategy.md) | AI-01、AI-07、AI-08 | 行为分布差异、基础场景下限、均衡策略等效 | 待开发 |
 | 3 | [AI-02D 八人国战 · 配对对照与 Shadow](AI-02D-strategy.md) | AI-07 | 完整配对率、阵营结果、分歧样例与区间 | 待开发 |

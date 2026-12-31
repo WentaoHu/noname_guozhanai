@@ -79,8 +79,8 @@ async function replace(p, i, name) {
 	if (!old.startsWith("gz_shibing")) _status.characterlist.add(old);
 	await p.reinitCharacter(old, name, false);
 }
-async function reveal(p, t) {
-	const i = await chooseSlot(p, t, "选择明置的武将", null, positions(t, true));
+async function reveal(p, t, preferred) {
+	const i = await chooseSlot(p, t, "选择明置的武将", null, positions(t, true), preferred);
 	if (i != null) await t.showCharacter(i, false, true);
 	return i != null && !t.isUnseen(i);
 }
@@ -535,7 +535,7 @@ const skills = {
 		async content(e, t, p) {
 			await p.discardPlayerCard(t.player, "he", true);
 			for (const o of game.filterPlayer(o => o !== t.player && positions(o, true).length).sortBySeat()) {
-				if ((await o.chooseBool("孑守：明置一张武将牌并与罗宪各摸一张牌？").forResultBool()) && (await reveal(o, o))) {
+				if (await acceptJieshou(o, p)) {
 					await o.draw();
 					await p.draw();
 					return;
@@ -997,3 +997,13 @@ const voices = {
 	zhongshi: ["skill/lianhuo1.mp3", "skill/lianhuo2.mp3"],
 };
 export default Object.fromEntries(Object.entries(skills).map(([key, info]) => ["gz_bc_" + key, { ...info, audio: voices[key] ?? false }]));
+
+async function acceptJieshou(o, p) {
+	let preferred;
+	const accept = await o.chooseBool("孑守：明置一张武将牌并与罗宪各摸一张牌？").set("ai", () => {
+		const benefit = o === p ? 3 : get.guozhanLikelyAlly(o, p) ? 2.5 : 0.5;
+		preferred = get.guozhanReveal(o, [-1, ...positions(o, true)], { benefit }).slot;
+		return preferred >= 0;
+	}).forResultBool();
+	return accept && reveal(o, o, preferred);
+}
