@@ -111,6 +111,24 @@ try {
 		assert.ok(manifest.includes(`image/card/${id}.png`), id);
 	}
 	await checkNativeArt(dialog.locator(".lord-grid"));
+	await dialog.locator(".lord-grid .card > .image").evaluateAll(async nodes => {
+		for (const node of nodes) {
+			const img = new Image();
+			img.src = getComputedStyle(node).backgroundImage.match(/^url\("?(.*?)"?\)$/)[1];
+			await img.decode();
+			const canvas = document.createElement("canvas");
+			canvas.width = img.naturalWidth;
+			canvas.height = img.naturalHeight;
+			const context = canvas.getContext("2d");
+			context.drawImage(img, 0, 0);
+			const top = context.getImageData(0, 0, canvas.width, Math.floor(canvas.height / 5)).data;
+			let transparent = 0;
+			for (let index = 3; index < top.length; index += 4) {
+				if (top[index] < 24) transparent++;
+			}
+			if (transparent < top.length / 8) throw Error("Lord illustration covers the native rank area: " + img.src);
+		}
+	});
 	const columns = await lordCards.evaluateAll(nodes => new Set(nodes.map(node => node.getBoundingClientRect().left)).size);
 	assert.ok(columns > 1, "desktop lord cards auto-wrap across columns");
 	const dragon = lordCards.filter({ hasText: "飞龙夺凤" });
