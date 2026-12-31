@@ -54,6 +54,7 @@ CPU 是两端都存在的 PID 的累计 CPU 时间差除以实测墙钟间隔，
 | 零上下文样本 | 浏览器和 Node | 实测窗口 | CPU（单核口径） | 进程 RSS / 工作集之和 |
 | --- | --- | ---: | ---: | ---: |
 | Windows 交接记录 | Edge、Node 24 | 约 8.85 秒 | 约 0.88% | 约 514 MiB |
-| Cloud Debian 13 x64 | Chromium 156.0.8078.79、Node 24.22.3 | 8.595 秒 | 2.21% | 351.6 MiB |
+| Cloud Debian 13 x64，就绪后立即采样 | Chromium 156.0.8078.79、Node 24.22.3 | 8.595 秒 | 2.21% | 351.6 MiB |
+| Cloud Debian 13 x64，就绪后等待 3 秒 | Chromium 156.0.8078.79、Node 24.22.3 | 8.521 秒 | 0.47% | 351.5 MiB |
 
-Cloud 使用两个临时端口，采样期间该实例无客户端，机器上另有国战回归在跑。Cloud 网络拒绝 Playwright Chromium v1194 下载，本次使用环境预装的系统 Chromium。两行数据的系统和浏览器不同，记录为各自的空闲基线。Cloud 在采样后以 SIGINT 中止，检查该实例的 10 个进程均已退场，两端口均可重新绑定 IPv4 和 IPv6。
+Cloud 使用两个临时端口，采样期间该实例无客户端。首个 Cloud 样本采集时机器上另有国战回归，第二个 Cloud 样本为独立串行复测。Cloud 网络拒绝 Playwright Chromium v1194 下载，本次使用环境预装的系统 Chromium。Windows 与 Cloud 使用不同的系统和浏览器，分别记录空闲基线。Cloud 两次采样后均以 SIGINT 中止，每次检查该实例的 10 个进程均已退场，两端口均可重新绑定 IPv4 和 IPv6。

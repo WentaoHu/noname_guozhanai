@@ -162,8 +162,11 @@ test("真实静态网页、大厅、上下文回收和两次停止后重启", as
 	for (let i = 0; i < 2; i++) {
 		const context = await browser.newContext();
 		try {
+			// Match the browser harness so the first-run notice cannot race context disposal.
+			await context.addInitScript(() => localStorage.setItem("gplv3_noname_alerted", "true"));
 			const page = await context.newPage();
 			assert.equal((await page.goto(origin)).status(), 200);
+			await page.locator('#splash > div[link="guozhan"]').waitFor();
 			assert.equal(await page.evaluate(() => localStorage.getItem("test")), null);
 			await page.evaluate(() => localStorage.setItem("test", "1"));
 		} finally {
