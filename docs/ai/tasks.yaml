@@ -151,8 +151,8 @@ tasks:
     depends_on: [AI-07, AI-09]
     migration: capability
     optional: false
-    status: planned
-    pr: null
+    status: merged
+    pr: 235
   - id: AI-11
     title: "性格与难度"
     type: ai
@@ -211,8 +211,8 @@ tasks:
     depends_on: [ARCH-01]
     migration: cleanup
     optional: false
-    status: planned
-    pr: null
+    status: merged
+    pr: 261
   - id: ARCH-02B
     title: "构建与回归提速"
     type: architecture
