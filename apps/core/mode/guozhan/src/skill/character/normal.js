@@ -10,6 +10,11 @@ function mountFree(cards) {
 	return (cards || []).filter(card => get.position(card) === "e" && !["equip3", "equip4"].includes(get.subtype(card)));
 }
 
+function cangjiKeepValue(card, player) {
+	if (card.name === "baiyin" && player.isDamaged() && get.recoverEffect(player, player, player) > 0) return -1;
+	return get.equipValue(card, player);
+}
+
 function mouduanConditions(player) {
 	const suits = new Set();
 	const types = new Set();
@@ -43,7 +48,13 @@ export default {
 			await player.draw();
 			const cards = trigger.cards?.filterInD() || [];
 			if (!cards.length || !player.countDiscardableCards(player, "he")) return;
-			const discarded = await player.chooseToDiscard("he", "奸雄：你可以弃置一张牌，获得造成此伤害的牌").set("ai", card => (get.value(cards[0], player) > get.value(card) ? 6 : 0) - get.value(card)).forResult();
+			const use = trigger.getParent("useCard");
+			const publicGroup = cards.length > 1 && use?.card === trigger.card && cards.every(card => use.cards?.includes(card));
+			const discarded = await player.chooseToDiscard("he", "奸雄：你可以弃置一张牌，获得造成此伤害的牌").set("ai", card => {
+				const gained = publicGroup ? get.value(cards.filterInD(), player) : get.value(cards[0], player);
+				const cost = get.value(card, player);
+				return (gained > cost ? 6 : 0) - cost;
+			}).forResult();
 			if (discarded.bool) await player.gain(cards, "gain2");
 		},
 		ai: {
@@ -2394,11 +2405,16 @@ export default {
 		filter(event) {
 			return event.type === "discard" && mountFree(event.cards).length > 0;
 		},
+		check(event, player) {
+			return mountFree(event.cards).some(card => cangjiKeepValue(card, player) >= 0);
+		},
 		async content(_event, trigger, player) {
 			const cards = mountFree(trigger.cards);
 			let card = cards[0];
 			if (cards.length > 1) {
-				const picked = await player.chooseButton(true, ["藏机：防止一张非坐骑装备移动", cards]).forResult();
+				const picked = await player.chooseButton(true, ["藏机：防止一张非坐骑装备移动", cards])
+					.set("ai", button => cangjiKeepValue(button.link, player))
+					.forResult();
 				card = picked.links?.[0];
 			}
 			if (!card) return;
