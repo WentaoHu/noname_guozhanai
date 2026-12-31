@@ -45,6 +45,9 @@ export async function execute({ type, player: seat, probeIndex, turn = seat, pha
 		const defender = game.players[1];
 		await defender.showHandcards();
 		await actor.phaseUse();
+	} else if (type === "skill02Candidates") {
+		const { exercise } = await import("../skills/skill02Candidates.test.mjs");
+		await exercise(card);
 	} else if (type === "strategyProbe") {
 		const { assertStrategy } = await import("../rules/ai07.test.mjs");
 		await assertStrategy(card);

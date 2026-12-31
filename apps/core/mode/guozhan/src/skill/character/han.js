@@ -770,11 +770,21 @@ const skills = {
 			const target = event.targets[0];
 			const options = ["摸一张牌"];
 			if (target.countDiscardableCards(player, "he")) options.push("弃置其一张牌", "两项都做");
-			const { control } = await player.chooseControl(options).forResult();
+			// Only rely on direct hit already set for this use. Weapon values here
+			// are public base values, some contextual values inspect the owner's hand.
+			const use = trigger.getParent("useCard");
+			const weapons = options.length > 1 && use.directHit?.includes(target) && isEnemy(player, target) && !target.hasSkillTag("noe")
+				? target.getCards("e", card => get.subtype(card) === "equip1" && !get.info(card).onLose &&
+					get.equipValueNumber(card) > 0 && lib.filter.canBeDiscarded(card, player, target))
+				: [];
+			const { control } = await player.chooseControl(options).set("ai", () => weapons.length ? 2 : 0).forResult();
 			if (control !== "弃置其一张牌") await player.draw();
-			if (control !== "摸一张牌" && target.countDiscardableCards(player, "he")) await player.discardPlayerCard(target, "he", true);
+			if (control !== "摸一张牌" && target.countDiscardableCards(player, "he")) {
+				const discard = player.discardPlayerCard(target, "he", true);
+				if (control === "两项都做" && weapons.length) discard.set("ai", button => weapons.includes(button.link) ? get.equipValueNumber(button.link) : 0);
+				await discard;
+			}
 			if (control === "两项都做") {
-				const use = trigger.getParent();
 				use.hanMoukuiTarget = target;
 				player.addTempSkill("gz_han_moukui_miss", phaseEnd);
 			}
