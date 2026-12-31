@@ -2,18 +2,11 @@
 
 [任务书](DS-01D.md) · [事件协议](contract.md) · [验收矩阵](acceptance.md) · [集成交接](DS-01E.md)
 
-从仓库根目录运行。先按仓库说明安装并准备网页。在同一次构建上依次跑旧单机、旧联机、单测和浏览器专项。浏览器专项之间串行运行。
+按 [验收协议](acceptance.md) 先查本 PR 对应版本的证据。以下入口按影响选用，独立自测无需先跑全量单机、Skill AI 或原联机。浏览器专项需要先安装并执行 `pnpm test:guozhan:prepare`，再逐项串行补验。
 
-```sh
-npm run setup
-pnpm test:guozhan:prepare
-pnpm test:guozhan:built --parallel 5
-node tests/guozhan/online.mjs
-node --test tests/guozhan/dedicated/e2e.test.mjs
-node tests/guozhan/dedicated/e2e.mjs --self-test
-node tests/guozhan/dedicated/e2e.mjs --legacy-test
-node tests/guozhan/dedicated/e2e.mjs --lan-test
-```
+- D 的组件验证使用 `node --test tests/guozhan/dedicated/e2e.test.mjs` 和 `node tests/guozhan/dedicated/e2e.mjs --self-test`。
+- 旧入口隔离用 `node tests/guozhan/dedicated/e2e.mjs --legacy-test`。原联机自然结算单独核对。
+- E 集成时运行 `node tests/guozhan/dedicated/e2e.mjs --lan-test`，按下表补齐其他真实模式。
 
 CLI 每次接受一个模式。退出码 0 表示所选入口的断言通过，1 表示参数、执行或清理失败，2 表示缺少正式入口、该模式未运行。正式模式直接拉起 `packages/dedicated-server/main.mjs`，为每套服务选择独立端口，核对操作系统监听归属与 `ready` 地址，再连接客机。当前监听归属检查支持 Linux 和 Windows，实跑平台见下文。旧实例仅用当前版本的 Vite 预览与旧大厅测试配置，两者绑定回环地址并使用系统分配的端口。测试浏览器阻止访问选定网页与大厅之外的服务。
 
@@ -38,9 +31,11 @@ CLI 每次接受一个模式。退出码 0 表示所选入口的断言通过，1
 | T13 | `--legacy-test` 旧大厅的 `NONAME_TEST_LOBBY_HOST` 测试配置在回环地址申请端口，IPC 回报与实际监听一致，旧客户可以建房入房。 | 本基线的旧入口硬编码普通端口 8082，尚无 `LOBBY_PORT` 覆写与非法值校验。云端保留 8082，默认监听留待隔离主机；A/E 补齐默认、覆写、非法值及测试配置优先级。 |
 | T14 | `--isolation-test` 启动一套旧服务和一套新服务，核对四个端口、进程树、两套真实房间列表和互相独立的客机连接。 | `--legacy-test` 使用两套旧服务预演。合成包含串房、错端口、重复连接和跨进程认领的反例。生产默认端口由 A/E 单独验证。 |
 | T15 | `--isolation-test` 使用两组新对局分别停新服、停旧服，存活双方在原 WebSocket 和房间继续收到出牌。`--conflict-test` 分别占用新网页端口和大厅端口，确认启动非零报错、占用方继续监听，并复查旧局。 | `--legacy-test` 预演双向停服。合成拒绝误杀、换连接与无出牌进展。真实启动冲突、无旧大厅回退及正式双向停服由 A/E 验证。 |
-| T16 | 原全量单机场景入口与 `online.mjs`，另由 `--legacy-test` 检查旧房主离开后销房、客机断开且旧大厅仍监听。 | 回归证据见下表。本 PR 范围为独立验收脚本、夹具、单测和本页。 |
+| T16 | 按 diff 验旧模式，`online.mjs` 核实自然结算，另由 `--legacy-test` 检查旧房主离开后销房、客机断开且旧大厅仍监听。 | 回归证据见下表。本 PR 范围为独立验收脚本、夹具、单测和本页。 |
 
 ## 本次云端记录
+
+以下保留当时的并发和结果，仅作历史证据。新任务按当前验收协议选项与限流。
 
 - 交接分支头 `38a11851157aeda0f860bbd8ac3d1e2d8a99fc4d`。旧基线构建提交 `982a463fa4b5e381fbd4668f167d4e3845fc5fe4`，对应主线 `d84c4ff34298ee05629740d577c1292d75aba041`。运行中主线合入 AI-10，复核旧大厅和 DS 接口后同步到 `6ffaa9a9089e3170d659736f90693b56a97d28b4`，分支同步提交 `9832db424c08b699536aad110ad1c1aad0e61728`。
 - Linux x86_64，Node v24.22.3，pnpm 10.32.1，Chromium 156.0.8078.79。云端网络拒绝 Playwright 下载，本次设置 `HARNESS_BROWSER=chromium`，由 `PLAYWRIGHT_BROWSERS_PATH` 指向工作区内的系统 Chromium 映射。准备命令使用 `npx --yes pnpm@10.32.1`，与 `setup` 的固定版本一致。
@@ -67,4 +62,4 @@ CLI 每次接受一个模式。退出码 0 表示所选入口的断言通过，1
 
 ## DS-01E 交接
 
-A/B/C 合入并接通正式入口后，先核对 [公共协议](contract.md) 的字段、房号和 generation、旧大厅端口兼容和退出约定，再运行上述正式模式。用隔离固定局面补主机先死、存活待响应掉线、两人阵亡留房、提前结束和正常结束竞争。记录固定输入注入范围、两轮房号、真实结果、资源占用和释放。原单机全量需要在满足资源要求的环境重跑。双手机按 [DS-01E](DS-01E.md) 独立记录设备、浏览器、局号和结算。
+A/B/C 合入并接通正式入口后，先核对 [公共协议](contract.md) 的字段、房号和 generation、旧大厅端口兼容和退出约定，再运行上述正式模式。用隔离固定局面补主机先死、存活待响应掉线、两人阵亡留房、提前结束和正常结束竞争。记录固定输入注入范围、两轮房号、真实结果、资源占用和释放。原单机历史失败仍保留，按当前版本和实际影响判断需补验的范围。双手机按 [DS-01E](DS-01E.md) 独立记录设备、浏览器、局号和结算。
