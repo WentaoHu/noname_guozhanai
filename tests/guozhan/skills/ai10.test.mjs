@@ -20,7 +20,7 @@ export const scenarios = [
 		expect: { handNames: Array(5).fill("shan") } },
 	{ ...base, name: "AI-10 杜预三陈 三类后复原破竹", hanjin: true, players: [{ ...du, hand: [sha] }, { ...wei, hand: ["shan:diamond:8"] }],
 		deck: ["shandian:spade:1", "zhuge:club:1", other, ...base.deck],
-		action: { type: "shownRush", player: 1 },
+		action: { type: "cycleProbe", player: 1 },
 		expect: { skills: { gz_hj_sanchen: 1 }, useTargets: [["chuqibuyi", 2]] }, expectSeats: { 2: { hp: 3 } } },
 	{ ...base, name: "AI-10 杜预三陈 空手敌不能破竹", hanjin: true, players: [{ ...du, hand: [sha] }, wei],
 		deck: ["shandian:spade:1", "zhuge:club:1", other, ...base.deck],
@@ -30,3 +30,17 @@ export const scenarios = [
 		action: { type: "sequence", player: 1, plays: [{ type: "phaseDraw" }, { type: "phaseUse" }] },
 		expect: { handNames: Array(4).fill("shan"), range: 2 }, expectSeats: { 2: { hp: 3 } } },
 ];
+
+// Observe the gap between the two real skill resolutions, before the
+// phaseUseAfter cleanup removes the extra use.
+export async function cycleProbe(actor) {
+	const { game, lib } = await import("noname");
+	await game.players[1].showHandcards();
+	let restored = false;
+	lib.announce.subscribe("Noname.Game.Event.Changed", ([event]) => {
+		if (event?.name === "chooseToUse" && event.player === actor && actor.storage.gz_hj_pozhu_x === 1 &&
+			actor.getStat("skill").gz_hj_sanchen === 0 && actor.getStorage("gz_hj_sanchen_used").includes(actor)) restored = true;
+	});
+	await actor.phaseUse();
+	if (!restored || actor.storage.gz_hj_pozhu_x) throw Error("三陈复原或破竹清理异常");
+}

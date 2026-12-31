@@ -27,19 +27,40 @@ export const scenarios = [
 ];
 
 export async function probe(player) {
-	const { game, get } = await import("noname");
+	const { game, get, ai, _status } = await import("noname");
 	const { links, legacy, expected, noPlan, compare } = window.scenario;
 	const seats = game.players.slice();
 	for (const i of links || []) await seats[i - 1].link(true);
+	if (window.scenario.reveal) await seats[1].showHandcards();
+	const opening = seats.map(p => ({
+		seat: p.getSeatNum(), hp: p.hp, linked: p.isLinked(), equipment: p.getCards("e").map(c => c.name),
+		// Only for offline matching, never passed to either strategy.
+		hand: p.getCards("h").map(c => [c.name, c.suit, c.number, c.nature]), known: p.getKnownCards(player).length,
+	}));
 	const plans = [];
 	get.guozhanPlannerDisabled = legacy;
 	get.guozhanRecordPlan = (_, result, ms) => plans.push({ ...result, ms });
-	await player.phaseUse();
-	const actual = player.getHistory("useCard").map(e => [e.card.name, ...e.targets.map(t => t.getSeatNum())]);
-	window.comparison = { plans, actual, hp: seats.map(p => p.hp), hand: player.countCards("h") };
+	const times = [];
+	const choose = ai.basic.chooseCard;
+	if (compare) ai.basic.chooseCard = function (...args) {
+		const current = _status.event;
+		if (current?.type !== "phase" || current.player !== player || current.skill) return choose.apply(this, args);
+		const start = performance.now();
+		try { return choose.apply(this, args); }
+		finally { times.push(performance.now() - start); }
+	};
+	try { await player.phaseUse(); }
+	finally { if (compare) ai.basic.chooseCard = choose; }
+	const used = player.getHistory("useCard");
+	const nature = used.map(e => e.card.nature || null);
+	const actual = used.map(e => [e.card.name, ...e.targets.map(t => t.getSeatNum())]);
+	window.comparison = {
+		opening, plans, actual, nature, times, delayed: seats.filter(t => t.hasJudge("lebu")).length,
+		equip: seats.map(p => p.countCards("e")), hp: seats.map(p => p.hp), hand: player.countCards("h"),
+	};
 	if (compare) return;
 	const accepted = [expected];
 	if (expected[0]?.[0] === "tiesuo") accepted.push([expected[0], ["sha", 3]]);
-	if (plans.some(p => p.error) || (!noPlan && !plans.some(p => !p.fallback)) ||
+	if ((links && nature.includes("fire")) || plans.some(p => p.error) || (!noPlan && !plans.some(p => !p.fallback)) ||
 		!accepted.some(line => JSON.stringify(line) === JSON.stringify(actual))) throw Error(JSON.stringify(window.comparison));
 }
