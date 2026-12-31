@@ -1,4 +1,16 @@
 import { lib, game, ui, get, ai, _status } from "noname";
+// 国战无懈窗口可能由决斗目标或第三人估值。双方都用当前决策者的
+// 视角，只有出牌者本人可以检查自己的手牌并排除已选材料。
+function duelShaCounts(player, target, card) {
+	const viewer = get.mode() === "guozhan" ? _status.event?.player ?? player : player;
+	const ts = target.mayHaveSha(viewer, "respond", null, "count");
+	const spent = viewer === player
+		? player.getCards("h", i => card === i || card.cards?.includes(i) || ui.selected.cards.includes(i))
+		: null;
+	const ps = player.mayHaveSha(viewer, "respond", spent, "count");
+	return { ts, ps };
+}
+
 game.import("card", function () {
 	return {
 		name: "standard",
@@ -2306,15 +2318,7 @@ game.import("card", function () {
 							if (att > 0 && get.damageEffect(target, player, player) > pd) {
 								return 0;
 							}
-							let ts = target.mayHaveSha(player, "respond", null, "count"),
-								ps = player.mayHaveSha(
-									player,
-									"respond",
-									player.getCards("h", i => {
-										return card === i || (card.cards && card.cards.includes(i)) || ui.selected.cards.includes(i);
-									}),
-									"count"
-								);
+							const { ts, ps } = duelShaCounts(player, target, card);
 							if (ts < 1 && ts * 8 < Math.pow(player.hp, 2)) {
 								return 0;
 							}
@@ -2355,15 +2359,7 @@ game.import("card", function () {
 							if (att > 0 && get.damageEffect(target, player, player) > pd) {
 								return -2;
 							}
-							let ts = target.mayHaveSha(player, "respond", null, "count"),
-								ps = player.mayHaveSha(
-									player,
-									"respond",
-									player.getCards("h", i => {
-										return card === i || (card.cards && card.cards.includes(i)) || ui.selected.cards.includes(i);
-									}),
-									"count"
-								);
+							const { ts, ps } = duelShaCounts(player, target, card);
 							if (ts < 1) {
 								return -1.5;
 							}

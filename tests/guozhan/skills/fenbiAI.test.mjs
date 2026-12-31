@@ -128,4 +128,7 @@ export const scenarios = [
 	steal("满血敌人可取白银", { ...wei, equip: [armor] }, { hp: 4, equip: [] }),
 	steal("优先拿其他装备", { ...low(wei), equip: [armor, "chitu:heart"] }, { hp: 1, equip: [armor] }),
 	steal("不替敌人拆乐", { ...wei, judge: ["lebu:club"] }, { judge: ["lebu:club"] }),
+	scene("AI-09 皆兵 本人有杀时不耗整手无懈", hand(low(ling), black, red, "shan:diamond", "sha:spade:7"),
+		[duel, luo, wu], hit("juedou"), { hp: 1, handNames: ["shan", "shan", "shan"], useTargets: [] },
+		2, { expectSeats: { 3: { hp: 3 } } }),
 ];

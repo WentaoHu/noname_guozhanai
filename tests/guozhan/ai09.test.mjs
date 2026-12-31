@@ -11,6 +11,9 @@ const { game, lib, get, ui, _status } = await import(stub);
 const { startKnowledge, responseView, observation, response, doublePressure } = await import("../../apps/core/mode/guozhan/src/ai/knowledge/index.js");
 const { default: standard } = await import("../../apps/core/character/standard/skill.js");
 const { default: xia } = await import("../../apps/core/mode/guozhan/src/skill/character/buchenXia.js");
+let duelResult;
+game.import = (type, factory) => { duelResult = factory().card.juedou.ai.result; };
+await import("../../apps/core/card/standard.js");
 hooks.deregister();
 const card = (name, suit = "heart") => ({ name, suit, isPublic: false, viewers: new Set() });
 const factions = ["wei", "shu", "wu", "qun", "han"];
@@ -223,4 +226,73 @@ test("AI-09 公开打出与暗换牌的留牌证据", async () => {
 	game.phaseNumber++;
 	await observation.content({}, { name: "gain" }, b);
 	assert.equal(read(a,b).evidence.quietTurns, 0);
+});
+
+test("AI-09 决斗无懈窗口按响应者的视角估计双方杀，暗牌替换不改变评分", () => {
+	const [source, target, helper] = setup();
+	const duel = card("juedou");
+	get.mode = () => "guozhan";
+	get.attitude = (a,b) => a === b ? 5 : -5;
+	get.damageEffect = () => -1;
+	source.hasSkillTag = () => false;
+	source.hand = [card("shan")];
+	target.hand = Array.from({ length: 4 }, () => card("shan"));
+	for (const seat of [source, target]) {
+		seat.mayHaveSha = (viewer, type, ignore, format) => {
+			assert.equal(viewer, _status.event.player);
+			assert.equal(type, "respond");
+			assert.equal(format, "count");
+			return responseView(viewer).estimate(seat, "sha", { type, ignore }).expected;
+		};
+	}
+	function score(viewer) {
+		_status.event = { name: "chooseToUse", player: viewer };
+		game.observer = viewer.playerid;
+		return [duelResult.player(source, target, duel), duelResult.target(source, target, duel)];
+	}
+	try {
+		// 自己四张闪，不能用别人对四张暗手的期望代替自己的零杀。
+		assert.deepEqual(score(target), [0, -1.5]);
+		const before = score(helper);
+		source.hand[0] = card("sha");
+		target.hand[0] = card("sha");
+		assert.deepEqual(score(helper), before);
+		target.hand[0].viewers.add(helper);
+		assert.notDeepEqual(score(helper), before);
+	} finally {
+		delete _status.event;
+	}
+});
+
+test("AI-09 决斗主动估值排除已选杀，其他模式保留出牌者视角", () => {
+	const [source, target] = setup();
+	const material = card("sha"), selected = card("sha"), spare = card("sha");
+	const duel = { name: "juedou", cards: [material] };
+	ui.selected = { cards: [selected] };
+	source.hasSkillTag = () => false;
+	source.getCards = (zone, filter) => {
+		assert.equal(zone, "h");
+		return [material, selected, spare].filter(filter);
+	};
+	get.damageEffect = () => -1;
+	get.attitude = () => -5;
+	target.mayHaveSha = viewer => {
+		assert.equal(viewer, source);
+		return 0;
+	};
+	source.mayHaveSha = (viewer, type, ignore) => {
+		assert.equal(viewer, source);
+		assert.deepEqual(ignore, [material, selected]);
+		return 1;
+	};
+	try {
+		for (const mode of ["guozhan", "identity"]) {
+			get.mode = () => mode;
+			_status.event = { player: mode === "guozhan" ? source : target };
+			assert.equal(duelResult.target(source, target, duel), -1.5);
+		}
+	} finally {
+		delete _status.event;
+		delete ui.selected;
+	}
 });
