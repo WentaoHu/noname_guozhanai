@@ -123,7 +123,7 @@ function runScenarios(limit, offset = 0) {
 try {
 	console.log("固定场景数", indices.length, "并发上限", concurrency);
 	const results = await runScenarios(concurrency);
-	if (pattern === "AI-02" && !process.exitCode) verifyGroup(results);
+	if (["AI-02", "AI-02D"].includes(pattern) && !process.exitCode) verifyGroup(results);
 	if (verifyAIRepro && !process.exitCode) {
 		const parallel = await runScenarios(DEFAULT_PARALLEL, scenarios.length);
 		assert.deepEqual(parallel, results, "AI-02 concurrent execution changed indexed results");

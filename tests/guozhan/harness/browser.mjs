@@ -20,14 +20,14 @@ export const launchBrowser = () => chromium.launch({
 });
 
 // 只有场景测试替换 start 入口。整局托管按原样加载网页和资源。
-export async function serveGuozhan(page, entry, experiment = false) {
+export async function serveGuozhan(page, entry, experiment = false, paired = false) {
 	const hooked = mode.replace(/^\s*start,\s*$/m, "\n\tstart: runScenario,");
 	if (entry && mode === hooked) throw Error("找不到国战 start 入口，请检查网页构建");
 	await page.route("**/*", async route => {
 		const url = new URL(route.request().url());
 		if (url.origin !== origin) return route.abort();
 		const path = decodeURIComponent(url.pathname);
-		if (entry && ["image", "media", "font"].includes(route.request().resourceType())) return route.abort();
+		if ((entry || paired) && ["image", "media", "font"].includes(route.request().resourceType())) return route.abort();
 		if (entry && path === modePath) {
 			return route.fulfill({
 				contentType: "text/javascript",
@@ -38,7 +38,8 @@ export async function serveGuozhan(page, entry, experiment = false) {
 		const base = test ? testRoot : root;
 		const file = resolve(base, test ? path.slice(7) : path.slice(1) || "index.html");
 		if (!file.startsWith(base + sep)) return route.fulfill({ status: 404 });
-		if (entry && !experiment && !test && file.endsWith(".js")) {
+		const opening = experiment && ["/mode/guozhan/src/main.js", "/mode/guozhan/src/patch/content.js"].includes(path);
+		if ((entry || paired) && !opening && !test && file.endsWith(".js")) {
 			if (!scripts.has(file)) scripts.set(file, readFile(file).catch(error => {
 				if (error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error;
 				return null;
@@ -50,7 +51,7 @@ export async function serveGuozhan(page, entry, experiment = false) {
 		if (!(await stat(file).catch(() => null))?.isFile()) {
 			return route.fulfill({ status: 404 });
 		}
-		if (experiment && ["/mode/guozhan/src/main.js", "/mode/guozhan/src/patch/content.js"].includes(path)) {
+		if (opening) {
 			const body = scopeOpeningSource(path, await readFile(file, "utf8"));
 			return route.fulfill({ contentType: "text/javascript", body });
 		}

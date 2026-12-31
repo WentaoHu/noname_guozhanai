@@ -57,6 +57,33 @@ export function createRandomStreams(seed, fallback = Math.random) {
 	return { random, scope };
 }
 
+export function isolatedScore(policy, kind, score, view, seed) {
+	const previous = Math.random;
+	const random = createRandomStreams(seed).random;
+	Math.random = random;
+	try {
+		const value = policy.decide(kind, score, structuredClone(view), random);
+		if (!Number.isFinite(value)) throw Error("non-finite policy score");
+		return value;
+	} finally {
+		Math.random = previous;
+	}
+}
+
+export function compareScore(primary, shadow, kind, score, view, seed) {
+	const value = isolatedScore(primary, kind, score, view, seed);
+	if (!shadow) return { value };
+	const start = performance.now();
+	const result = { id: shadow.id, version: shadow.version };
+	try {
+		result.score = isolatedScore(shadow, kind, score, view, seed);
+	} catch (error) {
+		result.error = String(error?.message ?? error);
+	}
+	result.ms = performance.now() - start;
+	return { value, shadow: result };
+}
+
 function hashPart(hash, value) {
 	for (const char of JSON.stringify(value)) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
 	return Math.imul(hash ^ 255, 16777619);
@@ -74,6 +101,11 @@ export function pileDigest(cards, tags = []) {
 }
 
 export function strategyFor(options, seat, versions = strategies) {
+	if (options.assignments) {
+		const id = options.assignments[seat - 1];
+		if (!Object.hasOwn(versions, id)) throw Error("Invalid seat policy: " + seat);
+		return { id, version: versions[id] };
+	}
 	const candidate = options.focus != null ? seat === options.focus && options.leg === 1 : (seat + options.leg) % 2 !== 0;
 	const id = candidate && options.compare ? options.compare : options.strategy;
 	if (!Object.hasOwn(versions, id)) throw Error("Unregistered policy: " + id);
@@ -119,7 +151,7 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 	if (options.trace) get.guozhanRecordPlan = (actor, result, ms) => {
 		if (activeDecision?.seat === seatOf(actor)) activeDecision.plan = { version: "AI-10", ...result, ms };
 	};
-	const assigned = seat => initial && seat ? strategyFor(options, seat, versions) : { id: "baseline", version: versions.baseline };
+	const assigned = (seat, draft = false) => seat && (draft ? options.stage === "draft" : initial && options.stage !== "draft") ? strategyFor(options, seat, versions) : { id: "baseline", version: versions.baseline };
 	const engineVersion = lib.version ?? null;
 	const tags = () => Object.keys(_status.cardtag || {});
 	function meter(entry, fn) {
@@ -169,6 +201,7 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 		initial = {
 			seats: players.map((player, i) => ({
 				seat: i + 1, main: player.name1, deputy: player.name2,
+				...(options.paired ? { hp: player.hp, maxHp: player.maxHp, identityChoice: player.trueIdentity ?? null } : {}),
 				candidates: draftOffers.get(player) ?? null,
 				strategy: strategyFor(options, i + 1, versions), hand: null,
 			})),
@@ -187,7 +220,7 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 	function begin(kind, event, context, effective) {
 		const seat = context.seat;
 		const metadata = {
-			index: context.id, decisionSequence: context.sequence, seat, assignedPolicy: assigned(seat),
+			index: context.id, decisionSequence: context.sequence, seat, assignedPolicy: assigned(seat, kind === "chooseCharacter"),
 			policy: { id: effective.id, version: effective.version },
 			kind, event: event?.name ?? null, eventIndex: eventIndex(), skill: event?.skill ?? null,
 			parent: event?.parent?.name ?? null, parentSkill: event?.parent?.skill ?? null,
@@ -231,14 +264,38 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 						context.focus = null;
 					}
 					const originalScore = check.apply(this, scoringArgs);
-					let score = originalScore, fallback = null, effective = policy;
+					let score = originalScore, fallback = null, effective = policy, shadow;
 					try {
+						if (options.paired && !Number.isFinite(originalScore)) {
+							if (entry) entry.candidates.push({
+								...describe(scoringArgs[0]), pass: scoringArgs.length > 1 ? "rank" : "check",
+								components: { engineTotal: null, policyTotal: null }, excluded: "non-numeric-or-veto",
+							});
+							return originalScore;
+						}
 						if (typeof originalScore === "number" && !Number.isFinite(originalScore)) throw Error("non-finite engine score; preserve original");
-						const value = options.focus === seat && seat != null
-							? policy.decide(kind, originalScore, { ...describe(scoringArgs[0]), skill: event.skill })
-							: policy.decide(kind, originalScore);
-						if (Number.isFinite(originalScore) && !Number.isFinite(value)) throw Error("non-finite policy score");
-						score = value;
+						if (options.shadow !== undefined && options.stage !== "draft" && Number.isFinite(originalScore)) {
+							const other = options.shadow ? registry.resolvePolicy(policy.id === options.strategy ? options.compare : options.strategy) : null;
+							context.calls = (context.calls ?? 0) + 1;
+							const seed = hashPart(options.seed, [seat, context.sequence, context.calls]);
+							// Only replace an exact projection. Skill-specific overrides and
+							// planner bonuses must survive unchanged.
+							const focus = context.focus;
+							const view = { ...describe(scoringArgs[0]), skill: event.skill };
+							if (focus?.action && focus.goal && focus.score === originalScore) {
+								view.focus = { goal: focus.goal, action: focus.action };
+								if (entry) entry.projections = (entry.projections ?? 0) + 1;
+							}
+							const result = compareScore(policy, other, kind, originalScore, view, seed);
+							score = result.value;
+							shadow = result.shadow;
+						} else {
+							const value = options.focus === seat && seat != null
+								? policy.decide(kind, originalScore, { ...describe(scoringArgs[0]), skill: event.skill })
+								: policy.decide(kind, originalScore);
+							if (Number.isFinite(originalScore) && !Number.isFinite(value)) throw Error("non-finite policy score");
+							score = value;
+						}
 					} catch (error) {
 						fallback = String(error.message ?? error);
 						effective = registry.resolvePolicy("baseline");
@@ -249,7 +306,7 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 					if (fallback && effective.id !== policy.id) recordCall(seat, effective, kind);
 					identify(scoringArgs[0]);
 					if (entry) meter(entry, () => entry.candidates.push({
-						...describe(scoringArgs[0]), pass: scoringArgs.length > 1 ? "rank" : "check",
+						...describe(scoringArgs[0]), ...(shadow && { shadow }), pass: scoringArgs.length > 1 ? "rank" : "check",
 						components: { engineTotal: scoreValue(originalScore), policyTotal: scoreValue(score),
 							...(context.focus ? { focus: context.focus } : {}) },
 						effectivePolicy: { id: effective.id, version: effective.version }, fallback,
@@ -297,14 +354,17 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 				// Don't replace the decision's stream for a score callback invoked by Basic.
 				if (activeDecision && !direct && !draft) return original.apply(this, args);
 				return nextDecision(seat, context => {
-					const policy = registry.resolvePolicy("baseline");
+					const pairedDraft = draft && options.stage === "draft";
+					const policy = registry.resolvePolicy(pairedDraft ? strategyFor(options, seat, versions).id : "baseline");
 					if (draft && Array.isArray(args[1])) draftOffers.set(actor, args[1].slice());
 					const tracked = direct || draft;
 					const started = tracked && options.trace ? performance.now() : 0;
 					const row = tracked ? begin(event.name, event, context, policy) : null;
 					recordCall(seat, policy, event.name);
 					try {
-						const result = original.apply(this, args);
+						const result = pairedDraft
+							? registry.draft(policy, seat, row.entry, () => original.apply(this, args))
+							: original.apply(this, args);
 						if (row) {
 							const selected = draft ? [actor?.name1 ?? null, actor?.name2 ?? null] :
 								[typeof result === "number" && event.name === "chooseControl" ? event.controls?.[result] ?? null :

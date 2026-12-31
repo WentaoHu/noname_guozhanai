@@ -4,7 +4,7 @@ import { initPlayer } from "./player.mjs";
 import { execute } from "./phases.mjs";
 import { observe } from "./trace.mjs";
 import { assertState } from "./assertions.mjs";
-import { installAIExperiment } from "./ai-experiment.mjs";
+import { installAIExperiment, testPolicies } from "./ai-experiment.mjs";
 
 async function setup(event, scenario) {
 	_status.mode = "normal";
@@ -64,7 +64,15 @@ export async function runScenario(event) {
 	try {
 		if (!scenario.deck.length) throw Error("请为场景提供有序牌堆");
 		await setup(event, scenario);
-		const experiment = scenario.aiExperiment && installAIExperiment({ ai, game, ui, get, lib, _status, eventIndex: () => trace.length }, scenario.aiExperiment);
+		let registry;
+		if (scenario.shadowProbe) {
+			registry = testPolicies();
+			registry.registerPolicy("shadow-error", "1", () => {
+				Math.random();
+				throw Error("shadow-only");
+			});
+		}
+		const experiment = scenario.aiExperiment && installAIExperiment({ ai, game, ui, get, lib, _status, eventIndex: () => trace.length }, scenario.aiExperiment, registry);
 		if (experiment) {
 			// For AI-02 use the real deck constructor with a tiny frozen list.
 			// Other scenarios still run their original fixed, ordered deck.
@@ -124,6 +132,13 @@ export async function runScenario(event) {
 			const policy = report.opening.seats[seat - 1].strategy;
 			if (!report.calls.some(call => call.seat === seat && call.policy.id === policy.id &&
 				call.policy.version === policy.version && call.kind === "chooseTarget" && call.effectiveCalls > 0)) throw Error("AI-02 policy adapter was not called");
+			if (scenario.shadowProbe) {
+				const { rankings } = await import("./paired-policies.mjs");
+				const errors = decision.candidates.filter(c => c.shadow?.error === "shadow-only");
+				if (scenario.shadowProbe === "error" ? !errors.length :
+					rankings(decision).some(p => p.changed) !== (scenario.shadowProbe === "different") ||
+					!rankings(decision).length) throw Error("Unexpected shadow ranking or error");
+			}
 			if (actual.hand.length !== 1) throw Error("AI-02 must draw exactly one card");
 			experimentCheck = { opening: report.opening, actionSequence: report.actionSequence, calls: report.calls, hand: actual.hand, deck: actual.deck };
 		}
