@@ -444,17 +444,28 @@ async function drawAndAuto(match, round) {
 	for (const client of round.clients) await client.page.evaluate(() => { if (!ds._status.auto) ds.ui.click.auto(); });
 }
 
-async function rebuilt(match, round, reason) {
+async function leaveDead(match, round) {
+	await writeFile(match.log + ".kill", round.roomId);
+	await match.scope.wait(async () => (await Promise.all(round.clients.map(state))).every(s => s.dead && !s.over), "两席真实阵亡仍留房", 60000);
+	assert.equal(match.service.trace.phase, "playing");
+	await closeClients([round.clients[0]]);
+	const observing = await state(round.clients[1]);
+	assert.ok(observing.dead && observing.connected && !observing.over);
+	assert.equal(match.service.trace.phase, "playing");
+	await closeClients([round.clients[1]]);
+}
+
+async function rebuilt(match, round, reason, revision = 3, paths = [
+	"guozhan_mode", "choice_num", ...aliases.buchen.map(id => "guozhanPool.packs." + id),
+]) {
 	await match.scope.wait(() => match.service.trace.phase === "waiting" && match.service.trace.current.generation === 2, "重建", 1200000);
 	assert.deepEqual(match.events.filter(event => event.roomId === round.roomId && event.type === "ended").map(event => event.reason), [reason]);
 	const newId = match.service.trace.current.roomId;
 	assert.notEqual(newId, round.roomId);
 	for (const event of match.events.filter(event => event.type === "waiting")) {
-		assert.equal(event.revision, 3);
-		assert.equal(event.appliedRevision, 3);
-		assert.deepEqual(event.temporaryPaths, [
-			"guozhan_mode", "choice_num", ...aliases.buchen.map(id => "guozhanPool.packs." + id),
-		]);
+		assert.equal(event.revision, revision);
+		assert.equal(event.appliedRevision, revision);
+		assert.deepEqual(event.temporaryPaths, paths);
 	}
 	return newId;
 }
@@ -471,14 +482,7 @@ for (const reason of ["normal", "allHumansDeadAndLeft"]) {
 		if (reason === "normal") {
 			await match.scope.wait(async () => (await Promise.all(first.clients.map(state))).every(s => s.over && s.result), "双客收到正常结算", 1200000);
 		} else {
-			await writeFile(match.log + ".kill", first.roomId);
-			await match.scope.wait(async () => (await Promise.all(first.clients.map(state))).every(s => s.dead && !s.over), "两席真实阵亡仍留房", 60000);
-			assert.equal(match.service.trace.phase, "playing");
-			await closeClients([first.clients[0]]);
-			const observing = await state(first.clients[1]);
-			assert.ok(observing.dead && observing.connected && !observing.over);
-			assert.equal(match.service.trace.phase, "playing");
-			await closeClients([first.clients[1]]);
+			await leaveDead(match, first);
 		}
 		await rebuilt(match, first, reason);
 		const second = await enter(match, reason === "normal" ? first.clients : []);
@@ -496,5 +500,21 @@ for (const reason of ["normal", "allHumansDeadAndLeft"]) {
 			assert.equal(result.armed.settings.choice_num, "7");
 			packs(result, aliases.shi);
 		});
+
+		if (reason === "allHumansDeadAndLeft") {
+			const saved = await start(box, ["--config", base, "--packs", "buchen", "--save-config"]);
+			const savedBytes = await readFile(base, "utf8");
+			assert.equal(JSON.parse(savedBytes).revision, 4);
+			const before = await enter(saved);
+			await drawAndAuto(saved, before);
+			await leaveDead(saved, before);
+			await rebuilt(saved, before, reason, 4, []);
+			const after = await enter(saved);
+			packs(after, ["guozhan_shi", ...aliases.buchen]);
+			assert.equal(await readFile(base, "utf8"), savedBytes);
+			assert.equal(await readFile(base + ".bak", "utf8"), bytes);
+			await closeClients(after.clients);
+			await shutdown(saved);
+		}
 	});
 }

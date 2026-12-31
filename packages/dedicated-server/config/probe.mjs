@@ -165,7 +165,9 @@ async function inspectEngine() {
 			restrictions.bannedcards = "汉晋固定牌堆不使用通用禁卡";
 		} else {
 			pool.hanjinLordDisabled = {};
-			restrictions["guozhanPool.hanjinLordDisabled"] = "仅汉晋固定牌堆使用君主装备开关";
+			for (const id of catalogs.equipmentIds) {
+				restrictions["guozhanPool.hanjinLordDisabled." + id] = "仅汉晋固定牌堆使用君主装备开关";
+			}
 		}
 		if (mode !== "normal" && mode !== "yingbian") {
 			pool.jilinqianyi = false;

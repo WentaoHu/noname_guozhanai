@@ -81,11 +81,11 @@ async function runRound({ runtime, options, createHost, signal, emit, profile },
 	const { browser, origin, lobby } = runtime;
 	let context, host, snapshots, onAbort;
 	try {
-		const roomConfig = await profile?.read();
+		const roomConfig = profile ? await profile.read() : undefined;
 		signal.throwIfAborted();
 		context = await browser.newContext();
 		signal.throwIfAborted();
-		host = await createHost({ context, origin, lobby, options, generation, signal, roomConfig });
+		host = await createHost({ context, origin, lobby, options, generation, signal, ...(roomConfig && { roomConfig }) });
 		signal.throwIfAborted();
 		if (roomConfig && host.appliedRevision !== roomConfig.revision) throw applicationError(roomConfig, "appliedRevision");
 		snapshots = host.snapshots[Symbol.asyncIterator]();
@@ -119,7 +119,7 @@ export async function runSessions(config) {
 			failures = 0;
 			continue;
 		}
-		if (failure.cause.code && failure.cause.path) throw failure.cause;
+		if (failure.cause?.code && failure.cause.path) throw failure.cause;
 		const wait = retryDelays[failures++];
 		const message = "第 " + generation + " 局主机异常中断";
 		if (!wait) throw Error(message + "，连续重试失败", failure);
