@@ -103,7 +103,8 @@ E 提供同步 emit(event)，在 stdout 每行输出 `DS_EVENT ` 加 JSON。A �
 
 - F1 在同一字段清单中登记 [CLI 参数](roadmap.md)、合法 ID、类型和错误样例。映射 `--deck` 到 guozhan_mode，`--choice` 到 choice_num 的引擎类型，`--jin` / `--no-jin` 到 guozhanPool.factions.jin，`--packs` 到 guozhanPool.packs，`--banned` 到 banned。分包使用国战可玩分包 ID，避免混用通用 characterPack、禁用列表或显示名。
 - F3 解析显式传入的字段，省略不产生覆盖。列表按逗号分隔，`--packs` 只追加，`--banned` 仍整体替换，以 `--banned=` 显式清空。拒绝空包列表、空成员、重复参数、互斥开关、未知 ID 和越界值。错误指出字段与合法输入，非零退出，不写档、不建房。`--help` 无需配置文件或浏览器，输出合法值、优先级、临时和保存示例后直接退出。
-- F1 从 [pool.js](../../apps/core/mode/guozhan/src/pool.js) 的 guozhanCategories 和 guozhanExpansionSwitches 核定联机可选分包。接受规范 ID 和去掉 `guozhan_` 的短名。`buchen` 展开为不臣上、中、下，`bingqing` 展开为矢、弩、发，`all` 展开为全部联机可选分包。排除展览和不可选条目。别名与单包重叠时按规范 ID 去重，任一未知项使整次请求失败。
+- F1 从 [pool.js](../../apps/core/mode/guozhan/src/pool.js) 的 guozhanCategories 和 guozhanExpansionSwitches 核定联机可选分包。接受规范 ID 和去掉 `guozhan_` 的短名。`buchen` 展开为不臣上、中、下，`bingqing` 展开为矢、弩、发，`zhenshibianquan` 展开为阵、势、变、权，`all` 展开为全部联机可选分包。排除展览和不可选条目。别名与单包重叠时按规范 ID 去重，任一未知项使整次请求失败。
+- `bq_shi`、`bq_nu`、`bq_fa` 依次映射到 `guozhan_bingqing_shi`、`guozhan_bingqing_nu`、`guozhan_bingqing_fa`。`shi` 只映射 `guozhan_shi`（势）。按完整名称匹配，禁止按末段猜测。
 - F2 在默认值与文件合并后，仅把 `--packs` 点名的分包设为 true。保留其余包的原值，不强制重开已关闭的标准包，不改变势力、君主、野心家和禁将。临时层和持久化使用规范分包键，禁止存入别名。03C 按单个分包追踪编辑，修改一个包不能把其他临时追加项一并保存。
 - F2 提供纯合并函数。先取同版本联机默认值，再叠加所选档，最后叠加 CLI 房间字段。保留未指定的嵌套偏好、显式 false 和空禁将。合并后与手机共用规范化、校验和配将预检。人数、AI 上限、端口、路径和启动控制参数不进入 settings。
 - F3 默认保留进程内覆盖，每代按所选档和该覆盖重新构建有效值。临时覆盖不写入文件、不增加持久化 revision，重启不传参即消失。仅 `--save-config` 在完整预检通过后将合并偏好向所选档提交一次，成功后清除临时层。重建不重写，写失败停止启动。保存偏好，不保存随机结果或条件裁剪后的有效值。

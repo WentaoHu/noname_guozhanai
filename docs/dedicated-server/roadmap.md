@@ -151,6 +151,14 @@ pnpm dedicated:lan --packs all
 - 第三条保留已有家庭档的选择，再追加不臣和兵情（矢、弩、发），保存到同一档。未指定的包维持原开关，包括已手动关闭的标准包。
 - `all` 追加所有可选武将分包，仍遵守势力和规则限制。加包不会自动开启晋、君主或野心家。需要关闭包时修改配置文件或使用后续手机设置。
 
+| 系列 | 单包短名（按顺序） | 整组快捷名 |
+| --- | --- | --- |
+| 矢、弩、发 | `bq_shi`、`bq_nu`、`bq_fa` | `bingqing` |
+| 阵、势、变、权 | `zhen`、`shi`、`bian`、`quan` | `zhenshibianquan` |
+| 不臣上、中、下 | `buchen_shang`、`buchen_zhong`、`buchen_xia` | `buchen` |
+
+例如 `pnpm dedicated:lan --packs bq_shi,shi` 同时追加“矢”和“势”。要加齐两组，使用 `--packs bingqing,zhenshibianquan`。
+
 逐字段优先级为命令行、所选配置文件、同版本联机默认值。原人数、AI 上限和端口参数可同时使用。详见[合并与保存协议](contract.md)及[专项验收](acceptance.md)。
 
 ## 后续里程碑
