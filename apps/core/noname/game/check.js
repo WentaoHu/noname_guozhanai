@@ -1,4 +1,15 @@
 import { _status, get, lib, game, ui } from "noname";
+import { recordSelectionError } from "@/util/error.ts";
+
+function applySelectionFilter(event, field, ...args) {
+	const filter = event[field];
+	try {
+		return Reflect.apply(filter, event, args);
+	} catch (error) {
+		recordSelectionError(error, field, filter);
+		throw error;
+	}
+}
 
 export class Check {
 	processSelection({ type, items, event, useCache, isSelectable }) {
@@ -106,7 +117,7 @@ export class Check {
 			if (button.classList.contains("unselectable")) {
 				return false;
 			}
-			return event.filterButton(button, player);
+			return applySelectionFilter(event, "filterButton", button, player);
 		};
 		return game.Check.processSelection({ type: "button", items: buttons, event, useCache, isSelectable });
 	}
@@ -123,7 +134,7 @@ export class Check {
 			if (!lib.filter.cardRespondable(card, player)) {
 				return false;
 			}
-			return event.filterCard(card, player);
+			return applySelectionFilter(event, "filterCard", card, player);
 		};
 		return game.Check.processSelection({ type: "card", items: cards, event, useCache, isSelectable });
 	}
@@ -141,7 +152,7 @@ export class Check {
 			if (target.isOut() && !event.includeOut && !(event.skill && get.info(event.skill)?.includeOut) && !(card && get.info(card)?.includeOut)) {
 				return false;
 			}
-			return event.filterTarget(card, player, target);
+			return applySelectionFilter(event, "filterTarget", card, player, target);
 		};
 		return game.Check.processSelection({ type: "target", items: targets, event, useCache, isSelectable });
 	}

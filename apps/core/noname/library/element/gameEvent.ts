@@ -3,6 +3,7 @@ import { Player } from "./index.js";
 import ContentCompiler from "./GameEvent/compilers/ContentCompiler.js";
 import { EventCompileable, EventCompiledContent } from "./GameEvent/compilers/IContentCompiler.js";
 import GameEventManager from "./GameEvent/GameEventManager.js";
+import { captureGameError } from "@/util/error.ts";
 export { GameEventManager, ContentCompiler };
 
 type triggerSkillTodo = {
@@ -266,6 +267,7 @@ export class GameEvent implements PromiseLike<void> {
 					this.#inContent = true;
 					let next = this.content(this).catch(error => {
 						if (lib.config.ignore_error || (_status.connectMode && !lib.config.debug)) {
+							if (_status.connectMode) captureGameError(error, { lib, game, get, ui, _status }, this);
 							game.print("游戏出错：" + this.name);
 							game.print(error.toString());
 							console.error(error);

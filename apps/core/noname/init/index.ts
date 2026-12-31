@@ -38,7 +38,7 @@ export async function boot() {
 	_status.event = lib.element.GameEvent.initialGameEvent();
 
 	setWindowListener();
-	setOnError({ lib, game, get, _status });
+	setOnError({ lib, game, get, ui, _status });
 
 	await loadConfig();
 

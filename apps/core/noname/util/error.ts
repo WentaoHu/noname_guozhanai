@@ -2,18 +2,38 @@ import StackFrame from "stackframe";
 import ErrorStackParser from "error-stack-parser";
 import StackTraceGPS from "stacktrace-gps";
 import { ErrorManager } from "@/util/sandbox.js";
+import { getRecentGameLog } from "./gameLog.js";
 
-function getStatusInfo({ lib, get, _status }) {
-	if (!_status?.event) return "";
+declare const __NONAME_BUILD_VERSION__: { commit: string } | null;
+
+const selectionErrors = new WeakMap<object, { field: string; code: string }>();
+let latestGameError: { report: string } | undefined;
+
+export function getLatestGameError() {
+	return latestGameError?.report;
+}
+
+export function recordSelectionError(error: unknown, field: string, filter: unknown) {
+	if (!error || typeof error !== "object" || selectionErrors.has(error)) return;
+	let code = "";
+	if (typeof filter === "function") {
+		const source = ErrorManager.getCodeSnippet(filter)?.code ?? Function.prototype.toString.call(filter);
+		code = source.length > 800 ? source.slice(0, 800) + "…" : source;
+	}
+	selectionErrors.set(error, { field, code });
+}
+
+function getStatusInfo({ lib, get, _status }, evt) {
+	if (!evt) return "";
 
 	let str = "";
-	const evt = _status.event;
 	str += `\nevent.name: ${evt.name}\nevent.step: ${evt.step}`;
-	if (evt.parent) {
-		str += `\nevent.parent.name: ${evt.parent.name}\nevent.parent.step: ${evt.parent.step}`;
-	}
-	if (evt.parent && evt.parent.parent) {
-		str += `\nevent.parent.parent.name: ${evt.parent.parent.name}\nevent.parent.parent.step: ${evt.parent.parent.step}`;
+	for (let depth = 1; depth <= 4; depth++) {
+		const parent = evt.getParent(depth, true);
+		if (!parent) break;
+		const path = "event" + ".parent".repeat(depth);
+		str += `\n${path}.name: ${parent.name}\n${path}.step: ${parent.step}`;
+		if (parent.skill) str += `\n${path}.skill: ${parent.skill}`;
 	}
 	if (evt.player || evt.target || evt.source || evt.skill || evt.card) {
 		str += "\n-------------";
@@ -24,7 +44,7 @@ function getStatusInfo({ lib, get, _status }) {
 		} else {
 			str += "\nplayer: " + evt.player.name;
 		}
-		let distance = get.distance(_status.roundStart, evt.player, "absolute");
+		const distance = get.distance(_status.roundStart, evt.player, "absolute");
 		if (distance != Infinity) {
 			str += `\n座位号: ${distance + 1}`;
 		}
@@ -74,6 +94,39 @@ function normalizeError(reason: unknown): Error {
 	}
 }
 
+export function captureGameError(reason: unknown, context, event = context._status.event) {
+	const { game, lib, ui, _status } = context;
+	const error = normalizeError(reason);
+	const selection = reason && typeof reason === "object" ? selectionErrors.get(reason) : undefined;
+	const log = getRecentGameLog(ui.sidebar);
+	const location = game.online ? "联机客机" : _status.connectMode ? "联机本机" : "单机";
+	const details = [
+		`异常时间: ${new Date().toISOString()}`,
+		`对局: ${location} / ${lib.configOL?.mode || lib.config.mode || "未知"}`,
+		`轮次: ${game.roundNumber ?? "未知"} / 托管: ${_status.auto ? "是" : "否"}`,
+		`浏览器: ${navigator.userAgent}`,
+	];
+	if (typeof __NONAME_BUILD_VERSION__ !== "undefined" && __NONAME_BUILD_VERSION__) {
+		details.push(`构建提交: ${__NONAME_BUILD_VERSION__.commit}`);
+	}
+	if (selection) {
+		details.push(`选择回调: ${selection.field}`);
+		if (selection.code) details.push(selection.code);
+	}
+	details.push("", "原始调用栈", error.stack || error.toString());
+	if (log.length) details.push("", `异常前最近 ${log.length} 条出牌记录`, ...log);
+
+	let status = "";
+	try {
+		status = getStatusInfo(context, event);
+	} catch {
+		if (event) status = `\nevent.name: ${event.name}\nevent.step: ${event.step}`;
+	}
+	const saved = { report: [`游戏版本: ${lib.version || "未知"}`, `错误信息: ${error.message}`, status, ...details].join("\n") };
+	latestGameError = saved;
+	return { status, details: details.join("\n"), saved, stepContent: event?.content?.originals?.[event.step] };
+}
+
 /**
  * 目前和StackTrace.fromError一样
  * @param error
@@ -101,14 +154,14 @@ async function fromError(error: Error, opts?: StackTraceGPS.Options): Promise<{ 
 	}
 }
 
-export function setOnError({ lib, game, get, _status }) {
+export function setOnError(context) {
+	const { lib, game } = context;
 	window.onunhandledrejection = async (event: PromiseRejectionEvent) => {
 		const error = normalizeError(event.reason);
 		window.onerror?.(error.message, undefined, undefined, undefined, error);
 	};
 
-	window.onerror = async (_msg: string | Event, _src?: string, _line?: number, _column?: number, err?: Error) => {
-		if (!err) return;
+	async function formatReport(err: Error, { status, stepContent }: ReturnType<typeof captureGameError>) {
 		const stackframes = await fromError(err);
 		const frame = stackframes[0].source || stackframes[0].origin;
 		const msg = err.message;
@@ -128,7 +181,7 @@ export function setOnError({ lib, game, get, _status }) {
 		if (match) {
 			log.push("⚠️您使用的游戏代码不是源于libnoname/noname无名杀官方仓库，请自行寻找您所使用的游戏版本开发者反馈！");
 		}
-		log.push(getStatusInfo({ lib, get, _status }));
+		log.push(status);
 		log.push("-------------");
 		const errorReporter = ErrorManager.getErrorReporter(err);
 		if (!errorReporter) {
@@ -149,12 +202,11 @@ export function setOnError({ lib, game, get, _status }) {
 				};
 				// 解析step content的错误
 				if (frame.functionName === "packStep") {
-					const codes = _status.event.content.originals[_status.event.step];
-					if (typeof codes == "function") {
+					if (typeof stepContent == "function") {
 						const regex = /<anonymous>:(\d+):\d+/;
-						const match = err.stack?.split("\n")[1].match(regex);
+						const match = err.stack?.split("\n")[1]?.match(regex);
 						if (match) {
-							log.push(...createShowCode(codes.toString(), parseInt(match[1])));
+							log.push(...createShowCode(stepContent.toString(), parseInt(match[1])));
 						}
 					}
 				}
@@ -222,8 +274,19 @@ export function setOnError({ lib, game, get, _status }) {
 			}
 		}
 		const message = log.join("\n");
-		const report = errorReporter ? errorReporter.report(message + "\n代码出现错误") : message;
-		window.dispatchEvent(new CustomEvent("noname-error-report", { detail: report }));
-		game.print(report);
+		return errorReporter ? errorReporter.report(message + "\n代码出现错误") : message;
+	}
+
+	window.onerror = async (_msg: string | Event, _src?: string, _line?: number, _column?: number, err?: Error) => {
+		if (!err) return;
+		// 先同步保存现场，联机计时和托管会在读取源码期间继续推进。
+		const snapshot = captureGameError(err, context);
+		try {
+			snapshot.saved.report = (await formatReport(err, snapshot)) + "\n\n" + snapshot.details;
+		} catch {
+			// 格式化失败时仍保留原始堆栈和出牌记录。
+		}
+		window.dispatchEvent(new CustomEvent("noname-error-report", { detail: snapshot.saved.report }));
+		game.print(snapshot.saved.report);
 	};
 }
