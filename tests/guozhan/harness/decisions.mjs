@@ -98,14 +98,27 @@ export function scriptDecision(event, player, queue, trace) {
 		} else if (current.name === "chooseBool" && typeof result === "boolean") {
 			current.result = { bool: result };
 		} else if (current.name === "chooseCardTarget") {
-			const target = game.players[result.target - 1];
+			const targets = (result.targets ?? [result.target]).map(seat => game.players[seat - 1]);
 			const zone = current.player.getCards(current.position);
 			const cards = result.cards.map(index => zone[index]);
 			const [min, max] = get.select(current.selectCard);
-			if (!target || !current.filterTarget(cards[0], current.player, target) || get.select(current.selectTarget).join() !== "1,1" ||
+			const [minTargets, maxTargets] = get.select(current.selectTarget);
+			if (targets.length < minTargets || (maxTargets >= 0 && targets.length > maxTargets) || new Set(targets).size !== targets.length ||
 				cards.length < min || (max >= 0 && cards.length > max) || new Set(cards).size !== cards.length ||
 				cards.some(card => !card || !current.filterCard(card, current.player, current))) throw Error("非法选牌或目标");
-			current.result = { bool: true, cards, targets: [target] };
+			const original = ui.selected.targets.length;
+			try {
+				for (const target of targets) {
+					if (!target || !current.filterTarget(cards[0], current.player, target)) throw Error("非法选牌目标");
+					ui.selected.targets.push(target);
+				}
+				if (result.excluded?.some(seat => current.filterTarget(cards[0], current.player, game.players[seat - 1]))) {
+					throw Error("范围外角色仍可选");
+				}
+			} finally {
+				ui.selected.targets.length = original;
+			}
+			current.result = { bool: true, cards, targets };
 		} else if (current.name === "chooseButtonTarget") {
 			const picked = selectButtons(current, [result.button]);
 			const target = game.players[result.target - 1];

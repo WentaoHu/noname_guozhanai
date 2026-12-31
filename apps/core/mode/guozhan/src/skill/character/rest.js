@@ -16202,69 +16202,17 @@ export default {
 	_mingzhisuodingji: {
 		mode: ["guozhan"],
 		enable: "phaseUse",
-		filter(event, player) {
-			if (player.hasSkillTag("nomingzhi", false, null, true)) {
-				return false;
-			}
-			var bool = false;
-			var skillm = lib.character[player.name1][3];
-			var skillv = lib.character[player.name2][3];
-			if (player.isUnseen(0)) {
-				for (var i = 0; i < skillm.length; i++) {
-					if (get.is.locked(skillm[i])) {
-						bool = true;
-					}
-				}
-			}
-			if (player.isUnseen(1)) {
-				for (var i = 0; i < skillv.length; i++) {
-					if (get.is.locked(skillv[i])) {
-						bool = true;
-					}
-				}
-			}
-			return bool;
-		},
+		filter: (_event, player) => get.guozhanLockedRevealSlots(player).length > 0,
 		popup: false,
-		content() {
-			"step 0";
-			var choice = [];
-			var skillm = lib.character[player.name1][3];
-			var skillv = lib.character[player.name2][3];
-			if (player.isUnseen(0)) {
-				for (var i = 0; i < skillm.length; i++) {
-					if (get.is.locked(skillm[i]) && !choice.includes("明置主将")) {
-						choice.push("明置主将");
-					}
-				}
-			}
-			if (player.isUnseen(1)) {
-				for (var i = 0; i < skillv.length; i++) {
-					if (get.is.locked(skillv[i]) && !choice.includes("明置副将")) {
-						choice.push("明置副将");
-					}
-				}
-			}
-			if (choice.length == 2) {
-				choice.push("全部明置");
-			}
-			player.chooseControl(choice).set("ai", (_event, actor) => get.guozhanRevealControl(actor));
-			"step 1";
-			if (result.control) {
-				switch (result.control) {
-					case "取消":
-						break;
-					case "明置主将":
-						player.showCharacter(0);
-						break;
-					case "明置副将":
-						player.showCharacter(1);
-						break;
-					case "全部明置":
-						player.showCharacter(2);
-						break;
-				}
-			}
+		async content(_event, _trigger, player) {
+			const slots = get.guozhanLockedRevealSlots(player);
+			if (!slots.length) return;
+			const labels = ["明置主将", "明置副将", "全部明置"];
+			const control = await player.chooseControl([...slots.map(slot => labels[slot]), "cancel2"])
+				.set("prompt", "亮将：可以明置拥有锁定技的武将")
+				.set("ai", (_event, actor) => get.guozhanRevealControl(actor)).forResult("control");
+			const slot = labels.indexOf(control);
+			if (get.guozhanLockedRevealSlots(player).includes(slot)) await player.showCharacter(slot);
 		},
 		ai: {
 			order: 11,

@@ -130,24 +130,31 @@ export default {
 	gz_hj_dingjun: {
 		audio: "xinxuanhuo",
 		trigger: { player: "phaseDrawEnd" },
-		filter: (_event, player) => player.countCards("h") >= 2 && game.countPlayer(current => current !== player) >= 2,
+		filter: (_event, player) => player.countCards("h") >= 2 && game.hasPlayer(recipient => recipient !== player
+			&& game.hasPlayer(target => get.guozhanDingjunCanTarget(player, recipient, target))),
 		async cost(event, _trigger, player) {
 			const given = await player.chooseCardTarget({
 				filterCard: true,
 				selectCard: 2,
+				selectTarget: 2,
+				complexTarget: true,
+				complexSelect: true,
 				manualConfirm: true,
 				ai1: card => 9 - keepCost(card, get.player()),
-				ai2: target => dingjunRecipient(get.player(), target),
+				ai2: target => {
+					const [recipient] = ui.selected.targets;
+					return recipient ? dingjunVictim(get.player(), recipient, target) : dingjunRecipient(get.player(), target);
+				},
 				position: "h",
-				filterTarget: (_card, source, target) => target !== source,
-				prompt: "定军：选择两张手牌和一名收牌角色，然后指定【杀】的目标",
+				filterTarget: (_card, source, target) => {
+					const [recipient] = ui.selected.targets;
+					if (recipient) return get.guozhanDingjunCanTarget(source, recipient, target);
+					return target !== source && game.hasPlayer(victim => get.guozhanDingjunCanTarget(source, target, victim));
+				},
+				targetprompt: ["收牌", "出杀目标"],
+				prompt: "定军：选两张手牌，再依次选收牌角色和其攻击范围内的【杀】目标",
 			}).forResult();
-			if (!given.bool) return;
-			const recipient = given.targets[0];
-			const victim = await player.chooseTarget("定军：选择【杀】的目标", (_card, source, target) => target !== source && target !== get.event().dingjunRecipient)
-				.set("manualConfirm", true).set("dingjunRecipient", recipient)
-				.set("ai", target => dingjunVictim(player, recipient, target)).forResult();
-			if (victim.bool) event.result = { bool: true, cards: given.cards, targets: [recipient, victim.targets[0]] };
+			if (given.bool) event.result = { bool: true, cards: given.cards, targets: given.targets };
 		},
 		async content(event, _trigger, player) {
 			const [recipient, target] = event.targets;
@@ -157,7 +164,7 @@ export default {
 				[`定军：选择一种【杀】对${get.translation(target)}使用，或取消并交还至少两张牌`, [options, "vcard"]]
 			).set("filterButton", button => {
 				const event = get.event();
-				return event.player.canUse({ name: "sha", nature: button.link[3], isCard: true }, event.dingjunTarget, false);
+				return event.player.canUse({ name: "sha", nature: button.link[3], isCard: true }, event.dingjunTarget);
 			}).set("dingjunTarget", target)
 				.set("ai", dingjunButton).forResult();
 			if (used.bool) await recipient.useCard({ name: "sha", nature: used.links[0][3], isCard: true }, target, false);
