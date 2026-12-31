@@ -36,6 +36,8 @@ const copy = (source: string, destination = source) =>
 async function copyWebImages() {
 	const portraits = await fs.readdir("apps/core/image/guozhan/character");
 	const dedicated = new Set(portraits.map(file => path.parse(file).name));
+	const sharedPortraits = path.resolve("apps/core/image/character");
+	const legacyCardFaces = path.resolve("apps/core/image/guozhan/card");
 	const guozhanNames = new Set<string>();
 	const sources = await fs.readdir("apps/core/mode/guozhan", { recursive: true });
 	for (const file of sources.filter(file => file.endsWith(".js"))) {
@@ -59,7 +61,9 @@ async function copyWebImages() {
 	await fs.cp("apps/core/image", path.join(output, "image"), {
 		recursive: true,
 		filter(source) {
-			if (path.dirname(path.resolve(source)) !== path.resolve("apps/core/image/character")) return true;
+			const sourcePath = path.resolve(source);
+			if (sourcePath === legacyCardFaces) return false;
+			if (path.dirname(sourcePath) !== sharedPortraits) return true;
 			const name = path.parse(source).name;
 			// 暗置武将和立绘缺失时，引擎按性别动态拼接默认剪影路径。
 			if (name.startsWith("default_silhouette_")) return true;
@@ -98,10 +102,7 @@ if (staticWeb) {
 	const manifest = path.join(output, "game", "asset.json");
 	const assets: string[] = JSON.parse(await fs.readFile(manifest, "utf8"));
 	const files = new Set(Object.entries(directories).flatMap(([dir, [, names]]) => names.map(name => path.posix.join(dir, name))));
-	const published = [...new Set([
-		...assets.filter(file => files.has(file)),
-		...[...files].filter(file => file.startsWith("image/guozhan/card/") && file.endsWith(".png")),
-	])];
+	const published = [...new Set(assets.filter(file => files.has(file)))];
 	await fs.writeFile(manifest, JSON.stringify(published, null, "\t"));
 	await fs.writeFile(path.join(output, "web-files.json"), JSON.stringify(directories));
 }
