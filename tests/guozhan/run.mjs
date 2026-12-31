@@ -14,6 +14,7 @@ const { values, positionals } = parseArgs({
 	options: {
 		"stack-frames": { type: "string" },
 		"verify-ai-repro": { type: "boolean", default: false },
+		"freeze-planner-clock": { type: "boolean" },
 		parallel: { type: "string" },
 		"skill-ai": { type: "boolean", default: false },
 		shard: { type: "string" },
@@ -23,6 +24,8 @@ if (positionals.length > 1) throw Error("请指定至多一个场景过滤关键
 const pattern = positionals[0] ?? "";
 const skillAI = values["skill-ai"];
 const verifyAIRepro = values["verify-ai-repro"];
+const freezePlanner = values["freeze-planner-clock"];
+if (freezePlanner && !verifyAIRepro) throw Error("--freeze-planner-clock requires --verify-ai-repro");
 const concurrency = parseParallel(values.parallel ?? (verifyAIRepro ? 1 : DEFAULT_PARALLEL));
 if (verifyAIRepro && concurrency !== 1) throw Error("AI 复现检查必须先串行运行");
 if (verifyAIRepro && skillAI) throw Error("--skill-ai 与 --verify-ai-repro 不能同时使用");
@@ -55,7 +58,7 @@ async function run(scenario, index) {
 		// Keep the normal splash entry for the first bot scenario and for
 		// rule/benchmark protocols. Each page still gets a fresh context.
 		const direct = skillAI && !scenario.benchmark && index > 1;
-		const report = await runPage(page, scenario, errors, diagnostics, skillAI ? 45_000 : undefined, direct);
+		const report = await runPage(page, scenario, errors, diagnostics, skillAI ? 45_000 : undefined, direct, freezePlanner);
 		if (scenario.benchmark?.team) {
 			const { evaluate, validateWindow } = await import("./team-report.mjs");
 			const row = { ...scenario.benchmark, ...report.experimentCheck };
@@ -121,6 +124,7 @@ function runScenarios(limit, offset = 0) {
 }
 
 try {
+	if (freezePlanner) console.log("AI-02 planner clock: frozen");
 	console.log("固定场景数", indices.length, "并发上限", concurrency);
 	const results = await runScenarios(concurrency);
 	if (["AI-02", "AI-02D"].includes(pattern) && !process.exitCode) verifyGroup(results);

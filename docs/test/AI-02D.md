@@ -2,6 +2,8 @@
 
 本页的命令在仓库根目录依次运行。先冻结题目、版本、样本量和阈值。下面按 Codex Cloud 写出并发 5，本机把 `--parallel 5`、`--test-concurrency=5` 分别换成 3。保留专项串行复现流程。构建结束才能启动浏览器，每条验收命令完成再开始下一条。首次安装和浏览器设置见[测试指南](README.md)。整批配对仅按需运行。
 
+[迁移影响、实测数据与例外](AI-02D-migration.md)
+
 ## 快速检查
 
 ```sh
@@ -18,12 +20,27 @@ node tests/guozhan/benchmark.mjs --mode mixed --games 20 --seed 521 --parallel 5
 - focal 第一腿全 A，第二腿只换焦点为 B。按组号在物理座位 1 至 8 轮换。mixed 从八席中按种子无放回抽四席给 B，第二腿八席全交换。策略分队与真实势力无关。每组独立确定先手。用 `--offset 4 --games 2` 取第 5 对，保持原始起始种子。默认单局上限 180000 毫秒，可预设 `--timeout`。
 - 默认局内实验核对完整主副将、身份选择、初始体力、各席候选、开放势力、先手、初手与牌序摘要。选将实验固定候选和外生输入，允许组合与初始资源自然变化，局内全席回到原生策略。两种实验均不强制分歧后继续同牌。
 
+### 计时与复现
+
+AI-10 在真实负载下可能触及 20 毫秒时限，导致完全相同的策略和随机输入走不同分支。配对页默认 `plannerClock=frozen`，在每次同步规划的预算判断中固定起始时刻，保留原搜索深度和候选上限。实际决策、规划、Shadow 耗时和整局超时仍用真实时钟。此模式衡量固定搜索条件下的策略。另用 `--wall-clock` 做真实超时回退和负载复测，分开报告。A/A 出现实际动作、终局或余牌摘要漂移时，整对按 `aa-mismatch` 排除。默认的生产游戏、托管、固定场景均不装配规划时钟钩子。
+
+```sh
+node tests/guozhan/run.mjs AI-02 --verify-ai-repro
+node tests/guozhan/run.mjs AI-02 --verify-ai-repro --freeze-planner-clock
+node tests/guozhan/benchmark.mjs --mode focal --games 2 --aa --wall-clock --seed 521 --parallel 5
+node tests/guozhan/auto.mjs 5 --packs guozhan_default,guozhan_han --deck hanjin --seed 521 --fast --parallel 5 --verbose
+```
+
+前两条是复现专项，保留原协议先串行再五并发，不能额外指定普通并发参数。第一条使用原时钟。第二条显式复用配对页的固定预算时钟，检查等输入下的索引结果，保留所有原题、答案和动作摘要断言。两次结果分别报告。
+
+`auto.mjs --fast` 仅在本次手动托管跳过动画等待和绘制，仍按原生时钟执行策略。默认托管不变。慢速 Cloud 启动页可在运行固定场景前设置环境变量 `HARNESS_SPLASH_TIMEOUT_MS=60000`，它仅控制启动页点击等待。旧版 L1 长局可加 `--timeout 300000`，避免网页在对局完成前触发加载保护。长局可在跑批前指定 `--timeout 600000`，重跑命令会带上原值。
+
 ## 新旧版本比较
 
 下面比较两个已审核的真实 `scoreTarget` 实现。旧版不确定击杀使用固定概率，新版按当时可见信息估计的无人响应概率修正。宿主规则、合法目标和其他策略保持相同。先做小批流程检查，再用预注册的独立样本评估。命令需要本地有这两个提交对象。
 
 ```sh
-node tests/guozhan/benchmark.mjs --mode mixed --baseline 8f8cf08a24502c562e954b6755b21db1e7ffd16f --candidate 0b7edfde0 --games 20 --seed 521 --deck hanjin --packs public-jin --parallel 5
+node tests/guozhan/benchmark.mjs --mode mixed --baseline 8f8cf08a24502c562e954b6755b21db1e7ffd16f --candidate 0b7edfde0d645c60f2e845a2cb758a9f1e27b78f --games 20 --seed 521 --deck hanjin --packs public-jin --parallel 5
 node tests/guozhan/benchmark.mjs --mode focal --stage draft --strategy draft-base --compare baseline --games 20 --seed 521 --parallel 5
 ```
 
