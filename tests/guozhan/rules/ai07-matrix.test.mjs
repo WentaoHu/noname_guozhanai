@@ -32,7 +32,7 @@ for (const [hp, cards] of [[2, 7], [3, 7], [4, 7], [2, 5], [4, 5], [2, 3], [4, 3
 		const strong = key === "balance" ? 1 : 2;
 		test.players[0].hp = hp;
 		test.players[strong].hand = test.players[strong].hand.slice(0, cards);
-		scenarios.push({ ...test, expectedHit: true, name: "AI-07 M" + (scenarios.length + 1) +
+		scenarios.push({ ...test, expectedHit: true, name: (hp === 4 && cards === 3 ? "AI-07-core M" : "AI-07 M") + (scenarios.length + 1) +
 			" 乐压" + (strong === 1 ? "魏" : "吴") + " 主动方" + hp + "血 强方" + cards + "牌" });
 	}
 }

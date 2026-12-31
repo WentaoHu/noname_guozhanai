@@ -8,14 +8,14 @@ import { parseArgs } from "node:util";
 import { runScenario, windows } from "./harness/team-cases.mjs";
 import { evaluate, validateWindow } from "./team-report.mjs";
 import { gameExperiment, experimentBuild } from "./ai-report.mjs";
-import { runInSlots } from "./harness/slots.mjs";
+import { parseParallel, runInSlots } from "./harness/slots.mjs";
 
 const { values } = parseArgs({ options: {
-	parallel: { type: "string", default: "5" }, seed: { type: "string", default: "521" },
+	parallel: { type: "string" }, seed: { type: "string", default: "521" },
 	out: { type: "string" }, against: { type: "string" },
 } });
-const parallel = Number(values.parallel), seed = Number(values.seed);
-assert.ok(Number.isSafeInteger(parallel) && parallel > 0 && seed === (seed >>> 0) && values.out);
+const parallel = parseParallel(values.parallel), seed = Number(values.seed);
+assert.ok(seed === (seed >>> 0) && values.out);
 const harness = file => import(pathToFileURL(resolve("tests/guozhan/harness", file + ".mjs")));
 const { runPage } = await harness("scenario-page");
 const { launchBrowser } = await harness("browser");
