@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseParallel, runInSlots } from "./harness/slots.mjs";
+import { parseParallel, runInSlots, scenarioIndices } from "./harness/slots.mjs";
 
 test("补位时保留原编号，长任务未结束时其他位置可继续执行", async () => {
 	const first = Promise.withResolvers();
@@ -49,5 +49,17 @@ test("默认上限不增加小样本，十局最多五局同时执行", async ()
 		const expected = Array.from({ length: count }, (_, index) => index);
 		assert.deepEqual(await pending, expected);
 		assert.deepEqual(started, expected);
+	}
+});
+
+test("技能分片保留全局序号，尾数不整除时仍覆盖所有题且每题仅执行一次", () => {
+	for (const count of [5, 6, 678, 679]) {
+		const all = scenarioIndices(count);
+		const shards = Array.from({ length: 5 }, (_, i) => scenarioIndices(count, (i + 1) + "/5"));
+		assert.deepEqual(shards.flat().sort((a, b) => a - b), all);
+		assert.ok(shards.every(part => Math.abs(part.length - count / 5) < 1));
+	}
+	for (const invalid of ["", "0/5", "1/0", "1.5/2", "6/5", "1/6", "1/2/3", "-1/5"]) {
+		assert.throws(() => scenarioIndices(5, invalid), /shard/);
 	}
 });

@@ -30,3 +30,17 @@ export async function runInSlots(count, concurrency, run) {
 	if (failure) throw failure.reason;
 	return results;
 }
+
+// Assign interleaved indices after filtering, so a long character suite is
+// distributed across runners. Use the original index for seeds and diagnostics.
+export function scenarioIndices(count, shard) {
+	const parts = shard === undefined ? ["1", "1"] : shard.split("/");
+	const [part, total] = parts.map(Number);
+	if (parts.length !== 2 || !parts.every(x => /^[1-9]\d*$/.test(x)) ||
+		!Number.isSafeInteger(part) || !Number.isSafeInteger(total) || part > total || total > count) {
+		throw Error("Expected --shard i/n with 1 <= i <= n <= matching scenarios");
+	}
+	const indices = [];
+	for (let i = part - 1; i < count; i += total) indices.push(i);
+	return indices;
+}

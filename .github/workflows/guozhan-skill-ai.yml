@@ -15,6 +15,7 @@ on:
       - 'tests/guozhan/skills/**/*.mjs'
       - 'tests/guozhan/harness/**/*.mjs'
       - 'tests/guozhan/run.mjs'
+      - 'tests/guozhan/slots.test.mjs'
       - 'tests/guozhan/ai07*.test.mjs'
       - 'tests/guozhan/rules/ai07*.test.mjs'
       - '.github/workflows/guozhan-skill-ai.yml'
@@ -28,8 +29,47 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  skill-ai:
-    name: 武将技能 AI 固定场景测试
+  web:
+    name: 构建固定场景网页
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      checksum: ${{ steps.pack.outputs.checksum }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 10.32.1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm --filter . --filter noname... install --frozen-lockfile
+      - run: pnpm build:web
+      - id: pack
+        name: 打包脚本与页面，排除固定题会拦截的媒体
+        run: |
+          node -e "require('node:assert/strict').equal(require('./dist/web/build-version.json').commit, process.env.GITHUB_SHA)"
+          tar --exclude=dist/web/audio --exclude=dist/web/image --exclude=dist/web/font -cf skill-web.tar dist/web
+          du -h skill-web.tar
+          echo "checksum=$(sha256sum skill-web.tar | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        id: upload
+        with:
+          name: skill-web-${{ github.run_attempt }}
+          path: skill-web.tar
+          compression-level: 1
+          retention-days: 1
+          if-no-files-found: error
+
+  scenarios:
+    name: 技能场景 ${{ matrix.part }}/5
+    needs: web
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -42,20 +82,48 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm --filter . --filter noname... install --frozen-lockfile
-      - run: pnpm build:web
-      - run: google-chrome --version
-      - name: 验证势力平衡和集火的随机性质与固定场景
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.web.outputs.artifact }}
+          path: ${{ runner.temp }}/skill-web
+          merge-multiple: true
+      - name: 校验当前执行的构建包和提交
+        env:
+          WEB_DIGEST: ${{ needs.web.outputs.checksum }}
         run: |
-          node --test tests/guozhan/ai07.test.mjs tests/guozhan/ai07-properties.test.mjs
+          cd "$RUNNER_TEMP/skill-web"
+          echo "$WEB_DIGEST  skill-web.tar" | sha256sum --check --strict
+          cd "$GITHUB_WORKSPACE"
+          tar -xf "$RUNNER_TEMP/skill-web/skill-web.tar"
+          node -e "require('node:assert/strict').equal(require('./dist/web/build-version.json').commit, process.env.GITHUB_SHA)"
+      - run: google-chrome --version
+        id: chrome
+      - name: 验证势力平衡和集火的随机性质与固定场景
+        if: matrix.part == 1
+        run: |
+          node --test tests/guozhan/slots.test.mjs tests/guozhan/ai07.test.mjs tests/guozhan/ai07-properties.test.mjs
           node tests/guozhan/run.mjs AI-07- --parallel 5
       - name: 完整战略变体
-        if: github.event_name == 'workflow_dispatch'
+        if: matrix.part == 1 && github.event_name == 'workflow_dispatch'
         run: node tests/guozhan/run.mjs AI-07 --parallel 5
       - name: 验证武将技能的目标选择、出牌与结算
-        run: node tests/guozhan/run.mjs --skill-ai --parallel 5
+        if: ${{ !cancelled() && steps.chrome.outcome == 'success' }}
+        run: node tests/guozhan/run.mjs --skill-ai --parallel 5 --shard ${{ matrix.part }}/5
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: guozhan-skill-ai-failures
+          name: guozhan-skill-ai-failures-${{ matrix.part }}
           path: test-results/guozhan
           if-no-files-found: ignore
+
+  skill-ai:
+    name: 武将技能 AI 固定场景测试
+    needs: [web, scenarios]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: 核对构建与全部技能分片
+        env:
+          BUILD: ${{ needs.web.result }}
+          SCENARIOS: ${{ needs.scenarios.result }}
+        run: test "$BUILD" = success && test "$SCENARIOS" = success
