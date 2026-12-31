@@ -3,6 +3,7 @@ import * as jinAI from "./jinDefianceAI.js";
 import { game, get, lib, ui, _status } from "noname";
 import * as xia from "./buchenXiaAI.js";
 import { createDecisionContext } from "../../ai/context.js";
+import { isEnemy } from "../../ai/queries.js";
 import { friend, enemy, keepBasic } from "../../ai/tactical.js";
 
 const ally = (a, b) => a === b || (!!b && a.isFriendOf(b));
@@ -927,9 +928,21 @@ const skills = {
 		async content(event, trigger, player) {
 			const [target] = event.targets;
 			if (!unhurtTarget(trigger, target)) return;
+			const canTakePair = isEnemy(player, target) && (target.countCards("h") > 2 ||
+				(!target.hasSkill("gz_kongcheng") && !target.hasSkillTag("noh")));
 			const { cards } = await player.choosePlayerCard(target, "h", [1, 2], true)
 				.set("prompt", "遗毒：选择要展示的手牌")
-				.set("ai", () => ui.selected.buttons.length ? 0 : 1).forResult();
+				.set("ai", button => {
+					const [first] = ui.selected.buttons;
+					if (!canTakePair || button.classList.contains("blank")) return first ? 0 : 1;
+					const color = get.color(button.link, target);
+					if (color !== "red" && color !== "black") return first ? 0 : 1;
+					// 只匹配此窗口能看见牌面的按钮。已记住的暗手不一定能对应到按钮。
+					const matches = other => other !== button && !other.classList.contains("blank") &&
+						get.color(other.link, target) === color;
+					if (first) return matches(first) ? 1 : 0;
+					return get.event().dialog.buttons.some(matches) ? 2 : 1;
+				}).forResult();
 			if (!cards?.length) return;
 			await target.showCards(cards, get.translation(player) + "发动了【遗毒】");
 			const color = get.color(cards[0], target);

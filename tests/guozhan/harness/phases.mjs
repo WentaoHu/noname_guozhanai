@@ -157,6 +157,9 @@ export async function execute({ type, player: seat, probeIndex, turn = seat, pha
 		const cards = actor.getCards("h", card);
 		if (!cards.length) throw Error("缺少要展示的手牌 " + card);
 		await actor.showCards(cards);
+	} else if (type === "skill02Counts") {
+		const { exerciseCounts } = await import("../skills/skill02Counts.test.mjs");
+		await exerciseCounts(card);
 	} else if (type === "showCharacter") {
 		// 强制即时结算，否则明置会延迟到测试快照之后。
 		await actor.showCharacter(2, true, true);
