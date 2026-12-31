@@ -2517,6 +2517,115 @@ div.select-all:not(.card):not(.player) {
 	opacity: 0.55;
 	cursor: default;
 }
+#arena.guozhan-local-selection > .dialog.guozhan-candidate-wide {
+	--choice-gap: clamp(10px, 0.8vw, 18px);
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	left: max(15%, calc(50% - 810px));
+	top: auto !important;
+	bottom: max(11%, calc(40% - 220px));
+	width: min(70%, 1620px);
+	height: auto !important;
+	max-height: 66%;
+	min-height: 0;
+	padding: 0 6px 6px;
+	border: 2px solid #987044;
+	border-radius: 14px;
+	background: radial-gradient(ellipse at top, #49301f, #241811 80%);
+	box-shadow: 0 12px 30px #160c0880, inset 0 0 0 3px #1a100a, inset 0 0 0 4px #daac6250;
+	color: #f2ddba;
+}
+.dialog.guozhan-candidate-wide > .content-container {
+	position: relative;
+	flex: 0 1 auto;
+	min-height: 0;
+	height: auto;
+	overflow: auto;
+}
+.guozhan-candidate-wide .content {
+	position: relative;
+	box-sizing: border-box;
+	padding: 16px clamp(12px, 2.1vw, 44px) 0;
+}
+.guozhan-candidate-wide .content > .caption:first-child {
+	margin: 0 0 6px;
+	font-family: "xinwei", serif;
+	font-size: clamp(29px, 2.2vw, 44px);
+	line-height: 1.15;
+	color: #ffe0a2;
+}
+.guozhan-candidate-wide .guozhan-choice-hint {
+	font-size: clamp(17px, 1vw, 23px);
+	line-height: 1.4;
+	color: #f2ddba;
+}
+.guozhan-candidate-wide .content > .buttons {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: var(--choice-gap);
+	box-sizing: border-box;
+	width: 100%;
+	max-width: none;
+	margin-inline: 0;
+	padding: 8px 4px;
+}
+.guozhan-candidate-wide .content > .buttons > .button.character {
+	box-sizing: border-box;
+	flex: 0 0 auto;
+	width: min(clamp(105px, 23vh, 190px), calc((100% - 6 * var(--choice-gap)) / 7));
+	height: auto;
+	aspect-ratio: 6 / 7;
+	margin: 0;
+	border: 1px solid #ad8555;
+	border-radius: 8px;
+	background-position: center top;
+}
+.guozhan-candidate-wide .buttons > .button.character > .name {
+	font-size: clamp(18px, 1.25vw, 26px);
+	line-height: 1.15;
+}
+.guozhan-candidate-wide .buttons > .button.character > .hp {
+	font-size: 18px;
+}
+.guozhan-candidate-wide .buttons > .button.character > .hp > :not(.text) {
+	width: 13px;
+	height: 13px;
+}
+.guozhan-candidate-wide .buttons > .button.character.selected {
+	outline: 3px solid #a5d887;
+	outline-offset: 1px;
+}
+.guozhan-candidate-wide .buttons > .button.character.selected::after {
+	opacity: 0;
+}
+.guozhan-candidate-wide > .guozhan-selection-actions {
+	position: relative;
+	display: flex;
+	flex: none;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 12px;
+	padding: 10px 8px 12px;
+}
+.guozhan-candidate-wide > .guozhan-selection-actions > button {
+	min-width: clamp(112px, 9vw, 190px);
+	min-height: 48px;
+	padding: 7px 16px;
+	border-color: #a17a4b;
+	background: linear-gradient(#4f3b28, #302318);
+	font-size: clamp(19px, 1.2vw, 25px);
+}
+.guozhan-candidate-wide > .guozhan-selection-actions > button.primary {
+	background: linear-gradient(#efcd86, #b8803c);
+	border-color: #e2b976;
+	color: #271b0f;
+}
+.guozhan-candidate-wide > .guozhan-selection-actions > button:focus-visible {
+	outline: 2px solid #ffe3a4;
+	outline-offset: 2px;
+}
 #control.nozoom > div {
 	transition-property: opacity;
 }

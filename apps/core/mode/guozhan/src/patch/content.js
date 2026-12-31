@@ -412,7 +412,7 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 		if (!hints.length) {
 			return;
 		}
-		const node = ui.create.div(".text.center");
+		const node = ui.create.div(".text.center.guozhan-choice-hint");
 		node.style.width = "100%";
 		node.style.margin = "0 0 8px";
 		node.innerHTML = hints.join("<br>");
@@ -436,6 +436,7 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 
 	function createSelectionActions(next, initialDialog) {
 		const toolbar = ui.create.div(".guozhan-selection-actions", ui.window);
+		const wideScreen = window.matchMedia("(orientation: landscape) and (min-width: 1280px) and (min-height: 600px)");
 		const pair = document.createElement("header");
 		pair.className = "guozhan-pair";
 		const main = document.createElement("span");
@@ -449,6 +450,8 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 
 		let freeDialog;
 		let showingFree = false;
+		wideScreen.addEventListener("change", placeToolbar);
+		placeToolbar();
 		const canCustomize = !_status.brawl || !_status.brawl.chooseCharacterFixed;
 		const changeButton = addButton("更换", changeChoices);
 		const freeButton = addButton("自由选将", toggleFree);
@@ -461,6 +464,12 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 		Reflect.set(event, "refreshGuozhanSelectionActions", updateActions);
 		Reflect.set(event, "guozhanInitialDialog", initialDialog);
 		updateActions();
+
+		function placeToolbar() {
+			const docked = wideScreen.matches && !showingFree;
+			(docked ? initialDialog : ui.window).append(toolbar);
+			initialDialog.classList.toggle("guozhan-candidate-wide", docked);
+		}
 
 		function updateActions() {
 			changeButton.hidden = !canCustomize || !get.config("change_choice");
@@ -495,6 +504,7 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 			next.dialog.close();
 			showingFree = !showingFree;
 			next.dialog = showingFree ? freeDialog : initialDialog;
+			placeToolbar();
 			// 快速切回时取消上次 close 安排的延迟移除。
 			next.dialog.fix();
 			next.dialog.open();
@@ -519,6 +529,7 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 		}
 
 		return () => {
+			wideScreen.removeEventListener("change", placeToolbar);
 			toolbar.remove();
 			Reflect.deleteProperty(event, "refreshGuozhanSelectionActions");
 			Reflect.deleteProperty(event, "guozhanInitialDialog");
