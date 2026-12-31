@@ -6,7 +6,13 @@ export async function execute({ type, player: seat, probeIndex, turn = seat, pha
 	const current = game.players[turn - 1];
 	if (!actor || !current) throw Error("无效座位");
 	_status.currentPhase = current;
-	if (type === "observeChuanxin") {
+	if (type === "cycleProbe") {
+		const { cycleProbe } = await import("../skills/ai10.test.mjs");
+		await cycleProbe(actor);
+	} else if (type === "plannerProbe") {
+		const { probe } = await import("../rules/ai10.test.mjs");
+		await probe(actor);
+	} else if (type === "observeChuanxin") {
 		const defender = game.players[target - 1];
 		const view = get.guozhanView;
 		let seen = 0;
