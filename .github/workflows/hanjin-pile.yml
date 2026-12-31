@@ -25,6 +25,8 @@ jobs:
       - run: pnpm --filter . --filter noname... install --frozen-lockfile
       - name: 检查牌堆组成与错误诊断
         run: node --test tests/guozhan/hanjin-pile.test.mjs tests/guozhan/diagnostics.test.mjs
+      - name: ARCH-02B 报告隔离、构建校验与牌堆分组
+        run: node --test tests/guozhan/shared-report.test.mjs
       - run: pnpm build:web
         id: build
       - run: google-chrome --version
@@ -37,11 +39,8 @@ jobs:
       - name: 验证博通技能场景
         run: node tests/guozhan/run.mjs 博通 --parallel 5
       - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        name: 模拟 5 局八人实战（汉晋牌堆，开启应变 3 局、关闭应变 2 局）
-        run: node tests/guozhan/auto.mjs 5 --parallel 5 --no-adaptation-games 2 --stack-frames 500 --deck hanjin --verbose --packs guozhan_default,guozhan_han
-      - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        name: 模拟 3 局八人实战（汉晋势备）
-        run: node tests/guozhan/auto.mjs 3 --parallel 5 --deck hanjin_shibei --verbose --packs guozhan_default,guozhan_han
+        name: 汉晋应变 3 局、关应变 2 局、势备 3 局共用 5 个并发位
+        run: node tests/guozhan/auto.mjs 8 --parallel 5 --shibei-games 3 --no-adaptation-games 2 --stack-frames 500 --deck hanjin --verbose --packs guozhan_default,guozhan_han
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,4 +1,4 @@
-import { DEFAULT_PARALLEL, parseParallel, runInSlots } from "./harness/slots.mjs";
+import { DEFAULT_PARALLEL, parseParallel, runInSlots, scenarioIndices } from "./harness/slots.mjs";
 import { runPage } from "./harness/scenario-page.mjs";
 import assert from "node:assert/strict";
 import { launchBrowser } from "./harness/browser.mjs";
@@ -16,6 +16,7 @@ const { values, positionals } = parseArgs({
 		"verify-ai-repro": { type: "boolean", default: false },
 		parallel: { type: "string" },
 		"skill-ai": { type: "boolean", default: false },
+		shard: { type: "string" },
 	},
 });
 if (positionals.length > 1) throw Error("请指定至多一个场景过滤关键词");
@@ -40,6 +41,9 @@ for (const dir of skillAI ? ["skills"] : ["skills", "rules"]) {
 }
 if (!scenarios.length) throw Error("没有匹配的用例 " + pattern);
 
+if (values.shard !== undefined && !skillAI) throw Error("--shard 仅用于 --skill-ai，串并行复现和配对协议必须整组执行");
+const indices = scenarioIndices(scenarios.length, values.shard);
+if (values.shard) console.log("技能固定场景分片", values.shard, "全量", scenarios.length, "本片", indices.length);
 const browser = await launchBrowser();
 
 async function run(scenario, index) {
@@ -48,7 +52,10 @@ async function run(scenario, index) {
 	const page = await browser.newPage({ serviceWorkers: "block" });
 	try {
 		// 五个页面同时托管时，长场景可能超过默认的 20 秒结算时限。
-		const report = await runPage(page, scenario, errors, diagnostics, skillAI ? 45_000 : undefined);
+		// Keep the normal splash entry for the first bot scenario and for
+		// rule/benchmark protocols. Each page still gets a fresh context.
+		const direct = skillAI && !scenario.benchmark && index > 1;
+		const report = await runPage(page, scenario, errors, diagnostics, skillAI ? 45_000 : undefined, direct);
 		if (scenario.benchmark?.team) {
 			const { evaluate, validateWindow } = await import("./team-report.mjs");
 			const row = { ...scenario.benchmark, ...report.experimentCheck };
@@ -107,11 +114,14 @@ function verifyGroup(results) {
 }
 
 function runScenarios(limit, offset = 0) {
-	return runInSlots(scenarios.length, limit, i => run(scenarios[i], offset + i + 1));
+	return runInSlots(indices.length, limit, i => {
+		const index = indices[i];
+		return run(scenarios[index], offset + index + 1);
+	});
 }
 
 try {
-	console.log("固定场景数", scenarios.length, "并发上限", concurrency);
+	console.log("固定场景数", indices.length, "并发上限", concurrency);
 	const results = await runScenarios(concurrency);
 	if (pattern === "AI-02" && !process.exitCode) verifyGroup(results);
 	if (verifyAIRepro && !process.exitCode) {

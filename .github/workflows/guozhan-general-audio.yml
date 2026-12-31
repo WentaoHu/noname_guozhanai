@@ -1,13 +1,6 @@
 name: 国战武将配音
 on:
-  pull_request:
-    paths:
-      - 'apps/core/mode/guozhan/src/character/**'
-      - 'apps/core/mode/guozhan/src/skill/**'
-      - 'assets/guozhan/audio/**'
-      - 'tests/guozhan/audio.mjs'
-      - 'tests/guozhan/harness/audio.mjs'
-      - '.github/workflows/guozhan-general-audio.yml'
+  # PR audio and package size checks share the Pages build in web-pages.yml.
   workflow_dispatch:
 
 permissions:

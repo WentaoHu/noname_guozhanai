@@ -8,6 +8,9 @@ const testRoot = resolve(fileURLToPath(new URL("../", import.meta.url)));
 const root = resolve(testRoot, "../../dist/web");
 export const origin = "http://127.0.0.1:8991";
 const modePath = "/mode/guozhan/index.js";
+// Fixed scenarios run in fresh contexts against one immutable build. Share
+// bytes only, keeping DOM, storage, experiment hooks and responses page-local.
+const scripts = new Map();
 const mode = await readFile(resolve(root, "mode/guozhan/index.js"), "utf8");
 
 export const launchBrowser = () => chromium.launch({
@@ -34,7 +37,17 @@ export async function serveGuozhan(page, entry, experiment = false) {
 		const test = path.startsWith("/tests/");
 		const base = test ? testRoot : root;
 		const file = resolve(base, test ? path.slice(7) : path.slice(1) || "index.html");
-		if (!file.startsWith(base + sep) || !(await stat(file).catch(() => null))?.isFile()) {
+		if (!file.startsWith(base + sep)) return route.fulfill({ status: 404 });
+		if (entry && !experiment && !test && file.endsWith(".js")) {
+			if (!scripts.has(file)) scripts.set(file, readFile(file).catch(error => {
+				if (error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error;
+				return null;
+			}));
+			const body = await scripts.get(file);
+			if (!body) return route.fulfill({ status: 404 });
+			return route.fulfill({ contentType: "text/javascript", body });
+		}
+		if (!(await stat(file).catch(() => null))?.isFile()) {
 			return route.fulfill({ status: 404 });
 		}
 		if (experiment && ["/mode/guozhan/src/main.js", "/mode/guozhan/src/patch/content.js"].includes(path)) {

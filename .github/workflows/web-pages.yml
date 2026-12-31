@@ -6,6 +6,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/web-pages.yml'
+      - '.github/workflows/guozhan-general-audio.yml'
       - 'apps/core/**'
       - 'assets/guozhan/audio/**'
       - 'tests/guozhan/**'
@@ -35,8 +36,11 @@ jobs:
           cache: pnpm
       - run: pnpm --filter . --filter noname... install --frozen-lockfile
       - run: pnpm build:web
-      - run: pnpm test:guozhan:audio
+        id: build-web
+      - name: 检查技能与阵亡配音
+        run: pnpm test:guozhan:audio
       - name: Check Pages site size
+        if: ${{ !cancelled() && steps.build-web.outcome == 'success' }}
         run: test "$(du -sb dist/web | cut -f1)" -lt 1000000000
       - uses: actions/upload-pages-artifact@v4
         if: github.ref == 'refs/heads/main'

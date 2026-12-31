@@ -1,5 +1,26 @@
 # 国战测试指南
 
+[ARCH-02B 检查矩阵、分组实测和回退](arch-02b-results.md)
+
+同一工作树连续复测前，先完成安装，再运行 `pnpm test:guozhan:prepare`。工作树、工具、锁文件或网页摘要变化时自动重建。需要多个目标时执行一次准备，再依次运行下列命令。浏览器读网页期间不要另起构建。单独的 `pnpm test:guozhan` 保留冷构建入口。
+
+```sh
+pnpm test:guozhan:prepare
+node tests/guozhan/run.mjs AI-07- --parallel 5
+node tests/guozhan/run.mjs AI-03 --parallel 5
+node tests/guozhan/run.mjs hanjin-deck --parallel 5
+```
+
+同批八人局多目标验证示例
+
+```sh
+node tests/guozhan/auto.mjs 10 --deck hanjin --packs public-jin --seed 521 --observe --parallel 5 --verbose
+node tests/guozhan/shared-report.mjs <结果目录> reveal
+```
+
+`--observe` 一次写出异常、将池、技能、明置、身份与响应六类结果。目录内的 `observed.json` 校验原始输入，`shared.json` 列每局位置。已有同批报告可直接重判。普通和关应变用 `--packs public`。在 `--packs public-jin` 时必须指定汉晋并开启应变。默认自动局、混合牌堆、策略配对和新增武将验收按下文的独立命令执行。
+
+
 所有命令均在仓库根目录执行。整局托管用于发现游戏异常、卡局和技能发动覆盖盲区；技能场景测试用于验证具体规则与效果。
 
 本机、Codex Cloud 和 CI 的 `auto.mjs`、`run.mjs`、`benchmark.mjs` 每次运行默认最多并发 5 个任务。总数不足 5 时只跑原定样本。`--verify-ai-repro` 仍先串行，再以 5 并发对照。AI-03 的 3 与 5 对比实验保留两组参数。
