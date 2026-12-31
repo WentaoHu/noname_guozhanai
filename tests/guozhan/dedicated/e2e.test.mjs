@@ -1,8 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { Trace, checkEnd, checkIsolation, checkSeats, checkSurvivor, parseEvent } from "./fixtures/trace.mjs";
 import { endpoints, pair, ready, round, seats, stopped } from "./fixtures/events.mjs";
+import { main, until } from "./fixtures/services.mjs";
 
 function replay(events, target = 2) {
 	const trace = new Trace(endpoints, target);
@@ -19,6 +22,7 @@ test("协议仅消费 DS_EVENT，拒绝损坏记录和错误地址", () => {
 	assert.throws(() => parseEvent("DS_EVENT {"));
 	assert.throws(() => parseEvent("DS_EVENT {}"));
 	assert.throws(() => replay([{ type: "error", stage: "host", message: "test" }]), /异常/);
+	assert.throws(() => replay([{ type: "error", stage: "host" }]), /message/);
 	assert.throws(() => new Trace(endpoints).push({ ...ready, lobby: "127.0.0.1:8082" }), /大厅/);
 });
 
@@ -43,12 +47,13 @@ test("T01 T02 T03 T11 空等和单人等待超过十五分钟后退座再补齐"
 test("T04 T09 双客唯一座位，拒绝泄露、未操作、串房及旧席", () => {
 	const previous = checkSeats(seats(), empty.roomId, 2);
 	checkSeats(seats(3), empty.roomId, 3);
-	for (const patch of [{ id: "2" }, { leaked: true }, { acted: false }, { selected: false }, { roomId: "other" }, { seats: Array(8).fill("1") }]) {
+	for (const patch of [{ id: "2" }, { leaked: true }, { hand: false }, { acted: false }, { selected: false }, { roomId: "other" }, { seats: Array(8).fill("1") }]) {
 		const clients = seats();
 		Object.assign(clients[0], patch);
 		assert.throws(() => checkSeats(clients, empty.roomId, 2));
 	}
 	assert.throws(() => checkSeats(seats(), empty.roomId, 2, previous), /旧席/);
+	assert.throws(() => checkSeats(seats(), empty.roomId, 2, ["4"]), /旧席/);
 });
 
 test("T05 T06 T07 T10 保留原席，活人离线和阵亡观战均不能提前结束", () => {
@@ -60,6 +65,9 @@ test("T05 T06 T07 T10 保留原席，活人离线和阵亡观战均不能提前�
 		assert.throws(() => checkEnd(early, [dead, second]), /提前结束/);
 	}
 	assert.throws(() => checkEnd(early, []));
+	const offline = [{ ...alive, left: true }, { ...alive, seatId: "C", left: true }];
+	checkEnd(undefined, offline);
+	assert.throws(() => checkEnd(early, offline), /提前结束/);
 	const both = [dead, { ...dead, seatId: "B" }];
 	checkEnd(early, both);
 	checkEnd("normal", both, true);
@@ -91,13 +99,24 @@ test("T12 等待、运行和重建期退出，拒绝中断后建房和异常退�
 	}
 });
 
+test("T12 客机读操作无响应时的时限和退出信号", async () => {
+	const stalled = () => new Promise(() => {});
+	await assert.rejects(until(stalled, "读取客机状态", 20), /等待超时 读取客机状态/);
+	const controller = new AbortController();
+	const waiting = until(stalled, "读取客机状态", 3000, controller.signal);
+	controller.abort(Error("释放本次测试"));
+	await assert.rejects(waiting, /释放本次测试/);
+});
+
 test("T14 双实例识别串房、错端口、进程冒领和进程重用", () => {
 	checkIsolation(...pair());
 	for (const change of [
-		(a, b) => b.connections[1].rooms.push(a.roomId),
+		(a, b) => b.lobbyView.rooms.push(a.roomId),
+		(a, b) => b.connections[1].roomId = a.roomId,
 		(a, b) => b.connections[0].lobby = a.connections[0].lobby,
 		(a, b) => b.connections[0].origin = a.connections[0].origin,
-		(a, b) => b.owners[1] = a.pid,
+		(a, b) => b.connections[0].socket = a.connections[0].socket,
+		(a, b) => b.owners[1].push(a.pid),
 		(a, b) => b.tree.push(a.pid),
 		(a, b) => b.web = a.lobby,
 	]) {
@@ -119,8 +138,29 @@ test("T15 双向停服，拒绝误杀、换连接和失去操作能力", () => {
 	}
 });
 
-test("拒绝混用模式，禁止自测回退", () => {
-	const run = spawnSync(process.execPath, ["tests/guozhan/dedicated/e2e.mjs", "--self-test", "--lan-test"], { encoding: "utf8" });
-	assert.equal(run.status, 1);
-	assert.match(run.stderr, /选择一种/);
+const runCli = (...args) => {
+	const env = { ...process.env };
+	delete env.NODE_TEST_CONTEXT;
+	const entry = fileURLToPath(new URL("./e2e.mjs", import.meta.url));
+	const result = spawnSync(process.execPath, [entry, ...args], { encoding: "utf8", env, timeout: 5000 });
+	assert.ifError(result.error);
+	return result;
+};
+
+test("CLI 拒绝缺参、混用、重复和未知模式", () => {
+	for (const args of [[], ["--self-test", "--lan-test"], ["--self-test", "--self-test"], ["--other"], ["--lan-test", "localhost"]]) {
+		const result = runCli(...args);
+		assert.equal(result.status, 1);
+		assert.match(result.stderr, /检查入口/);
+		assert.doesNotMatch(result.stdout, /仅自测|进入独立大厅/);
+	}
+});
+
+test("正式入口缺失时所有依赖它的模式均明确未运行", { skip: existsSync(main) }, () => {
+	for (const mode of ["lan", "three", "early", "idle", "disconnect", "stop", "isolation", "conflict"]) {
+		const result = runCli("--" + mode + "-test");
+		assert.equal(result.status, 2);
+		assert.match(result.stderr, /未运行.*DS-01E/);
+		assert.equal(result.stdout, "");
+	}
 });

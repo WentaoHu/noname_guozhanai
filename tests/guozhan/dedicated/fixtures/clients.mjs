@@ -3,25 +3,46 @@ import { createDiagnostics, installDiagnostics, acceptPageError } from "../../ha
 import { checkView } from "./trace.mjs";
 
 // Like online.mjs, import after navigation and reinstall on document changes.
-async function observe({ name, lobby }) {
+async function observe({ name, lobby, legacy }) {
 	const { lib, game, ui, _status } = await import("/noname.js");
 	if (window.ds) return;
 	Object.assign(lib.config, {
 		version: lib.version, connect_nickname: name, last_ip: lobby,
-		connect_mode: "guozhan", connect_choose_timeout: "90", game_speed: "vvfast", ignore_error: false,
+		connect_mode: "guozhan", game_speed: "vvfast", ignore_error: false, auto_confirm: false,
 	});
-	lib.config.mode_config.guozhan.connect_player_number = "8";
-	lib.config.mode_config.guozhan.connect_guozhan_mode = "hanjin";
-	window.ds = { lib, game, ui, _status, events: 0 };
+	if (legacy) Object.assign(lib.config.mode_config.guozhan, {
+		connect_player_number: "8", connect_guozhan_mode: "hanjin", connect_choose_timeout: "90",
+	});
+	window.ds = { lib, game, ui, _status, events: 0, cardsPlayed: 0 };
 	lib.announce.subscribe("Noname.Game.Event.Changed", ([event]) => {
 		if (event) ds.events++;
 	});
+	const history = new MutationObserver(records => {
+		for (const record of records) {
+			ds.cardsPlayed += [...record.addedNodes].filter(node => node.cards?.length).length;
+		}
+	});
+	let historybar;
+	ds.watchHistory = () => {
+		if (historybar === ui.historybar) return;
+		history.disconnect();
+		historybar = ui.historybar;
+		if (historybar) history.observe(historybar, { childList: true });
+	};
 }
 
-export async function connect(browser, endpoint, name) {
+export async function connect(scope, endpoint, name, legacy = false) {
 	const { origin, lobby } = endpoint;
-	const page = await browser.newPage();
+	scope.signal.throwIfAborted();
+	const page = await scope.browser.newPage({ serviceWorkers: "block" });
 	const report = createDiagnostics(60);
+	const config = { name, lobby, legacy };
+	const client = { page, config, endpoint, report, scope, stage: "打开联机页", acted: false };
+	scope.clients.add(client);
+	await page.route("**/*", route => {
+		if (new URL(route.request().url()).origin === origin) return route.continue();
+		return route.abort();
+	});
 	page.setDefaultTimeout(90000);
 	await installDiagnostics(page, report, () => report.failed = true);
 	page.on("pageerror", error => {
@@ -35,28 +56,74 @@ export async function connect(browser, endpoint, name) {
 	});
 	await page.addInitScript(lobby => {
 		localStorage.setItem("gplv3_noname_alerted", "true");
+		window.testSockets = new WeakMap();
+		const log = console.error;
+		console.error = (...args) => {
+			log.apply(console, args);
+			if (args[0] instanceof Error) window.captureGuozhanException?.("console", args[0]);
+		};
 		window.WebSocket = new Proxy(WebSocket, {
 			construct(target, args) {
-				if (new URL(args[0]).host !== lobby) {
+				if (new URL(args[0]).origin !== "ws://" + lobby) {
 					window.wrongLobby = true;
 					throw Error("拒绝其他大厅");
 				}
-				return Reflect.construct(target, args);
+				const socket = Reflect.construct(target, args);
+				const record = { id: crypto.randomUUID(), sent: Object.create(null), received: Object.create(null) };
+				const count = (text, counts) => {
+					if (typeof text !== "string" || !text.startsWith("[")) return;
+					const [verb, operation] = JSON.parse(text);
+					const kind = verb === "server" ? operation : verb;
+					if (typeof kind === "string") counts[kind] = (counts[kind] ?? 0) + 1;
+				};
+				const send = socket.send.bind(socket);
+				socket.send = text => {
+					send(text);
+					count(text, record.sent);
+				};
+				socket.addEventListener("message", event => count(event.data, record.received));
+				testSockets.set(socket, record);
+				return socket;
 			},
 		});
 	}, lobby);
 	await page.goto(origin, { waitUntil: "domcontentloaded" });
-	assert.equal(new URL(page.url()).origin, origin);
-	const splash = '#splash > div[link="connect"]';
-	await page.waitForSelector(splash);
-	const config = { name, lobby };
-	await page.evaluate(observe, config);
-	await page.click(splash);
+	await openLobby(client);
+	return client;
+}
 
+async function openLobby(client) {
+	const { page, config, endpoint } = client;
+	assert.equal(new URL(page.url()).origin, endpoint.origin);
+	const splash = '#splash > div[link="connect"]';
+	await page.locator(splash + ":visible, .connect-address-actions:visible").first().waitFor();
+	await page.evaluate(observe, config);
+	if (await page.locator(splash).isVisible()) await page.click(splash);
+
+	await page.getByLabel("大厅地址", { exact: true }).fill(config.lobby);
 	await page.locator(".connect-address-actions").getByText("连接", { exact: true }).click();
 	await page.waitForFunction(() => !!ds.ui.createRoomButton);
-	console.log("进入独立大厅", name, lobby);
-	return { page, config, endpoint, report, acted: false };
+	healthy(client);
+	client.stage = "大厅";
+	console.log("进入独立大厅", config.name, config.lobby);
+}
+
+export async function returnClient(client) {
+	const { page } = client;
+	client.stage = "从结算返回";
+	await Promise.all([
+		page.waitForEvent("framenavigated", { predicate: frame => frame === page.mainFrame() }),
+		page.getByText("退出房间", { exact: true }).click(),
+	]);
+	client.acted = false;
+	client.selected = false;
+	client.sawHand = false;
+	await openLobby(client);
+	return client;
+}
+
+function healthy({ report }) {
+	assert.ok(!report.failed && !report.crashed && !report.dialog && !report.exceptionCount && !report.exceptionStack, "客机页面异常");
 }
 
 export async function view({ page }) {
@@ -67,93 +134,147 @@ export async function view({ page }) {
 	});
 }
 
-async function waiting({ page, config }) {
-	await page.waitForSelector(".connectbutton1");
-	await page.evaluate(observe, config);
-	await page.waitForFunction(() => ds.game.roomId && ds.game.connectPlayers?.filter(p => p.nickname).length >= 2);
-	return page.evaluate(() => ds.game.roomId);
-}
-
 export async function createRoom(host) {
 	const { page } = host;
 	host.owner = true;
+	host.stage = "建房";
+	assert.deepEqual(await view(host), { ...host.endpoint, rooms: [] }, "拒绝在非空的大厅创建测试房");
 	await page.evaluate(() => ds.ui.createRoomButton.click());
 	await page.waitForFunction(() => {
 		const menu = ds.ui.connectMenuContainer;
 		const button = menu?.querySelector(".menu-start-button");
-		return ds._status.creatingroom && !menu.classList.contains("hidden") && button && !button.animating && !button.classList.contains("dim");
+		return ds._status.creatingroom && menu && !menu.classList.contains("hidden") && button && !button.animating && !button.classList.contains("dim");
 	});
 	await page.evaluate(() => ds.ui.connectMenuContainer.querySelector(".menu-start-button").click());
 	await page.waitForSelector(".connectbutton1");
 	await page.evaluate(observe, host.config);
-	await page.waitForFunction(() => !!ds.ui.connectStartButton && !!ds.game.roomId);
+	await page.waitForFunction(() => ds._status.waitingForPlayer && ds._status.paused && !!ds.ui.connectStartButton && !!ds.game.roomId);
+	assert.equal(await page.evaluate(() => Number(ds.lib.configOL.choose_timeout)), 90, "旧房选将和响应时限未设置");
 	return page.evaluate(() => ds.game.roomId);
 }
 
-export async function join(client, roomId) {
-	const { page, endpoint } = client;
+export async function join(client, roomId, allowStart = false) {
+	const { page, endpoint, config } = client;
+	client.stage = "进房";
 	await page.waitForFunction(id => ds.ui.rooms?.some(room => room.key === id), roomId);
-	checkView(await view(client), { ...endpoint, roomId });
+	client.lobbyView = await view(client);
+	checkView(client.lobbyView, { ...endpoint, roomId });
 	await page.evaluate(id => {
 		const rooms = ds.ui.rooms;
 		if (rooms.length !== 1 || rooms[0].key !== id) throw Error("拒绝进入其他房间");
 		rooms[0].click();
 	}, roomId);
-	assert.equal(await waiting(client), roomId);
+	await page.waitForSelector(".connectbutton1, #arena.choose-character", { state: "attached" });
+	await page.evaluate(observe, config);
+	await page.waitForFunction(({ roomId, allowStart }) => {
+		const { game, _status } = ds;
+		if (game.roomId !== roomId || !game.online || !game.onlineID || game.observe) return false;
+		const socket = testSockets.get(game.ws);
+		if (!socket?.sent.inited && !socket?.sent.reinited) return false;
+		return game.connectPlayers?.some(p => p.playerid === game.onlineID) ||
+			(allowStart && game.me?.playerid === game.onlineID && _status.gameStarted);
+	}, { roomId, allowStart });
+	healthy(client);
 	return page.evaluate(() => ds.game.onlineID);
+}
+
+async function press(page, node, delivered, arg) {
+	try {
+		await node.click({ timeout: 15000, noWaitAfter: true });
+	} catch (error) {
+		if (error.name !== "TimeoutError") throw error;
+		// A click can reach the renderer before Playwright times out waiting for
+		// its acknowledgement. Check the observable effect before deciding to fail.
+		try {
+			await page.waitForFunction(delivered, arg, { timeout: 5000 });
+		} catch {
+			throw error;
+		}
+	}
 }
 
 export async function select(client) {
 	const { page } = client;
-	const buttons = page.locator(".dialog .button.character.selectable:not(.selected)");
-	await buttons.first().click({ timeout: 20000 }).catch(async error => {
-		console.error("选将", client.owner, client.report.exceptionCount, client.report.dialog, await page.evaluate(() => ({
-			choosing: ds._status.imchoosing, event: ds._status.event?.name,
-			players: ds.game.players.length, auto: !!ds._status.auto,
-			dialog: ds.ui.dialog?.className, button: ds.ui.dialog?.buttons?.[0]?.className, waiting: ds.game.connectPlayers?.length,
-			connected: ds.game.ws?.readyState, wrong: window.wrongLobby, online: ds.game.online,
-			paused: ds._status.paused, dialogCount: document.querySelectorAll(".dialog").length,
-			at: ds.events, hasRoom: !!ds.game.roomId, inRoom: !!ds.game.onlineID,
-			mode: ds.lib.configOL.mode, count: ds.ui.dialog?.buttons?.length,
-			bar: !!ds.ui.confirm, selected: ds.ui.selected.buttons.length,
-		})));
+	client.stage = "手动选将";
+	try {
+		await page.waitForFunction(() => ds._status.imchoosing && ds.ui.arena.classList.contains("choose-character"), null, { timeout: 25000 });
+		const buttons = page.locator(".dialog .button.character.selectable:not(.selected):visible");
+		const selected = size => ds.ui.selected.buttons.length === size && !ds._status.auto;
+		for (const size of [1, 2]) {
+			await press(page, buttons.first(), selected, size);
+			await page.waitForFunction(selected, size, { timeout: 5000 });
+		}
+		await page.evaluate(() => {
+			ds.draft = ds.ui.selected.buttons.map(button => button.link);
+			ds.draftEvent = ds._status.event;
+		});
+		const confirm = await page.evaluateHandle(() => [...(ds.ui.confirm?.children ?? [])].find(node => node.link === "ok"));
+		try {
+			assert.ok(confirm.asElement(), "选将确认未就绪");
+			await press(page, confirm.asElement(), draftApplied);
+		} finally {
+			await confirm.dispose();
+		}
+		await page.waitForFunction(draftApplied, null, { timeout: 5000 });
+	} catch (error) {
+		client.last = await waitingState(page).catch(() => ({}));
 		throw error;
-	});
-	await page.waitForSelector(".dialog .button.character.selected");
-	await buttons.first().click();
-	await page.waitForFunction(() => ds.ui.selected.buttons.length === 2 || !ds.ui.dialog?.buttons?.length);
-	await page.evaluate(() => {
-		if (!ds.ui.selected.buttons.length) return;
-		const button = ds.ui.confirm?.firstChild;
-		if (button?.link !== "ok") throw Error("选将确认未就绪");
-		button.click();
-	});
+	}
+	healthy(client);
 	client.selected = true;
 }
 
+function draftApplied() {
+	const { draft, draftEvent, _status } = ds;
+	return !_status.auto && draftEvent.result?.bool &&
+		draft.every((id, i) => draftEvent.result.links[i] === id);
+}
+
+export const waitingState = page => page.evaluate(() => {
+	const { game, ui, _status } = ds;
+	return {
+		event: _status.event?.name, waiting: !!game.connectPlayers, players: game.players.length,
+		online: game.online, paused: _status.paused, choosing: !!_status.imchoosing,
+		auto: !!_status.auto, ready: game.ws?.readyState, selected: ui.selected.buttons.length,
+		candidates: ui.dialog?.buttons?.length, started: !!_status.gameStarted,
+	};
+});
+
 export async function state(client) {
-	const { page, report, selected, acted, owner } = client;
-	assert.ok(!report.failed && !report.crashed && !report.dialog && !report.exceptionCount && !report.exceptionStack, "客机页面异常");
+	const { page, selected, acted, owner } = client;
+	healthy(client);
 	const snapshot = await page.evaluate(owner => {
-		const { game, _status, lib, ui, events } = ds;
+		ds.watchHistory();
+		const { game, _status, lib, ui, events, cardsPlayed } = ds;
 		const players = [...game.players, ...game.dead];
 		const hand = game.me?.getCards("h") ?? [];
-		const leaked = players.some(p => p !== game.me && p.getCards("h").some(card => {
+		const visible = card => {
 			const style = getComputedStyle(card);
 			return card.isConnected && card.getClientRects().length && style.visibility === "visible" &&
 				style.display !== "none" && style.opacity !== "0" && !card.classList.contains("infohidden") && !card.closest(".hidden");
-		}));
+		};
+		const leaked = players.some(p => p !== game.me && p.getCards("h").some(card =>
+			!p.getShownCards().includes(card) && visible(card)));
+		const socket = testSockets.get(game.ws);
+		const result = !!_status.over && /^战斗(胜利|失败|结束)$/.test(ui.dialog?.content?.firstElementChild?.textContent?.trim());
 		return {
-			origin: location.origin, lobby: new URL(game.ws.url).host, roomId: game.roomId,
-			connected: game.ws.readyState === WebSocket.OPEN && !window.wrongLobby,
+			origin: location.origin, lobby: game.ws && new URL(game.ws.url).host, roomId: game.roomId,
+			connected: game.ws?.readyState === WebSocket.OPEN && !!socket && !window.wrongLobby,
+			socket: socket?.id, sentResults: socket?.sent.result ?? 0, messages: socket?.received.exec ?? 0,
 			id: game.me?.playerid, online: owner ? !game.online : !!game.online && game.me?.playerid === game.onlineID && !game.observe,
+			seat: game.me?.seatNum,
 			seats: players.map(p => p.playerid), mode: lib.configOL.mode,
-			hand: hand.length > 0 && hand.every(card => !!card.name), leaked,
-			dead: game.me?.isDead(), over: !!_status.over, phase: game.phaseNumber, events,
-			remote: players.filter(p => p.isAuto).map(p => p.playerid),
-			auto: !!_status.auto, event: _status.event?.name, choosing: !!_status.imchoosing, prompt: !!ui.confirm && !_status.auto && _status.imchoosing,
+			hand: hand.some(card => !!card.name && visible(card)), leaked,
+			dead: game.me?.isDead(), deadSeats: game.dead.map(p => p.playerid), over: !!_status.over, result,
+			phase: game.phaseNumber, round: game.roundNumber, events, cardsPlayed,
+			auto: !!_status.auto, event: _status.event?.name,
+			choosing: !!_status.imchoosing && _status.event?.isMine(),
 		};
 	}, !!owner);
+	client.last = {
+		...snapshot, id: undefined, seats: snapshot.seats.length,
+		deadSeats: snapshot.deadSeats.length, socket: !!snapshot.socket, selected, acted,
+	};
 	assert.equal(snapshot.mode, "guozhan");
 	assert.equal(snapshot.lobby, client.endpoint.lobby);
 	assert.equal(snapshot.origin, client.endpoint.origin);
@@ -161,19 +282,49 @@ export async function state(client) {
 }
 
 export async function respond(client) {
-	const clicked = await client.page.evaluate(() => {
+	const { page } = client;
+	const control = await page.evaluateHandle(() => {
 		const { ui, _status } = ds;
-		if (_status.auto || _status.over || !_status.imchoosing) return false;
-		const controls = Array.from(ui.controls ?? []).flatMap(bar => Array.from(bar.children));
-		const action = Array.from(ui.confirm?.children ?? []).find(node => ["cancel", "ok"].includes(node.link))
-			?? controls.find(node => node.link != null && node.getClientRects().length && !node.closest(".hidden"));
-		if (!action) return false;
-		if (action.classList.contains("disabled") || !action.getClientRects().length) return false;
-		action.click();
-		return true;
+		const event = _status.event;
+		const live = node => node?.getClientRects().length && !node.closest(".hidden, .disabled") &&
+			getComputedStyle(node).visibility === "visible";
+		if (_status.auto || _status.over || !_status.imchoosing || !event?.isMine()) return null;
+		const buttons = [...(ui.confirm?.children ?? [])].filter(live);
+		const choices = ui.controls.flatMap(bar => [...bar.children]).filter(live);
+		const action = buttons.find(node => node.link === "cancel") ?? buttons.find(node => node.link === "ok") ??
+			[...(event.endButton?.children ?? [])].find(live) ??
+			(event.name === "chooseControl" ? choices.find(node => event.controls?.includes(node.link)) : undefined) ??
+			ui.dialog?.buttons?.find(node => live(node) && node.classList.contains("selectable") && !node.classList.contains("selected")) ??
+			[...document.querySelectorAll(".card.selectable:not(.selected), .player.selectable:not(.selected)")].find(live);
+		if (!action) return null;
+		const socket = testSockets.get(ds.game.ws);
+		ds.input = { event, sent: socket?.sent.result ?? 0, pressed: false };
+		action.addEventListener("click", click => ds.input.pressed = click.isTrusted, { once: true, capture: true });
+		return action;
 	});
-	if (clicked) client.acted = true;
-	return clicked;
+	try {
+		if (!control.asElement()) return false;
+		await press(page, control.asElement(), () => ds.input.pressed);
+		const accepted = await page.evaluate(() => {
+			const { input, _status } = ds;
+			return input.pressed && !_status.auto && typeof input.event.result?.bool === "boolean";
+		});
+		if (!accepted) return false;
+		const isGameAction = await page.evaluate(() => {
+			const { input, ui } = ds;
+			return !ui.arena.classList.contains("choose-character") &&
+				["chooseToUse", "chooseToRespond", "chooseToDiscard", "chooseCard"].includes(input.event.name);
+		});
+		if (isGameAction) {
+			if (!client.owner) {
+				await page.waitForFunction(() => testSockets.get(ds.game.ws)?.sent.result > ds.input.sent, null, { timeout: 10000 });
+			}
+			client.acted = true;
+		}
+		return isGameAction;
+	} finally {
+		await control.dispose();
+	}
 }
 
 export async function auto(client) {
@@ -184,5 +335,8 @@ export async function auto(client) {
 }
 
 export async function closeClients(clients) {
-	await Promise.all(clients.map(c => c.page.context().close()));
+	await Promise.all(clients.map(async c => {
+		await c.page.context().close();
+		c.scope.clients.delete(c);
+	}));
 }

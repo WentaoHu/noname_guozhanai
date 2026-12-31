@@ -26,8 +26,9 @@ export function pair() {
 		const pid = 20 + i * 3;
 		const lobby = web + 1;
 		return {
-			web, lobby, roomId, pid, tree: [pid, pid + 1], owners: [pid, pid + 1], actions: 1,
-			connections: ["a", "b"].map(socket => ({ ...addresses(web, lobby), rooms: [roomId], socket: socket + i })),
+			web, lobby, roomId, pid, tree: [pid, pid + 1], owners: [[pid], [pid + 1]], actions: 1,
+			lobbyView: { ...addresses(web, lobby), rooms: [roomId] },
+			connections: ["a", "b"].map(seat => ({ ...addresses(web, lobby), roomId, socket: seat + i, seat })),
 		};
 	});
 }
