@@ -2,7 +2,11 @@
 
 **直接执行本任务并开 PR。** 让同一台电脑连续开房。消费主机快照并决定何时开始、何时结束、何时回收。使用注入的主机替身独立开发，无需等待 B 的实现。
 
-建议模型为 Astra Medium。直接合并前置为[DS-00](DS-00.md)。本任务的交付范围为 scripts/dedicated/session/、tests/guozhan/dedicated/session.test.mjs。
+建议模型为 Astra Medium。直接合并前置为[DS-00](DS-00.md)。本任务的交付范围为 packages/dedicated-server/session/、tests/guozhan/dedicated/session.test.mjs。
+
+## 架构边界
+
+新增业务放在 `packages/dedicated-server/`，复用 `packages/server/` 的独立进程实例。共享改动只允许向后兼容的扩展，旧单机与联机保持独立可用。只消费传入的 runtime 与主机接口，计时器和 generation 按独立实例持有。只释放本局上下文，不关闭共享进程或扫描机器上的其他大厅。测试两个独立运行环境之间停止和重建互不影响。
 
 ## 开工检查
 
@@ -29,6 +33,6 @@ node --test tests/guozhan/dedicated/session.test.mjs
 
 ## 交接
 
-提交本项代码、测试和必要文档，向 main 开独立 PR，标题以 `[DS-01C]` 开头。写清基线 SHA、变更文件、实际命令与结果、未验项、复现步骤和接口影响。向 [DS-01E](DS-01E.md) 交接可复用入口与已知限制。不自动合并。
+提交本项代码、测试和必要文档，向 main 开独立 PR，标题以 `[DS-01C]` 开头。写清基线 SHA、变更文件、实际命令与结果、未验项、复现步骤和接口影响。按 [合入检查](acceptance.md) 列出共享文件、旧模式验证及未验风险。向 [DS-01E](DS-01E.md) 交接可复用入口与已知限制。不自动合并。
 
 [返回任务索引](README.md)

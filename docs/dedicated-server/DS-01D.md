@@ -4,6 +4,10 @@
 
 建议模型为 Sol High。直接合并前置为无。本任务的交付范围为 tests/guozhan/dedicated/e2e.mjs、该目录下 fixtures/ 与 e2e.test.mjs、docs/dedicated-server/e2e.md。
 
+## 架构边界
+
+新增业务放在 `packages/dedicated-server/`，复用 `packages/server/` 的独立进程实例。共享改动只允许向后兼容的扩展，旧单机与联机保持独立可用。为 T13～T16 添加隔离验证入口或对接原专项。T14、T15 用两组不同地址、独立连接和可验证的进程归属，验证停服两个方向。自测要能识别串房、接入错误端口和误杀旧服。没有真实启动器时标明未实跑。
+
 ## 开工检查
 
 1. 读根目录 [AGENTS.md](../../AGENTS.md)、[依赖清单](tasks.yaml)、[公共接口](contract.md)、[验收矩阵](acceptance.md) 和 [路线图](roadmap.md)。无需聊天记录。核对当前 main 上的真实路径和既有实现。
@@ -29,6 +33,6 @@ node tests/guozhan/dedicated/e2e.mjs --self-test
 
 ## 交接
 
-提交本项代码、测试和必要文档，向 main 开独立 PR，标题以 `[DS-01D]` 开头。写清基线 SHA、变更文件、实际命令与结果、未验项、复现步骤和接口影响。向 [DS-01E](DS-01E.md) 交接可复用入口与已知限制。不自动合并。
+提交本项代码、测试和必要文档，向 main 开独立 PR，标题以 `[DS-01D]` 开头。写清基线 SHA、变更文件、实际命令与结果、未验项、复现步骤和接口影响。按 [合入检查](acceptance.md) 列出共享文件、旧模式验证及未验风险。向 [DS-01E](DS-01E.md) 交接可复用入口与已知限制。不自动合并。
 
 [返回任务索引](README.md)

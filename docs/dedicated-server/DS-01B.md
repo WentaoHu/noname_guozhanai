@@ -2,7 +2,11 @@
 
 **直接执行本任务并开 PR。** 给定一个全新浏览器上下文，创建一个八人房，把主机托管为六个 AI 中的一席，手机始终能手动操作。
 
-建议模型为 Astra High。直接合并前置为[DS-00](DS-00.md)。本任务的交付范围为 scripts/dedicated/host/、tests/guozhan/dedicated/host.test.mjs。必要的游戏端适配只限独立主机路径。
+建议模型为 Astra High。直接合并前置为[DS-00](DS-00.md)。本任务的交付范围为 packages/dedicated-server/host/、tests/guozhan/dedicated/host.test.mjs。必要的游戏端适配只限独立主机路径。
+
+## 架构边界
+
+新增业务放在 `packages/dedicated-server/`，复用 `packages/server/` 的独立进程实例。共享改动只允许向后兼容的扩展，旧单机与联机保持独立可用。从注入的 origin 和 lobby 连接，禁用依赖 local 或历史地址的隐式选择。所有自动点击、托管和信号转换只在新包主机页面执行。A 尚未合入时只用隔离的临时测试大厅。核对旧客机不被强制托管。
 
 ## 开工检查
 
@@ -29,6 +33,6 @@ node --test tests/guozhan/dedicated/host.test.mjs
 
 ## 交接
 
-提交本项代码、测试和必要文档，向 main 开独立 PR，标题以 `[DS-01B]` 开头。写清基线 SHA、变更文件、实际命令与结果、未验项、复现步骤和接口影响。向 [DS-01E](DS-01E.md) 交接可复用入口与已知限制。不自动合并。
+提交本项代码、测试和必要文档，向 main 开独立 PR，标题以 `[DS-01B]` 开头。写清基线 SHA、变更文件、实际命令与结果、未验项、复现步骤和接口影响。按 [合入检查](acceptance.md) 列出共享文件、旧模式验证及未验风险。向 [DS-01E](DS-01E.md) 交接可复用入口与已知限制。不自动合并。
 
 [返回任务索引](README.md)
