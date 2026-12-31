@@ -1,3 +1,4 @@
+import { predict } from "../../apps/core/mode/guozhan/src/ai/knowledge/model.js";
 import { gameExperiment } from "./ai-report.mjs";
 import { readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -80,6 +81,14 @@ export function evaluate(game, settings, roster) {
 	});
 	check("response", obs?.responses, row => {
 		if (typeof row.held !== "boolean" || typeof row.played !== "boolean") return null;
+		if (row.model) {
+			const { evidence, pHeld, pPlay } = row.model;
+			if (!evidence || Object.keys(evidence).some(key =>
+				!["n", "physical", "usable", "h", "held", "ready", "substitute", "misses", "blocked", "voluntary", "quietTurns"].includes(key))) return false;
+			const replay = predict(evidence);
+			if (replay.pHeld !== pHeld || replay.pPlay !== pPlay ||
+				![pHeld, pPlay].every(n => Number.isFinite(n) && n >= 0 && n <= 1)) return false;
+		}
 		return Object.keys(row.visible).sort().join() === "hand,known" && Number.isSafeInteger(row.visible.hand) && Array.isArray(row.visible.known) &&
 			row.visible.known.every(name => typeof name === "string") &&
 			row.visible.hand >= row.visible.known.length &&
@@ -100,7 +109,7 @@ export async function inspectBatch(output) {
 	const summary = await checked("summary.json");
 	if (!Number.isSafeInteger(requested) || requested < 1 || summary.requested !== requested) throw Error("Incomplete batch");
 	const ai = await checked("ai-report.json");
-	if (!settings.experiment || !requested || !Number.isSafeInteger(requested) || ai.games.length !== requested ||
+	if (!settings.experiment || ai.games.length !== requested ||
 		!settings.build?.commit || !settings.build.fingerprint || settings.build.commit !== settings.build.buildCommit ||
 		!isDeepStrictEqual(ai.build, settings.build) || !isDeepStrictEqual(ai.experiment, settings.experiment) ||
 		!isDeepStrictEqual(ai.settings.packs, settings.packs) || ai.settings.deck !== settings.deck ||
@@ -152,6 +161,12 @@ export async function inspectBatch(output) {
 	const responses = games.flatMap(g => g.observations?.responses ?? []).filter(r => typeof r.played === "boolean");
 	const identities = games.flatMap(g => g.observations?.identities ?? []).filter(r => r.actual && !r.known);
 	const mean = (rows, score) => rows.length ? rows.reduce((n, row) => n + score(row), 0) / rows.length : null;
+	const forecasts = responses.filter(r => r.model);
+	result.ai09 = {
+		samples: forecasts.length, unavailable: responses.length - forecasts.length,
+		handBrier: mean(forecasts, r => (r.model.pHeld - Number(r.held)) ** 2),
+		playBrier: mean(forecasts, r => (r.model.pPlay - Number(r.played)) ** 2),
+	};
 	result.response = { n: responses.length, held: responses.filter(r => r.held).length, played: responses.filter(r => r.played).length,
 		handBrier: mean(responses, r => (r.forecast - Number(r.held)) ** 2),
 		playBrier: mean(responses, r => (r.forecast - Number(r.played)) ** 2) };

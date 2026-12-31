@@ -25,6 +25,9 @@ test("Offline labels cannot influence a public probability", () => {
 	const response = g.observations.responses[0];
 	assert.equal(predictShan(response.visible), predictShan({ ...response.visible, held: false, played: true }));
 	assert.equal(evaluate(g, settings, []).response.status, "pass");
+	response.model = { pHeld: 1, pPlay: 1, evidence: { actualHand: ["shan"] } };
+	assert.equal(evaluate(g, settings, []).response.status, "fail");
+	delete response.model;
 	response.visible.held = true;
 	assert.equal(evaluate(g, settings, []).response.status, "fail");
 });

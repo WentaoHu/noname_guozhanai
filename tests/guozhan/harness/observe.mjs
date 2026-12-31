@@ -4,7 +4,8 @@ export function predictShan({ known, hand }) {
 	return known.includes("shan") ? 1 : 1 - (6 / 7) ** (hand - known.length);
 }
 
-export function observeMatch({ game, lib, get, pool, enabled, _status }) {
+export async function observeMatch({ game, lib, get, pool, enabled, _status }) {
+	const { response } = await import("/mode/guozhan/src/ai/knowledge/index.js");
 	const reveals = [], identities = [], responses = [];
 	const seen = new WeakSet(), pending = new Map();
 	let index = 0;
@@ -41,8 +42,12 @@ export function observeMatch({ game, lib, get, pool, enabled, _status }) {
 			if (!viewer || viewer === player) return;
 			const visible = { known: player.getKnownCards(viewer).map(c => c.name), hand: player.countCards("h") };
 			const forecast = predictShan(visible);
+			const prediction = response(viewer, player, "shan", { type: "use" });
+			const model = prediction && !prediction.unknown
+				? { pHeld: prediction.pHeld, pPlay: prediction.pPlay, evidence: prediction.evidence }
+				: null;
 			const held = player.getCards("h").some(c => c.name === "shan");
-			const row = { index, seat, viewer: viewer.getSeatNum(), visible, forecast, held };
+			const row = { index, seat, viewer: viewer.getSeatNum(), visible, forecast, model, held };
 			responses.push(row);
 			pending.set(event, row);
 		}

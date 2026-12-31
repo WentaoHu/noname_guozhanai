@@ -43,6 +43,12 @@ if (values.packs === "public" || values.packs === "public-jin") {
 	const { publicPacks } = await import("./public-roster.mjs");
 	selected = publicPacks.filter(id => values.packs === "public-jin" || id !== "guozhan_hanjin_jin");
 }
+if (values.observe && selected) {
+	selected = [...new Set(selected)];
+	if (selected.includes("guozhan_default") || selected.includes("guozhan_han") || selected.includes("guozhan_hanjin_jin")) {
+		for (const pack of ["guozhan_default", "guozhan_han"]) if (!selected.includes(pack)) selected.push(pack);
+	}
+}
 const experiment = parseExperiment(values, count);
 const { withoutAdaptation, shibeiGames, at: matchAt } = planDecks(values, count, experiment);
 if (values.observe && (!selected || !experiment || values.seed === undefined || values.compare || shibeiGames || withoutAdaptation)) {
@@ -100,7 +106,7 @@ async function setupMatch({ observe, selected, deck, adaptation, experiment }) {
 
 	if (observe) {
 		const { observeMatch } = await import("/tests/harness/observe.mjs");
-		window.readObservations = observeMatch({ game, lib, get, pool, enabled, _status });
+		window.readObservations = await observeMatch({ game, lib, get, pool, enabled, _status });
 	}
 	const seen = new WeakSet();
 	const describe = player => player && ({
@@ -320,7 +326,9 @@ async function play(browser, index, adaptation, deck) {
 				});
 				if (experimentOptions) collectExperiment(await page.evaluate(since => window.readAIExperiment(since), report.experiment?.decisions.length ?? 0));
 				report.reveals = await page.evaluate(() => window.readReveals());
-				if (values.observe) report.observations = await page.evaluate(() => window.readObservations());
+				if (values.observe) {
+					report.observations = await page.evaluate(() => window.readObservations());
+				}
 				report.status = "finished";
 				break;
 			}
