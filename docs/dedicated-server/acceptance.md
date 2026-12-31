@@ -35,7 +35,7 @@
 3. **只补受影响的缺口**。同版本同目标已通过则引用一次。先单测，需浏览器时才按仓库说明安装并执行 `pnpm test:guozhan:prepare`，构建结束后串行执行所选专项。只读检查无需构建。测试只用自建隔离实例，默认端口已占用时不要加入或停止玩家房间。
 4. **提交前后核对**。记录结论、限制和补验计划。新提交或合并预览更新后复核 SHA、diff 和测试目标。旧版本结果仅供对照。E 按集成版本另核对跨组件行为。
 
-本机与 Cloud 遵循 [AGENTS.md](../../AGENTS.md) 的开发预算。构建、检查和浏览器专项串行。支持并发参数的场景、托管与基准在本机显式传 `--parallel 3`，在 Cloud 传 `--parallel 2`。多文件 Node 单测分别用 `--test-concurrency=3` 和 `--test-concurrency=2`。下表命令以 Cloud 为例，本机按上述参数替换。确需全量时先核对同实例其他线程或 worktree，一次只跑一轮。Actions 保持工作流已有的分片和并发，不照搬到 Cloud。
+本机与 Cloud 遵循 [AGENTS.md](../../AGENTS.md) 的开发预算。构建、检查和浏览器专项串行。支持并发参数的场景、托管与基准在本机显式传 `--parallel 3`，在 Cloud 传 `--parallel 5`。多文件 Node 单测分别用 `--test-concurrency=3` 和 `--test-concurrency=5`。下表命令以 Cloud 为例，本机按上述参数替换。确需全量时先核对同实例其他线程或 worktree，一次只跑一轮。Actions 保持工作流已有的分片和并发，不照搬到 Cloud。
 
 ### 按 diff 分配组件验收
 
@@ -52,8 +52,8 @@
 
 | 类别 | 证明范围和边界 |
 | --- | --- |
-| 完整单机固定场景 | `pnpm test:guozhan:built --parallel 2` 无筛选完成，或等价分片全部完成。列出计划、完成、失败数。提前停止、定向复跑、牌堆实战均不能记为全量通过 |
-| Skill AI 子集 | `node tests/guozhan/run.mjs --skill-ai --parallel 2` 只覆盖命中的托管场景。记录过滤器、分片与数量。只对已核实相同的用例和断言去重 |
+| 完整单机固定场景 | `pnpm test:guozhan:built --parallel 5` 无筛选完成，或等价分片全部完成。列出计划、完成、失败数。提前停止、定向复跑、牌堆实战均不能记为全量通过 |
+| Skill AI 子集 | `node tests/guozhan/run.mjs --skill-ai --parallel 5` 只覆盖命中的托管场景。记录过滤器、分片与数量。只对已核实相同的用例和断言去重 |
 | 原联机自然结算 | `node tests/guozhan/online.mjs` 或等价 Actions 步骤，检查两端八席、回合推进、自然结束和异常。仅 `--ui`、握手或强制终局不算。自然结束也不能证明每席胜负正确或房主离开会销房 |
 | Dedicated Server 专项 | 审计探针、组件单测、合成记录、旧服隔离和真实双客分列。合成通过不能替代真实启动器、重建和双向停服 |
 | 双手机试玩 | 单列设备、浏览器、版本、局号和操作结果。自动浏览器不能代填，缺设备标未运行 |
