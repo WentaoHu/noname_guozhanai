@@ -31,9 +31,11 @@
 | --- | --- | --- |
 | [ARCH-01 公共 AI 全量迁移](ARCH-01-migration.md) | AI-03 | 公开 ID 审计覆盖、兼容调用迁移率 · [已合并 #181](https://github.com/WentaoHu/noname_guozhanai/pull/181) |
 | [ARCH-02 重复代码清理与持续检查](ARCH-02-cleanup.md) | ARCH-01 | 旧引用数、新增违规检出、反例误报 |
+| [ARCH-02B 构建与回归提速](../test/shared-regression-proposal.md) | 无 | PR 等待时间、重复构建次数、运行器分钟、必测目标与漏报 |
 | [ARCH-03 全局 AI 架构最终审计](ARCH-03-audit.md) | AI-11、ARCH-02、AI-05、AI-10 | 能力覆盖、未归类调用、未关闭缺口 |
 
 - AI-03 试点合并后，ARCH-01 即可开始。AI-02 也合并时，AI-02B 可与它并行。AI-04 不等 ARCH-01 或 ARCH-02。ARCH-01 只迁移当时已有公共能力，后续新增能力由对应 AI PR 自行接入。
+- **ARCH-02B 本轮优先启动（P1）**。与 AI-08、AI-09 并行，争取在 SKILL-02 批量修复前完成首轮提速。先复用同一提交的构建产物与兼容对局，再验证按风险分配牌堆和局数。与 ARCH-02 的 AI 代码清理独立，不阻塞策略交付。
 - ARCH-02 在 ARCH-01 合并后清理和防止重复。ARCH-03 等四个直接前置，是主线策略的最终审计，不依赖离线优化或可选研究。它与 AI-12 各自满足依赖后可以并行。
 - 同时改到同一个 helper 或武将回调时，由能力 PR 定义新契约，架构 PR 保留等价迁移。后合入者更新基线并复测交集，避免覆盖新行为。所有 PR 都按[迁移规范](architecture.md#migration)报告相关影响。
 

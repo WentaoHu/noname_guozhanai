@@ -213,6 +213,16 @@ tasks:
     optional: false
     status: planned
     pr: null
+  - id: ARCH-02B
+    title: "构建与回归提速"
+    type: architecture
+    phase: null
+    doc: ../test/shared-regression-proposal.md
+    depends_on: []
+    migration: cleanup
+    optional: false
+    status: planned
+    pr: null
   - id: ARCH-03
     title: "全局 AI 架构最终审计"
     type: architecture
