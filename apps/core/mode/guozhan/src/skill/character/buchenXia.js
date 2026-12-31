@@ -1,3 +1,4 @@
+import { discardPlan } from "./discardPlan.js";
 import * as jinAI from "./jinDefianceAI.js";
 import { game, get, lib, ui, _status } from "noname";
 import * as xia from "./buchenXiaAI.js";
@@ -519,7 +520,12 @@ const skills = {
 		forced: true,
 		filter: (e, p) => (p.isLinked() || p.isTurnedOver()) && p.countDiscardableCards(p, "he"),
 		async content(e, t, p) {
-			const r = await p.chooseToDiscard("he", [1, Infinity], true).forResult();
+			const score = discardPlan(p, options => {
+				// 至少弃一张。额外支付只用低价牌或防止致死所必需的牌。
+				const required = Math.max(1, t.num - p.hp + 1);
+				return options.slice(0, Math.max(1, t.num)).filter(({ cost }, i) => i < required || cost < 6);
+			});
+			const r = await p.chooseToDiscard("he", [1, Infinity], true).set("ai", score).forResult();
 			t.num = Math.max(0, t.num - (r.cards?.length || 0));
 			if (!p.countCards("h") || p.hp === 1) {
 				if (p.isLinked()) await p.link(false);

@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { reviews as strength } from "../ranking-data.mjs";
@@ -21,13 +22,25 @@ const index = unique(skills, "id"), fixtures = unique(scenes, "ref");
 const sorted = values => [...values].sort();
 const union = values => sorted(new Set(values));
 const words = (...values) => values.forEach(v => assert.ok(typeof v === "string" && v.trim(), "缺少文字依据"));
+const baseline = "8f8cf08a24502c562e954b6755b21db1e7ffd16f";
+// 只冻结 SKILL-01 的源码行号。注册表、评级、场景及历史数据文件仍从当前工作树验证。
+// #228 在原审查中补记了仁德和武圣的 helper，normal.js 的定位随该次复验冻结。
+const followUp = "6b58f36e01811cabc578d034ac62c572c587922b";
+function sourceLines(file) {
+	if (!process.argv.includes("--frozen-source")) return read(file).split("\n");
+	const ref = file === "apps/core/mode/guozhan/src/skill/character/normal.js" ? followUp : baseline;
+	return execFileSync("git", ["show", ref + ":" + file], {
+		cwd: root, encoding: "utf8", maxBuffer: 8 << 20,
+	}).replaceAll("\r\n", "\n").split("\n");
+}
+
 const lines = new Map();
 function locate(ref) {
 	const [file, line] = ref.split(":");
 	assert.match(file, /^apps\/core\/[\w./-]+\.js$/);
-	if (!lines.has(file)) lines.set(file, read(file).split("\n"));
+	if (!lines.has(file)) lines.set(file, sourceLines(file));
 	const text = lines.get(file)[Number(line) - 1];
-	words(text);
+	assert.ok(text?.trim(), "源码定位失效 " + ref);
 	return text;
 }
 assert.equal(unique(generals, "id").size, 238);
@@ -157,7 +170,6 @@ if (show >= 0) {
 		scenes: union([...review.assertions, ...review.references]).map(n => ({ ...fixtures.get(n), ...expectations.get(n) })) }, null, 2));
 }
 
-const baseline = "8f8cf08a24502c562e954b6755b21db1e7ffd16f";
 const skillById = unique(reviews, "id");
 const name = r => r.owners.map(id => generals.find(g => g.id === id).name).join("、") + " · " + r.name;
 const source = r => {
