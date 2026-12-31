@@ -33,8 +33,6 @@ export function draftRank(pair, rules, synergy) {
 	return { pair, mainRank, deputyRank, synergy, position, fallback: view?.map(item => item.fallback), health, healthScore, perfectPair, parts, total, supported: Number.isFinite(total) };
 }
 
-export { draftRank as scoreDraftPair };
-
 // One entry per unordered combination, with the best legal direction. A failed
 // score is isolated and reported; neither a bad direction nor a bad pair can
 // suppress valid scores belonging to other candidates.

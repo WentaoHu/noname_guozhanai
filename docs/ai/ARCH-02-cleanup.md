@@ -2,7 +2,7 @@
 
 [路线图](roadmap.md) · [任务清单](tasks.yaml) · [迁移规范](architecture.md#migration) · [测试指南](../test/README.md) · [复制执行指令](#sol)
 
-**前置依赖**　必须等 ARCH-01 全部合入 main 后再开始。
+**前置依赖**　必须等 ARCH-01 全部合入 main 后再开始。 实施记录见 [迁移影响与验收报告](ARCH-02-report.md)。
 
 ## 当前问题与位置
 
@@ -37,7 +37,7 @@
 
 ```text
 在 WentaoHu/noname_guozhanai 独立完成 ARCH-02「重复代码清理与持续检查」。必须等 ARCH-01 全部合入 main 后再开始。
-先读 AGENTS.md、docs/ai/tasks.yaml、docs/ai/architecture.md、docs/ai/ARCH-02-cleanup.md 和 docs/test/README.md。核对 GitHub 合并证据、main 内容和在途分支，缺依赖则列出阻塞并停止。基于最新 origin/main 在主目录外开独立 worktree 和分支。只检查汉晋国战相关模块。按 group、doubleGroup 排除任何含晋武将和技能，跳过归档，不改公开范围。
+先读 AGENTS.md、docs/ai/tasks.yaml、docs/ai/architecture.md、docs/ai/ARCH-02-cleanup.md 和 docs/test/README.md。核对 GitHub 合并证据、main 内容和在途分支，缺依赖则列出阻塞并停止。基于最新 origin/main 在主目录外开独立 worktree 和分支。按 AGENTS.md 和晋势力长期记忆核对当前维护 ID 及其 group、doubleGroup，纳入已接入晋将，跳过归档。
 从 ARCH-01 清单回查 skill/character、国战 patch、commanders.js 与已合入的 ai 模块。旧 helper 可能仍被技能注册表、动态键、事件回调或联机路径引用。复制的局部判断也可能在新包再次出现。
 迁移责任　先检索静态和动态引用，按调用契约区分可删除、暂留兼容和真实特例。只删证明无消费者的重复实现。为国战增加独立的架构回归检查和正反样例，优先检查已废弃入口、禁用的依赖方向和失效例外。将公共接口优先、特例登记与迁移影响报告约定补入仓库 AGENTS.md 的相关章节。
 不改技能语义、决策权重或无名杀全局 API。不得仅凭函数同名、出现 get.attitude 或字符串匹配批量删除实现。新检查只覆盖国战维护范围，不引入任务调度、全仓格式化或无关 CI 改造。
@@ -52,6 +52,6 @@ PR 附迁移影响报告，列明扫描基线、分包与 ID、符号和路径�
 依测试指南准备环境，在 worktree 根目录执行下列命令。另运行相关 Node 测试、现有分包场景和已合并的架构检查，记录实际命令与结果。核对 roster 输出时先过滤维护范围。
 pnpm build:web
 node tests/guozhan/roster.mjs
-node tests/guozhan/auto.mjs 5 --packs guozhan_default,guozhan_han,guozhan_fenbi,guozhan_buchen_xia --verbose
+node tests/guozhan/auto.mjs 5 --packs guozhan_default,guozhan_han,guozhan_fenbi,guozhan_buchen_xia --parallel 5 --verbose
 失败、未执行项和遗留风险如实报告。仅提交本任务变更与可复查清单，不提交原始对局产物。推送分支并向 main 开独立 PR，返回链接、结果和回退方式，不自行合并。
 ```
