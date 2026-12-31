@@ -46,3 +46,71 @@ try {
 E 提供同步 emit(event)，在 stdout 每行输出 `DS_EVENT ` 加 JSON。A 发 ready（origin、lobby），C 发 waiting（generation、roomId、joined、target）、started（generation、roomId、humans、ai，后两项为数量）、ended（generation、roomId、reason），E 发 stopped 或 error（stage、message）。waiting 在创建和人数变化时发送。D 用 generation 关联不同局，房间标识允许复用。禁止写令牌、真实手牌或个人信息。
 
 测试与正式环境隔离。D 可以用合成事件自测解析器，不能用替身替代 E 的真机或浏览器验收。专用测试不得开启玩家入口上的调试通道。主线版本变动时先核实真实脚本与路径。
+
+## 房间配置扩展协议（F1 至 03D，规划接口）
+
+现有 A～E 导出和旧协议保持兼容。新增参数通过可选依赖注入，能力未接通时走原路径。F1 用真实代码核定下述接口、样例和类型；偏差应在 F1 合入前统一修订，其他线程按同一版本实现。
+
+### 数据来源与边界
+
+| 所有者 | 保存或传递 | 明确排除 |
+| --- | --- | --- |
+| 启动器 | 进程参数、文件路径、人数、AI 上限、开局策略 | 不接受客户端指定路径、端口和主机控制命令 |
+| ConfigStore | 每个 profile 的 schemaVersion、profileId、revision、settings | 浏览器状态、凭证、管理员、编辑锁、局号、牌序、手牌、gameStarted、observeReady、guozhanRound |
+| 单房控制器 | 稳定 roomKey、profileId、连接与角色、提交版本、应用版本、确认要求、下一局暂停标记 | 不持久化活动连接与编辑草稿 |
+| 每局 Host | 临时 roomId、generation、当局冻结的有效配置和实际玩家绑定 | 不将本局随机势力、自动调整后的候选数回写为偏好 |
+
+单房使用稳定的 default 配置。roomKey 跨自动重建保持，roomId 是当前大厅房间别名。多房由 DS-02 分配独立 profileId，初始可复制模板，默认不共享可写文件。每次进程启动生成新的实例标识，防止重启后局号从头计数接受旧请求。
+
+以下为部分字段示例，缺省字段从当前版本联机定义补齐。文件仅供 F3 以后的实现使用。
+
+```json
+{
+  "schemaVersion": 1,
+  "profileId": "default",
+  "revision": 3,
+  "settings": {
+    "guozhan_mode": "hanjin",
+    "choice_num": "8",
+    "aozhan": true,
+    "guozhanPool": {
+      "hanjinAdaptation": true,
+      "factions": { "jin": true },
+      "packs": { "guozhan_default": true, "guozhan_buchen_xia": true }
+    },
+    "banned": []
+  }
+}
+```
+
+- [联机定义](../../apps/core/noname/library/index.js)、[模式菜单](../../apps/core/noname/ui/create/menu/pages/startMenu.js)、[武将菜单](../../apps/core/noname/ui/create/menu/pages/characterPackMenu.js) 和 [卡牌菜单](../../apps/core/noname/ui/create/menu/pages/cardPackMenu.js) 提供字段与交互。F1 建立可序列化映射，保留引擎的实际值类型。只取允许字段，不复制整份 lib.configOL，不让 Node 直接加载依赖 DOM 的菜单。
+- 建房与等待期提交都核对 characterPack、cardPack、banned、bannedcards、guozhanPool、zhinang_tricks 及 connect 规则；等待期的 changeRoomConfig 并未收齐所有字段。区分包启用列表与本机排除列表，集合按字段整体替换，空数组和 false 不能被默认值覆盖。
+- 已确认偏好经校验生成有效配置。切换牌堆保留晋偏好，实际生效遵循 [pool.js](../../apps/core/mode/guozhan/src/pool.js) 与维护范围。汉晋势备禁用应变及晋，汉晋固定牌堆按 [hanjinPile.js](../../apps/core/mode/guozhan/src/info/hanjinPile.js) 处理。未知字段、非法 ID、无效枚举给出字段级错误；旧数据仅按明确迁移规则转换。历史博物馆不可入池。
+- 默认值由当前版本干净的联机设置产生，不能采集管理员手机偏好。校验结合 [patch/get.js](../../apps/core/mode/guozhan/src/patch/get.js) 和 [main.js](../../apps/core/mode/guozhan/src/main.js) 的合法配将规则，检查可供八席分配的组合。预检不得消耗正式对局随机序列、篡改将池或提前锁定本局势力。
+
+### 模块交接
+
+| 任务 | 约定出口与消费者 |
+| --- | --- |
+| F1 | 提供字段清单、共享正反例、配置适配接口与命令样例。定义 defaults、normalize、validate、toEngine 的输入输出、应用时机和错误。F2 与 03B 不分别维护字段枚举 |
+| F2 | config/ 下提供 load(profileId) 与 commit(profileId, expectedRevision, settings)，返回已提交快照。接收注入的默认值与校验能力。F3/03A 使用，07 可替换存储 |
+| F3 | 在 main、runtime/options、host 和 session 连接配置服务。每代读取已提交版本，提供预检、应用及 appliedRevision 确认；返回 applied、rejoinRequired 或字段错误 |
+| 03A | 单房控制器串行处理成员、编辑、提交、确认、启动和移交；扩展快照与 start 校验。03C 连接真实传输，02 按房复用 |
+| 03B | 设置菜单可注入 get/set/commit/cancel，默认沿用本机行为。独立模式只改临时草稿，03C 替换模拟传输 |
+| 03C / 03D | 03C 实现单房真实消息和 UI 接线，03D 校验多房作用域。常规大厅仅中转，不持有配置业务 |
+
+### 存储与应用
+
+- Windows 默认文件为 `%LOCALAPPDATA%\NonameGuozhan\dedicated-server\profiles\default.json`。其他系统使用用户数据目录。F3 新增可选 `--config <file>`，相对路径按调用目录解析。仅停服时手工编辑，启动时读取，运行中由服务持有唯一写入权。测试必须使用临时目录。
+- 缺少默认文件才初始化；显式指定的文件不存在时报告路径与创建方法。按版本迁移，拒绝未来版本。解析、校验失败时保留原文件，提示使用已验证的备份恢复，不静默覆盖。写入串行化且同一路径排他，校验 revision 后备份上个有效版本，同目录临时文件写完原子替换。只有成功提交才递增一次，失败继续保留旧版本。
+- 提交前完成结构、规则、配将预检。提交后广播已保存版本，主机回读验证真实生效值后才更新 appliedRevision。需要初始化的字段在创建模式前注入；不能热更新时仅重建等待房，通知重入并防止旧请求复活。应用失败须标记“已保存、未生效”，阻止开局，支持修正或显式恢复旧值为新版本。配置错误不能走主机崩溃重试循环。
+- 正常、提前结束和进程重启均取最后成功保存的偏好。新局独立构建有效配置；进行中的游戏只读冻结版本。发布给客户端的是脱敏快照，不包含磁盘路径、凭证或其他房间数据。
+
+### 手机管理、确认与开局
+
+1. 首名有效真人入座成为本房管理员，旁观者和 AI 不参与。显式移交或离开时按仍在线的真人入座顺序选继任者，无人则清空。移交作废旧编辑权和未提交草稿，保留已提交值和待确认要求。管理员离开不销房。管理权来自本局可信连接，不把真人设为 game.onlinezhu，不接受客户端自报权限。
+2. 读取返回有效值、偏好、字段限制、revision、appliedRevision、权限和等待状态。写请求携带实例、roomKey、roomId、generation、baseRevision、requestId，编辑中另绑定服务端签发的编辑标识。按连接验证成员、管理员、当前局、阶段及版本。重复请求只返回同一结果，旧版本冲突返回最新快照；跨房、旧连接及未知字段均拒绝。入口只在协商独立模式后开放。
+3. 等待区使用 beginEdit、commit、cancel、confirm、transfer；只有获准的编辑者能提交。编辑获准即阻止启动。取消丢弃草稿，恢复编辑前确认状态；提交成功且应用成功视为确认。校验或写盘失败保留错误和编辑机会，不能自动开局。保存期间的移交、退出和开始按同一房间队列决定先后，旧权限不得追加操作。
+4. 默认 auto 沿用满员即开。可选 confirm-first 每次进程启动后每房首局待确认，之后自动继承。显式确认可早于满员。允许管理员请求 holdNext，收到确认后下一局暂停自动开局；请求必须绑定目标代并在该次确认后消费一次。若结算页发出时旧房已释放，明确告知未受理，提供下一房开局前的设置入口。禁止通过延迟若干秒猜测用户是否编辑。
+5. 在 session/index.mjs 中按最新完整快照判断人数达到目标、配置有效且已确认、无编辑或保存、提交与应用版本一致。状态或版本改变即唤醒，即使 joined 未变化。扩展 host/page.mjs 的快照去重键和最终 start 检查，在主机页同一任务内复核代号、许可版本、编辑状态与座位后再锁定点击。编辑与开局只允许一个先获准，已进入 starting 就拒绝当局编辑。人数回退要解除未完成的开局保留，原有丢席、断线、提前结束及结算回执保护保持。
+6. 保持原 DS_EVENT 必填字段和顺序，扩展字段只记录配置版本、确认阶段、人数和脱敏错误码。区分保存成功、应用完成、需重新加入与失败。等待区不得因配置更新误报 started 或 ended。
