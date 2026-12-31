@@ -2772,3 +2772,139 @@ div.popup-container.editor2 > div {
 .guozhan-museum .museum-grid img { flex-shrink: 0; }
 .guozhan-museum .museum-grid button { touch-action: pan-y; }
 .guozhan-museum .guozhan-exhibit :is(article, h3, h4, p) { position: static; white-space: normal; }
+
+/* The injected room editor uses the traditional three pages with a shared action bar. */
+.menu-container > .menu.main.dedicated-settings-menu {
+	display: flex;
+	flex-direction: column;
+}
+.dedicated-settings-menu > .menu-tab {
+	flex: none;
+	width: 100%;
+}
+.menu.main.dedicated-settings-menu > .menu-content {
+	flex: 1;
+	min-height: 0;
+	height: auto;
+}
+.menu.main.dedicated-settings-menu .right.pane > div {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 8px 12px 16px;
+}
+.dedicated-settings-container .dedicated-setting {
+	position: relative;
+	display: block;
+	margin-bottom: 4px;
+}
+.dedicated-settings-container .dedicated-setting > .config {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 44px;
+	height: auto;
+	padding: 4px 8px;
+	line-height: 1.25;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.dedicated-settings-container .dedicated-setting > .config.toggle {
+	right: auto;
+	padding-right: 66px;
+	text-align: left !important;
+}
+.dedicated-settings-container .dedicated-setting > .config.toggle > div {
+	left: auto;
+	right: 8px;
+}
+.dedicated-settings-container .dedicated-setting > .config.switcher > div {
+	position: static;
+	flex: none;
+	margin-left: 6px;
+}
+.dedicated-settings-container .dedicated-setting-note {
+	position: static;
+	display: block;
+	color: #e4ce9e;
+	font: 13px/1.35 system-ui, sans-serif;
+	margin: 0 8px 6px;
+	overflow-wrap: anywhere;
+}
+.dedicated-settings-container [hidden] {
+	display: none;
+}
+.dedicated-settings-footer {
+	position: relative;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px 12px;
+	padding: 6px 10px;
+	border-top: 1px solid #83735b;
+}
+.dedicated-settings-status {
+	position: static;
+	flex: 1 1 180px;
+	color: #f4dfb0;
+	font: 13px/1.35 system-ui, sans-serif;
+	overflow-wrap: anywhere;
+}
+.dedicated-settings-actions {
+	position: static;
+	display: flex;
+	gap: 6px;
+	margin-left: auto;
+}
+.dedicated-settings-container button {
+	min-height: 44px;
+	border: 1px solid #94805b;
+	border-radius: 7px;
+	padding: 4px 10px;
+	background: #36342e;
+	color: #f6eacf;
+	font: 14px/1.25 system-ui, sans-serif;
+	cursor: pointer;
+}
+.dedicated-settings-container button:disabled {
+	opacity: 0.55;
+	cursor: default;
+}
+.dedicated-settings-container :is(button, .config):focus-visible {
+	outline: 2px solid #ffe2a9;
+	outline-offset: -2px;
+}
+.dedicated-settings-container > .dedicated-settings-popup:not(.hidden) {
+	position: absolute;
+	z-index: 5;
+	display: grid;
+	place-items: center;
+	background: #100f0ccc;
+	transition: none;
+}
+.dedicated-settings-popup > :is(.menu, .dedicated-settings-detail) {
+	position: relative;
+	inset: auto;
+	box-sizing: border-box;
+	zoom: calc(1 / var(--game-ui-scale, 1));
+	width: min(340px, calc(100dvw - 32px));
+	max-height: calc(100dvh - 32px);
+	padding: 10px;
+	border: 1px solid #83735b;
+	border-radius: 9px;
+	overflow: auto;
+	background: #242523;
+	color: #f5efe3;
+	transition: none;
+}
+.dedicated-settings-popup > .menu > div {
+	min-height: 44px;
+	line-height: 44px;
+}
+.dedicated-settings-detail h3 {
+	margin: 0 8px 6px;
+	font-size: 17px;
+}

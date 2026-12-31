@@ -8,6 +8,7 @@ import { extensionMenu } from "./menu/pages/exetensionMenu.js";
 import { optionsMenu } from "./menu/pages/optionsMenu.js";
 import { otherMenu } from "./menu/pages/otherMenu.js";
 import { startMenu } from "./menu/pages/startMenu.js";
+import { mountDedicatedSettingsMenu } from "./menu/dedicatedSettingsMenu.js";
 import { Pagination } from "@/util/pagination.js";
 
 export class Create {
@@ -854,17 +855,21 @@ export class Create {
 			// },1000);
 		}
 	}
-	roomInfo() {
+	/** @param {() => void} [openDedicatedSettings] */
+	roomInfo(openDedicatedSettings) {
 		var chat = ui.create.system(
-			game.online ? "房间信息" : "房间设置",
+			game.online && !openDedicatedSettings ? "房间信息" : "房间设置",
 			function () {
-				if (!game.online || game.onlinezhu) {
+				if (openDedicatedSettings) {
+					openDedicatedSettings();
+				} else if (!game.online || game.onlinezhu) {
 					ui.click.connectMenu();
 				}
 			},
 			true
 		);
 		ui.roomInfo = chat;
+		if (openDedicatedSettings) return;
 		lib.setPopped(
 			chat,
 			function () {
@@ -912,6 +917,7 @@ export class Create {
 	}
 	/** 创建菜单 */
 	menu = menu;
+	dedicatedSettingsMenu = mountDedicatedSettingsMenu;
 	/** 创建“开始”菜单 */
 	startMenu = startMenu;
 	/** 创建“选项”菜单 */
