@@ -9,6 +9,7 @@
  * @typedef { InstanceType<typeof lib.element.Control> } Control
  */
 import { setKeepAwake } from "@/util/keepAwake.js";
+import { matchDiagnosticsMessages } from "@/util/matchDiagnostics.js";
 import { ai, get, game, _status, ui } from "noname";
 import { LibInit } from "./init/index.js";
 import { Announce } from "./announce/index.js";
@@ -12397,6 +12398,7 @@ export class Library {
 			},
 		},
 		client: {
+			...matchDiagnosticsMessages,
 			log: function (arr) {
 				if (Array.isArray(arr)) {
 					for (var i = 0; i < arr.length; i++) {

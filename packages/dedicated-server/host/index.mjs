@@ -1,6 +1,7 @@
 /* global localStorage, window */
 import { randomUUID } from "node:crypto";
 import { installHost } from "./page.mjs";
+import { installMatchDiagnostics } from "./diagnostics.mjs";
 
 async function openRoom(page, origin, lobby, roomId) {
 	page.setDefaultTimeout(45000);
@@ -44,7 +45,7 @@ async function openRoom(page, origin, lobby, roomId) {
 	await page.waitForSelector(".connectbutton1", { state: "attached" });
 }
 
-export async function createHost({ context, origin, lobby, options, generation, signal }) {
+export async function createHost({ context, origin, lobby, options, generation, signal, diagnostics, build }) {
 	signal.throwIfAborted();
 	const { humans, maxAI } = options;
 	if (!Number.isInteger(humans) || humans < 2 || humans > 7 || !Number.isInteger(maxAI) || maxAI > 6 || 8 - humans > maxAI) {
@@ -54,13 +55,22 @@ export async function createHost({ context, origin, lobby, options, generation, 
 	if (!address || Number(address[2]) < 1 || Number(address[2]) > 65535) throw Error("需要明确的大厅地址");
 	const roomId = randomUUID();
 	const page = await context.newPage();
-	let control, closing, failure, finishing;
+	const journal = diagnostics?.forMatch(roomId, generation);
+	let control, recorder, closing, failure, finishing;
+	let endReason = "interrupted";
 	function dispose() {
 		if (!closing) {
 			signal.removeEventListener("abort", abort);
 			for (const [event, listener] of Object.entries(listeners)) page.off(event, listener);
 			// All engine hooks, the socket and pending browser-side waits belong to this page.
-			closing = page.close();
+			closing = (async () => {
+				if (!failure) await recorder?.evaluate(value => value.close()).catch(() => {});
+				try {
+					await page.close();
+				} finally {
+					await journal?.finish(endReason).catch(() => {});
+				}
+			})();
 		}
 		return closing;
 	}
@@ -77,14 +87,26 @@ export async function createHost({ context, origin, lobby, options, generation, 
 		},
 		crash: () => fail(Error("主机页面崩溃")),
 		close: () => fail(Error("主机页面意外关闭")),
-		pageerror: () => fail(Error("主机页面脚本异常")),
+		pageerror(error) {
+			void journal?.append([{ type: "error", time: new Date().toISOString(), report: error.stack?.slice(0, 16000) }], true).catch(() => {});
+			fail(Error("主机页面脚本异常"));
+		},
 	};
 	signal.addEventListener("abort", abort, { once: true });
 	for (const [event, listener] of Object.entries(listeners)) page.on(event, listener);
 	try {
 		signal.throwIfAborted();
 		await openRoom(page, origin, lobby, roomId);
-		control = await page.evaluateHandle(installHost, { humans, generation, roomId, lobby });
+		if (journal) {
+			await page.exposeBinding("nonameWriteMatchDiagnostics", ({ frame }, method, data) => {
+				if (frame !== page.mainFrame()) return null;
+				if (method === "begin") return journal.begin(data);
+				if (method === "append") return journal.append(data.batch.map(line => JSON.parse(line)), data.sync);
+				if (method === "export") return journal.prepareExport(data);
+			});
+			recorder = await page.evaluateHandle(installMatchDiagnostics, { roomId, build });
+		}
+		control = await page.evaluateHandle(installHost, { humans, generation, roomId, lobby, recorder });
 	} catch (error) {
 		await dispose();
 		throw failure ?? error;
@@ -113,7 +135,11 @@ export async function createHost({ context, origin, lobby, options, generation, 
 	}
 	function finish(reason) {
 		if (reason !== "normal" && reason !== "allHumansDeadAndLeft") throw Error("无效的结束原因");
-		return finishing ??= reason === "normal" ? call("delivered") : dispose();
+		return finishing ??= (async () => {
+			if (reason === "normal") await call("delivered");
+			endReason = reason;
+			if (reason !== "normal") await dispose();
+		})();
 	}
 	return { roomId, snapshots: snapshots(), start: () => call("start"), finish, dispose };
 }

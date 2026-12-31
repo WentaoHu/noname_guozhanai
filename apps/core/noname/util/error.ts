@@ -3,6 +3,7 @@ import ErrorStackParser from "error-stack-parser";
 import StackTraceGPS from "stacktrace-gps";
 import { ErrorManager } from "@/util/sandbox.js";
 import { getRecentGameLog } from "./gameLog.js";
+import { reportMatchDiagnosticsError } from "./matchDiagnostics.js";
 
 declare const __NONAME_BUILD_VERSION__: { commit: string } | null;
 
@@ -97,6 +98,7 @@ function normalizeError(reason: unknown): Error {
 export function captureGameError(reason: unknown, context, event = context._status.event) {
 	const { game, lib, ui, _status } = context;
 	const error = normalizeError(reason);
+	reportMatchDiagnosticsError(error, event);
 	const selection = reason && typeof reason === "object" ? selectionErrors.get(reason) : undefined;
 	const log = getRecentGameLog(ui.sidebar);
 	const location = game.online ? "联机客机" : _status.connectMode ? "联机本机" : "单机";

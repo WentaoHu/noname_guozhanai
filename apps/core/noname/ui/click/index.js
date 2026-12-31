@@ -4,6 +4,7 @@ import { createApp } from "vue";
 import GuozhanSettings from "../../init/onload/GuozhanSettings.vue";
 import { getLatestGameError } from "@/util/error.ts";
 import { getRecentGameLog, recentGameLogLimit } from "@/util/gameLog.js";
+import { canExportMatchDiagnostics, requestMatchDiagnostics } from "@/util/matchDiagnostics.js";
 
 function addLogCopyButton(actions, label, copyText, showText) {
 	const button = document.createElement("button");
@@ -21,6 +22,35 @@ function addLogCopyButton(actions, label, copyText, showText) {
 		setTimeout(() => (button.textContent = label), 1800);
 	});
 	actions.appendChild(button);
+}
+
+function addMatchExportButton(actions) {
+	const label = "标记并导出本局";
+	const button = document.createElement("button");
+	button.type = "button";
+	button.textContent = label;
+	button.setAttribute("aria-live", "polite");
+	const download = document.createElement("a");
+	download.textContent = "下载本局日志";
+	download.download = "";
+	download.hidden = true;
+	download.addEventListener("click", event => event.stopPropagation());
+	button.addEventListener("click", async event => {
+		event.stopPropagation();
+		button.disabled = true;
+		button.textContent = "正在保存标记…";
+		try {
+			download.href = await requestMatchDiagnostics();
+			download.hidden = false;
+			download.click();
+			button.textContent = label;
+		} catch {
+			button.textContent = "导出失败，点此重试";
+		} finally {
+			button.disabled = false;
+		}
+	});
+	actions.append(button, download);
 }
 
 function useQuickMenu() {
@@ -4659,6 +4689,7 @@ export class Click {
 				report => window.dispatchEvent(new CustomEvent("noname-show-error-report", { detail: report }))
 			);
 		}
+		if (canExportMatchDiagnostics()) addMatchExportButton(actions);
 		node.appendChild(actions);
 		ui.historybar.classList.add("paused");
 		ui.arena.classList.add("paused");

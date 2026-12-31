@@ -1131,7 +1131,8 @@ table {
 	align-items: flex-start;
 	gap: 8px;
 }
-.game-log-actions > button {
+.game-log-actions > button,
+.game-log-actions > a {
 	min-height: 44px;
 	padding: 0 14px;
 	border: 1px solid #b69662;
@@ -1141,6 +1142,12 @@ table {
 	font: 16px system-ui, sans-serif;
 	cursor: pointer;
 	touch-action: manipulation;
+}
+.game-log-actions > a:not([hidden]) {
+	display: inline-flex;
+	align-items: center;
+	text-decoration: none;
+	box-sizing: border-box;
 }
 .pausedbg > #sidebar.right ~ .game-log-actions {
 	right: 30px;

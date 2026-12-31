@@ -1,6 +1,6 @@
 /* global ReadableStream, queueMicrotask, crypto, _status */
 // Serialized by Playwright. Keep the controller in a JSHandle, off the guest protocol.
-export async function installHost({ humans, generation, roomId, lobby }) {
+export async function installHost({ humans, generation, roomId, lobby, recorder }) {
 	const { game, ui, lib, _status: status } = await import("/noname.js");
 	const socket = game.ws;
 	if (!status.waitingForPlayer || !status.paused || !ui.connectStartButton || game.online ||
@@ -87,6 +87,7 @@ export async function installHost({ humans, generation, roomId, lobby }) {
 	};
 	const close = lib.element.Client.prototype.close;
 	lib.element.Client.prototype.close = function () {
+		recorder?.disconnect(this);
 		const result = close.call(this);
 		if (pending.has(this)) fail("客机在确认结算前断开");
 		publish();
@@ -127,6 +128,7 @@ export async function installHost({ humans, generation, roomId, lobby }) {
 		mapped = true;
 		auto();
 		if (!status.auto) return fail("主机托管失败");
+		recorder?.begin(frozen);
 		publish();
 		started.resolve(true);
 		return draft;

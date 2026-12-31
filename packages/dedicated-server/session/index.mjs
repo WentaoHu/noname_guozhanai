@@ -74,12 +74,12 @@ async function releaseRound(host, context, snapshots) {
 }
 
 async function runRound({ runtime, options, createHost, signal, emit }, generation) {
-	const { browser, origin, lobby } = runtime;
+	const { browser, origin, lobby, diagnostics, build } = runtime;
 	let context, host, snapshots, onAbort;
 	try {
 		context = await browser.newContext();
 		signal.throwIfAborted();
-		host = await createHost({ context, origin, lobby, options, generation, signal });
+		host = await createHost({ context, origin, lobby, options, generation, signal, ...(diagnostics && { diagnostics, build }) });
 		signal.throwIfAborted();
 		snapshots = host.snapshots[Symbol.asyncIterator]();
 		const stopped = new Promise(resolve => {
