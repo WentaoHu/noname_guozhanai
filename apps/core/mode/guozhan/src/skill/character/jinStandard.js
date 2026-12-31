@@ -82,10 +82,15 @@ function naturalCondition(use, condition) {
 	return lib.yingbian.condition.simple.get(condition)?.(use) || false;
 }
 
-async function grantAdaptation(use) {
+function pendingAdaptations(use) {
 	const pending = (use.jinAdaptations || []).filter(item => !item.paid && !naturalCondition(use, item.condition));
 	const original = !use.forceYingbian && !get.simpleYingbianConditions(use.card).some(key => naturalCondition(use, key));
 	if (original) pending.unshift({ label: "原牌应变" });
+	return pending;
+}
+
+async function grantAdaptation(use) {
+	const pending = pendingAdaptations(use);
 	if (!pending.length) return;
 	const index = pending.length === 1 ? 0 : (await use.player.chooseControl(pending.map(item => item.label))
 		.set("prompt", "通法：选择本次无视条件的应变效果").forResult()).index;
@@ -224,8 +229,15 @@ const skills = {
 		filter: (e, p) => same(p, e.player) && get.is.yingbian(e.card) && e.player.countCards("he"),
 		async content(e, t, p) {
 			const x = t.player;
-			const ok = x === p ? await p.chooseToDiscard("通法：弃置一张牌并无视条件应变", "he").forResultBool()
-				: await x.chooseToGive(p, "he", "通法：交给贾充一张牌并无视条件应变").forResultBool();
+			let ok;
+			if (x === p) {
+				const pending = pendingAdaptations(t).length > 0;
+				ok = await p.chooseToDiscard("通法：弃置一张牌并无视条件应变", "he")
+					.set("ai", card => pending || get.value(card, p) < 0 ? get.unuseful(card) : 0)
+					.forResultBool();
+			} else {
+				ok = await x.chooseToGive(p, "he", "通法：交给贾充一张牌并无视条件应变").forResultBool();
+			}
 			if (ok) {
 				p.logSkill(e.name);
 				await grantAdaptation(t);

@@ -22,16 +22,19 @@ const index = unique(skills, "id"), fixtures = unique(scenes, "ref");
 const sorted = values => [...values].sort();
 const union = values => sorted(new Set(values));
 const words = (...values) => values.forEach(v => assert.ok(typeof v === "string" && v.trim(), "缺少文字依据"));
+const frozen = process.argv.includes("--frozen-source");
 const baseline = "8f8cf08a24502c562e954b6755b21db1e7ffd16f";
-// 只冻结 SKILL-01 的源码行号。注册表、评级、场景及历史数据文件仍从当前工作树验证。
 // #228 在原审查中补记了仁德和武圣的 helper，normal.js 的定位随该次复验冻结。
 const followUp = "6b58f36e01811cabc578d034ac62c572c587922b";
-function sourceLines(file) {
-	if (!process.argv.includes("--frozen-source")) return read(file).split("\n");
-	const ref = file === "apps/core/mode/guozhan/src/skill/character/normal.js" ? followUp : baseline;
+function readRevision(ref, file) {
 	return execFileSync("git", ["show", ref + ":" + file], {
 		cwd: root, encoding: "utf8", maxBuffer: 8 << 20,
-	}).replaceAll("\r\n", "\n").split("\n");
+	}).replaceAll("\r\n", "\n");
+}
+function sourceLines(file) {
+	if (!frozen) return read(file).split("\n");
+	const ref = file === "apps/core/mode/guozhan/src/skill/character/normal.js" ? followUp : baseline;
+	return readRevision(ref, file).split("\n");
 }
 
 const lines = new Map();
@@ -47,9 +50,14 @@ assert.equal(unique(generals, "id").size, 238);
 assert.equal(generals.filter(g => g.factions.includes("jin")).length, 48);
 assert.deepEqual(generals.map(g => [g.id, g.pack, g.factions, g.skills.map(s => s.id)]),
 	roster.map(g => [g.id, g.pack, g.doubleGroup.length ? g.doubleGroup : [g.group], g.skills.map(s => s.id)]));
+// 定军在 #248 更换了固定题。冻结审计仍以原场景索引和断言为依据。
+const promptFixture = "tests/guozhan/skills/skillPrompts.test.mjs";
+const frozenPromptFixture = frozen ? "data:text/javascript;base64," + Buffer.from(readRevision(followUp, promptFixture)).toString("base64") : null;
 const expectations = new Map();
 for (const { ref, file, index, name, bots } of scenes) {
-	const { scenarios } = await import(new URL("tests/guozhan/skills/" + file, root));
+	const path = "tests/guozhan/skills/" + file;
+	const url = frozenPromptFixture && path === promptFixture ? frozenPromptFixture : new URL(path, root);
+	const { scenarios } = await import(url);
 	const s = scenarios[index - 1];
 	assert.equal(s.name, name, file);
 	assert.deepEqual(s.bots ?? false, bots);
