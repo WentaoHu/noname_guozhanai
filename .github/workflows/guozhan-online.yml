@@ -28,6 +28,8 @@ jobs:
       - run: pnpm --filter . --filter noname... --filter @noname/server install --frozen-lockfile
       - run: google-chrome --version
       - run: pnpm build:web
+      - name: 验证披肝沥胆的联机选牌回调
+        run: node tests/guozhan/online-piganlidan.mjs
       - name: 并行验证联机界面与一局八人托管
         run: pnpm exec concurrently "node tests/guozhan/online.mjs --ui" "node tests/guozhan/online.mjs"
       - name: 上传双端联机报告

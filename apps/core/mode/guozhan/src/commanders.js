@@ -787,11 +787,16 @@ export const commanderSkills = {
 			if (get.color(card, false) !== "red" || !receiver.isIn()) return;
 			await receiver.chooseToUse({
 				prompt: "披肝沥胆：你可以对" + get.translation(player) + "攻击范围内的一名角色使用一张【杀】",
+				piganlidanSource: player,
 				filterCard: card => get.name(card) === "sha",
-				filterTarget: (card, user, target) => player.inRange(target) && lib.filter.targetEnabled(card, user, target),
+				filterTarget: (card, user, target) => get.event().piganlidanSource?.inRange(target) && lib.filter.targetEnabled(card, user, target),
 				ai1: card => 6 - get.value(card),
 				// 陷嗣等技能先无目标选牌，再由备份技能指定出杀目标。
-				ai2: target => target ? get.effect(target, { name: "sha" }, receiver, receiver) : 1,
+				ai2: target => {
+					if (!target) return 1;
+					const user = get.player();
+					return get.effect(target, { name: "sha" }, user, user);
+				},
 			});
 		},
 	},
