@@ -1,5 +1,7 @@
 # 国战测试指南
 
+[AI-02D 八人配对、Shadow、版本对照与离线重算](AI-02D.md)
+
 [ARCH-02B 检查矩阵、分组实测和回退](arch-02b-results.md)
 
 同一工作树连续复测前，先完成安装，再运行 `pnpm test:guozhan:prepare`。工作树、工具、锁文件或网页摘要变化时自动重建。需要多个目标时执行一次准备，再依次运行下列命令。浏览器读网页期间不要另起构建。单独的 `pnpm test:guozhan` 保留冷构建入口。
@@ -23,7 +25,7 @@ node tests/guozhan/shared-report.mjs <结果目录> reveal
 
 所有命令均在仓库根目录执行。整局托管用于发现游戏异常、卡局和技能发动覆盖盲区；技能场景测试用于验证具体规则与效果。
 
-本机、Codex Cloud 和 CI 的 `auto.mjs`、`run.mjs`、`benchmark.mjs` 每次运行默认最多并发 5 个任务。总数不足 5 时只跑原定样本。`--verify-ai-repro` 仍先串行，再以 5 并发对照。AI-03 的 3 与 5 对比实验保留两组参数。
+本机、Codex Cloud 和 CI 的 `auto.mjs`、`run.mjs`、`benchmark.mjs` 每次运行默认最多并发 5 个任务。总数不足 5 时只跑原定样本。`--verify-ai-repro` 仍先串行，再以 5 并发对照。两轮默认固定 AI-10 同步规划的预算时钟，保留真实耗时和场景超时。另加 `--wall-clock` 可复查真实负载下的回退差异。AI-03 的 3 与 5 对比实验保留两组参数。
 
 ## 1. 准备环境
 

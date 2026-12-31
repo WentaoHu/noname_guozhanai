@@ -18,6 +18,16 @@ async function verify(page, name, controls, folder, errors) {
 		await page.setViewportSize({ width, height });
 		// 牌桌有 500 ms 的 resize 防抖，等待缩放和面板过渡完成。
 		await page.waitForTimeout(900);
+		if (name === "waiting") {
+			// The 500 ms debounce can start a second CSS transition on seats.
+			// Wait for layout, independently of the hit-test result below.
+			await page.waitForFunction(async () => {
+				const { ui } = await import("/noname.js");
+				if (ui._updatexr) return false;
+				return [...document.querySelectorAll("#window > .player.connect, #window > .connectbutton")]
+					.every(node => !node.getAnimations().some(a => a instanceof CSSTransition && a.playState === "running"));
+			}, null, { timeout: 5000 });
+		}
 		const failures = await page.evaluate(selectors => {
 			const problems = [];
 			for (const selector of selectors) {
