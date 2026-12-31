@@ -1,8 +1,9 @@
 /* global localStorage, window */
 import { randomUUID } from "node:crypto";
+import { applicationError, roomApplyMode } from "../config/room.mjs";
 import { installHost } from "./page.mjs";
 
-async function openRoom(page, origin, lobby, roomId) {
+async function openRoom(page, origin, lobby, roomId, config) {
 	page.setDefaultTimeout(45000);
 	await page.addInitScript(lobby => {
 		localStorage.setItem("gplv3_noname_alerted", "true");
@@ -40,11 +41,26 @@ async function openRoom(page, origin, lobby, roomId) {
 		return status.creatingroom && button && !panel.classList.contains("hidden") &&
 			!button.animating && !button.classList.contains("dim");
 	}, menu);
+	if (config) {
+		await page.evaluate(async config => {
+			const { game, lib, _status } = await import("/noname.js");
+			const switchMode = game.switchMode;
+			// The ordinary lobby sends createroom without a room config. Supply
+			// configx locally before switchMode calls startBefore and waitForPlayer.
+			game.switchMode = function (name, previous) {
+				if (name !== "guozhan") return switchMode.call(this, name, previous);
+				game.switchMode = switchMode;
+				_status.mountCombined = config.mount_combine;
+				return switchMode.call(this, name, config);
+			};
+			lib.config.mount_combine = config.mount_combine;
+		}, config);
+	}
 	await menu.evaluate(({ ui }) => ui.connectMenuContainer.querySelector(".menu-start-button").click());
 	await page.waitForSelector(".connectbutton1", { state: "attached" });
 }
 
-export async function createHost({ context, origin, lobby, options, generation, signal }) {
+export async function createHost({ context, origin, lobby, options, generation, signal, roomConfig }) {
 	signal.throwIfAborted();
 	const { humans, maxAI } = options;
 	if (!Number.isInteger(humans) || humans < 2 || humans > 7 || !Number.isInteger(maxAI) || maxAI > 6 || 8 - humans > maxAI) {
@@ -55,6 +71,7 @@ export async function createHost({ context, origin, lobby, options, generation, 
 	const roomId = randomUUID();
 	const page = await context.newPage();
 	let control, closing, failure, finishing;
+	let applied, unapplied;
 	function dispose() {
 		if (!closing) {
 			signal.removeEventListener("abort", abort);
@@ -83,18 +100,21 @@ export async function createHost({ context, origin, lobby, options, generation, 
 	for (const [event, listener] of Object.entries(listeners)) page.on(event, listener);
 	try {
 		signal.throwIfAborted();
-		await openRoom(page, origin, lobby, roomId);
-		control = await page.evaluateHandle(installHost, { humans, generation, roomId, lobby });
+		await openRoom(page, origin, lobby, roomId, roomConfig?.config);
+		control = await page.evaluateHandle(installHost, { humans, generation, roomId, lobby, config: roomConfig?.config });
+		const mismatch = roomConfig && await control.evaluate(host => host.configMismatch());
+		if (mismatch) throw applicationError(roomConfig, mismatch);
+		applied = roomConfig;
 	} catch (error) {
 		await dispose();
 		throw failure ?? error;
 	}
 
-	async function call(method) {
+	async function call(method, argument) {
 		if (failure) throw failure;
 		if (closing) throw Error("主机已释放");
 		try {
-			return await control.evaluate((host, method) => host[method](), method);
+			return await control.evaluate((host, { method, argument }) => host[method](argument), { method, argument });
 		} catch (error) {
 			throw failure ?? error;
 		}
@@ -115,5 +135,31 @@ export async function createHost({ context, origin, lobby, options, generation, 
 		if (reason !== "normal" && reason !== "allHumansDeadAndLeft") throw Error("无效的结束原因");
 		return finishing ??= reason === "normal" ? call("delivered") : dispose();
 	}
-	return { roomId, snapshots: snapshots(), start: () => call("start"), finish, dispose };
+	async function start() {
+		if (unapplied) throw applicationError(unapplied, "appliedRevision");
+		const result = await call("start");
+		if (result?.mismatch) throw applicationError(applied, result.mismatch);
+		return result;
+	}
+	async function applyConfig(next) {
+		if (!applied || next.profileId !== applied.profileId || next.revision < applied.revision || !await call("canApply")) {
+			return { ok: false, error: { code: "STALE_ROOM", path: "revision" } };
+		}
+		unapplied = next;
+		if (roomApplyMode(applied, next) === "rejoinRequired") {
+			return { ok: true, value: { status: "rejoinRequired", revision: next.revision, appliedRevision: applied.revision } };
+		}
+		try {
+			const result = await call("applyConfig", next.config);
+			if (result.stale) return { ok: false, error: { code: "STALE_ROOM", path: "revision" } };
+			if (result.mismatch) throw applicationError(next, result.mismatch);
+			applied = next;
+			unapplied = undefined;
+			return { ok: true, value: { status: "applied", revision: next.revision, appliedRevision: applied.revision } };
+		} catch (cause) {
+			const { code, path, message, revision } = cause.code === "APPLY_FAILED" ? cause : applicationError(next, "config", cause);
+			return { ok: false, error: { code, path, message, revision } };
+		}
+	}
+	return { roomId, snapshots: snapshots(), start, finish, dispose, applyConfig, get appliedRevision() { return applied?.revision; } };
 }
