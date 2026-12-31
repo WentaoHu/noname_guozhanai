@@ -254,9 +254,9 @@ test("大厅和 Chromium 主进程异常退出均自动停服", { skip: !["linux
 		const { processInfo } = await session.send("SystemInfo.getProcessInfo");
 		await session.detach();
 		const chromiumPid = processInfo.find(info => info.type === "browser").id;
-		const { pids } = await runtime.sample(0);
-		const browserPids = new Set(processInfo.map(info => info.id));
-		const [lobbyPid] = pids.filter(pid => pid !== process.pid && !browserPids.has(pid));
+		// Renderer PIDs may change between samples. Only terminate a child
+		// whose identity comes directly from this runtime.
+		const { lobbyPid } = runtime;
 		assert.ok(lobbyPid);
 		const disconnected = once(runtime.browser, "disconnected", { signal: AbortSignal.timeout(5000) });
 		process.kill(killLobby ? lobbyPid : chromiumPid, "SIGKILL");

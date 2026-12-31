@@ -41,9 +41,12 @@ async function counters(browser, lobbyPid, units) {
 	const pids = [process.pid, lobbyPid, ...processInfo.map(item => item.id)];
 	if (units) return linuxCounters(pids, units);
 	if (process.platform === "win32") {
-		const command = "Get-Process -Id " + pids.join(",") +
-			" -ErrorAction SilentlyContinue | ForEach-Object { [Console]::WriteLine(('{0} {1} {2}' -f $_.Id, $_.WorkingSet64, $_.TotalProcessorTime.Ticks)) }";
+		// A renderer can exit between CDP enumeration and Get-Process. Assign
+		// first so an absent PID cannot set the status of the output pipeline.
+		const command = "$live = Get-Process -Id " + pids.join(",") +
+			" -ErrorAction SilentlyContinue; $live | ForEach-Object { [Console]::WriteLine(('{0} {1} {2}' -f $_.Id, $_.WorkingSet64, $_.TotalProcessorTime.Ticks)) }";
 		const { stdout } = await run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", command], execOptions);
+		if (!stdout.trim()) throw Error("未取得进程采样");
 		return stdout.trim().split(/\r?\n/).map(line => {
 			const [pid, rss, ticks] = line.split(" ").map(Number);
 			return { pid, rss, cpuMs: ticks / 10000 };

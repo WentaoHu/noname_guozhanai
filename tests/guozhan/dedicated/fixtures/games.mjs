@@ -204,10 +204,12 @@ export async function early(scope, service) {
 	humans[last].dead = true;
 	await scope.wait(async () => (await playing(last)).cardsPlayed > watching.cardsPlayed, "阵亡客机仍收到出牌");
 	scope.stage = "T07 最后阵亡客机退房";
+	const leavingAt = Date.now();
 	await closeClients([game.clients[last]]);
 	humans[last].left = true;
 	const ended = await scope.wait(() => trace.events.find(e => e.type === "ended" && e.generation === generation), "退房后提前结束", 10000);
 	checkEnd(ended.reason, humans);
+	console.log("最后阵亡客机退房到提前结束", ended.at - leavingAt, "ms");
 	await rebuilt(scope, service, generation, "allHumansDeadAndLeft");
 }
 
@@ -358,7 +360,10 @@ export async function conflict(scope) {
 			createInterface({ input: probe.child.stdout }).on("line", line => {
 				try {
 					const event = parseEvent(line);
-					if (event) events.push(event);
+					if (event) {
+						events.push(event);
+						if (event.type === "error") console.log("冲突诊断", taken, event.message);
+					}
 				} catch (error) {
 					scope.abort(error);
 				}
