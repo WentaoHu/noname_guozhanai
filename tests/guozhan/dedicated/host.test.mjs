@@ -1,3 +1,4 @@
+/* global AbortController, AbortSignal, window, setTimeout, clearTimeout, fixture, ds */
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createServer } from "node:net";

@@ -1,3 +1,4 @@
+/* global localStorage, window */
 import { randomUUID } from "node:crypto";
 import { installHost } from "./page.mjs";
 

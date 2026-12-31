@@ -1,3 +1,4 @@
+/* global ReadableStream, queueMicrotask, crypto, _status */
 // Serialized by Playwright. Keep the controller in a JSHandle, off the guest protocol.
 export async function installHost({ humans, generation, roomId, lobby }) {
 	const { game, ui, lib, _status: status } = await import("/noname.js");
