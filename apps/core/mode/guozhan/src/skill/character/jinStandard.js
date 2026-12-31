@@ -415,7 +415,13 @@ const skills = {
 		},
 	},
 	ejue: {
-		check: (e, p) => e.player !== p && !isAlly(p, e.player),
+		check(e, p) {
+			const target = e.player;
+			if (target === p || isAlly(p, target)) return false;
+			// 按防具本身的触发条件复核无视防具等公开状态。
+			return !(e.num > 0 && target.hasSkill("baiyin_skill") &&
+				lib.skill.baiyin_skill.filter({ num: e.num + 1, source: p, card: e.card }, target));
+		},
 		trigger: { source: "damageBegin1" },
 		filter: (e, p) => !p.countCards("h") && sacrificialSkills(p).length > 0,
 		async content(e, t, p) {

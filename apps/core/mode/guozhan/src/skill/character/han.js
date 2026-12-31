@@ -488,7 +488,13 @@ const skills = {
 					if (!player.isUnseen(0)) options.push("主将");
 					if (player.name2 && !player.isUnseen(1)) options.push("副将");
 					if (!options.length) return;
-					const { control } = await player.chooseControl(options).set("prompt", "滔乱：暗置一张武将牌").forResult();
+					const { control } = await player.chooseControl(options).set("prompt", "滔乱：暗置一张武将牌")
+						.set("ai", () => {
+							// 暗置张让能重开滔乱，并保留另一槽当前生效的技能。
+							const name = "gz_han_zhangrang";
+							if (options.length !== 2 || game.checkMod(player, name, "unchanged", "guozhanRevealEnabled", player) === false) return 0;
+							return player.name2 === name ? 1 : 0;
+						}).forResult();
 					await player.hideCharacter(control === "主将" ? 0 : 1);
 				},
 			},
