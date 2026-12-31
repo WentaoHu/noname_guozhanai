@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { fork } from "node:child_process";
 import { once } from "node:events";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createServer } from "node:net";
+import { tmpdir } from "node:os";
 import { test } from "node:test";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { parseOptions, startRuntime } from "../../../packages/dedicated-server/runtime/index.mjs";
 
 const entry = "packages/server/src/index.ts";
@@ -189,6 +192,78 @@ test("启动前中止和就绪回调失败均可回滚", async () => {
 	await released(options);
 });
 
+async function until(read) {
+	const deadline = AbortSignal.timeout(5000);
+	while (true) {
+		const value = await read();
+		if (value) return value;
+		await delay(25, undefined, { signal: deadline });
+	}
+}
+
+function exited(pid) {
+	try {
+		process.kill(pid, 0);
+		return false;
+	} catch (error) {
+		if (error.code !== "ESRCH") throw error;
+		return true;
+	}
+}
+
+test("大厅子进程尚未监听时中止，回收进程及两个端口", { timeout: 12000 }, async t => {
+	const options = await ports();
+	const dir = await mkdtemp(resolve(tmpdir(), "ds-start-"));
+	t.after(() => rm(dir, { recursive: true, force: true }));
+	const marker = resolve(dir, "child-pid");
+	const preload = `import { writeFileSync } from "node:fs"; writeFileSync(${JSON.stringify(marker)}, String(process.pid)); setInterval(() => {}, 1000); await new Promise(() => {});`;
+	override(t, "NODE_OPTIONS", [process.env.NODE_OPTIONS, "--import=data:text/javascript," + encodeURIComponent(preload)].filter(Boolean).join(" "));
+	const controller = new AbortController();
+	const interrupted = start(options, controller.signal);
+	const rejected = assert.rejects(interrupted, { name: "AbortError" });
+	void rejected.catch(() => {});
+	t.after(async () => {
+		controller.abort();
+		await interrupted.then(runtime => runtime.stop(), () => {});
+	});
+	try {
+		const pid = await until(async () => Number(await readFile(marker, "utf8").catch(error => {
+			if (error.code !== "ENOENT") throw error;
+			return "";
+		})));
+		assert.equal(exited(pid), false);
+		controller.abort();
+		await rejected;
+		assert.equal(exited(pid), true);
+		await released(options);
+	} finally {
+		controller.abort();
+		await rejected;
+	}
+});
+
+test("Linux 大厅和 Chromium 主进程异常退出均自动停服", { skip: process.platform !== "linux" }, async t => {
+	for (const killLobby of [true, false]) {
+		const options = await ports();
+		const runtime = await start(options, undefined, () => {});
+		t.after(runtime.stop);
+		const session = await runtime.browser.newBrowserCDPSession();
+		const { processInfo } = await session.send("SystemInfo.getProcessInfo");
+		await session.detach();
+		const chromiumPid = processInfo.find(info => info.type === "browser").id;
+		const { pids } = await runtime.sample(0);
+		const browserPids = new Set(processInfo.map(info => info.id));
+		const [lobbyPid] = pids.filter(pid => pid !== process.pid && !browserPids.has(pid));
+		assert.ok(lobbyPid);
+		const disconnected = once(runtime.browser, "disconnected", { signal: AbortSignal.timeout(5000) });
+		process.kill(killLobby ? lobbyPid : chromiumPid, "SIGKILL");
+		await disconnected;
+		await until(() => exited(lobbyPid) && exited(chromiumPid));
+		await released(options);
+		await runtime.stop();
+	}
+});
+
 async function message(socket, type) {
 	const deadline = AbortSignal.timeout(5000);
 	while (true) {
@@ -209,11 +284,28 @@ async function room(t, address, id) {
 	const joined = message(host, "onconnection");
 	guest.send(JSON.stringify(["server", "enter", "test", "guest", "caocao"]));
 	const [, seat] = await joined;
-	return async () => {
+	async function send() {
 		const received = message(host, "onmessage");
 		guest.send(id);
 		assert.deepEqual(await received, ["onmessage", seat, id]);
-	};
+	}
+	async function leave() {
+		const closed = message(guest, "selfclose");
+		host.close();
+		await closed;
+		guest.close();
+	}
+	return { send, leave };
+}
+
+async function visibleRooms(address) {
+	const socket = new WebSocket("ws://" + address);
+	try {
+		const [, rooms] = await message(socket, "roomlist");
+		return rooms.map(([owner, , , , key]) => [owner, key]);
+	} finally {
+		socket.close();
+	}
 }
 
 test("T14/T15 独立网页与两份真实大厅同名房间双向停服隔离", async t => {
@@ -227,24 +319,30 @@ test("T14/T15 独立网页与两份真实大厅同名房间双向停服隔离", 
 	const old = oldLobby(t, { ...process.env, NONAME_TEST_LOBBY_HOST: "", LOBBY_PORT: String(options.lobbyPort) });
 	const [line] = await once(old.stdout, "data", { signal: AbortSignal.timeout(10000) });
 	assert.equal(line.toString().trim(), "Server listening on port " + options.lobbyPort);
-	const sendOld = await room(t, "127.0.0.1:" + options.lobbyPort, "old");
+	const oldAddress = "127.0.0.1:" + options.lobbyPort;
+	const oldRoom = await room(t, oldAddress, "old");
 	const next = await ports();
 	const first = await start(next, undefined, () => {});
 	t.after(first.stop);
-	const sendNew = await room(t, first.lobby, "new");
-	await sendOld();
-	await sendNew();
+	const newRoom = await room(t, first.lobby, "new");
+	assert.deepEqual(await visibleRooms(oldAddress), [["old", "test"]]);
+	assert.deepEqual(await visibleRooms(first.lobby), [["new", "test"]]);
+	await oldRoom.send();
+	await newRoom.send();
 	await first.stop();
-	await sendOld();
+	await oldRoom.send();
 	assert.ok((await fetch(oldOrigin)).ok);
 	const second = await start(next, undefined, () => {});
 	t.after(second.stop);
-	const sendAgain = await room(t, second.lobby, "again");
-	await sendAgain();
+	const again = await room(t, second.lobby, "again");
+	await oldRoom.leave();
+	assert.deepEqual(await visibleRooms(oldAddress), []);
+	assert.deepEqual(await visibleRooms(second.lobby), [["again", "test"]]);
+	await again.send();
 	const exited = once(old, "close");
 	old.kill();
 	await exited;
 	await oldWeb.close();
-	await sendAgain();
+	await again.send();
 	assert.ok((await fetch(second.origin)).ok);
 });

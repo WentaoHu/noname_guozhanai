@@ -39,30 +39,32 @@ async function checkPort(port) {
 	await new Promise(resolve => probe.close(resolve));
 }
 
-function launchLobby(port) {
+function launchLobby(port, signal) {
 	const env = { ...process.env, LOBBY_PORT: String(port) };
 	delete env.NONAME_TEST_LOBBY_HOST;
 	// Direct Node child, no pnpm/cmd wrapper left behind on Windows.
 	const child = spawn(process.execPath, ["packages/server/src/index.ts"], {
 		cwd: root, env, windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
 	});
-	const closed = new Promise(resolve => child.once("close", resolve));
+	const closed = new Promise(resolve => child.once("close", (code, exitSignal) => resolve(code ?? exitSignal)));
 	let detail = "";
 	child.stderr.on("data", data => { detail = (detail + data).slice(-4096); });
+	const lines = createInterface({ input: child.stdout });
+	let timer, abort;
 	const ready = new Promise((resolve, reject) => {
-		const lines = createInterface({ input: child.stdout });
-		const timer = setTimeout(() => reject(Error("大厅启动超时 " + port)), 15000);
+		timer = setTimeout(() => reject(Error("大厅启动超时 " + port)), 15000);
+		abort = () => reject(signal.reason);
+		signal.addEventListener("abort", abort, { once: true });
 		lines.on("line", line => {
-			if (line === "Server listening on port " + port) {
-				clearTimeout(timer);
-				resolve();
-			}
+			if (line === "Server listening on port " + port) resolve();
 		});
 		child.once("error", reject);
-		closed.then(code => {
-			clearTimeout(timer);
-			reject(Error("大厅启动失败 " + port + "，退出码 " + code + " " + detail.trim()));
-		});
+		closed.then(status => reject(Error("大厅启动失败 " + port + "，退出状态 " + status + " " + detail.trim())));
+	}).finally(() => {
+		clearTimeout(timer);
+		signal.removeEventListener("abort", abort);
+		lines.close();
+		child.stdout.resume();
 	});
 	return {
 		ready, closed, pid: child.pid,
@@ -91,15 +93,25 @@ export async function startRuntime({ options, signal, emit }) {
 	signal?.throwIfAborted();
 
 	const server = createWeb();
+	const failure = new AbortController();
+	const lifetime = signal ? AbortSignal.any([signal, failure.signal]) : failure.signal;
 	let instance, browser, stopping;
+	function onAbort() {
+		if (failure.signal.aborted) console.error(failure.signal.reason.message);
+		void stop().catch(error => console.error("运行环境关闭失败", error));
+	}
 	function stop() {
 		if (!stopping) {
-			signal?.removeEventListener("abort", stop);
+			lifetime.removeEventListener("abort", onAbort);
 			const webClosed = new Promise(resolve => {
 				server.close(resolve);
 				server.closeAllConnections();
 			});
-			stopping = Promise.all([webClosed, instance?.stop(), browser?.close()]).then(() => {});
+			stopping = Promise.resolve().then(async () => {
+				const results = await Promise.allSettled([webClosed, instance?.stop(), browser?.close()]);
+				const failed = results.find(result => result.status === "rejected");
+				if (failed) throw failed.reason;
+			});
 		}
 		return stopping;
 	}
@@ -107,29 +119,35 @@ export async function startRuntime({ options, signal, emit }) {
 	try {
 		server.listen(webPort, "0.0.0.0");
 		await once(server, "listening");
-		signal?.throwIfAborted();
+		lifetime.throwIfAborted();
 		await checkPort(lobbyPort);
-		signal?.throwIfAborted();
-		instance = launchLobby(lobbyPort);
+		lifetime.throwIfAborted();
+		instance = launchLobby(lobbyPort, lifetime);
+		instance.closed.then(status => {
+			if (!stopping) failure.abort(Error("大厅意外退出 " + lobbyPort + "，退出状态 " + status));
+		});
 		await instance.ready;
-		signal?.throwIfAborted();
+		lifetime.throwIfAborted();
 		const channel = process.env.HARNESS_BROWSER || (process.platform === "win32" ? "msedge" : "chrome");
 		browser = await chromium.launch({
 			channel, headless: true, args: ["--mute-audio"],
 			handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false,
 		}).catch(cause => {
+			lifetime.throwIfAborted();
 			throw Error("Chromium 启动失败，请检查 " + channel + " 安装或 HARNESS_BROWSER", { cause });
 		});
-		signal?.throwIfAborted();
-		const response = await fetch(origin, { signal });
+		browser.once("disconnected", () => {
+			if (!stopping) failure.abort(Error("Chromium 意外断开"));
+		});
+		lifetime.throwIfAborted();
+		const response = await fetch(origin, { signal: lifetime });
 		await response.body.cancel();
-		if (!response.ok || !browser.isConnected()) throw Error("网页或浏览器尚未就绪");
-		await checkLobby(lobby, signal);
-		signal?.throwIfAborted();
+		if (!response.ok) throw Error("网页尚未就绪");
+		await checkLobby(lobby, lifetime);
+		lifetime.throwIfAborted();
+		if (!browser.isConnected()) throw Error("Chromium 未就绪");
 
-		instance.closed.then(stop);
-		browser.once("disconnected", stop);
-		signal?.addEventListener("abort", stop, { once: true });
+		lifetime.addEventListener("abort", onAbort, { once: true });
 		printAddresses(webPort, lobbyPort);
 		emit({ type: "ready", origin, lobby });
 		return { origin, lobby, browser, stop, sample: intervalMs => sampleResources(browser, instance.pid, intervalMs) };
@@ -140,12 +158,21 @@ export async function startRuntime({ options, signal, emit }) {
 }
 
 async function checkLobby(lobby, signal) {
+	const listening = new AbortController();
+	const deadline = AbortSignal.any([signal, listening.signal, AbortSignal.timeout(5000)]);
 	const socket = new WebSocket("ws://" + lobby);
 	try {
-		const timeout = AbortSignal.timeout(5000);
-		const [message] = await once(socket, "message", { signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
+		const [message] = await Promise.race([
+			once(socket, "message", { signal: deadline }),
+			once(socket, "error", { signal: deadline }).then(() => { throw Error("无法连接大厅 " + lobby); }),
+			once(socket, "close", { signal: deadline }).then(() => { throw Error("大厅握手前已断开 " + lobby); }),
+		]);
 		if (JSON.parse(message.data)[0] !== "roomlist") throw Error("大厅握手失败");
+	} catch (error) {
+		signal.throwIfAborted();
+		throw error;
 	} finally {
+		listening.abort();
 		socket.close();
 	}
 }

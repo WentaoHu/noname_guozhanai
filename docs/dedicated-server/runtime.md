@@ -1,6 +1,6 @@
 # DS-01A 本地运行环境
 
-从仓库根目录运行。Windows 使用 Node.js 24 LTS、Git 和已安装的 Microsoft Edge。Playwright Core 使用已安装的浏览器。若电脑只有 Chrome，先在 PowerShell 运行 `$env:HARNESS_BROWSER = "chrome"`。macOS 和 Linux 默认使用 Chrome。
+从仓库根目录运行。需要 Node.js 24 LTS、Git 和 Chromium 系浏览器。Windows 默认使用已安装的 Microsoft Edge。若电脑只有 Chrome，先在 PowerShell 运行 `$env:HARNESS_BROWSER = "chrome"`。macOS 和 Linux 默认使用 Chrome。
 
 ## 首次安装与构建
 
@@ -11,6 +11,13 @@ npx --yes pnpm@10.32.1 test:guozhan:prepare
 ```
 
 第一步安装原网页和大厅。第二步按独立锁文件安装运行环境。第三步校验并按需构建当前版本的 `dist/web`。切换版本后重新执行第三步，服务运行时请保持构建目录稳定。
+
+Linux 无 Chrome 时，安装 [测试指南](../test/README.md) 指定的 Playwright Chromium，并在运行时及测试终端设置浏览器。
+
+```sh
+npx --yes pnpm@10.32.1 exec playwright-core install chromium
+export HARNESS_BROWSER=chromium
+```
 
 ## 独立验证
 
@@ -35,11 +42,18 @@ node --input-type=module -e "import {parseOptions,startRuntime} from './packages
 - `parseOptions(argv)` 接收去掉 Node 和脚本路径的参数。默认 `--humans 2 --max-ai 6 --web-port 8090 --lobby-port 8083`。三人局可传 `--humans 3 --max-ai 5`。
 - `startRuntime({ options, signal, emit })` 在静态网页可读、大厅回报所选端口并完成 roomlist 握手、浏览器连接后同步调用 `emit({ type: "ready", origin, lobby })`。手机地址写到 stderr。主机使用 `origin` 和 `lobby` 的 127.0.0.1 地址。
 - 每代在同一 `runtime.browser` 上创建独立上下文并在 finally 关闭。浏览器用私有管道。大厅由 Node 24 直接运行 `packages/server/src/index.ts`，端口变量只传给子进程。旧大厅保持默认 8082，测试地址优先，显式 `LOBBY_PORT` 取 1 至 65535。
-- 启动异常自动回滚。运行时中止、浏览器断开或大厅退出触发清理。E 在 finally 中始终 `await runtime.stop()`，多次调用共享关闭操作。大厅仅终止持有的子进程，浏览器通过 Playwright 关闭。运行中服务断开时上层应按中断处理。
+- 启动异常自动回滚。中止信号会取消大厅就绪和握手等待。若中止时 Playwright 正在启动，运行环境等启动返回后关闭已取得的浏览器。运行时中止、浏览器断开或大厅退出触发清理，意外退出写到 stderr。E 在 finally 中始终 `await runtime.stop()`，多次调用共享关闭操作。大厅仅终止持有的子进程，浏览器通过 Playwright 关闭。上层将服务断开视为中断。
 - 静态资源只来自 `dist/web`。网页或大厅冲突时更换对应端口再启动。Chromium 缺失时检查 Edge 安装及 `HARNESS_BROWSER`。
 
 ## 空闲采样
 
-`await runtime.sample(5000)` 返回 `elapsedMs`、`cpuPercent`、`rssBytes`、`contexts` 和 `pids`。两个端点通过浏览器 CDP 的 SystemInfo.getProcessInfo 定位实例进程，加上当前 Node 主进程和大厅。Windows 读取 PowerShell Get-Process 的累计处理器时间和工作集，其他平台从 ps 读取 CPU 时间与 RSS。
+`await runtime.sample(5000)` 返回 `elapsedMs`、`cpuPercent`、`rssBytes`、`contexts` 和 `pids`。两个端点通过浏览器 CDP 的 SystemInfo.getProcessInfo 定位实例进程，加上当前 Node 主进程和大厅。Windows 读取 PowerShell Get-Process 的累计处理器时间和工作集。Linux 读取 `/proc/<pid>/stat` 的 CPU 时钟滴答和 RSS 页数，单位由 `getconf` 提供。Cloud 实测每滴答 10 ms，避免 `ps time` 的整秒分辨率掩盖空闲 CPU。其他平台从 `ps` 读取 CPU 时间与 RSS。
 
 CPU 是两端都存在的 PID 的累计 CPU 时间差除以实测墙钟间隔，单核满载为 100%。内存是末次进程工作集之和，共享页可能重复计算。采样包含启动器自身开销，专项测试还包含同进程的测试框架。采样命令的辅助进程、窗口内短命进程和 CDP 未返回的辅助进程未计。空闲时浏览器已启动，上下文为零。页面建房、对局负载、跨局峰值和容量留待集成与 DS-05。
+
+| 零上下文样本 | 浏览器和 Node | 实测窗口 | CPU（单核口径） | 进程 RSS / 工作集之和 |
+| --- | --- | ---: | ---: | ---: |
+| Windows 交接记录 | Edge、Node 24 | 约 8.85 秒 | 约 0.88% | 约 514 MiB |
+| Cloud Debian 13 x64 | Chromium 156.0.8078.79、Node 24.22.3 | 8.595 秒 | 2.21% | 351.6 MiB |
+
+Cloud 使用两个临时端口，采样期间该实例无客户端，机器上另有国战回归在跑。Cloud 网络拒绝 Playwright Chromium v1194 下载，本次使用环境预装的系统 Chromium。两行数据的系统和浏览器不同，记录为各自的空闲基线。Cloud 在采样后以 SIGINT 中止，检查该实例的 10 个进程均已退场，两端口均可重新绑定 IPv4 和 IPv6。
