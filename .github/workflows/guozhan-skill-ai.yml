@@ -15,6 +15,8 @@ on:
       - 'tests/guozhan/skills/**/*.mjs'
       - 'tests/guozhan/harness/**/*.mjs'
       - 'tests/guozhan/run.mjs'
+      - 'tests/guozhan/ai07*.test.mjs'
+      - 'tests/guozhan/rules/ai07*.test.mjs'
       - '.github/workflows/guozhan-skill-ai.yml'
   workflow_dispatch:
 
@@ -42,6 +44,10 @@ jobs:
       - run: pnpm --filter . --filter noname... install --frozen-lockfile
       - run: pnpm build:web
       - run: google-chrome --version
+      - name: 验证势力平衡和集火的随机性质与固定场景
+        run: |
+          node --test tests/guozhan/ai07.test.mjs tests/guozhan/ai07-properties.test.mjs
+          node tests/guozhan/run.mjs AI-07 --parallel 5
       - name: 验证武将技能的目标选择、出牌与结算
         run: node tests/guozhan/run.mjs --skill-ai --parallel 5
       - uses: actions/upload-artifact@v4

@@ -5,6 +5,20 @@ import { visibleSkill } from "./shiRescue.js";
 import { PlayerGuozhan } from "../../patch/player.js";
 import { broadcastAll } from "../../patch/game.js";
 
+// A stranded last Sha can be played immediately by the next public ally.
+// Use only the visible candidates, never assume that an ally holds another Sha.
+function relayLastSha(player, card, ally) {
+	if (!player || player.countCards("h") !== 1 || !card || get.name(card, player) !== "sha") return false;
+	const next = player.getNext();
+	if (!next || (ally && next !== ally) || next.isUnseen() || !player.isFriendOf(next) ||
+		next.isTurnedOver() || next.skipList?.includes("phaseUse") || next.hasJudge("lebu") ||
+		next.hasSkillTag("nogain") || player.getStorage("gz_rende_targeted").includes(next)) return false;
+	const foes = game.players.filter(p => p !== player && p !== next && !p.isUnseen() && !player.isFriendOf(p));
+	if (foes.some(p => player.canUse(card, p) && get.effect(p, card, player, player) > 0)) return false;
+	const attack = { name: "sha", isCard: true, nature: get.nature(card, player) };
+	return foes.some(p => next.canUse(attack, p) && get.effect(p, attack, next, player) > 0);
+}
+
 function mountFree(cards) {
 	return (cards || []).filter(card => get.position(card) === "e" && !["equip3", "equip4"].includes(get.subtype(card)));
 }
@@ -1371,6 +1385,7 @@ export default {
 			if (player == null) {
 				return 0;
 			}
+			if (relayLastSha(player, card)) return 8;
 			if (ui.selected.cards.length >= Math.max(2, player.countCards("h") - player.hp)) {
 				return 0;
 			}
@@ -1442,6 +1457,7 @@ export default {
 					if (target.hasJudge("lebu")) {
 						return 0;
 					}
+					if (relayLastSha(player, player.getCards("h")[0], target)) return 5;
 					const nh = target.countCards("h");
 					const np = player.countCards("h");
 					if (player.hp == player.maxHp || player.storage.rerende < 0 || player.countCards("h") <= 1) {
@@ -1522,6 +1538,19 @@ export default {
 			const event = get.event();
 			if (event.name == "chooseToRespond") {
 				return 1 / Math.max(0.1, val);
+			}
+			const player = event.player;
+			// Spend a red dodge for a legal finishing follow-up only. Retain
+			// the last defensive card at one HP and respect public defenses.
+			if (player?.hp > 1 && _status.currentPhase === player && get.name(card, player) === "shan" &&
+				player.getHistory("useCard", e => e.card.name === "sha").length) {
+				const attack = { name: "sha", isCard: true, cards: [card] };
+				if (game.players.some(p => {
+					if (p === player || p.hp !== 1 || p.isUnseen() || player.isFriendOf(p) || !player.canUse(attack, p)) return false;
+					const engine = get.effect(p, attack, player, player);
+					const plan = engine > 0 && get.guozhanFocus(player, p, { card: attack, engine });
+					return plan && plan.parts.elimination > 0 && plan.score > 0 && !plan.goal.preserve;
+				})) return 6;
 			}
 			return 5 - val;
 		},
