@@ -64,12 +64,12 @@ jobs:
           if-no-files-found: error
 
   scenarios:
-    name: 技能场景 ${{ matrix.part }}/5
+    name: 技能场景 ${{ matrix.part }}/7
     needs: web
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5]
+        part: [1, 2, 3, 4, 5, 6, 7]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -108,7 +108,7 @@ jobs:
         run: node tests/guozhan/run.mjs AI-07 --parallel 5
       - name: 验证武将技能的目标选择、出牌与结算
         if: ${{ !cancelled() && steps.chrome.outcome == 'success' }}
-        run: node tests/guozhan/run.mjs --skill-ai --parallel 5 --shard ${{ matrix.part }}/5
+        run: node tests/guozhan/run.mjs --skill-ai --parallel 5 --shard ${{ matrix.part }}/7
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
