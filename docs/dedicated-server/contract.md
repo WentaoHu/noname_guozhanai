@@ -93,7 +93,7 @@ E 提供同步 emit(event)，在 stdout 每行输出 `DS_EVENT ` 加 JSON。A �
 | 任务 | 约定出口与消费者 |
 | --- | --- |
 | F1 | 提供字段清单、共享正反例、配置适配接口与命令样例。定义 defaults、normalize、validate、toEngine 的输入输出、应用时机和错误。F2 与 03B 不分别维护字段枚举 |
-| F2 | config/ 下提供 load(profileId) 与 commit(profileId, expectedRevision, settings)，返回已提交快照。接收注入的默认值与校验能力。F3/03A 使用，07 可替换存储 |
+| F2 | [配置存储](config-store.md)提供 load(profileId) 与 commit(profileId, expectedRevision, settings)，返回已提交快照。接收注入的默认值与校验能力。F3/03A 使用，07 可替换存储 |
 | F3 | 在 main、runtime/options、host 和 session 连接配置服务。每代读取已提交版本，提供预检、应用及 appliedRevision 确认；返回 applied、rejoinRequired 或字段错误 |
 | 03A | 单房控制器串行处理成员、编辑、提交、确认、启动和移交；扩展快照与 start 校验。03C 连接真实传输，02 按房复用 |
 | 03B | 设置菜单可注入 get/set/commit/cancel，默认沿用本机行为。独立模式只改临时草稿，03C 替换模拟传输 |
