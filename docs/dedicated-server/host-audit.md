@@ -4,14 +4,15 @@
 
 | 基线 | 本次环境 |
 | --- | --- |
-| `origin/main` | `961500eef566650d8073fe26c3b18aa6c81f85bd`，独立 worktree，分支 `ds/00-lan` |
-| 运行 | Windows x64，Node 24.13.0，pnpm 10.32.1，Playwright Core 1.56.1，无头 Edge 159.0.4402.78 |
+| 分支创建时的 `origin/main` | `961500eef566650d8073fe26c3b18aa6c81f85bd`，独立 worktree，分支 `ds/00-lan` |
+| 本机 | Windows x64，Node 24.13.0，pnpm 10.32.1，Playwright Core 1.56.1，无头 Edge 159.0.4402.78 |
+| Cloud | `4c4f786e71dd6130b456069d8733cb1154189090`，Linux x64，Node 24.22.3，pnpm 10.32.1，Playwright Core 1.56.1，系统 Chromium 156.0.8078.79（无头），CPU 配额 4 核 |
 | 游戏 | `lib.version=1.11.3`，`lib.versionOL=27`，国战八席，默认 `normal`，未指定晋将、将池、速度或测试牌堆 |
 | 变更 | 仅本报告和[隔离探针](../../tests/guozhan/dedicated/audit.mjs)。未改共享路径、启动、协议、依赖、引擎或客户端 |
 
 ## 复现与取证边界
 
-从仓库根目录执行。安装命令见[根 README](../../README.md)。本机 pnpm 命令使用 `npx --yes pnpm@10.32.1` 调用，缓存可用时加 `--offline`。
+以下是本机命令，从仓库根目录执行。安装命令见[根 README](../../README.md)。本机 pnpm 命令使用 `npx --yes pnpm@10.32.1` 调用，缓存可用时加 `--offline`。
 
 ```sh
 npm run setup
@@ -25,7 +26,7 @@ node tests/guozhan/dedicated/audit.mjs
 
 探针各局使用同版网页、全新独立浏览器上下文、同名客机 A/B。每次仅连接本次回环实例，不读取线上房间。输出每个阶段的 JSON，客机数组依入座顺序为 A、B。原始 ID 在内存交叉核对，日志用角色与位置代替。这里的“真人”指可手动控制的远程席，选将由测试点击各自页面的合法按钮，不代表真机试玩。除显式托管对照外，两客不开托管。
 
-### 四局证据
+### 本机四局证据
 
 一轮完整实测使用网页 55898、大厅 59416，均绑定 127.0.0.1。位置是主机页 `dataset.position`，从零开始，每局随机。下表每格的两个数字依次为 dead、left，0 为假、1 为真。
 
@@ -46,6 +47,19 @@ node tests/guozhan/dedicated/audit.mjs
 4. **result**　指定 A 为胜方，核对主机 `lib.onover`、客机 `_status.over` 和结算标题。等两客都显示结果再关主机，两个页面收到 `selfclose` 后 `game.ws=null`，结算框仍在。**送达通过，胜负视角失败**。基线的 `checkOnlineResult(player)` 用 `winner.isFriendOf(game.me)`，忽略参数。主机失败时，获胜的 A 也显示“战斗失败”。探针逐席报告 `matches` 与总数 `guestResultMismatches`，退出码 0 表示取证和信号断言完成，不表示这个缺陷已修复。
 
 后两局的定向注入只在测试主机页。选将期间用 `chooseCharacter.insertAfter` 在选将后、开局技能前插入可分步推进的事件。死亡局直接调用 `Player.die()`，未走伤害和濒死救援。结算局明置，若 A 与主机同阵营则将 A 的 identity 设为独立的 `ye`，指定 `winner_id` 后调原 `checkResult()`。此前未改身份且 A 与主机敌对的试跑也复现同一错判。未写死亡、离线、托管或终局标志。此处验证结算传播，未用指定胜方证明自然胜负规则。
+
+### Cloud 四局复核
+
+沿用已安装的依赖，设置 `HARNESS_BROWSER=chromium`，用 `PLAYWRIGHT_BROWSERS_PATH` 下的 `chromium-1194/chrome-linux/chrome` 链接到 `/usr/bin/chromium`。在干净的 PR 分支头先运行 `pnpm test:guozhan:prepare`，重新构建 4,428 个文件，再运行 `node tests/guozhan/dedicated/audit.mjs`。网页和大厅只监听回环临时端口 40751、43239。四局串行，退出码 0。
+
+| 局 | 观测结果 |
+| --- | --- |
+| 1 transition | A 收到 gameStart 即断开，八席齐但 A 无映射，B 有映射，unconnected=7。 |
+| 2 disconnect | 等待人数 0→1→2→1→2。A（位置 4）待选时关页，仍存活且已离房，B（位置 6）完成选择后进入 phase。关闭 owner 后 B 收到 selfclose，房间从列表消失。 |
+| 3 death | 主机先死，随后 A（位置 5）、B（位置 3）依次死亡。两客先后离房，三次死亡均记录，最终两客都 dead 且 left，主机仍连接，over=false。 |
+| 4 result | 主机败。按 winner.isFriendOf 逐席核对，A（位置 2）和 B（位置 1）都应胜，均显示“战斗失败”。主机关页后两端仍保留结算框。 |
+
+两次第 4 局的 B 预期胜负不同。本机错 1 席，Cloud 错 2 席（`guestResultMismatches=2`）。两次都复现了获胜客机显示主机败局的问题。后续须分别断言结果送达与每席胜负。
 
 ## 信号与顺序
 
@@ -82,9 +96,22 @@ node tests/guozhan/dedicated/audit.mjs
 
 ## [验收矩阵](acceptance.md) 对照
 
-- **通过**　安装、构建准备、`node tests/guozhan/dedicated/audit.mjs`（4 局，退出码 0，本轮客机胜负不符 1 席）。
-- **失败**　原单机 `--parallel 5` 共 1,151 个场景，26 份失败报告。25 个在点击国战入口时超时（12 秒，检查时 CPU 负载 100%，尚未复测）。另有张绣「附敌」在种子 812 下伤害落在 3 号位，1 号位体力期望 1、实际 3。单独运行 `node tests/guozhan/run.mjs --parallel 5 "附敌：AI给牌后，黄忠孟获档位和为十"` 同样失败。上述原测试不导入本探针，游戏与场景源码未改。
-- **未运行**　原双端全托管自然结算基线。单机命令非零退出，串接的 `node tests/guozhan/online.mjs` 未启动。复测时单独执行该命令，避免上一项失败跳过它。
+### 原模式复测（T16 部分证据）
+
+各命令单独记录退出码。Cloud 在单机中止、单项失败后仍独立执行联机。Cloud 的网页来自分支头，Actions 使用 PR 合并预览，不能混用两者的版本或统计。
+
+| 环境与命令 | 结果 |
+| --- | --- |
+| Windows 原记录 | 安装和构建通过。单机 1,151 个场景中 25 个入口超时，1 个张绣「附敌」失败，单项也失败。串接的联机命令未启动。 |
+| Cloud `pnpm test:guozhan:built --parallel 5` | 按要求中止并改为两并发。中止前有 290 次超时，其中点击国战入口 269 次（12 秒）、等待场景结果 20 次（20 秒）、页面导航 1 次（20 秒）。 |
+| Cloud `pnpm test:guozhan:built --parallel 2` | 从头重跑，按要求在 144 个场景通过、0 失败时停止。按场景名核对，其中 54 个曾在五并发时入口超时，7 个曾等待结果超时。两轮停止时分别有 5、2 个关页错误，单列为中断。 |
+| Cloud `node tests/guozhan/run.mjs --parallel 2 "附敌：AI给牌后，黄忠孟获档位和为十"` | **失败**（退出码 1）。仅匹配 [张绣场景](../../tests/guozhan/skills/gz_zhangxiu.test.mjs) 1 个，实际并发 1。种子 812，交牌后 3 号位触发 damage 和 changeHp，1 号位体力期望 1、实际 3。与本机单项一致。 |
+| Cloud `node tests/guozhan/online.mjs` | **通过**（退出码 0）。独立进程，回环大厅 43017，报告目录 `1798701922951-sp4B8r`。双方托管、各见八席、保持连接，410 秒后双端在第 23 回合自然结算，均无异常。 |
+| [Actions 国战联机 #50](https://github.com/WentaoHu/noname_guozhanai/actions/runs/52912551973) | **通过**。合并预览 `45c90d334`（`4c4f786e7` 与 `d84c4ff34`），与 UI 检查并跑，152 秒自然结算，双端均为第 27 回合、异常 0。 |
+
+两并发对照支持部分超时与负载有关。本机 25 项缺逐项名单，不能断言全部恢复。两轮均未跑完全量，T16 不计全通过。张绣单项已进入断言，需另查 AI 决策与场景预期。原联机脚本核对连接、托管、异常和结算回合，不核对每席胜负，不能据此关闭 T08 风险。
+
+### 专项与集成边界
 
 - **通过**　专项四局取证、原入口无新包依赖核对。仅组件证据覆盖 T02、T04、T05、T06、T07、T08 和 T16 的部分行为。**失败**　T08 相关的客机胜负视角。开局掉席另见第 1 局。
 - **未运行**　双手机、三人门槛、手牌可见性、完整响应链、长时间空闲、连续两局与自动重建、进程中断恢复、双实例及端口覆盖 T13～T15。没有接管默认端口。DS-00 不实现启动器或会话循环，不宣称整套 T01～T16 通过。
