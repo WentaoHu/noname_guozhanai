@@ -1,3 +1,4 @@
+import { extraAttack } from "../../ai/planner/skills.js";
 import { storeCard, moveChoice, moveScore, distinctZones } from "./jinArsenalAI.js";
 import { attitudeOf } from "../../ai/queries.js";
 import { game, get, lib, ui, _status } from "noname";
@@ -549,7 +550,7 @@ const skills = {
 			const available = (c, p, t) => !trigger.targets.includes(t) && p.canUse(trigger.card, t);
 			const count = x && game.hasPlayer(t => available(null, player, t));
 			const targets = count ? await player.chooseTarget(get.prompt2("gz_bq_shizhong"), [0, x], available)
-				.set("ai", t => get.effect(t, trigger.card, player, player)).forResult()
+				.set("ai", t => extraAttack(player, trigger, t)).forResult()
 				: await player.chooseBool(get.prompt2("gz_bq_shizhong")).set("ai", () => distinctZones(trigger.targets)).forResult();
 			if (!targets.bool) return;
 			player.logSkill("gz_bq_shizhong", targets.targets || []);

@@ -1,5 +1,6 @@
+import { restoreCycle, pozhuCost } from "../../ai/planner/skills.js";
 import { response } from "../../ai/knowledge/index.js";
-import { cycleTarget, equipmentSwap, keepDefense } from "./hanjinFormationAI.js";
+import { cycleTarget, equipmentSwap } from "./hanjinFormationAI.js";
 import { isEnemy, attitudeOf, isAlly, knownHandOf, viewFor } from "../../ai/queries.js";
 import { beiwuCost, liuzhuPlan } from "./fenbiAI.js";
 import { lib, game, ui, get, _status } from "noname";
@@ -466,7 +467,7 @@ export default {
 			const discarded = await target.chooseToDiscard("he", 3, true).forResult();
 			const types = [...new Set((discarded.cards || []).map(card => get.type2(card)))];
 			if (types.length < 3) return;
-			const control = await target.chooseControl("摸一张牌", "复原三陈").set("prompt", "三陈：弃置的牌类别各不相同").set("ai", () => 0).forResult("control");
+			const control = await target.chooseControl("摸一张牌", "复原三陈").set("prompt", "三陈：弃置的牌类别各不相同").set("ai", () => restoreCycle(player, target)).forResult("control");
 			if (control === "摸一张牌") {
 				await target.draw();
 				return;
@@ -476,7 +477,13 @@ export default {
 			player.storage.gz_hj_pozhu_x = (player.storage.gz_hj_pozhu_x || 0) + 1;
 			player.addTempSkill("gz_hj_pozhu_clear", "phaseUseAfter");
 		},
-		ai: { order: 8, result: { target: cycleTarget } },
+		ai: {
+			order(_item, player) {
+				const used = player.getStorage("gz_hj_sanchen_used");
+				return game.hasPlayer(t => !used.includes(t) && cycleTarget(player, t) > 0) ? 8 : 0;
+			},
+			result: { target: cycleTarget, player: (p, t) => t && cycleTarget(p, t) < 0 ? -5 : 0 },
+		},
 		subSkill: { clear: { charlotte: true, onremove(player) { delete player.storage.gz_hj_sanchen_used; } } },
 	},
 	gz_hj_pozhu: {
@@ -491,7 +498,7 @@ export default {
 			return used < (player.storage.gz_hj_pozhu_x || 0) && player.countCards("h") && event.filterCard({ name: "chuqibuyi" }, player, event);
 		},
 		filterCard: true,
-		check: keepDefense,
+		check: pozhuCost,
 		position: "h",
 		viewAs: { name: "chuqibuyi" },
 		prompt: "将一张手牌当【出其不意】使用",

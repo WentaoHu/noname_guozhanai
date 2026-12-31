@@ -1,3 +1,4 @@
+import { allocation } from "../../ai/planner/skills.js";
 import { rescueSlot } from "./hanjinFormationAI.js";
 import { attitudeOf } from "../../ai/queries.js";
 import { yajunCard, yajunTarget } from "./fenbiAI.js";
@@ -292,7 +293,10 @@ export default {
 				async content(_event, trigger, player) {
 					const options = Array.from({ length: player.storage.gz_hj_jueyan_bonus }, (_, index) => `多摸${index + 1}张`);
 					const { control } = await player.chooseControl([...options, "cancel2"]).set("prompt", "决堰：分配点数来增加本次摸牌数")
-						.set("ai", () => Math.max(0, get.event().controls.length - 2)).forResult();
+						.set("ai", () => {
+							const { draw } = allocation(player, options.length);
+							return draw ? draw - 1 : options.length;
+						}).forResult();
 					const count = options.indexOf(control) + 1;
 					if (!count) return;
 					trigger.num += count;
@@ -308,9 +312,17 @@ export default {
 					return Math.max(0, player.storage.gz_hj_jueyan_bonus - spentSha);
 				},
 				filter: (_event, player) => lib.skill.gz_hj_jueyan_range.remainingRangePoints(player) > 0,
+				ai: {
+					order: 5,
+					result: { player: p => allocation(p, lib.skill.gz_hj_jueyan_range.remainingRangePoints(p)).range ? 1 : 0 },
+				},
 				async content(_event, _trigger, player) {
 					const options = Array.from({ length: lib.skill.gz_hj_jueyan_range.remainingRangePoints(player) }, (_, index) => `攻击范围+${index + 1}`);
-					const { control } = await player.chooseControl([...options, "cancel2"]).set("prompt", "决堰：分配剩余点数来增加本回合攻击范围").forResult();
+					const { control } = await player.chooseControl([...options, "cancel2"]).set("prompt", "决堰：分配剩余点数来增加本回合攻击范围")
+						.set("ai", () => {
+							const { range } = allocation(player, options.length);
+							return range ? range - 1 : options.length;
+						}).forResult();
 					const count = options.indexOf(control) + 1;
 					if (!count) return;
 					player.storage.gz_hj_jueyan_bonus -= count;
