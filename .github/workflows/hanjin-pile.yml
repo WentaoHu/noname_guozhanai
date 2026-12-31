@@ -9,8 +9,8 @@ on:
 permissions:
   contents: read
 jobs:
-  deck:
-    name: 汉晋牌堆与博通技能测试 + 模拟 5 局实战
+  rules:
+    name: 汉晋规则、牌面、博通与错误诊断
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -28,7 +28,6 @@ jobs:
       - name: ARCH-02B 报告隔离、构建校验与牌堆分组
         run: node --test tests/guozhan/shared-report.test.mjs
       - run: pnpm build:web
-        id: build
       - run: google-chrome --version
       - name: 检查主页牌堆预览、君主装备布局与牌面素材
         run: node tests/guozhan/deck-preview.mjs
@@ -38,12 +37,58 @@ jobs:
         run: node tests/guozhan/run.mjs hanjin-deck --parallel 5
       - name: 验证博通技能场景
         run: node tests/guozhan/run.mjs 博通 --parallel 5
-      - if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        name: 汉晋应变 3 局、关应变 2 局、势备 3 局共用 5 个并发位
-        run: node tests/guozhan/auto.mjs 8 --parallel 5 --shibei-games 3 --no-adaptation-games 2 --stack-frames 500 --deck hanjin --verbose --packs guozhan_default,guozhan_han
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: hanjin-deck-results
           path: test-results/guozhan
 
+  matches:
+    name: 汉晋实战（${{ matrix.label }}）
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: hanjin
+            label: 应变 3 局
+            games: 3
+            flags: '--deck hanjin'
+          - id: no-adaptation
+            label: 关闭应变 2 局
+            games: 2
+            flags: '--deck hanjin --no-adaptation'
+          - id: shibei
+            label: 势备 3 局
+            games: 3
+            flags: '--deck hanjin_shibei --no-adaptation'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 10.32.1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm --filter . --filter noname... install --frozen-lockfile
+      - run: pnpm build:web
+      - run: node tests/guozhan/auto.mjs ${{ matrix.games }} ${{ matrix.flags }} --parallel 5 --stack-frames 500 --verbose --packs guozhan_default,guozhan_han
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hanjin-deck-${{ matrix.id }}
+          path: test-results/guozhan
+
+  deck:
+    name: 汉晋牌堆与博通技能测试 + 模拟 5 局实战
+    needs: [rules, matches]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: 核对规则与全部 8 局
+        env:
+          RULES: ${{ needs.rules.result }}
+          MATCHES: ${{ needs.matches.result }}
+        run: test "$RULES" = success && test "$MATCHES" = success
