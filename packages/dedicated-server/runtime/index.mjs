@@ -32,9 +32,9 @@ function createWeb() {
 
 // Windows can accept a wildcard IPv6 listener while IPv4 is already occupied.
 // Check the address used by the host before attempting any lobby connection.
-async function checkPort(port) {
+async function checkPort(port, address) {
 	const probe = createProbe();
-	probe.listen(port, "0.0.0.0");
+	probe.listen(port, address);
 	await once(probe, "listening");
 	await new Promise(resolve => probe.close(resolve));
 }
@@ -117,10 +117,15 @@ export async function startRuntime({ options, signal, emit }) {
 	}
 
 	try {
+		// Windows permits overlapping wildcard and specific bindings. Check
+		// the host's exact destinations before fetching or opening a socket.
+		await checkPort(webPort, "127.0.0.1");
+		await checkPort(lobbyPort, "127.0.0.1");
+		lifetime.throwIfAborted();
 		server.listen(webPort, "0.0.0.0");
 		await once(server, "listening");
 		lifetime.throwIfAborted();
-		await checkPort(lobbyPort);
+		await checkPort(lobbyPort, "0.0.0.0");
 		lifetime.throwIfAborted();
 		instance = launchLobby(lobbyPort, lifetime);
 		instance.closed.then(status => {
@@ -150,7 +155,7 @@ export async function startRuntime({ options, signal, emit }) {
 		lifetime.addEventListener("abort", onAbort, { once: true });
 		printAddresses(webPort, lobbyPort);
 		emit({ type: "ready", origin, lobby });
-		return { origin, lobby, browser, stop, sample: intervalMs => sampleResources(browser, instance.pid, intervalMs) };
+		return { origin, lobby, browser, lobbyPid: instance.pid, signal: lifetime, stop, sample: intervalMs => sampleResources(browser, instance.pid, intervalMs) };
 	} catch (error) {
 		await stop();
 		throw error;

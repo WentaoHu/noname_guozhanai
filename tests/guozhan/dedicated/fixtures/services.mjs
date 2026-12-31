@@ -164,6 +164,7 @@ export function launch(scope, entry, args, { env: extraEnv, ...options } = {}) {
 	scope.services.add(service);
 	createInterface({ input: child.stderr }).on("line", line => {
 		service.stderrLines++;
+		if (line.startsWith("DS_SAMPLE ") || line.includes("异常中断")) console.log(line);
 		if (!service.verified && /^(?:\w*Error(?: \[[A-Z_]+\])?:|\s+at )/.test(line)) {
 			service.startupErrors.push(line.slice(0, 300));
 			if (service.startupErrors.length > 8) service.startupErrors.splice(1, 1);
@@ -275,6 +276,7 @@ export async function dedicated(scope, target = 2, ports) {
 	const args = ["--web-port", String(web), "--lobby-port", String(lobby)];
 	if (target !== 2) args.push("--humans", String(target));
 	const service = launch(scope, main, args, {
+		env: { DS_SAMPLE: "1" },
 		execArgv: windows ? ["--import", new URL("./interrupt.mjs", import.meta.url).href] : [],
 	});
 	const endpoint = addresses(web, lobby);
@@ -286,6 +288,7 @@ export async function dedicated(scope, target = 2, ports) {
 			const event = parseEvent(line);
 			if (event) {
 				trace.push(event);
+				console.log("DS_EVENT", JSON.stringify(event));
 				service.onEvent?.(event);
 			}
 		} catch (error) {

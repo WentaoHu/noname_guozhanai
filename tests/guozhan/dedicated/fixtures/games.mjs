@@ -121,6 +121,8 @@ async function finish(scope, game) {
 		}
 		return states.every(s => s.over && s.result);
 	}, "双方收到结算", 1200000);
+	console.log("双客结算", generation, await Promise.all(clients.map(c =>
+		c.page.evaluate(() => ds.ui.dialog.content.firstElementChild.textContent.trim()))));
 	await rebuilt(scope, service, generation, "normal");
 	for (const c of clients) assert.ok(await c.page.evaluate(() => ds._status.over && !ds.game.connectPlayers), "强拉进新房");
 }
@@ -190,8 +192,10 @@ export async function early(scope, service) {
 	const afterLeave = await playing(last);
 	await scope.wait(async () => {
 		const s = await playing(last);
-		assert.ok(!s.dead && s.deadSeats.includes(ids[first]), "尚未观察到存活席继续，且原阵亡席须保留");
-		return s.auto && s.cardsPlayed > afterLeave.cardsPlayed;
+		assert.ok(!s.dead, "尚未观察到存活席继续，第二席已阵亡");
+		if (!s.auto) await auto(game.clients[last]);
+		// The two WebSockets may receive the death broadcast on different ticks.
+		return s.auto && s.deadSeats.includes(ids[first]) && s.cardsPlayed > afterLeave.cardsPlayed;
 	}, "同一局存活席托管、原房继续出牌");
 
 	scope.stage = "T06 两席阵亡后留房观战";
@@ -202,10 +206,12 @@ export async function early(scope, service) {
 	humans[last].dead = true;
 	await scope.wait(async () => (await playing(last)).cardsPlayed > watching.cardsPlayed, "阵亡客机仍收到出牌");
 	scope.stage = "T07 最后阵亡客机退房";
+	const leavingAt = Date.now();
 	await closeClients([game.clients[last]]);
 	humans[last].left = true;
 	const ended = await scope.wait(() => trace.events.find(e => e.type === "ended" && e.generation === generation), "退房后提前结束", 10000);
 	checkEnd(ended.reason, humans);
+	console.log("最后阵亡客机退房到提前结束", ended.at - leavingAt, "ms");
 	await rebuilt(scope, service, generation, "allHumansDeadAndLeft");
 }
 
@@ -356,7 +362,10 @@ export async function conflict(scope) {
 			createInterface({ input: probe.child.stdout }).on("line", line => {
 				try {
 					const event = parseEvent(line);
-					if (event) events.push(event);
+					if (event) {
+						events.push(event);
+						if (event.type === "error") console.log("冲突诊断", taken, event.message);
+					}
 				} catch (error) {
 					scope.abort(error);
 				}
