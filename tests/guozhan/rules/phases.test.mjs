@@ -5,6 +5,19 @@ const players = [
 
 export const scenarios = [
 	{
+		name: "战报记录已明置的主副将，并隐藏暗置副将",
+		seed: 12345,
+		players: [
+			{ main: "gz_han_liubian", vice: "gz_han_luojun", identity: "han" },
+			{ ...players[1], hidden: ["vice"] },
+		],
+		deck: ["sha:spade"],
+		action: { type: "sequence", player: 1, plays: [{ type: "phaseZhunbei" }, { type: "phaseZhunbei", player: 2, turn: 2 }] },
+		decisions: [],
+		expect: { main: "gz_han_liubian" },
+		expectLogs: ["刘辩／骆俊进入了准备阶段", "曹操进入了准备阶段"],
+	},
+	{
 		name: "弃牌阶段按手牌上限弃一张指定牌",
 		seed: 12345,
 		players,
