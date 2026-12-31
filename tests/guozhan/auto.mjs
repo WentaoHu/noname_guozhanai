@@ -38,6 +38,12 @@ if (experiment) console.log("[AI experiment] seed=" + experiment.seed + " / " + 
 async function setupMatch({ selected, deck, adaptation, experiment }) {
 	const { lib, game, ui, get, ai, _status } = await import("/noname.js");
 	const recent = [];
+	const reveals = [];
+	get.guozhanRecordReveal = (player, result, context, ms) => {
+		reveals.push({ seat: player.getSeatNum(), round: game.roundNumber, phase: !!context.phase,
+			skill: context.skill, ms, ...result });
+	};
+	window.readReveals = () => reveals;
 	let events = 0;
 	window.guozhanDiagnosticState = () => ({ game, status: _status, recent, events });
 	const mode = (await import("/mode/guozhan/index.js")).default;
@@ -284,6 +290,7 @@ async function play(browser, index, adaptation) {
 					return window.skillCoverage();
 				});
 				if (experimentOptions) collectExperiment(await page.evaluate(since => window.readAIExperiment(since), report.experiment?.decisions.length ?? 0));
+				report.reveals = await page.evaluate(() => window.readReveals());
 				report.status = "finished";
 				break;
 			}
