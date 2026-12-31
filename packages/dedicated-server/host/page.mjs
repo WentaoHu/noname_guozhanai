@@ -1,0 +1,198 @@
+// Serialized by Playwright. Keep the controller in a JSHandle, off the guest protocol.
+export async function installHost({ humans, generation, roomId, lobby }) {
+	const { game, ui, lib, _status: status } = await import("/noname.js");
+	const socket = game.ws;
+	if (!status.waitingForPlayer || !status.paused || !ui.connectStartButton || game.online ||
+		!game.onlineroom || game.roomId !== roomId || new URL(socket.url).origin !== new URL("ws://" + lobby).origin ||
+		socket.readyState !== WebSocket.OPEN || lib.configOL.mode !== "guozhan" || Number(lib.configOL.number) !== 8) {
+		throw Error("独立国战八人房未就绪");
+	}
+
+	let stream, failure, frozen, mapped = false, over = false;
+	let last, consumed, serial = 0;
+	const aliases = new WeakMap();
+	const reader = new ReadableStream({ start(controller) { stream = controller; } }).getReader();
+	const started = Promise.withResolvers();
+	const delivery = Promise.withResolvers();
+	const pending = new Map();
+
+	function fail(message) {
+		if (failure) return;
+		failure = Error(message);
+		stream.error(failure);
+		started.resolve(false);
+		delivery.resolve(false);
+	}
+	socket.addEventListener("close", () => fail("大厅 owner 断开"));
+	socket.addEventListener("error", () => fail("大厅连接异常"));
+
+	function roster() {
+		const seats = [];
+		const keys = new Set([game.onlineKey]);
+		const ids = new Set(["1"]);
+		for (const p of game.connectPlayers.slice(1)) {
+			const client = p.ws;
+			if (p === game.me || !p.playerid || !client?.inited || client.closed ||
+				p.classList.contains("unselectable2") || !lib.node.clients.includes(client) ||
+				lib.node.observing.includes(client) || client.id !== p.playerid || client.ws.wsid !== client.id ||
+				!client.onlineKey || keys.has(client.onlineKey) || ids.has(client.id)) continue;
+			keys.add(client.onlineKey);
+			ids.add(client.id);
+			if (!aliases.has(client)) aliases.set(client, "seat-" + ++serial);
+			seats.push({ client, id: client.id, seatId: aliases.get(client) });
+		}
+		return seats;
+	}
+
+	function publish() {
+		if (failure || (frozen && !mapped)) return;
+		if (mapped && frozen.some(s => lib.playerOL[s.id] !== s.player || s.player.ws !== s.client)) {
+			return fail("对局中真人绑定发生变化");
+		}
+		const list = frozen ?? roster();
+		const state = {
+			generation, roomId, phase: over ? "over" : mapped ? "playing" : "waiting",
+			humans: list.map(({ seatId, player, client }) => ({
+				seatId, dead: mapped && game.dead.includes(player), left: mapped && client.closed,
+			})),
+		};
+		const key = JSON.stringify(state);
+		if (key !== last) {
+			last = key;
+			stream.enqueue(state);
+		}
+	}
+
+	// Reject surplus/duplicate admissions, including attempts to rebind an existing
+	// player by id. Reconnection authorization belongs to a later milestone.
+	const server = lib.message.server;
+	const init = server.init;
+	server.init = function (version, config, ...rest) {
+		if (this.onlineKey || this.closed) return;
+		const others = lib.node.clients.filter(c => c !== this && c.onlineKey && !c.closed && !lib.node.observing.includes(c));
+		if (frozen || typeof config?.onlineKey !== "string" || !config.onlineKey || config.onlineKey === game.onlineKey ||
+			others.length >= humans || others.some(c => c.onlineKey === config.onlineKey)) {
+			this.send("denied", frozen ? "gaming" : "number");
+			this.ws.close();
+			return;
+		}
+		return init.call(this, version, config, ...rest);
+	};
+	const update = game.updateWaiting;
+	game.updateWaiting = function (...args) {
+		const result = update.apply(this, args);
+		publish();
+		return result;
+	};
+	const close = lib.element.Client.prototype.close;
+	lib.element.Client.prototype.close = function () {
+		const result = close.call(this);
+		if (pending.has(this)) fail("客机在确认结算前断开");
+		publish();
+		return result;
+	};
+	lib.hooks.checkDie.push(publish);
+
+	function auto() {
+		if (mapped && !status.over && !status.auto && !status.paused2) ui.click.auto("forced");
+	}
+	lib.announce.subscribe("Noname.Game.Event.Changed", () => {
+		if (mapped && !status.auto) queueMicrotask(auto);
+	});
+	const shuffle = game.randomMapOL;
+	game.randomMapOL = function (...args) {
+		if (!frozen || mapped) return fail("非法重复分座");
+		// randomMapOL assigns clients synchronously before returning the draft event.
+		// A close between gameStart and the draft removes a Client from the live list.
+		// Keep its original (now closed) binding for the shuffle, never add it back online.
+		const live = lib.node.clients;
+		let draft;
+		try {
+			lib.node.clients = frozen.map(s => s.client);
+			draft = shuffle.apply(this, args);
+		} finally {
+			lib.node.clients = live;
+		}
+		const seats = game.players;
+		if (seats.length !== 8 || new Set(seats.map(p => p.playerid)).size !== 8 ||
+			seats.some(p => !p.playerid || lib.playerOL[p.playerid] !== p) ||
+			!seats.includes(game.me) || game.me.ws || seats.filter(p => p.ws).length !== humans) {
+			return fail("八席映射异常");
+		}
+		for (const seat of frozen) {
+			seat.player = lib.playerOL[seat.id];
+			if (seat.player?.ws !== seat.client || seat.client.id !== seat.id) return fail("真人分座丢失");
+		}
+		mapped = true;
+		auto();
+		if (!status.auto) return fail("主机托管失败");
+		publish();
+		started.resolve(true);
+		return draft;
+	};
+
+	// Only this owner changes the per-recipient result. Follow the normal game.over
+	// message on the same ordered connection with a one-shot dialog receipt.
+	game.checkOnlineResult = player => lib.playerOL[game.winner_id]?.isFriendOf(player);
+	server.dsResultSeen = function (nonce, ok) {
+		if (!pending.has(this) || pending.get(this) !== nonce) return;
+		if (ok !== true) return fail("客机结算显示不符");
+		pending.delete(this);
+		if (!pending.size) delivery.resolve(true);
+	};
+	lib.onover.push(() => {
+		if (!mapped || !status.over || over) return;
+		over = true;
+		for (const { client, player } of frozen) {
+			if (client.closed) continue;
+			const nonce = crypto.randomUUID();
+			pending.set(client, nonce);
+			client.send(function (nonce, won) {
+				const content = ui.dialog?.content;
+				const label = content?.firstElementChild?.textContent.trim();
+				const correct = won == null ? !!label : label === (won ? "战斗胜利" : "战斗失败");
+				game.send("dsResultSeen", nonce, !!(_status.over && content?.isConnected && correct));
+			}, nonce, game.checkOnlineResult(player));
+		}
+		if (!pending.size) delivery.resolve(true);
+		publish();
+	});
+
+	async function wait(deferred, message, ms) {
+		const timer = setTimeout(() => fail(message), ms);
+		try {
+			const result = await deferred.promise;
+			if (failure) throw failure;
+			return result;
+		} finally {
+			clearTimeout(timer);
+		}
+	}
+	publish();
+	return {
+		async read() {
+			const next = await reader.read();
+			consumed = next.value;
+			return next;
+		},
+		start() {
+			if (failure) throw failure;
+			if (frozen) return false;
+			const seats = roster();
+			const changed = consumed && (consumed.humans.length !== seats.length ||
+				consumed.humans.some((s, i) => s.seatId !== seats[i].seatId));
+			if (changed || seats.length !== humans || !status.waitingForPlayer || !ui.connectStartButton) {
+				publish();
+				return false;
+			}
+			// The count check, lock and click run without yielding to another socket event.
+			frozen = seats;
+			ui.connectStartButton.click();
+			return wait(started, "等待主机分座超时", 45000);
+		},
+		delivered() {
+			if (!over) throw Error("尚未确认结算");
+			return wait(delivery, "等待客机结算回执超时", 15000);
+		},
+	};
+}
