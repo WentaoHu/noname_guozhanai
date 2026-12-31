@@ -83,7 +83,7 @@
 							<textarea readonly aria-label="完整错误信息" spellcheck="false"></textarea>
 							<div class="noname-error-actions">
 								<span role="status"></span>
-								<button type="button">复制错误信息</button>
+								<button type="button">复制崩溃现场</button>
 								<button type="submit">关闭</button>
 							</div>
 						</form>`;
@@ -122,6 +122,7 @@
 				else dialog.setAttribute("open", "");
 			}
 			window.addEventListener("noname-error-report", event => showErrorReport(event.detail));
+			window.addEventListener("noname-show-error-report", event => showErrorReport(event.detail));
 
 			window.onerror = function (msg, src, line, column, err) {
 				let str = `错误文件: ${typeof src == "string" && src.length > 0 ? decodeURI(src) : "未知文件"}`;

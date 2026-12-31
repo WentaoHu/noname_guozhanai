@@ -30,6 +30,8 @@ jobs:
       - run: pnpm build:web
       - name: 并行验证联机界面与一局八人托管
         run: pnpm exec concurrently "node tests/guozhan/online.mjs --ui" "node tests/guozhan/online.mjs"
+      - name: 验证竖屏出牌记录与崩溃现场复制
+        run: node tests/guozhan/crash-report.mjs
       - name: 上传双端联机报告
         if: always()
         uses: actions/upload-artifact@v4
