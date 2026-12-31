@@ -28,13 +28,14 @@ async function stagedHost(args) {
 					const pause = () => new Promise(resolve => setTimeout(resolve, 2000));
 					for (const p of humans) await p.draw(3);
 					for (const p of humans) await p.chooseCard("h", "请选择或取消");
+					await game.me.showCharacter(2, false);
 					await pause();
 					for (const [i, p] of humans.entries()) {
 						await p.showCharacter(2, false);
 						await p.die();
 						await pause();
 						const card = game.createCard(i ? "bagua" : "zhuge");
-						await game.me.gain(card);
+						await game.me.gain([card]);
 						await game.me.chooseUseTarget(card, true);
 						await pause();
 					}
@@ -71,7 +72,13 @@ test("T05–T07 双客依次阵亡，观战、离房、回收并重建", { timeo
 	const [owner] = initial.pages();
 	await delay(4000);
 	console.log("空房稳定后", await runtime.sample(5000));
-	await early({ browser, signal, wait, clients: new Set() }, { trace, endpoint });
+	const scope = { browser, signal, wait, clients: new Set() };
+	try {
+		await early(scope, { trace, endpoint });
+	} catch (error) {
+		console.error(scope.stage, [...scope.clients].map(client => client.last));
+		throw error;
+	}
 	assert.ok(owner.isClosed());
 	const contexts = runtime.browser.contexts();
 	assert.equal(contexts.length, 1);

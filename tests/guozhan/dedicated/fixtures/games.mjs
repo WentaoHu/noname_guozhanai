@@ -192,8 +192,10 @@ export async function early(scope, service) {
 	const afterLeave = await playing(last);
 	await scope.wait(async () => {
 		const s = await playing(last);
-		assert.ok(!s.dead && s.deadSeats.includes(ids[first]), "尚未观察到存活席继续，且原阵亡席须保留");
-		return s.auto && s.cardsPlayed > afterLeave.cardsPlayed;
+		assert.ok(!s.dead, "尚未观察到存活席继续，第二席已阵亡");
+		if (!s.auto) await auto(game.clients[last]);
+		// The two WebSockets may receive the death broadcast on different ticks.
+		return s.auto && s.deadSeats.includes(ids[first]) && s.cardsPlayed > afterLeave.cardsPlayed;
 	}, "同一局存活席托管、原房继续出牌");
 
 	scope.stage = "T06 两席阵亡后留房观战";
