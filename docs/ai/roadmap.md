@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | 1 · 选将与个人战斗 | 电脑更常选到协同组合，出牌问题可以复现 | 固定候选题、出牌题、1v1 四局组和 JSON。试玩检查是否总选同一对、是否浪费关键牌 |
 | 2 · 队友与目标 | 会选翼从、推测身份、判断该打谁 | 在 AI-07 前补 1v2、1v1v1、2v2。检查是否只盯残血或误伤队友 |
-| 3 · 国战实战 | 明置更合理，能记牌、规划连招，电脑风格有区别 | 八人对照和 Shadow 检查迁移。试玩关注长期不亮、集体针对真人、等待时间 |
+| 3 · 国战实战 | 明置更合理，能记牌、规划连招 | 八人对照和 Shadow 检查迁移。试玩关注长期不亮、集体针对真人、等待时间 |
 | 4 · 持续优化 | 用独立留出集筛选新参数 | 先完成离线评估。只有关键决策仍无法解释时才考虑 AI-13 |
 
 ## 独立 PR 与合并依赖
@@ -32,12 +32,12 @@
 | [ARCH-01 公共 AI 全量迁移](ARCH-01-migration.md) | AI-03 | 公开 ID 审计覆盖、兼容调用迁移率 · [已合并 #181](https://github.com/WentaoHu/noname_guozhanai/pull/181) |
 | [ARCH-02 重复代码清理与持续检查](ARCH-02-cleanup.md) | ARCH-01 | [已合并 #261](https://github.com/WentaoHu/noname_guozhanai/pull/261) · 238 名维护武将，移除 1 个导出别名，合并 0 个评分实现 |
 | [ARCH-02B 构建与回归提速](../test/shared-regression-proposal.md) | 无 | PR 等待时间、重复构建次数、运行器分钟、必测目标与漏报 |
-| [ARCH-03 全局 AI 架构最终审计](ARCH-03-audit.md) | AI-11、ARCH-02、AI-05、AI-10 | AI-11 合入后按公共能力复查调用链，逐项记录保留理由与同输入验证结果 |
+| [ARCH-03 全局 AI 架构最终审计](ARCH-03-audit.md) | ARCH-02、AI-05、AI-10 | 按当前默认 AI 的公共能力复查调用链，逐项记录保留理由与同输入验证结果 |
 
 - AI-03 试点合并后，ARCH-01 即可开始。AI-02 也合并时，AI-02B 可与它并行。AI-04 不等 ARCH-01 或 ARCH-02。ARCH-01 只迁移当时已有公共能力，后续新增能力由对应 AI PR 自行接入。
 - **ARCH-02B（P1）[审查中 #230](https://github.com/WentaoHu/noname_guozhanai/pull/230)**。同一任务内共享网页，兼容观测从同批报告离线复核。通用含晋十局和跨牌堆 6+2+2 供开发探索，原有 PR 牌堆、关应变和专项验收继续执行。详见[耗时与漏报实测](../test/arch-02b-results.md)。
 - [ARCH-02 审计报告](https://github.com/WentaoHu/noname_guozhanai/blob/2a055de9bf49f1c621e66fe24902137aaca87679/docs/ai/ARCH-02-report.md)覆盖 238 名维护武将（含晋 48）。生产代码仅删除无人调用的 `scoreDraftPair` 导出别名，保留 `draftRank` 评分路径。新增架构回归检查并接入 Lint。基线与清理版技能注册表逐字节一致，174 个固定场景两版均通过。
-- [ARCH-03 待办](ARCH-03-audit.md#arch-02-followup) 等 AI-11 合入后复查。优先选可用相同输入验证的小范围重构，例如先迁移 `shiRescue.visibleSkill` 的调用方。军令动态回调及不同闪数条件先保留。仅当同类重复判断反复造成行为偏差，或依赖环持续妨碍修改，才针对具体问题另立跨模块重构。ARCH-03 与 AI-12 各自满足依赖后可并行，无需等待 AI-13。
+- [ARCH-03 待办](ARCH-03-audit.md#arch-02-followup) 按已合入的公共能力复查。优先选可用相同输入验证的小范围重构，例如先迁移 `shiRescue.visibleSkill` 的调用方。军令动态回调及不同闪数条件先保留。仅当同类重复判断反复造成行为偏差，或依赖环持续妨碍修改，才针对具体问题另立跨模块重构。ARCH-03 与 AI-12 各自满足依赖后可并行，无需等待 AI-13。
 - 同时改到同一个 helper 或武将回调时，由能力 PR 定义新契约，架构 PR 保留等价迁移。后合入者更新基线并复测交集，避免覆盖新行为。所有 PR 都按[迁移规范](architecture.md#migration)报告相关影响。
 
 ### Skill AI 独立开发线
@@ -68,20 +68,20 @@
 | 2 | [AI-02E 技能机会与结算试点](AI-02E-strategy.md) | AI-02B | 可判覆盖、确定失误、反例误报 | [已合并 #218](https://github.com/WentaoHu/noname_guozhanai/pull/218) |
 | 2 | [AI-07 势力平衡与集火](AI-07-strategy.md) | AI-04、AI-06、AI-02C | 确定漏杀率、无收益误伤率、战略场景排序 | [已合并 #221](https://github.com/WentaoHu/noname_guozhanai/pull/221) |
 | 2 | [AI-07B 技能局势取舍复核](AI-02E-strategy.md) | AI-02E、AI-07 | 留出分歧盲评、重大退化 | 可选，待证据 |
-| 3 | [AI-09 已知牌记忆与响应概率](AI-09-strategy.md) | AI-02B | 响应概率 Brier 分数、预测覆盖率和校准分桶 | 待开发 |
-| 3 | [AI-08 主副将明置时机](AI-08-strategy.md) | AI-07 | 明置选项正确率、强制流程一致性、无效暴露率 | [审查中 #226](https://github.com/WentaoHu/noname_guozhanai/pull/226) |
+| 3 | [AI-09 已知牌记忆与响应概率](AI-09-strategy.md) | AI-02B | 响应概率 Brier 分数、预测覆盖率和校准分桶 | [已合并 #227](https://github.com/WentaoHu/noname_guozhanai/pull/227) |
+| 3 | [AI-08 主副将明置时机](AI-08-strategy.md) | AI-07 | 明置选项正确率、强制流程一致性、无效暴露率 | [已合并 #226](https://github.com/WentaoHu/noname_guozhanai/pull/226) |
 | 3 | [AI-10 有限深度出牌规划](AI-10-strategy.md) | AI-07、AI-09 | 连招场景通过率、平均净收益、p95 和回退率 | [已合并 #235](https://github.com/WentaoHu/noname_guozhanai/pull/235) |
-| 3 | [AI-11 性格与难度](AI-11-strategy.md) | AI-01、AI-07、AI-08 | 行为分布差异、基础场景下限、均衡策略等效 | 待开发 |
-| 3 | [AI-02D 八人国战 · 配对对照与 Shadow](AI-02D-strategy.md) | AI-07 | 完整配对率、阵营结果、分歧样例与区间 | 待开发 |
-| 4 | [AI-12 离线调参与发布评估](AI-12-strategy.md) | AI-05、AI-10、AI-11、AI-02D | 独立留出集的配对收益、关键回归数、搜索可复现性 | 待开发 |
+| 3 | [AI-02D 八人国战 · 配对对照与 Shadow](AI-02D-strategy.md) | AI-07 | 完整配对率、阵营结果、分歧样例与区间 | [已合并 #257](https://github.com/WentaoHu/noname_guozhanai/pull/257) |
+| 4 | [AI-12 离线调参与发布评估](AI-12-strategy.md) | AI-05、AI-10、AI-02D | 独立留出集的配对收益、关键回归数、搜索可复现性 | 待开发 |
 | 4 | [AI-13 可选研究 · 真实局面分叉](AI-13-strategy.md) | AI-02D、AI-10 | 重建一致率、有效分支数、失败率与成本 | 可选，未立项 |
+| 4 | [AI-11 性格与难度](AI-11-strategy.md) | AI-01、AI-07、AI-08 | 行为分布差异、基础场景下限、均衡策略等效 | 可选，延后，须单独启动 |
 
 ## 如何并行
 
-1. **现在**　AI-07 与 AI-02E 已合入。SKILL-01 可与 AI-08、AI-09、AI-02D 并行，先冻结审查版本，交付时核对期间合入的变更。
-2. **分批增强**　SKILL-01、AI-08、AI-09 合入后按机制启动 SKILL-02。需跨牌规划的交给 AI-10，再由 SKILL-03 复验。确定的独立错误可以随时修复。
-3. **高级决策**　AI-07 合并后，AI-08 改明置，AI-02D 改测试，AI-10 在 AI-09 也合并后改规划，三者可并行。AI-11 只调选将、战略和明置权重，无需等待规划器或八人评估。
-4. **优化**　AI-12 等翼从、规划、性格和八人评估稳定。AI-13 独立选做，不阻塞任何主线交付。若前置回退，先核查下游依赖。
+1. **当前优先**　用现有默认 AI 做评估。ARCH-03 与 AI-12 的直接前置均已合入，可分别开展调用链审计与离线调参。两项固定各自的基线版本，不互为前置。
+2. **技能复核**　SKILL-02 按批次收尾，SKILL-03 按原依赖核验行为并与 ARCH-03 共享调用证据。确定的独立错误可随时修复。
+3. **可选研究**　AI-13 仅在关键分歧仍难解释时另行启动，不阻塞离线评估。
+4. **延后性格与难度**　AI-11 移至第四阶段可选项。优先完成默认策略的评估与优化，再按试玩需求决定是否单独启动。即使技术前置已满足也不自动排入开发，不作为任何主线任务的验收条件。
 
 ## 第一阶段的标准 PR 检查
 
