@@ -3,7 +3,7 @@ import { baseRatings } from "./baseRatings.generated.js";
 export { baseRatings };
 
 // 第七项国战适应性保留在原始评分中，面板只展示前六项。
-const visibleDimensions = ["资源获取", "输出", "控制", "生存", "团队贡献", "发动机会"];
+const visibleDimensions = ["过牌能力", "输出", "控制", "生存", "团队辅助", "技能频率"];
 const scoreExplanation = "基础分综合评估武将的常规表现，也考虑暗将、势力分布和座次等条件能带来的收益。各项权重不同，总分经过人工校准，不随本局座次变化。";
 
 export function guozhanRating(id) {
