@@ -203,7 +203,7 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 	return;
 
 	function createChooseCharacterDialog() {
-		const dialog = ui.create.dialog("选择角色", "hidden", [chooseList, "character"]);
+		const dialog = ui.create.dialog("选择武将", "hidden", [chooseList, "character"]);
 		addChoiceHint(dialog);
 
 		const next = game.me.chooseButton(dialog, true, 2);
@@ -299,8 +299,6 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 
 	function addChoiceHint(dialog) {
 		const hints = get.guozhanChoiceHint();
-		const seat = Reflect.get(event, "guozhanSeat");
-		if (seat) hints.unshift(`<strong class="guozhan-selection-seat">你是${seat}</strong>`);
 		if (lib.config.touchscreen && lib.config.longpress_info) {
 			hints.push("长按武将查看详情");
 		} else if (!lib.config.touchscreen && lib.config.right_info) {
@@ -310,9 +308,11 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 			return;
 		}
 		const node = ui.create.div(".text.center.guozhan-choice-hint");
-		node.style.width = "100%";
-		node.style.margin = "0 0 8px";
-		node.innerHTML = hints.join("<br>");
+		for (const hint of hints) {
+			const line = document.createElement("span");
+			line.textContent = hint;
+			node.append(line);
+		}
 		const caption = dialog.content.querySelector(".caption");
 		if (caption?.nextSibling) {
 			dialog.content.insertBefore(node, caption.nextSibling);
@@ -340,6 +340,18 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 		pair.className = "guozhan-pair";
 		const main = document.createElement("span");
 		const vice = document.createElement("span");
+		const ownSeat = document.createElement("span");
+		ownSeat.className = "guozhan-own-draft-seat";
+		const openingPlayer = Reflect.get(event, "guozhanOpeningPlayer");
+		const seatBadges = openingPlayer ? game.players.map(player => {
+			const seat = get.seatTranslation(get.distance(openingPlayer, player, "absolute"));
+			const isMe = player === game.me;
+			const badge = ui.create.div(".guozhan-draft-seat", isMe ? seat + " · 你" : seat, player);
+			badge.classList.toggle("self", isMe);
+			if (isMe) ownSeat.textContent = seat + " · 你";
+			return badge;
+		}) : [];
+		if (ownSeat.textContent) pair.append(ownSeat);
 		pair.append(main, vice);
 		toolbar.append(pair);
 		toolbar.setAttribute("role", "group");
@@ -376,6 +388,8 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 			const [first, second] = ui.selected.buttons;
 			main.textContent = first ? "主将 · " + get.translation(first.link) : "主将 · 待选";
 			vice.textContent = second ? "副将 · " + get.translation(second.link) : "副将 · 待选";
+			main.toggleAttribute("data-filled", !!first);
+			vice.toggleAttribute("data-filled", !!second);
 			confirm.disabled = ui.selected.buttons.length !== 2;
 		}
 
@@ -427,6 +441,7 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 
 		return () => {
 			wideScreen.removeEventListener("change", placeToolbar);
+			seatBadges.forEach(badge => badge.remove());
 			toolbar.remove();
 			ui.arena.classList.remove("guozhan-local-selection");
 		};

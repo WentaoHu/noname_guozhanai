@@ -216,9 +216,8 @@ export const start = async (event, trigger, player) => {
 		}
 
 		playerFirst = game.players.randomGet();
-		const seat = get.seatTranslation(get.distance(playerFirst, game.me, "absolute"));
 		// @ts-expect-error 祖宗之法就是这么写的
-		await game.chooseCharacter().set("guozhanSeat", seat);
+		await game.chooseCharacter().set("guozhanOpeningPlayer", playerFirst);
 	}
 
 	// 后面暂时不加注释了，等重构吧

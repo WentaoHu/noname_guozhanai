@@ -376,6 +376,9 @@
 #window.guozhan-portrait #arena.choose-character > :is(.player, #me, #mebg) {
 	visibility: hidden;
 }
+#window.guozhan-portrait #arena.guozhan-local-selection .guozhan-draft-seat {
+	display: none;
+}
 
 #window.guozhan-portrait #arena.choose-character > .dialog:has(.button.character) {
 	left: 0 !important;
@@ -458,8 +461,21 @@
 	display: flex;
 	width: 100%;
 	justify-content: space-around;
+	gap: 6px;
 	color: #ffdfac;
 	line-height: 1.65;
+}
+#window.guozhan-portrait .guozhan-own-draft-seat {
+	display: inline;
+	flex: none;
+	color: #ffe8ad;
+	font-weight: 700;
+}
+#window.guozhan-portrait .guozhan-pair > span {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 #window.guozhan-portrait .guozhan-selection-actions > button {

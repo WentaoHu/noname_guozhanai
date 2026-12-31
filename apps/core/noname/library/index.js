@@ -3929,6 +3929,7 @@ export class Library {
 								game.me.classList.remove("linked2");
 							}
 						}
+						if (get.mode() == "guozhan") ui.updatehl();
 					},
 				},
 				cardtempname: {

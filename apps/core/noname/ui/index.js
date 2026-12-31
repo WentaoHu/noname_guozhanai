@@ -459,13 +459,22 @@ export class UI {
 				hs2.push(ui.handcards2Container.firstChild.childNodes[i]);
 			}
 		}
+		// Keep the existing spacing when a row contains a standard-width card.
+		const handcardPitch = cards => {
+			if (cards.length && cards.every(card => card.classList.contains("complete-face")) && cards[0].offsetWidth) {
+				return cards[0].offsetWidth + 8;
+			}
+			return 112;
+		};
+		const pitch1 = handcardPitch(hs1);
+		const pitch2 = handcardPitch(hs2);
 		var offset1,
 			offset12 = 0;
 		if (!lib.config.fold_card) {
-			offset1 = 112;
+			offset1 = pitch1;
 			ui.handcards1Container.classList.add("scrollh");
 		} else {
-			offset1 = Math.min(112, (ui.handcards1Container.offsetWidth - 128) / (hs1.length - 1));
+			offset1 = Math.min(pitch1, (ui.handcards1Container.offsetWidth - pitch1 - 16) / (hs1.length - 1));
 			if (hs1.length > 1 && offset1 < 32) {
 				offset1 = 32;
 				ui.handcards1Container.classList.add("scrollh");
@@ -476,7 +485,7 @@ export class UI {
 		if (offset1 < 100) {
 			offset12 = 100 - offset1;
 		}
-		var spread1 = ui.getSpreadOffset(hs1, { currentMargin: offset1 });
+		var spread1 = ui.getSpreadOffset(hs1, { cardWidth: pitch1, currentMargin: offset1 });
 		for (var i = 0; i < hs1.length; i++) {
 			var x1 = i * offset1;
 			if (spread1.spreadLeft || spread1.spreadRight) {
@@ -505,15 +514,15 @@ export class UI {
 				hs1[i].node.info.style.transform = "translateX(-" + offset12 + "px)";
 			}
 		}
-		ui.handcards1Container.firstChild.style.width = offset1 * (hs1.length - 1) + 118 + (spread1.spreadLeft + spread1.spreadRight) + "px";
+		ui.handcards1Container.firstChild.style.width = offset1 * (hs1.length - 1) + pitch1 + 6 + (spread1.spreadLeft + spread1.spreadRight) + "px";
 
 		var offset2,
 			offset22 = 0;
 		if (!lib.config.fold_card) {
-			offset2 = 112;
+			offset2 = pitch2;
 			ui.handcards2Container.classList.add("scrollh");
 		} else {
-			offset2 = Math.min(112, (ui.handcards2Container.offsetWidth - 128) / (hs2.length - 1));
+			offset2 = Math.min(pitch2, (ui.handcards2Container.offsetWidth - pitch2 - 16) / (hs2.length - 1));
 			if (hs2.length > 1 && offset2 < 32) {
 				offset2 = 32;
 				ui.handcards2Container.classList.add("scrollh");
@@ -524,7 +533,7 @@ export class UI {
 		if (offset2 < 100) {
 			offset22 = 100 - offset2;
 		}
-		var spread2 = ui.getSpreadOffset(hs2, { currentMargin: offset2 });
+		var spread2 = ui.getSpreadOffset(hs2, { cardWidth: pitch2, currentMargin: offset2 });
 		for (var i = 0; i < hs2.length; i++) {
 			var x2 = i * offset2;
 			if (spread2.spreadLeft || spread2.spreadRight) {
@@ -553,7 +562,7 @@ export class UI {
 				hs2[i].node.info.style.transform = "translateX(-" + offset22 + "px)";
 			}
 		}
-		ui.handcards2Container.firstChild.style.width = offset2 * (hs2.length - 1) + 118 + (spread2.spreadLeft + spread2.spreadRight) + "px";
+		ui.handcards2Container.firstChild.style.width = offset2 * (hs2.length - 1) + pitch2 + 6 + (spread2.spreadLeft + spread2.spreadRight) + "px";
 	}
 	updateh(compute) {
 		if (!game.me) {
