@@ -3,11 +3,15 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { launchBrowser } from "./harness/browser.mjs";
 import { runPage } from "./harness/scenario-page.mjs";
-import { runInSlots } from "./harness/slots.mjs";
+import { parseParallel, runInSlots } from "./harness/slots.mjs";
 import { createDiagnostics } from "./harness/diagnostics.mjs";
 import { scenarios } from "./rules/ai10.test.mjs";
 import { plan } from "../../apps/core/mode/guozhan/src/ai/planner/search.js";
 
+import { parseArgs } from "node:util";
+
+const { values } = parseArgs({ options: { parallel: { type: "string" } } });
+const parallel = parseParallel(values.parallel);
 const fixtures = scenarios.map(s => structuredClone(s));
 const [wine, , vine, pair] = fixtures;
 const [actor, enemy] = wine.players;
@@ -29,7 +33,7 @@ const build = JSON.parse(await readFile("dist/guozhan-build.json"));
 const version = browser.version();
 let results;
 try {
-	results = await runInSlots(fixtures.length * 2, 5, async index => {
+	results = await runInSlots(fixtures.length * 2, parallel, async index => {
 		const fixture = fixtures[Math.floor(index / 2)];
 		const legacy = index % 2 === 0;
 		const page = await browser.newPage({ serviceWorkers: "block" });

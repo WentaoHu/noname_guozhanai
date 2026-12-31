@@ -64,7 +64,11 @@ function decide(event, cards, start) {
 		const focus = enemy ? get.guozhanFocus(actor, t, { card: { name: "sha" } }) : null;
 		if (enemy && !focus) return fail("strategy");
 		const armor = t.getEquip(2);
-		let rescue = enemy && publicRevival(actor, t) ? 1 : 0;
+		// A public death replacement can keep the target in play and change
+		// max HP, cards or retaliation. A two-step lethal branch cannot model it.
+		const revival = enemy && publicRevival(actor, t);
+		if (revival && attacks.length && t.hp <= 3 + (actor.storage.jiu || 0)) return fail("revival");
+		let rescue = revival ? 1 : 0;
 		if (enemy && t.hp <= 3) {
 			for (const other of seats) {
 				if (other === actor || (other !== t && get.guozhanPublicGroup(actor, other) !== get.guozhanPublicGroup(actor, t))) continue;

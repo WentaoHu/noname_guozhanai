@@ -3,7 +3,11 @@ import { inspectBatch } from "./shared-report.mjs";
 import { loadPublicRoster } from "./public-roster.mjs";
 import assert from "node:assert/strict";
 
-const dirs = process.argv.slice(2);
+import { parseParallel } from "./harness/slots.mjs";
+import { parseArgs } from "node:util";
+
+const { positionals: dirs, values } = parseArgs({ allowPositionals: true, options: { parallel: { type: "string" } } });
+const parallel = parseParallel(values.parallel);
 assert.equal(dirs.length, 3, "Expected normal, hanjin and hanjin without adaptation");
 const roster = await loadPublicRoster();
 const jin = new Set(roster.filter(r => [r.group, ...r.doubleGroup].includes("jin")).map(r => r.id));
@@ -21,7 +25,7 @@ for (const [i, dir] of dirs.entries()) {
 	assert.equal(batch.requested, 5);
 	assert.equal(batch.settings.deck, i ? "hanjin" : "normal");
 	assert.equal(batch.poolSize, i === 1 ? 238 : 190);
-	assert.equal(batch.settings.parallel, 5);
+	assert.equal(batch.settings.parallel, parallel);
 	for (const check of batch.checks) {
 		assert(!ids.has(check.reportId));
 		ids.add(check.reportId);
