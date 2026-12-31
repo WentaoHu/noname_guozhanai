@@ -130,13 +130,26 @@ pnpm dedicated:lan --config ./family.json --deck hanjin --jin --save-config
 | 计划参数 | 用法 |
 | --- | --- |
 | `--deck <id>` | 选择联机牌堆 |
-| `--packs <id,id,...>` | 指定启用的国战武将分包，整体替换 |
+| `--packs <id,id,...>` | 在当前将池上追加分包，保留已启用的包 |
 | `--jin` / `--no-jin` | 开启或关闭晋势力偏好 |
 | `--banned <id,id,...>` | 替换禁将列表，用 `--banned=` 清空 |
 | `--choice <n>` | 候选武将数，范围 5～10 |
 | `--config <file>` | 选择配置文件，省略时使用默认档 |
 | `--save-config` | 显式保存本次房间参数到所选档 |
 | `--help` | 查看参数、合法值、示例及保存规则后退出 |
+
+**追加武将包（F3 计划用法）**
+
+```sh
+pnpm dedicated:lan --packs buchen
+pnpm dedicated:lan --packs buchen_shang
+pnpm dedicated:lan --config ./family.json --packs buchen,bingqing --save-config
+pnpm dedicated:lan --packs all
+```
+
+- 默认档未修改时，第一条保留标准包并加开不臣上、中、下。第二条只追加不臣上。
+- 第三条保留已有家庭档的选择，再追加不臣和兵情（矢、弩、发），保存到同一档。未指定的包维持原开关，包括已手动关闭的标准包。
+- `all` 追加所有可选武将分包，仍遵守势力和规则限制。加包不会自动开启晋、君主或野心家。需要关闭包时修改配置文件或使用后续手机设置。
 
 逐字段优先级为命令行、所选配置文件、同版本联机默认值。原人数、AI 上限和端口参数可同时使用。详见[合并与保存协议](contract.md)及[专项验收](acceptance.md)。
 

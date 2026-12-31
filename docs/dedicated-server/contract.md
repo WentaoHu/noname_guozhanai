@@ -84,7 +84,7 @@ E 提供同步 emit(event)，在 stdout 每行输出 `DS_EVENT ` 加 JSON。A �
 ```
 
 - [联机定义](../../apps/core/noname/library/index.js)、[模式菜单](../../apps/core/noname/ui/create/menu/pages/startMenu.js)、[武将菜单](../../apps/core/noname/ui/create/menu/pages/characterPackMenu.js) 和 [卡牌菜单](../../apps/core/noname/ui/create/menu/pages/cardPackMenu.js) 提供字段与交互。F1 建立可序列化映射，保留引擎的实际值类型。只取允许字段，不复制整份 lib.configOL，不让 Node 直接加载依赖 DOM 的菜单。
-- 建房与等待期提交都核对 characterPack、cardPack、banned、bannedcards、guozhanPool、zhinang_tricks 及 connect 规则；等待期的 changeRoomConfig 并未收齐所有字段。区分包启用列表与本机排除列表，集合按字段整体替换，空数组和 false 不能被默认值覆盖。
+- 建房与等待期提交都核对 characterPack、cardPack、banned、bannedcards、guozhanPool、zhinang_tricks 及 connect 规则；等待期的 changeRoomConfig 并未收齐所有字段。区分包启用列表与本机排除列表，完整集合按字段整体替换，CLI 的 `--packs` 仅提交增量，空数组和 false 不能被默认值覆盖。
 - 已确认偏好经校验生成有效配置。切换牌堆保留晋偏好，实际生效遵循 [pool.js](../../apps/core/mode/guozhan/src/pool.js) 与维护范围。汉晋势备禁用应变及晋，汉晋固定牌堆按 [hanjinPile.js](../../apps/core/mode/guozhan/src/info/hanjinPile.js) 处理。未知字段、非法 ID、无效枚举给出字段级错误；旧数据仅按明确迁移规则转换。历史博物馆不可入池。
 - 默认值由当前版本干净的联机设置产生，不能采集管理员手机偏好。校验结合 [patch/get.js](../../apps/core/mode/guozhan/src/patch/get.js) 和 [main.js](../../apps/core/mode/guozhan/src/main.js) 的合法配将规则，检查可供八席分配的组合。预检不得消耗正式对局随机序列、篡改将池或提前锁定本局势力。
 
@@ -102,7 +102,9 @@ E 提供同步 emit(event)，在 stdout 每行输出 `DS_EVENT ` 加 JSON。A �
 ### 启动参数与配置合并（F1～F3）
 
 - F1 在同一字段清单中登记 [CLI 参数](roadmap.md)、合法 ID、类型和错误样例。映射 `--deck` 到 guozhan_mode，`--choice` 到 choice_num 的引擎类型，`--jin` / `--no-jin` 到 guozhanPool.factions.jin，`--packs` 到 guozhanPool.packs，`--banned` 到 banned。分包使用国战可玩分包 ID，避免混用通用 characterPack、禁用列表或显示名。
-- F3 解析显式传入的字段，省略不产生覆盖。列表按逗号分隔，分包整组替换，未列出的可选分包关闭，禁将以 `--banned=` 显式清空。拒绝空包列表、空成员、重复参数、互斥开关、未知 ID 和越界值。错误指出字段与合法输入，非零退出，不写档、不建房。`--help` 无需配置文件或浏览器，输出合法值、优先级、临时和保存示例后直接退出。
+- F3 解析显式传入的字段，省略不产生覆盖。列表按逗号分隔，`--packs` 只追加，`--banned` 仍整体替换，以 `--banned=` 显式清空。拒绝空包列表、空成员、重复参数、互斥开关、未知 ID 和越界值。错误指出字段与合法输入，非零退出，不写档、不建房。`--help` 无需配置文件或浏览器，输出合法值、优先级、临时和保存示例后直接退出。
+- F1 从 [pool.js](../../apps/core/mode/guozhan/src/pool.js) 的 guozhanCategories 和 guozhanExpansionSwitches 核定联机可选分包。接受规范 ID 和去掉 `guozhan_` 的短名。`buchen` 展开为不臣上、中、下，`bingqing` 展开为矢、弩、发，`all` 展开为全部联机可选分包。排除展览和不可选条目。别名与单包重叠时按规范 ID 去重，任一未知项使整次请求失败。
+- F2 在默认值与文件合并后，仅把 `--packs` 点名的分包设为 true。保留其余包的原值，不强制重开已关闭的标准包，不改变势力、君主、野心家和禁将。临时层和持久化使用规范分包键，禁止存入别名。03C 按单个分包追踪编辑，修改一个包不能把其他临时追加项一并保存。
 - F2 提供纯合并函数。先取同版本联机默认值，再叠加所选档，最后叠加 CLI 房间字段。保留未指定的嵌套偏好、显式 false 和空禁将。合并后与手机共用规范化、校验和配将预检。人数、AI 上限、端口、路径和启动控制参数不进入 settings。
 - F3 默认保留进程内覆盖，每代按所选档和该覆盖重新构建有效值。临时覆盖不写入文件、不增加持久化 revision，重启不传参即消失。仅 `--save-config` 在完整预检通过后将合并偏好向所选档提交一次，成功后清除临时层。重建不重写，写失败停止启动。保存偏好，不保存随机结果或条件裁剪后的有效值。
 - 03C 向手机标出临时字段。管理员明确修改并成功提交的字段解除对应临时覆盖，未编辑字段保留原覆盖且不随其他改动写盘。按变更字段合并持久偏好并校验持久配置和本次运行配置，取消或失败不丢临时值。
