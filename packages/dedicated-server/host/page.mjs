@@ -1,7 +1,7 @@
 /* global ReadableStream, queueMicrotask, crypto, _status */
 // Serialized by Playwright. Keep the controller in a JSHandle, off the guest protocol.
-export async function installHost({ humans, generation, roomId, lobby }) {
-	const { game, ui, lib, _status: status } = await import("/noname.js");
+export async function installHost({ humans, generation, roomId, lobby, config }) {
+	const { game, ui, lib, get, _status: status } = await import("/noname.js");
 	const socket = game.ws;
 	if (!status.waitingForPlayer || !status.paused || !ui.connectStartButton || game.online ||
 		!game.onlineroom || game.roomId !== roomId || new URL(socket.url).origin !== new URL("ws://" + lobby).origin ||
@@ -11,6 +11,17 @@ export async function installHost({ humans, generation, roomId, lobby }) {
 
 	let stream, failure, frozen, mapped = false, over = false;
 	let last, consumed, serial = 0;
+	let expectedConfig = config;
+
+	function configMismatch() {
+		if (!expectedConfig) return;
+		const mismatch = Object.keys(expectedConfig).find(key => JSON.stringify(lib.configOL[key]) !== JSON.stringify(expectedConfig[key]));
+		if (mismatch) return mismatch;
+		if (get.is.mountCombined() !== expectedConfig.mount_combine) return "mount_combine";
+	}
+	function canApply() {
+		return !frozen && !failure && status.waitingForPlayer && !!ui.connectStartButton;
+	}
 	const aliases = new WeakMap();
 	const reader = new ReadableStream({ start(controller) { stream = controller; } }).getReader();
 	const started = Promise.withResolvers();
@@ -176,9 +187,25 @@ export async function installHost({ humans, generation, roomId, lobby }) {
 			consumed = next.value;
 			return next;
 		},
+		configMismatch,
+		canApply,
+		applyConfig(config) {
+			if (!canApply()) return { stale: true };
+			expectedConfig = config;
+			Object.assign(lib.configOL, globalThis.structuredClone(config));
+			const mismatch = configMismatch();
+			if (mismatch) return { mismatch };
+			game.broadcast(function (config) {
+				Object.assign(lib.configOL, config);
+			}, config);
+			game.send("server", "config", lib.configOL);
+			return {};
+		},
 		start() {
 			if (failure) throw failure;
 			if (frozen) return false;
+			const mismatch = configMismatch();
+			if (mismatch) return { mismatch };
 			const seats = roster();
 			const changed = consumed && (consumed.humans.length !== seats.length ||
 				consumed.humans.some((s, i) => s.seatId !== seats[i].seatId));
@@ -188,6 +215,9 @@ export async function installHost({ humans, generation, roomId, lobby }) {
 			}
 			// The count check, lock and click run without yielding to another socket event.
 			frozen = seats;
+			if (expectedConfig) game.broadcast(function (combined) {
+				_status.mountCombined = combined;
+			}, expectedConfig.mount_combine);
 			ui.connectStartButton.click();
 			return wait(started, "等待主机分座超时", 45000);
 		},
