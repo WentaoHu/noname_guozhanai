@@ -47,27 +47,33 @@ async function observe(page, log, { roomId, generation }) {
 	const client = await page.evaluate(installObservation);
 	record("armed", client);
 
-	// Optionally schedule real death events on the running game. The test
-	// clients still have to leave their actual sockets for DS-01 to end early.
+	// Put an actual match into an endgame using engine reveal and death events.
+	// Room exit and the winner/settlement callbacks remain on their regular paths.
 	const timer = setInterval(() => {
 		let action;
 		try {
-			action = readFileSync(log + ".kill", "utf8");
+			action = readFileSync(log + ".end", "utf8");
 		} catch (error) {
 			if (error.code !== "ENOENT") record("error", { message: error.message });
 		}
-		if (action !== roomId) return;
+		const [target, reason] = action?.split("\n") ?? [];
+		if (target !== roomId) return;
 		clearInterval(timer);
-		void page.evaluate(async () => {
-			const { game } = await import("/noname.js");
+		void page.evaluate(async reason => {
+			const { game, _status } = await import("/noname.js");
 			const humans = game.players.filter(player => !!player.ws);
+			const normal = reason === "normal";
+			const survivor = humans[0];
+			const victims = normal ? game.players.filter(player => player !== survivor) : humans;
 			const event = game.createEvent("dsTestDeaths", false);
 			event.setContent(async () => {
-				for (const player of humans) {
+				if (normal && survivor.isAlive()) await survivor.showCharacter(2, false);
+				for (const player of victims) {
+					if (_status.over) break;
 					if (player.isAlive()) await player.die();
 				}
 			});
-		}).catch(error => record("error", { message: error.message }));
+		}, reason).catch(error => record("error", { message: error.message }));
 	}, 100);
 	timer.unref();
 	page.once("close", () => clearInterval(timer));
@@ -120,5 +126,6 @@ async function installObservation() {
 	};
 	return { settings: Object.fromEntries(Object.entries(lib.configOL).filter(([key]) =>
 		!["mode", "version", "number", "gameStarted", "observeReady", "guozhanRound"].includes(key))),
-		players: game.connectPlayers.length, turns: game.phaseNumber || 0 };
+		players: game.connectPlayers.length, turns: game.phaseNumber || 0,
+		hasRound: !!(lib.configOL.guozhanRound || _status.guozhanActiveFactions || _status.guozhanYexinjiaPool) };
 }

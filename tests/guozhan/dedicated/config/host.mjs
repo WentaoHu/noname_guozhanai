@@ -11,7 +11,7 @@ import { startRuntime } from "../../../../packages/dedicated-server/runtime/inde
 import catalog from "../../../../packages/dedicated-server/config/cli-catalog.json" with { type: "json" };
 import { launchBrowser } from "../../harness/browser.mjs";
 import { dedicated, freePair, launch, main, stop, until } from "../fixtures/services.mjs";
-import { closeClients, connect, join, returnClient, select, state } from "../fixtures/clients.mjs";
+import { closeClients, connect, join, respond, returnClient, select, state as clientState } from "../fixtures/clients.mjs";
 import { parseEvent } from "../fixtures/trace.mjs";
 import { aliases, cliCases, defaults, help, invalidSettings, mergeCases, packIds } from "./samples.mjs";
 
@@ -87,6 +87,7 @@ async function enter(match, returning = []) {
 	const [armed] = await evidence(match, "armed", roomId);
 	assert.equal(armed.players, 8);
 	assert.equal(armed.turns, 0);
+	assert.equal(armed.hasRound, false);
 	const clients = [];
 	for (let index = 0; index < 2; index++) {
 		const client = returning[index] ? await returnClient(returning[index]) : await connect(scope, service.endpoint, "配置客机" + index);
@@ -160,8 +161,8 @@ async function verifyMatch(box, argv, verify) {
 	const match = await start(box, argv);
 	const result = await enter(match);
 	await verify(result, match);
-	await closeClients(result.clients);
 	await shutdown(match);
+	await closeClients(result.clients);
 }
 
 async function file(box, name, settings, revision, schemaVersion) {
@@ -241,7 +242,9 @@ test("生产投影、传统缺省、合并样例与受控等待期应用", { ski
 		// F2 validates the file before applying the CLI patch; the sample with
 		// standard disabled still needs enough base generals for eight seats.
 		const valid = globalThis.structuredClone(base);
-		if (valid.guozhanPool?.packs?.guozhan_default === false) valid.guozhanPool.packs.guozhan_quan = true;
+		if (valid.guozhanPool?.packs?.guozhan_default === false) {
+			Object.assign(valid.guozhanPool.packs, Object.fromEntries(aliases.zhenshibianquan.map(id => [id, true])));
+		}
 		await writeFile(configPath, JSON.stringify(version(valid)));
 		const config = await createRoomConfig({ ...probe, configPath, patch }).read();
 		includes(config.settings, expect ?? {});
@@ -274,7 +277,7 @@ test("生产投影、传统缺省、合并样例与受控等待期应用", { ski
 	}
 });
 
-test("T17–T23 真实组局、五种牌堆、将池追加和选将容量", { skip: suite && suite !== "games" }, async t => {
+test("T17–T23 缺省开局、CLI 牌堆、分包和候选", { skip: suite && suite !== "games" }, async t => {
 	const box = await sandbox(t);
 	await verifyMatch(box, [], result => {
 		packs(result, []);
@@ -307,7 +310,10 @@ test("T17–T23 真实组局、五种牌堆、将池追加和选将容量", { sk
 		assert.equal(result.pile.size, 111);
 		assert.ok(!result.pile.yingbian);
 	});
+});
 
+test("T18–T23 汉晋切换、固定牌堆限制、势力和容量", { skip: suite && suite !== "rules" }, async t => {
+	const box = await sandbox(t);
 	const rules = await file(box, "rules", {
 		guozhan_mode: "hanjin", choice_num: "6", banned: ["gz_caocao"], bannedcards: ["sha"],
 		separatism: true, mount_combine: true, shenInGuozhan: true, characterPack: ["mode_guozhan"], cardPack: [],
@@ -330,7 +336,8 @@ test("T17–T23 真实组局、五种牌堆、将池追加和选将容量", { sk
 	});
 	await verifyMatch(box, ["--config", rules], result => {
 		filterJin(result, true);
-		assert.ok(result.pile.yingbian && result.pile.names.includes("tongque"));
+		assert.ok(result.pile.yingbian, "恢复汉晋应变后应有应变标签");
+		assert.ok(result.pile.names.includes("tongque"), JSON.stringify(result.pile.names));
 	});
 	await verifyMatch(box, ["--config", rules, "--no-jin"], result => filterJin(result, false));
 	const noAdaptation = await file(box, "no-adaptation", { guozhanPool: { hanjinAdaptation: false } });
@@ -438,14 +445,25 @@ test("T27 非法参数、无副作用帮助、损坏/未来档、升级、写失
 	await verifyMatch(box, ["--config", filePath], result => assert.equal(result.armed.settings.choice_num, "8"));
 });
 
-async function drawAndAuto(match, round) {
+async function state(client) {
+	try {
+		return await clientState(client);
+	} catch (cause) {
+		const { failed, crashed, dialog, rawExceptionStack, exceptionStack } = client.report;
+		throw Error(JSON.stringify({ failed, crashed, dialog, detail: rawExceptionStack || exceptionStack }), { cause });
+	}
+}
+
+async function draw(match, round, auto = true) {
 	await Promise.all(round.clients.map(select));
 	await match.scope.wait(async () => (await Promise.all(round.clients.map(state))).every(s => s.seats.length === 8 && s.hand), "两客实际发到起手牌");
-	for (const client of round.clients) await client.page.evaluate(() => { if (!ds._status.auto) ds.ui.click.auto(); });
+	if (auto) {
+		for (const client of round.clients) await client.page.evaluate(() => { if (!ds._status.auto) ds.ui.click.auto(); });
+	}
 }
 
 async function leaveDead(match, round) {
-	await writeFile(match.log + ".kill", round.roomId);
+	await writeFile(match.log + ".end", round.roomId + "\nallHumansDeadAndLeft");
 	await match.scope.wait(async () => (await Promise.all(round.clients.map(state))).every(s => s.dead && !s.over), "两席真实阵亡仍留房", 60000);
 	assert.equal(match.service.trace.phase, "playing");
 	await closeClients([round.clients[0]]);
@@ -473,14 +491,23 @@ async function rebuilt(match, round, reason, revision = 3, paths = [
 for (const reason of ["normal", "allHumansDeadAndLeft"]) {
 	test("T24/T25 " + reason + " 后下一局继承覆盖和已保存版本", { skip: suite && suite !== reason }, async t => {
 		const box = await sandbox(t);
-		const base = await file(box, "continue", { guozhan_mode: "old", guozhanPool: { packs: { guozhan_shi: true } } }, 3);
+		const base = await file(box, "continue", {
+			guozhan_mode: "old", choose_timeout: "90", guozhanPool: { packs: { guozhan_shi: true } },
+		}, 3);
 		const bytes = await readFile(base, "utf8");
 		const match = await start(box, ["--config", base, "--deck", "yingbian", "--packs", "buchen", "--choice", "8"]);
 		const first = await enter(match);
-		await drawAndAuto(match, first);
+		await draw(match, first, reason !== "normal");
 		const seats = (await Promise.all(first.clients.map(state)))[0].seats;
 		if (reason === "normal") {
-			await match.scope.wait(async () => (await Promise.all(first.clients.map(state))).every(s => s.over && s.result), "双客收到正常结算", 1200000);
+			await writeFile(match.log + ".end", first.roomId + "\nnormal");
+			await match.scope.wait(async () => {
+				const states = await Promise.all(first.clients.map(state));
+				// Real manual responses keep remote callbacks in their normal
+				// manual path while the six server-side seats use engine AI.
+				await Promise.all(first.clients.map((client, i) => states[i].choosing && !states[i].over ? respond(client) : false));
+				return states.every(s => s.over && s.result);
+			}, "双客收到正常结算", 60000);
 		} else {
 			await leaveDead(match, first);
 		}
@@ -489,10 +516,10 @@ for (const reason of ["normal", "allHumansDeadAndLeft"]) {
 		assert.deepEqual(second.armed.settings, first.armed.settings);
 		assert.ok(second.pile.yingbian && second.choices.every(choice => choice.count === 8));
 		packs(second, ["guozhan_shi", ...aliases.buchen]);
-		await drawAndAuto(match, second);
+		await draw(match, second, false);
 		assert.ok((await state(second.clients[0])).seats.every(id => !seats.includes(id)));
-		await closeClients(second.clients);
 		await shutdown(match);
+		await closeClients(second.clients);
 		assert.equal(await readFile(base, "utf8"), bytes);
 
 		await verifyMatch(box, ["--config", base], result => {
@@ -506,15 +533,15 @@ for (const reason of ["normal", "allHumansDeadAndLeft"]) {
 			const savedBytes = await readFile(base, "utf8");
 			assert.equal(JSON.parse(savedBytes).revision, 4);
 			const before = await enter(saved);
-			await drawAndAuto(saved, before);
+			await draw(saved, before);
 			await leaveDead(saved, before);
 			await rebuilt(saved, before, reason, 4, []);
 			const after = await enter(saved);
 			packs(after, ["guozhan_shi", ...aliases.buchen]);
 			assert.equal(await readFile(base, "utf8"), savedBytes);
 			assert.equal(await readFile(base + ".bak", "utf8"), bytes);
-			await closeClients(after.clients);
 			await shutdown(saved);
+			await closeClients(after.clients);
 		}
 	});
 }
