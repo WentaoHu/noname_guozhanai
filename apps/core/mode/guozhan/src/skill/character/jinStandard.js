@@ -25,6 +25,10 @@ const suit = c => get.suit(c, false);
 const canDiscardHand = p => p.countCards("h") > 0 && p.countDiscardableCards(p, "h") === p.countCards("h");
 const suits = ["heart", "spade", "club", "diamond"];
 
+function canDiscardShunliu(player, target) {
+	return target.isIn() && target.countDiscardableCards(player, "he") > 0;
+}
+
 function canIceSlash(p, target) {
 	return target.countCards("h") > p.countCards("h") && p.countCards("h") > 0 && p.canUse({ name: "sha", nature: "ice" }, target, false);
 }
@@ -290,9 +294,12 @@ const skills = {
 		},
 		trigger: { source: "damageSource" },
 		filter: (e, p) => e.nature && p.checkViceSkill("gz_hanjin_jin_shunliu"),
+		check(e, p) {
+			return canDiscardShunliu(p, e.player) || game.hasPlayer(x => x.isLinked() && canDiscardShunliu(p, x));
+		},
 		async content(e, t, p) {
 			for (const x of [t.player, ...game.filterPlayer(x => x.isLinked()).sortBySeat()]) {
-				if (x.isIn() && x.countDiscardableCards(p, "he")) await p.discardPlayerCard(x, "he", true);
+				if (canDiscardShunliu(p, x)) await p.discardPlayerCard(x, "he", true);
 			}
 		},
 	},
