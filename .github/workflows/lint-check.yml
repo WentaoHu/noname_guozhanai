@@ -32,5 +32,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
 
+      - name: 国战 AI 架构检查
+        run: node --test tests/guozhan/ai-architecture.test.mjs
+
       - name: Run ESLint
         run: pnpm --filter "...[${{ github.base_ref }}]" --filter "!./" lint
