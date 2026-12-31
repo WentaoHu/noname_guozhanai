@@ -51,8 +51,7 @@ test("关闭应变只删除铜雀与应变标签，合纵保留",()=>{
  b[0][4].push("tamper");assert.ok(!buildHanjinPile(all,true)[0][4].includes("tamper"));
 });
 
-import { resolveHanjinCardArt } from "../../apps/core/mode/guozhan/src/info/hanjinCardArt.js";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 test("汉晋势备始终关闭应变、替换晋装备且保留合纵",()=>{
  for(let mask=0;mask<64;mask++){
   const active=all.filter((_,i)=>mask&(1<<i));
@@ -64,14 +63,12 @@ test("汉晋势备始终关闭应变、替换晋装备且保留合纵",()=>{
   }
  }
 });
-test("两套汉晋牌堆的完整牌面与原生插画均有对应素材",()=>{
- const nativeArt=new Set(["jiu","sha","tao","chiling","gz_hj_xuehai_mowangzun"]);
- const cards=[...hanjinBasePile,...buildHanjinPile([],false)];
- for(const [, , name,nature,tags] of cards){
-  const fullFace=resolveHanjinCardArt(name,nature,tags);
-  assert.equal(Boolean(fullFace),!nativeArt.has(name),name);
-  const path=fullFace??`image/card/${name}.png`;
-  assert.ok(existsSync(new URL("../../apps/core/"+path,import.meta.url)),path);
+test("两套汉晋牌堆与君主装备替换牌均有原生插画",()=>{
+ const file=name=>new URL(`../../apps/core/image/card/${name}.png`,import.meta.url);
+ const cards=[...hanjinBasePile,...buildHanjinPile([],false),...buildHanjinShibeiPile([],false)];
+ for(const name of new Set(cards.map(card=>card[2]))) assert.ok(existsSync(file(name)),name);
+ for(const name of Object.keys(hanjinLordEquipment)) {
+  const image=readFileSync(file(name));
+  assert.equal(image.readUInt32BE(16),image.readUInt32BE(20),name);
  }
- assert.notEqual(resolveHanjinCardArt("wuxie",null,["guo"]),resolveHanjinCardArt("wuxie"));
 });

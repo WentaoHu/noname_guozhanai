@@ -9,26 +9,33 @@ try {
 	await page.addInitScript(() => localStorage.setItem("gplv3_noname_alerted", "true"));
 	await page.goto(origin + "/");
 	const manifest = await page.evaluate(async () => (await fetch("/game/asset.json")).json());
-	assert.equal(manifest.filter(path => path.startsWith("image/guozhan/card/")).length, 82);
+	assert.equal(manifest.some(path => path.startsWith("image/guozhan/card/")), false);
 	const dialog = page.locator(".deck-panel");
 	const gallery = dialog.locator(".card-gallery");
 	const cards = () => gallery.locator(".card");
 	const equipment = name => gallery.locator('[data-card-name="' + name + '"]');
 	const button = name => dialog.getByRole("button", { name, exact: true });
-	const nativeArt = ["jiu", "sha", "tao", "chiling", "gz_hj_xuehai_mowangzun"];
-	async function checkHanjinArt() {
-		assert.deepEqual(await gallery.locator(".card:not(.complete-face)").evaluateAll(nodes =>
-			[...new Set(nodes.map(node => node.dataset.cardName))].sort()), [...nativeArt].sort());
-		for (const name of nativeArt) {
-			const illustrations = await equipment(name).evaluateAll(nodes => nodes.map(node => ({
-				name: getComputedStyle(node.querySelector(".name")).display,
-				image: getComputedStyle(node.querySelector(".image")).backgroundImage,
-			})));
-			assert.ok(illustrations.length && illustrations.every(art =>
-				art.name !== "none" && art.image.includes(`/image/card/${name}.png`)), name);
+	async function checkNativeArt(scope) {
+		assert.equal(await scope.locator(".card.complete-face").count(), 0);
+		const illustrations = await scope.locator(".card").evaluateAll(nodes => nodes.map(node => ({
+			id: node.dataset.cardName,
+			name: getComputedStyle(node.querySelector(".name")).display,
+			image: getComputedStyle(node.querySelector(".image")).backgroundImage,
+		})));
+		assert.ok(illustrations.length);
+		for (const art of illustrations) {
+			assert.notEqual(art.name, "none", art.id);
+			assert.match(art.image, /\/image\/card\/[^/]+\.png/, art.id);
 		}
-		assert.equal(await gallery.locator(".card.complete-face > .image").evaluateAll(nodes =>
-			nodes.every(node => getComputedStyle(node).backgroundImage.includes("/image/guozhan/card/"))), true);
+		await scope.locator(".card > .image").evaluateAll(async nodes => {
+			const urls = new Set(nodes.map(node => getComputedStyle(node).backgroundImage.match(/^url\("?(.*?)"?\)$/)[1]));
+			await Promise.all([...urls].map(async url => {
+				const img = new Image();
+				img.src = url;
+				await img.decode();
+				if (!img.naturalWidth) throw new Error("Missing image: " + url);
+			}));
+		});
 	}
 
 	await page.locator('#splash [aria-label="牌堆"]').click();
@@ -44,20 +51,18 @@ try {
 	const art = await equipment("gz_han_chixiao").evaluate(node => ({
 		completeFace: node.classList.contains("complete-face"),
 		name: getComputedStyle(node.querySelector(".name")).display,
-		range: getComputedStyle(node.querySelector(".printed-range")).display,
-		info: getComputedStyle(node.querySelector(".info")).left,
-		size: getComputedStyle(node.querySelector(".image")).backgroundSize,
+		range: node.querySelector(".range").textContent,
+		info: node.querySelector(".info").textContent,
 		image: getComputedStyle(node.querySelector(".image")).backgroundImage,
 		width: node.offsetWidth,
 		height: node.offsetHeight,
 		cardid: node.cardid,
 	}));
-	assert.equal(art.completeFace, true);
-	assert.equal(art.name, "none");
-	assert.equal(art.range, "none");
-	assert.equal(art.size, "100% 100%");
-	assert.match(art.image, /gz_han_chixiao\.png/);
-	assert.equal(art.info, "5px");
+	assert.equal(art.completeFace, false);
+	assert.notEqual(art.name, "none");
+	assert.match(art.range, /范围.*3/);
+	assert.match(art.info, /♥.*9/);
+	assert.match(art.image, /\/image\/card\/gz_han_chixiao\.png/);
 	assert.equal(art.width, 104);
 	const expectedHeight = await page.evaluate(async () => {
 		const { game, lib } = await import("/noname.js");
@@ -86,7 +91,7 @@ try {
 	assert.equal(await cards().count(), shibeiCount);
 	assert.equal(await equipment("tongque").count(), 0);
 	assert.equal(await dialog.getByRole("checkbox", {name:"启用应变"}).count(), 0);
-	await checkHanjinArt();
+	await checkNativeArt(gallery);
 	await button("汉晋应变").click();
 	await equipment("gz_hj_dragon_phoenix").waitFor();
 	const hanjinCount = await page.evaluate(async () => {
@@ -94,26 +99,18 @@ try {
 		return buildHanjinPile(["wei","shu","wu","qun","han"], false).length;
 	});
 	assert.equal(await cards().count(), hanjinCount);
-	await checkHanjinArt();
+	await checkNativeArt(gallery);
 	assert.equal(await equipment("gz_hj_zouyu_fan").count(), 0);
 	assert.equal(await equipment("huxinjing").count(), 1);
 	assert.equal(await equipment("tongque").count(), 1);
 	assert.ok(await gallery.locator(".cardtag").count() > 0);
-	// Every background file shown by the live renderer must be loadable.
-	await gallery.locator(".card > .image").evaluateAll(async images => {
-		const urls = new Set(images.map(node => getComputedStyle(node).backgroundImage.match(/^url\("?(.*?)"?\)$/)?.[1]).filter(Boolean));
-		await Promise.all([...urls].map(async url => {
-			const img = new Image();
-			img.src = url;
-			await img.decode();
-			if (!img.naturalWidth) throw new Error("Missing image: " + url);
-		}));
-	});
 	await dialog.getByRole("button", {name: /^君主装备 ·/}).click();
 	const lordCards = dialog.locator(".lord-grid .equip");
 	assert.equal(await lordCards.count(), 14);
-	assert.equal(await dialog.locator(".lord-grid .card.complete-face").count(), 13);
-	assert.equal(await dialog.locator('.lord-grid .card[data-card-name="gz_hj_xuehai_mowangzun"]:not(.complete-face)').count(), 1);
+	for (const id of await lordCards.locator(".card").evaluateAll(nodes => nodes.map(node => node.dataset.cardName))) {
+		assert.ok(manifest.includes(`image/card/${id}.png`), id);
+	}
+	await checkNativeArt(dialog.locator(".lord-grid"));
 	const columns = await lordCards.evaluateAll(nodes => new Set(nodes.map(node => node.getBoundingClientRect().left)).size);
 	assert.ok(columns > 1, "desktop lord cards auto-wrap across columns");
 	const dragon = lordCards.filter({ hasText: "飞龙夺凤" });
@@ -132,7 +129,7 @@ try {
 	assert.ok(await dialog.locator(".deck-scroll").evaluate(node => node.scrollWidth <= node.clientWidth + 1), "mobile grid has no horizontal overflow");
 	await button("关闭").click();
 	assert.equal(await dialog.isVisible(), false);
-	console.log("Deck preview: legacy/HanJin cards, complete faces, live replacement, adaptation toggle, image loading, responsive lord grid passed");
+	console.log("Deck preview: native HanJin illustrations, live replacement, adaptation toggle, image loading, responsive lord grid passed");
 } finally {
 	await browser.close();
 }
