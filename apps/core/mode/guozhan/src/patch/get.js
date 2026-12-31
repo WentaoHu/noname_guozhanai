@@ -588,7 +588,7 @@ export class GetGuozhan extends Get {
 			general: (id, slot, base) => get.guozhanGeneral(id, slot, null, base),
 			synergy: (a, b) => get.guozhanPairSynergy(a, b),
 			health: (main, deputy) => draftHealth(lib.character[main], lib.character[deputy],
-				_status.connectMode ? "pingjun" : get.config("double_hp"),
+				"pingjun",
 				lib.element.player.getInitialMaxHpBonus.call(null, main, deputy)),
 			perfectPair: (main, deputy) => lib.element.player.perfectPair.call({ name1: main, name2: deputy }),
 			randomFallback: (names, random) => get.guozhanRandomChoice(names, random),

@@ -5,7 +5,7 @@ import { chooseReveal, revealControls } from "./reveal.js";
 function rewards(p) {
 	// Mirror $showCharacter and the two non-stacking mark events, without firing them.
 	if (p.viceChanged) return { first: 0, completion: 0 };
-	const mode = _status.connectMode ? lib.configOL.initshow_draw : get.config("initshow_draw");
+	const mode = _status.connectMode ? lib.configOL.initshow_draw : "mark";
 	const first = !_status.initshown && !_status.overing && mode !== "off" && p.isAlive() && _status.mode !== "mingjiang";
 	let completion = 0;
 	if (!p._mingzhied) {

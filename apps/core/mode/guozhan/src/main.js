@@ -10,6 +10,7 @@ import { guozhanFactions, guozhanCharacterFactions } from "./pool.js";
  * @type {ContentFuncByAll}
  */
 export const start = async (event, trigger, player) => {
+	let playerFirst;
 	// 首先检查是否在播放录像
 	const playback = localStorage.getItem(lib.configprefix + "playback");
 
@@ -214,8 +215,10 @@ export const start = async (event, trigger, player) => {
 			await _status.brawl.chooseCharacterBefore();
 		}
 
+		playerFirst = game.players.randomGet();
+		const seat = get.seatTranslation(get.distance(playerFirst, game.me, "absolute"));
 		// @ts-expect-error 祖宗之法就是这么写的
-		await game.chooseCharacter();
+		await game.chooseCharacter().set("guozhanSeat", seat);
 	}
 
 	// 后面暂时不加注释了，等重构吧
@@ -223,24 +226,7 @@ export const start = async (event, trigger, player) => {
 		_status.coinCoeff = get.coinCoeff([game.me.name1, game.me.name2]);
 	}
 
-	let playerFirst;
-	// @ts-expect-error 祖宗之法就是这么写的
-	if (_status.cheat_seat) {
-		// @ts-expect-error 祖宗之法就是这么写的
-		let seat = _status.cheat_seat.link;
-		if (seat == 0) {
-			playerFirst = game.me;
-		} else {
-			playerFirst = game.players[game.players.length - seat];
-		}
-		if (!playerFirst) {
-			playerFirst = game.me;
-		}
-		// @ts-expect-error 祖宗之法就是这么写的
-		delete _status.cheat_seat;
-	} else {
-		playerFirst = game.players[Math.floor(Math.random() * game.players.length)];
-	}
+	playerFirst ??= game.players.randomGet();
 
 	broadcastAll(() => game.preloadGuozhanAudio());
 	await event.trigger("gameStart");

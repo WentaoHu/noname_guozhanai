@@ -238,24 +238,6 @@
 	text-align: center;
 }
 
-#window.guozhan-portrait #arena.choose-character table.add-setting {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: center;
-	gap: 6px;
-	padding: 8px 0 0;
-}
-
-#window.guozhan-portrait #arena.choose-character .add-setting > .tdnode {
-	box-sizing: border-box;
-	flex: 0 1 11%;
-	height: 53px;
-	line-height: 53px;
-	font-size: 23px !important;
-	margin: 0 !important;
-	padding: 0 !important;
-}
-
 #window.guozhan-portrait #arena.choose-character .button.character.newstyle > .name {
 	font-size: 23px;
 	line-height: 1.1;
