@@ -15,6 +15,21 @@ try {
 	const cards = () => gallery.locator(".card");
 	const equipment = name => gallery.locator('[data-card-name="' + name + '"]');
 	const button = name => dialog.getByRole("button", { name, exact: true });
+	const nativeArt = ["jiu", "sha", "tao", "chiling", "gz_hj_xuehai_mowangzun"];
+	async function checkHanjinArt() {
+		assert.deepEqual(await gallery.locator(".card:not(.complete-face)").evaluateAll(nodes =>
+			[...new Set(nodes.map(node => node.dataset.cardName))].sort()), [...nativeArt].sort());
+		for (const name of nativeArt) {
+			const illustrations = await equipment(name).evaluateAll(nodes => nodes.map(node => ({
+				name: getComputedStyle(node.querySelector(".name")).display,
+				image: getComputedStyle(node.querySelector(".image")).backgroundImage,
+			})));
+			assert.ok(illustrations.length && illustrations.every(art =>
+				art.name !== "none" && art.image.includes(`/image/card/${name}.png`)), name);
+		}
+		assert.equal(await gallery.locator(".card.complete-face > .image").evaluateAll(nodes =>
+			nodes.every(node => getComputedStyle(node).backgroundImage.includes("/image/guozhan/card/"))), true);
+	}
 
 	await page.locator('#splash [aria-label="牌堆"]').click();
 	await gallery.waitFor();
@@ -71,8 +86,7 @@ try {
 	assert.equal(await cards().count(), shibeiCount);
 	assert.equal(await equipment("tongque").count(), 0);
 	assert.equal(await dialog.getByRole("checkbox", {name:"启用应变"}).count(), 0);
-	assert.equal(await gallery.locator(".card:not(.complete-face)").count(), 0);
-	assert.equal(await gallery.locator(".card > .image").evaluateAll(nodes => nodes.every(node => getComputedStyle(node).backgroundImage.includes("/image/guozhan/card/"))), true);
+	await checkHanjinArt();
 	await button("汉晋应变").click();
 	await equipment("gz_hj_dragon_phoenix").waitFor();
 	const hanjinCount = await page.evaluate(async () => {
@@ -80,8 +94,7 @@ try {
 		return buildHanjinPile(["wei","shu","wu","qun","han"], false).length;
 	});
 	assert.equal(await cards().count(), hanjinCount);
-	assert.equal(await gallery.locator(".card:not(.complete-face)").count(), 0);
-	assert.equal(await gallery.locator(".card > .image").evaluateAll(nodes => nodes.every(node => getComputedStyle(node).backgroundImage.includes("/image/guozhan/card/"))), true);
+	await checkHanjinArt();
 	assert.equal(await equipment("gz_hj_zouyu_fan").count(), 0);
 	assert.equal(await equipment("huxinjing").count(), 1);
 	assert.equal(await equipment("tongque").count(), 1);
@@ -99,7 +112,8 @@ try {
 	await dialog.getByRole("button", {name: /^君主装备 ·/}).click();
 	const lordCards = dialog.locator(".lord-grid .equip");
 	assert.equal(await lordCards.count(), 14);
-	assert.equal(await dialog.locator(".lord-grid .card.complete-face").count(), 14);
+	assert.equal(await dialog.locator(".lord-grid .card.complete-face").count(), 13);
+	assert.equal(await dialog.locator('.lord-grid .card[data-card-name="gz_hj_xuehai_mowangzun"]:not(.complete-face)').count(), 1);
 	const columns = await lordCards.evaluateAll(nodes => new Set(nodes.map(node => node.getBoundingClientRect().left)).size);
 	assert.ok(columns > 1, "desktop lord cards auto-wrap across columns");
 	const dragon = lordCards.filter({ hasText: "飞龙夺凤" });

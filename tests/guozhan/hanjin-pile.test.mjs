@@ -64,13 +64,14 @@ test("汉晋势备始终关闭应变、替换晋装备且保留合纵",()=>{
   }
  }
 });
-test("两套汉晋牌堆每种实际牌面均有 FreeKill 原图",()=>{
+test("两套汉晋牌堆的完整牌面与原生插画均有对应素材",()=>{
+ const nativeArt=new Set(["jiu","sha","tao","chiling","gz_hj_xuehai_mowangzun"]);
  const cards=[...hanjinBasePile,...buildHanjinPile([],false)];
  for(const [, , name,nature,tags] of cards){
-  const path=resolveHanjinCardArt(name,nature,tags);
-  assert.ok(path,name);
+  const fullFace=resolveHanjinCardArt(name,nature,tags);
+  assert.equal(Boolean(fullFace),!nativeArt.has(name),name);
+  const path=fullFace??`image/card/${name}.png`;
   assert.ok(existsSync(new URL("../../apps/core/"+path,import.meta.url)),path);
  }
  assert.notEqual(resolveHanjinCardArt("wuxie",null,["guo"]),resolveHanjinCardArt("wuxie"));
- for(const nature of ["fire","ice","thunder"])assert.notEqual(resolveHanjinCardArt("sha",nature),resolveHanjinCardArt("sha"));
 });
