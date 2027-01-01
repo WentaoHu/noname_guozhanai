@@ -1,3 +1,4 @@
+import { pairedTrace } from "./paired-trace.mjs";
 // Test-only AI adapters. The shipped engine never imports this module.
 // A policy receives the engine's score and decision kind, NOT a game snapshot.
 export function createPolicyRegistry() {
@@ -29,18 +30,20 @@ export const strategies = Object.freeze(testPolicies().versions());
 
 // Per-game seed + purpose/seat/decision sequence. Scope is synchronous; never
 // hold an RNG override across await. Deck creation and wash share deck RNG.
-export function createRandomStreams(seed, fallback = Math.random) {
+export function createRandomStreams(seed, fallback = Math.random, trace) {
 	const states = new Map();
 	let current = "world";
 	function random() {
 		if (seed == null) return fallback();
-		if (!states.has(current)) {
+		const key = current === "world" && trace ? trace.world() : current;
+		if (!states.has(key)) {
 			let hash = seed >>> 0;
-			for (const char of current) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
-			states.set(current, hash >>> 0);
+			for (const char of key) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+			states.set(key, hash >>> 0);
 		}
-		const state = (states.get(current) + 0x6d2b79f5) >>> 0;
-		states.set(current, state);
+		const state = (states.get(key) + 0x6d2b79f5) >>> 0;
+		states.set(key, state);
+		trace?.draw(key, state);
 		let t = Math.imul(state ^ (state >>> 15), state | 1);
 		t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
 		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
@@ -123,6 +126,7 @@ function candidateName(kind, item, actor, get, seatOf) {
 	if (kind === "chooseCard" && actor && get.owner?.(item) === actor) {
 		return { type: "ownCard", name: item.name, suit: item.suit, number: item.number, nature: item.nature ?? null };
 	}
+	if (kind === "chooseButton" && Array.isArray(item.link) && item.link[0] === "军令") return { type: "order", value: item.link[2] };
 	if (kind === "chooseButton" && typeof item.link === "string") return { type: "option", value: item.link };
 	return { type: kind === "chooseButton" ? "button" : "card" };
 }
@@ -134,8 +138,17 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 	if (options.compare) registry.resolvePolicy(options.compare);
 	const versions = registry.versions();
 	const originalRandom = Math.random;
-	const streams = createRandomStreams(options.seed, originalRandom);
+	const trace = options.diagnostics && pairedTrace({ game, ui, lib, eventIndex, seatOf: p => seatOf(p) });
+	const streams = createRandomStreams(options.seed, originalRandom, trace);
 	if (options.seed != null) Math.random = streams.random;
+	if (trace) {
+		// onfree runs this menu at a wall-clock dependent game event. Its
+		// virtual cards and visual choices cannot consume gameplay RNG.
+		const menu = ui.create.menu;
+		ui.create.menu = function (...args) {
+			return streams.scope("menu", () => menu.apply(this, args));
+		};
+	}
 	const limit = options.traceLimit ?? 50000;
 	const decisions = [], draftOffers = new Map(), counters = new Map(), sequences = new Map();
 	const seats = new Map();
@@ -149,6 +162,7 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 		}
 	};
 	if (options.trace) get.guozhanRecordPlan = (actor, result, ms) => {
+		if (trace) trace.plan(activeDecision, actor, result, ms);
 		if (activeDecision?.seat === seatOf(actor)) activeDecision.plan = { version: "AI-10", ...result, ms };
 	};
 	const assigned = (seat, draft = false) => seat && (draft ? options.stage === "draft" : initial && options.stage !== "draft") ? strategyFor(options, seat, versions) : { id: "baseline", version: versions.baseline };
@@ -174,10 +188,10 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 		const sequence = (sequences.get(purpose) ?? 0) + 1;
 		sequences.set(purpose, sequence);
 		const previous = activeDecision;
-		const context = { seat, sequence, id: ++currentDecision };
+		const context = { seat, sequence, id: ++currentDecision, stream: purpose + ":" + sequence };
 		activeDecision = context;
 		if (registry.router) registry.active = context;
-		try { return streams.scope(purpose + ":" + sequence, () => fn(context), true); }
+		try { return streams.scope(context.stream, () => fn(context), true); }
 		finally {
 			activeDecision = previous;
 			if (registry.router) registry.active = previous;
@@ -238,6 +252,7 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 			...metadata, candidates: [], selected: [], recordingMs: 0,
 			scoreComponents: "engine-total-only",
 		};
+		if (trace) trace.begin(entry, event, context);
 		decisions.push(entry);
 		return { metadata, entry };
 	}
@@ -333,6 +348,7 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 								.sort((a, b) => b.components.policyTotal - a.components.policyTotal).map(c => c.seat);
 						}
 						if (context.common) entry.common = context.common;
+						if (trace) trace.end(entry);
 						if (context.plan) entry.plan = context.plan;
 						entry.accepted = accepted;
 						entry.selected = selected;
@@ -379,6 +395,7 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 							if (row.entry) meter(row.entry, () => {
 								row.entry.candidates = draft ? draftOffers.get(actor) ?? [] : event.name === "chooseBool" ? [false, true] : (event.controls ?? []).slice();
 								if (context.common) row.entry.common = context.common;
+								if (trace) trace.end(row.entry);
 								row.entry.selected = selected;
 								row.entry.scoreComponents = "unavailable";
 							});
@@ -419,7 +436,7 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 		scopeOpening: (purpose, fn) => streams.scope("opening:" + purpose, fn),
 		failureContext() { return { eventIndex: eventIndex(), lastDecision, recentDecisions: decisions.slice(-5) }; },
 		snapshot(since = 0) {
-			return { ...(registry.router && { common: registry.router.snapshot() }), engineVersion: lib.version ?? engineVersion, packs: options.packs ?? null, pool: options.pool ?? null,
+			return { ...(trace && { trace: trace.snapshot() }), ...(registry.router && { common: registry.router.snapshot() }), engineVersion: lib.version ?? engineVersion, packs: options.packs ?? null, pool: options.pool ?? null,
 				opening: initial && { ...initial, pile }, ending, calls: [...counters.values()],
 				actionSequence: { count: actionCount, digest: hex(actionHash) },
 				decisions: decisions.slice(since), decisionCount: decisions.length, omitted };

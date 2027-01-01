@@ -1,3 +1,4 @@
+import { decisionEvidence, diagnose, traceSummary } from "./paired-diagnosis.mjs";
 import { validateCommon } from "./common-refs.mjs";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual as equal } from "node:util";
@@ -20,11 +21,17 @@ function validate(row, fixture, config) {
 	if (!row) return "missing";
 	if (row.status !== "ok") return row.status ?? "exception";
 	if (row.errors?.length || row.omitted || !row.actionSequence?.count || !row.engineVersion || !Array.isArray(row.decisions)) return "incomplete";
+	if (config.diagnostics && (!row.trace || !["opening", "draws", "actions", "ambient", "plans"].every(k => Array.isArray(row.trace[k])) ||
+		row.decisions.some(d => !d.visible || !d.stream || !Number.isInteger(d.actionStart) ||
+			!Number.isInteger(d.drawStart) || !Number.isInteger(d.drawEnd) || d.drawEnd < d.drawStart ||
+			d.drawEnd > row.trace.draws.length || d.actionStart > row.trace.actions.length))) return "missing-trace";
 	if (config.difficulty != null && row.difficulty !== config.difficulty) return "difficulty";
 	if (row.seed !== fixture.seed || !equal(row.assignments, fixture.assignments) || !equal(row.sides, fixture.sides)) return "assignment";
 	if (config.common) {
 		const failure = validateCommon(row, config);
 		if (failure) return failure;
+		if (config.diagnostics && row.decisions.some(d => d.kind !== "chooseCharacter" &&
+			(!d.seat || !same(d.policy, config.policies[fixture.sides[d.seat - 1]])))) return "policy";
 	}
 	const { opening, deck, ending } = row;
 	if (!deck?.exact || deck.mode !== config.deck || deck.adaptation !== config.adaptation ||
@@ -71,7 +78,7 @@ function compare(left, right, config) {
 	if (config.aa && (left.shadow?.differences || right.shadow?.differences || drift)) return "aa-mismatch";
 	// If neither adapter ever changed the engine score, a different trajectory
 	// cannot be credited to the replacement. Check all seats, even in focal.
-	if (drift && !config.common && [left, right].every(row => row.metrics.every(m => m.changed === 0))) return "unexplained-drift";
+	if (drift && !config.diagnostics && !config.common && [left, right].every(row => row.metrics.every(m => m.changed === 0))) return "unexplained-drift";
 	return null;
 }
 
@@ -126,7 +133,8 @@ export function compact(row, stage, tuning = false) {
 		m.calls = callsFor(row, m.seat, stage).reduce((n, c) => n + c.effectiveCalls, 0);
 	}
 	// The full trace stays in the leg file. Keep the cross-leg action keys only.
-	const decisions = row.decisions.map(({ candidates, plan, ...d }) => d);
+	const decisions = row.decisions.map(({ candidates, plan, ...d }) => row.trace ?
+		{ ...d, evidence: decisionEvidence({ ...d, candidates, plan }) } : d);
 	const { revealDecisions, observations, ...rest } = row;
 	const calibration = calibrate(observations);
 	return { ...rest, decisions, shadow, calibration };
@@ -135,7 +143,7 @@ export function compact(row, stage, tuning = false) {
 export function pairedReport({ fixtures, config, protocol: p }, rows) {
 	if (fixtures.length !== config.games || fixtures.length % 2 ||
 		new Set(fixtures.filter(j => j.leg === 0).map(j => j.seed)).size !== fixtures.length / 2) throw Error("Incomplete manifest or reused seed");
-	const groups = [], valid = [], all = { A: [], B: [] }, missing = [0, 0], reasons = {};
+	const groups = [], valid = [], completeScores = [], all = { A: [], B: [] }, missing = [0, 0], reasons = {};
 	const index = new Map(rows.map(r => [r.group + "/" + r.leg, r]));
 	if (index.size !== rows.length) throw Error("Duplicate leg");
 	const shadow = { calls: 0, errors: 0, passes: 0, differences: 0, ms: 0 };
@@ -143,34 +151,55 @@ export function pairedReport({ fixtures, config, protocol: p }, rows) {
 		const jobs = fixtures.slice(i, i + 2), { group, seed, rerun } = jobs[0];
 		const pair = jobs.map(j => index.get(j.group + "/" + j.leg));
 		const failures = pair.map((row, leg) => validate(row, jobs[leg], config));
-		const reason = failures.find(Boolean) ?? compare(...pair, config);
+		let reason = failures.find(Boolean) ?? compare(...pair, config);
+		let diagnosis;
+		if (config.diagnostics) {
+			if (reason && reason !== "aa-mismatch") {
+				const status = reason.startsWith("opening") ? "opening-mismatch" : reason === "timeout" ? "fallback" : "unresolved";
+				diagnosis = { status, issue: reason };
+			} else {
+				diagnosis = diagnose(...pair, config);
+				if (config.aa && diagnosis.status !== "identical") reason = "aa-mismatch";
+				else if (diagnosis.status === "early-drift") reason = "unexplained-drift";
+				else if (diagnosis.issue === "policy") reason = "policy";
+			}
+		}
 		const legs = pair.map((row, leg) => {
 			if (failures[leg]) missing[leg]++;
 			if (!row) return null;
 			const { status, file, ms, engineVersion, deck, actionSequence, ending, calls, shadow: stats } = row;
 			if (stats) for (const key in shadow) shadow[key] += key === "errors" ? stats.errors.length : stats[key];
-			return { status, file, ms, engineVersion, deck, actionSequence, ending, calls, ...(row.common && { common: row.common }), shadow: stats, calibration: row.calibration, difficulty: row.difficulty };
+			return { status, file, ms, engineVersion, deck, actionSequence, ending, calls, ...(row.common && { common: row.common }), ...(Array.isArray(row.trace?.plans) && !failures[leg] && { trace: traceSummary(row.trace) }), shadow: stats, calibration: row.calibration, difficulty: row.difficulty };
 		});
-		const entry = { group, seed, rerun, reason, failures, legs };
+		const entry = { group, seed, rerun, reason, failures, legs, ...(diagnosis && { diagnosis }) };
 		groups.push(entry);
 		if (reason) {
 			if (reason === "unexplained-drift" || reason === "aa-mismatch") entry.drift = difference(...pair, config);
 			reasons[reason] = (reasons[reason] ?? 0) + 1;
-			continue;
+			// Include every complete, scorable assignment in a second estimate,
+			// even when the opening, policy, trace or call audit failed.
+			if (!config.diagnostics || !pair.every((row, leg) => row?.status === "ok" && row.seed === seed &&
+				equal(row.sides, jobs[leg].sides) && row.metrics?.length === 8 && row.ending?.seats?.length === 8 &&
+				row.ending.seats.every((s, j) => s.seat === j + 1 && ["win", "draw", "loss"].includes(s.outcome)) &&
+				row.metrics.every((m, j) => m.seat === j + 1))) continue;
 		}
 		if (config.experiment) entry.opening = createHash("sha256").update(openingKey(pair[0], config)).digest("hex");
-		entry.divergence = difference(...pair, config);
+		if (!reason) entry.divergence = difference(...pair, config);
 		const samples = { A: [], B: [] };
 		for (const row of pair) {
 			for (const [j, m] of row.metrics.entries()) {
 				if (config.mode === "focal" && j !== (group - 1) % 8) continue;
 				const side = row.sides[j], end = row.ending.seats[j];
 				const sample = { ...m, ...end, points: p[end.outcome], first: m.seat === row.opening.firstSeat };
-				all[side].push(sample);
+				if (!reason) all[side].push(sample);
 				samples[side].push(sample);
 			}
 		}
-		entry.scores = both(side => summarize(samples[side]));
+		const scores = both(side => summarize(samples[side]));
+		completeScores.push(scores);
+		if (config.diagnostics) entry.assignedDelta = scores.B.points - scores.A.points;
+		if (reason) continue;
+		entry.scores = scores;
 		entry.delta = entry.scores.B.points - entry.scores.A.points;
 		valid.push(entry.scores);
 	}
@@ -179,7 +208,7 @@ export function pairedReport({ fixtures, config, protocol: p }, rows) {
 	const intervals = bootstrap(valid, p);
 	const complete = ratio(n, groups.length);
 	const biased = (groups.length - n) / groups.length > p.maxMissing || Math.abs(missing[0] - missing[1]) / groups.length > p.maxImbalance;
-	const verified = !Object.keys(reasons).some(k => k.startsWith("common-")) && sides.every(side => !config.policies[side].commit || totals[side].projections > 0) && !["policy", "assignment", "aa-mismatch", "unexplained-drift", "pool", "deck", "difficulty", "opening-mismatch"].some(k => reasons[k]);
+	const verified = !reasons["missing-trace"] && !Object.keys(reasons).some(k => k.startsWith("common-")) && sides.every(side => !config.policies[side].commit || totals[side].projections > 0) && !["policy", "assignment", "aa-mismatch", "unexplained-drift", "pool", "deck", "difficulty", "opening-mismatch"].some(k => reasons[k]);
 	const conclusion = classify({ interval: intervals?.points.interval, n, biased, verified, aa: config.aa,
 		p95: totals.B.decisionMs.p95, guards: !config.common && (!config.shadow || (shadow.calls > 0 && !shadow.errors && (!config.aa || !shadow.differences))) }, p);
 	if (config.experiment) {
@@ -193,7 +222,12 @@ export function pairedReport({ fixtures, config, protocol: p }, rows) {
 				[key, all[side].reduce((sum, m) => sum + m.uses[key], 0)]));
 		}
 	}
-	return { validPairs: n, complete, missing, biased, verified, reasons, totals, bySeat: by("seat"), byFirst: by("first"), byFaction: by("identity"),
+	const sensitivity = config.diagnostics && {
+		n: completeScores.length,
+		delta: ratio(completeScores.reduce((sum, s) => sum + s.B.points - s.A.points, 0), completeScores.length),
+		interval: bootstrap(completeScores, p)?.points.interval ?? null,
+	};
+	return { ...(sensitivity && { sensitivity }), validPairs: n, complete, missing, biased, verified, reasons, totals, bySeat: by("seat"), byFirst: by("first"), byFaction: by("identity"),
 		delta: n ? totals.B.points - totals.A.points : null, intervals, shadow, conclusion, groups };
 }
 

@@ -17,7 +17,7 @@ async function play(browser, fixture, config, modules) {
 	const errors = [], diagnostics = createDiagnostics(100);
 	const row = { ...fixture, errors };
 	const { deck, selected, adaptation, stage, strategy, compare, shadow, timeout } = config;
-	const experiment = { ...fixture, paired: true, common: config.common, policies: config.policies, stage, strategy, compare, shadow, trace: true };
+	const experiment = { ...fixture, paired: true, diagnostics: config.diagnostics, common: config.common, policies: config.policies, stage, strategy, compare, shadow, trace: true };
 	const page = await browser.newPage({ serviceWorkers: "block" });
 	async function run() {
 		page.on("pageerror", e => errors.push(e.message));
@@ -58,10 +58,10 @@ async function play(browser, fixture, config, modules) {
 		const result = await page.evaluate(async read => {
 			await window.flushGuozhanDiagnostics();
 			const snapshot = (read ?? window.readAIExperiment)();
-			return { ...snapshot, observations: window.readObservations(), revealDecisions: window.readReveals(), deck: window.readDeck(),
-				...(snapshot.ending && window.readPaired()) };
+			return JSON.stringify({ ...snapshot, observations: window.readObservations(), revealDecisions: window.readReveals(), deck: window.readDeck(),
+				...(snapshot.ending && window.readPaired()) });
 		}, config.common ? reader : null);
-		Object.assign(row, result);
+		Object.assign(row, JSON.parse(result));
 		if (!row.seats) throw Error("Missing initial seats");
 		if (diagnostics.exceptionCount || errors.length) throw Error(diagnostics.exceptionStack ?? "Browser error");
 	}
@@ -74,6 +74,7 @@ async function play(browser, fixture, config, modules) {
 	} catch (error) {
 		row.status = error.name === "TimeoutError" ? "timeout" : "exception";
 		errors.push(error.message);
+		row.diagnostics = diagnostics;
 	} finally {
 		clearTimeout(timer);
 		await page.close().catch(error => { row.status = "exception"; errors.push(error.message); });
@@ -84,6 +85,7 @@ async function play(browser, fixture, config, modules) {
 
 export async function runPaired(values, parallel) {
 	const { config, fixtures } = await pairedPlan(values, parallel);
+	if (config.stage === "play") config.diagnostics = 2;
 	const modules = config.common ? commonSources(config.policies) : focusModules(config);
 	const build = await experimentBuild();
 	if (!build.commit || build.commit !== build.buildCommit) throw Error("Run pnpm test:guozhan:prepare in this checkout");
