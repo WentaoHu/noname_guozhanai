@@ -1,9 +1,10 @@
+import { summarizeOpportunities,variantRecords } from "./opportunities.mjs";
 import { mkdirSync } from "node:fs";
 import { launchBrowser } from "../harness/browser.mjs";
 import { runInSlots,parseParallel } from "../harness/slots.mjs";
-import { generate } from "../variant-cases.mjs";
+import { generate,visible } from "../variant-cases.mjs";
 import { play } from "../variant-engine.mjs";
-import { save } from "../loop/collect.mjs";
+import { save,digest } from "../loop/collect.mjs";
 import { catalog } from "./catalog.mjs";
 
 const [, , dir, parallel] = process.argv;
@@ -22,5 +23,6 @@ try {
 		return { id:q.id, family:q.family, objective:q.rule, calls,visible,action,verdict,rows };
 	});
 	save(dir + "/yongjin.json",rows);
+	save(dir + "/opportunities.json",summarizeOpportunities(variantRecords(rows,visible,digest)));
 	console.log(rows.map(r => [r.id,r.action.accepted,r.verdict]));
 } finally { await browser.close(); }
