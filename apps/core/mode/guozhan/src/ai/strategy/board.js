@@ -125,6 +125,7 @@ export function evaluate(viewer, target, { engine, card, source = viewer, cost, 
 	if (goal.field && source === viewer && slash && get.guozhanStrategyEnabled?.(viewer, "AI-16A") !== false) {
 		const id = game.players.indexOf(target);
 		const plan = intent(goal.field, game.players.indexOf(viewer), action, id);
+		if (plan?.mode === "wait" && viewer.isUnseen() && get.guozhanStrategyEnabled?.(viewer, "AI-16B") !== false) plan.mode = "store";
 		action.intent = plan;
 		// Share AI-15's pressure slot. A known, reachable attack can
 		// outrank an empty seat even without a repeating crossbow.
@@ -135,4 +136,26 @@ export function evaluate(viewer, target, { engine, card, source = viewer, cost, 
 	}
 	const result = scoreTarget(goal, action);
 	return Number.isFinite(result.score) ? { ...result, goal, action } : null;
+}
+
+// Only an ordinary physical counter, on the first response. Never extend
+// the preference to an unknown ally, a counter-counter or a seal payment.
+export function counterIntent(viewer, source, target, card, state) {
+	if (state !== 1 || card.name !== "wanjian" || viewer.hp < 2 || target.hp !== 1 || target.hujia ||
+		!viewer.countCards("h", c => c.name === "wuxie" && get.name(c, viewer) === "wuxie" && lib.filter.cardEnabled(c, viewer, "forceEnable")) || [viewer,source,target].some(p => !p || p.isUnseen()) ||
+		get.guozhanStrategyEnabled?.(viewer,"AI-16B") === false ||
+		get.guozhanStrategyEnabled?.(viewer,"AI-16A") === false) return;
+	const { rows } = board(viewer);
+	const units = forces(viewer, rows);
+	const at = p => units[game.players.indexOf(p)];
+	const self = at(viewer), victim = at(target), attacker = at(source);
+	if (!self || !victim || !attacker || new Set([self.group,victim.group,attacker.group]).size !== 3) return;
+	const field = forecast(units, self, victim);
+	const plan = intent(field, self.index);
+	const leader = field.sides.find(c => c.side === attacker.group);
+	if (!plan || plan.mode === "survive" || plan.primary !== attacker.group || plan.partner !== victim.index ||
+		!leader || field.sides.some(s => s !== leader && s.size >= leader.size) ||
+		target.getEquip(2) || target.countCards("h") !== target.getKnownCards(viewer).length ||
+		responseView(viewer).estimate(target, "shan").pLegal !== 0) return;
+	return { ...plan, threat: attacker.index, target: victim.index, mode: "cooperate", reason: "prevent-third-party-loss", score: 2 };
 }

@@ -32,6 +32,6 @@ export async function verify(q) {
 	const result = await check(q, engine, measure);
 	times.sort((a,b) => a-b);
 	const metrics = { ...result, trace, plans, n: times.length, ms: [times[24], times[47], times.at(-1)] };
-	window.trace.push("METRIC " + JSON.stringify(metrics));
+	window.trace.unshift("METRIC " + JSON.stringify(metrics));
 	if (!result.ok || times[47] > 5 || plans.some(p => p[1] === "error")) throw Error(JSON.stringify(metrics));
 }
