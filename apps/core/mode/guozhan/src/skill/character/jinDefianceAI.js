@@ -1,5 +1,8 @@
 import { get, game } from "noname";
-import { attitudeOf } from "../../ai/queries.js";
+import { isAlly, isEnemy, attitudeOf, ownCount } from "../../ai/queries.js";
+import { response } from "../../ai/knowledge/index.js";
+import { lethal } from "./bianAI.js";
+import { keepCost } from "./quanAI.js";
 
 export function hostile(player, target) {
 	return target === player ? -1 : -attitudeOf(player, target);
@@ -7,7 +10,20 @@ export function hostile(player, target) {
 
 export function prevent(player, target, amount) {
 	if (attitudeOf(player, target) <= 0) return 0;
-	return amount >= target.hp ? 12 : 4 + 2 * amount;
+	return lethal(player, target, amount) ? 12 : 4 + 2 * amount;
+}
+
+export function screenCost(card) {
+	const { player, patient, amount } = get.event();
+	const benefit = prevent(player, patient, amount);
+	if (lethal(player, patient, amount)) return benefit - Math.min(11, keepCost(card, player));
+	if (get.name(card, player) === "tao" && ownCount(player, "tao") === 1) return -1;
+	if (patient.isLinked()) return benefit - keepCost(card, player);
+
+	// 取消当前伤害不会传导。新横置的代价来自后续属性伤害。
+	const exposed = game.filterPlayer(target => target !== patient && target.isLinked() && isAlly(player, target));
+	const fragile = exposed.some(target => lethal(player, target, 1));
+	return benefit - keepCost(card, player) - (fragile ? 4 : Math.min(exposed.length, 2));
 }
 
 export function protectTarget(target) {
@@ -22,9 +38,19 @@ export function saveFaction(player, killer) {
 	return healing > tribute;
 }
 
-export function volley(player, target) {
-	// 从行动者的视角评估合法出杀机会，避免只为解链浪费限定技。
-	return game.hasPlayer(t => target.canUse("sha", t, false) && get.damageEffect(t, target, player) > 0) ? 2 : 0;
+export function volley(player, actor, damage = 1) {
+	const card = { name: "sha", isCard: true };
+	let best = 0;
+	for (const target of game.players) {
+		if (!isEnemy(player, target) || !actor.canUse(card, target, true, false)) continue;
+		const effect = get.damageEffect(target, actor, player);
+		if (effect <= 0) continue;
+		const hit = 1 - (response(player, target, "shan")?.pLegal ?? 0.35);
+		const value = hit * (damage + Math.min(effect, 2) / 4 + (lethal(player, target, damage) ? 1 : 0));
+		best = Math.max(best, value);
+	}
+	// 首次出杀须有足够把握才花限定技，后续已无这项成本。
+	return best > (damage === 1 ? 0.65 : 0) ? best : 0;
 }
 
 export function exchange(player) {

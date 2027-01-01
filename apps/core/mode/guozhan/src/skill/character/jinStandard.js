@@ -1,7 +1,7 @@
 import { isAlly } from "../../ai/queries.js";
 import { lib, game, get, ui, _status } from "noname";
 import {
-	aidCost, bloodCost, conscriptionTarget, contestTarget, counterCost, deflectCost, extraUseTarget, levyCard, levyTarget, linkedTarget,
+	aidCost, bloodCost, chengliuOrder, chengliuTarget, conscriptionTarget, contestTarget, counterCost, deflectCost, extraUseTarget, levyCard, levyTarget, linkedTarget,
 } from "./jinStandardAI.js";
 
 const same = (a, b) => a === b || (!!b && a.isFriendOf(b));
@@ -517,6 +517,8 @@ const skills = {
 		},
 	},
 	chengliu: {
+		mod: { aiOrder: chengliuOrder },
+		linkScore: chengliuTarget,
 		trigger: { player: "useCard1" },
 		priority: 5,
 		filter: e => ["basic", "trick"].includes(get.type(e.card)) && get.tag(e.card, "damage"),
@@ -534,7 +536,7 @@ const skills = {
 				async content(e, t, p) {
 					const list = damageBy(t).map(d => d.player);
 					const targets = await p.chooseTarget("乘流：横置受到伤害的角色", [1, Infinity], (c, p, x) => get.event().list.includes(x) && !x.isLinked())
-						.set("list", list).set("ai", x => -get.attitude(get.player(), x)).forResultTargets();
+						.set("list", list).set("ai", x => lib.skill.gz_hanjin_jin_chengliu.linkScore(get.player(), x)).forResultTargets();
 					if (!targets?.length) return;
 					p.logSkill("gz_hanjin_jin_chengliu", targets);
 					for (const x of targets) await x.link(true);
@@ -543,7 +545,8 @@ const skills = {
 		},
 	},
 	keqing: {
-		...targeted(linkedTarget),
+		...active,
+		ai: { order: active.ai.order, result: { player: linkedTarget } },
 		filterTarget: (_, p, x) => p !== x && x.isLinked(),
 		async content(e, t, p) {
 			// 牌面技能只负责指定目标，结算已建立的关系由独立技能维护。

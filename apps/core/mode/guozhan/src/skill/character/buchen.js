@@ -404,8 +404,12 @@ const skills = {
 	pingjiang: {
 		trigger: { global: "damageBegin4" },
 		filter: (e, p) => ally(p, e.player) && p.countDiscardableCards(p, "he") > 0,
+		cardScore: jinAI.screenCost,
 		async cost(event, trigger, player) {
-			event.result = await player.chooseToDiscard("he", "屏江：弃置一张牌，令" + get.translation(trigger.player) + "横置并防止此伤害").set("benefit", jinAI.prevent(player, trigger.player, trigger.num)).set("ai", card => get.event().benefit - get.value(card)).forResult();
+			// 联机客机从本地注册技能取评分，询问只携带可序列化的输入。
+			event.result = await player.chooseToDiscard("he", "屏江：弃置一张牌，令" + get.translation(trigger.player) + "横置并防止此伤害")
+				.set("patient", trigger.player).set("amount", trigger.num)
+				.set("ai", card => lib.skill.gz_bc_pingjiang.cardScore(card)).forResult();
 		},
 		async content(event, trigger) {
 			await trigger.player.link(true);
@@ -413,11 +417,9 @@ const skills = {
 		},
 	},
 	huilan: {
-		scoreTarget(t) {
-			return jinAI.volley(get.player(), t);
-		},
-		ai: { order: 6, result: { target: jinAI.volley } },
+		ai: { order: 6, result: { target: (p, t) => jinAI.volley(p, t) } },
 		...limited,
+		volleyScore: jinAI.volley,
 		filterTarget: (c, p, t) => ally(p, t) && t.isLinked(),
 		async content(event, trigger, player) {
 			player.awakenSkill(event.name);
@@ -427,12 +429,13 @@ const skills = {
 				used.push(t);
 				await t.link(false);
 				if (!t.isIn() || !t.hasUseTarget(sha, true, false)) break;
-				const use = t.chooseUseTarget(sha, true, false);
-				use.set("addCount", false);
+				const use = t.chooseUseTarget(sha, true, false)
+					.set("ai", target => get.guozhanAttackScore(get.player(), target, { name: "sha", isCard: true }));
 				if (used.length > 1) use.set("oncard", () => { get.event().baseDamage++; });
 				await use;
 				if (!t.hasHistory("sourceDamage", e => e.getParent("chooseUseTarget") === use) || !player.isIn()) break;
-				const result = await player.chooseTarget("回澜：继续重置一名同势力角色，令其使用伤害+1的杀", (c, p, target) => target.isLinked() && p.isFriendOf(target) && !get.event().used.includes(target)).set("used", used).set("ai", t => lib.skill.gz_bc_huilan.scoreTarget(t)).forResult();
+				const result = await player.chooseTarget("回澜：继续重置一名同势力角色，令其使用伤害+1的杀", (c, p, target) => target.isLinked() && p.isFriendOf(target) && !get.event().used.includes(target))
+					.set("used", used).set("ai", target => lib.skill.gz_bc_huilan.volleyScore(get.player(), target, 2)).forResult();
 				t = result.targets?.[0];
 			}
 		},

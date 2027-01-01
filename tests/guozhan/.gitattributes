@@ -1,0 +1,3 @@
+# Keep the offline replay protocol digest identical across Windows and Linux.
+common-loop.mjs text eol=lf
+loop/*.mjs text eol=lf

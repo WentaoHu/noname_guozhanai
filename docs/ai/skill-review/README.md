@@ -14,6 +14,8 @@
 
 [SKILL-03 全池复核](final.md)记录当前主线的行为、配对结果和未决项。[现行场景索引](scenes.jsonl)独立编号，并通过 historicalRef 回链 AI-02E。
 
+[SKILL-04 首批吾彦与王濬](skill04-wuyan-wangjun.md)记录四项技能的生产改动、同输入复验和对局位置。新增用例由首批台账按场景名追踪，SKILL-03 索引保留该阶段的审计快照。
+
 [AI-10 出牌规划与技能复验](../AI-10-migration.md) 在 842de081a 复核 SR-004 的追击与留闪，调整 SR-007 三陈复原及破竹材料、SR-027 誓众追加与摸牌、SR-037 决堰分配。下方分级、问题状态与源码行号仍对应 SKILL-01 冻结基线。SR-059 单独交规则维护，其余 AI-10 关联问题见迁移报告中的 SKILL-02 清单。
 
 [SKILL-02 增量台账](batches.md) 逐条记录主线复核、分批修复和回退条件。下方统计与原始源码行号仍指向 SKILL-01 基线。跨版本校验用 `node docs/ai/skill-review/check.mjs --frozen-source`，本地须有基线和 #228 的提交历史。normal.js 采用 #228 复验时包含两个新增辅助函数的版本，其余沿用原基线。校验器默认从 Git 读取冻结行号和历史场景，并从工作树核对将池、评级和冻结台账。现行场景运行 `node docs/ai/skill-review/current-index.mjs` 独立校验。
