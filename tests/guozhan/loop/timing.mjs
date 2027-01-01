@@ -22,9 +22,15 @@ export async function timing(skill, weights, probe) {
 	const before = state();
 	const view = { recipients: attack ? [] : targets.map(p => before[game.players.indexOf(p)]),
 		foes: attack ? [before[1], before[3]] : [] };
-	// Directed binary window. Preserve the sign of the registered target AI
-	// from the actor's perspective, independent of that callback's scale.
-	const native = targets.map(p => info.ai.result.target(actor,p) * Math.sign(get.attitude(actor,p)));
+	// Player utility already has the actor's sign. Order is a separate
+	// phase-use signal, never a multiplier or veto for a fixed target set.
+	const perspective = attack ? "player" : "target";
+	const result = info.ai.result;
+	if (typeof result[perspective] !== "function") throw Error("Registration drift " + skill);
+	const order = attack ? info.ai.order(skill, actor) : null;
+	if (attack && !Number.isFinite(order)) throw Error("Invalid order");
+	const native = targets.map(p => attack ? result.player(actor, p) :
+		result.target(actor, p) * Math.sign(get.attitude(actor, p)));
 	if (!native.every(Number.isFinite)) throw Error("Invalid target score");
 	const base = native.reduce((a,b) => a+b,0) > 0 ? 0.375 : -0.375;
 	const choices = [{ base:0, f:defaults }, { base, f:limitedFeatures(view) }];
@@ -42,5 +48,5 @@ export async function timing(skill, weights, probe) {
 	if (selected) await actor.useSkill(skill, targets.slice());
 	const spent = actor.awakenedSkills.includes(skill);
 	if (spent !== !!selected) throw Error("Limited mark mismatch " + skill);
-	return { skill, choices, probes, native, view, selected, before, after:state(), spent };
+	return { perspective, order, skill, choices, probes, native, view, selected, before, after:state(), spent };
 }
