@@ -15,14 +15,16 @@
       {{ shortcuts[mode]?.label || get.translation(mode) }}
     </div>
     <div class="avatar"></div>
-    <button v-if="mode === 'guozhan'" class="adjust" @keydown.stop @touchend.stop @click.stop="settings?.open('rules')">
+    <button v-if="mode === 'guozhan'" class="adjust" @keydown.stop @touchend.stop @click.stop="matchSettings?.open()">
       <span>{{ summary }}</span>调整规则
     </button>
   </div>
-  <GuozhanRoster v-if="entries.includes(rosterKey)" ref="roster" />
-  <GuozhanDeck v-if="entries.includes(deckKey)" ref="deck" @change="refreshSummary" />
+  <GuozhanRoster v-if="entries.includes(rosterKey)" ref="roster" @settings="matchSettings?.open('武将')" />
+  <GuozhanDeck v-if="entries.includes(deckKey)" ref="deck" @settings="matchSettings?.open('卡牌')" />
   <button v-if="entries.includes('guozhan')" class="home-settings" @click="settings?.open()">设置</button>
-  <GuozhanSettings v-if="entries.includes('guozhan')" ref="settings" @style-change="changeStyle" @close="refreshSummary" @legacy="startLegacy" @pool-settings="roster?.open(true)" />
+  <GuozhanSettings v-if="entries.includes('guozhan')" ref="settings" @style-change="changeStyle" @close="refreshSummary" @legacy="startLegacy" @match-settings="matchSettings?.open()" />
+  <LocalMatchSettings v-if="entries.includes('guozhan')" ref="matchSettings" @change="refreshSummary"
+    @browse="$event === 'roster' ? roster?.open() : deck?.open()" />
   <aside class="build-version" aria-label="游戏版本">
     <header>
       <span>当前版本</span>
@@ -44,6 +46,7 @@ import { DefaultSplash } from "./default-splash";
 import { delay } from "@/util/index.js";
 import GuozhanRoster from "./GuozhanRoster.vue";
 import GuozhanSettings from "./GuozhanSettings.vue";
+import LocalMatchSettings from "./LocalMatchSettings.vue";
 import GuozhanDeck from "./GuozhanDeck.vue";
 
 declare const __NONAME_BUILD_VERSION__: { commit: string; summary: string } | null;
@@ -70,6 +73,7 @@ const deck = ref<InstanceType<typeof GuozhanDeck>>();
 const nodeList = ref<HTMLElement[]>([]);
 let clicked = false;
 const settings = ref<InstanceType<typeof GuozhanSettings>>();
+const matchSettings = ref<InstanceType<typeof LocalMatchSettings>>();
 const summary = ref("");
 function refreshSummary() {
   const config = lib.config.mode_config.guozhan || {};

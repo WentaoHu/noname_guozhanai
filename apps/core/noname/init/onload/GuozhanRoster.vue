@@ -7,27 +7,13 @@
   >
     <header class="roster-header">
       <button v-if="selected" type="button" @click="selected = null">返回列表</button>
-      <button v-else-if="configuring && roster" type="button" @click="toggleSettings">返回武将</button>
-      <h2 id="roster-title">{{ selected ? "武将详情" : configuring ? "将池配置" : "国战将池" }}</h2>
+      <h2 id="roster-title">{{ selected ? "武将详情" : "国战将池" }}</h2>
       <button type="button" @click="dialog?.close()">关闭</button>
     </header>
     <p v-if="loading" role="status">正在加载武将</p>
     <p v-else-if="!roster" role="status">将池加载失败，请关闭后重试</p>
-    <section v-else-if="configuring" class="roster-body" aria-label="将池配置">
-      <p>单机设置自动保存，下局生效。开启超过四个势力时，每局随机保留四个。</p>
-      <p v-if="jinLocked">启用晋势力前，请在国战牌堆中选择「汉晋应变」并开启应变。</p>
-      <section v-for="group in controls" :key="group.label" class="roster-section">
-        <h3>{{ group.label }}</h3>
-        <div class="options">
-          <button v-for="option in group.items" :key="option.key" type="button" role="switch"
-            :disabled="blocked(option.key)" :aria-checked="option.enabled" @click="saveOption(group.field, option.key, !option.enabled)">
-            {{ option.label }}
-          </button>
-        </div>
-      </section>
-    </section>
     <template v-else>
-      <button type="button" class="pool-settings" @click="toggleSettings">将池配置</button>
+      <button v-if="!selected" type="button" class="pool-settings" @click="dialog?.close(); emit('settings')">将池配置</button>
       <nav v-if="!selected" class="roster-tabs" aria-label="武将分类">
         <button
           v-for="item in guozhanCategories"
@@ -134,10 +120,12 @@ import { rosterVoices } from "./rosterVoices";
 import { game, get, lib } from "noname";
 import { renderGuozhanMuseum } from "../../../mode/guozhan/src/museum.js";
 import {
-  guozhanCharacterFactions, guozhanCharacterEnabled, guozhanCommandersEnabled, rosterExpansionSwitches, guozhanFactionEnabled, guozhanPackEnabled,
+  guozhanCharacterFactions, guozhanCharacterEnabled, guozhanCommandersEnabled, rosterExpansionSwitches, guozhanPackEnabled,
   guozhanCategories, guozhanCategoryPacks, rosterFactions, rosterFactionOrder, guozhanPackMembership,
-  canEnableJin, guozhanPoolConfigKey, guozhanRosterCharacterVisible, readGuozhanPoolSettings,
+  canEnableJin, guozhanRosterCharacterVisible, readGuozhanPoolSettings,
 } from "../../../mode/guozhan/src/pool.js";
+
+import { saveLocalMatchSetting } from "../../ui/create/menu/localMatchSettings.js";
 
 type Category = (typeof guozhanCategories)[number];
 type Character = { group: string; doubleGroup?: string[]; skills: string[]; isUnseen?: boolean; img?: string; hasSkinInGuozhan?: boolean };
@@ -155,14 +143,13 @@ const dialog = ref<HTMLDialogElement>();
 const body = ref<HTMLElement>();
 const roster = shallowRef<Roster>();
 const loading = ref(false);
-const configuring = ref(false);
+const emit = defineEmits(["settings"]);
 const banned = shallowRef<string[]>([]);
 const settings = shallowRef(readGuozhanPoolSettings(false));
 const deckMode = ref("normal");
 const jinLocked = computed(() => !canEnableJin(settings.value, deckMode.value));
 function blocked(key: string) {
   if (!jinLocked.value) return false;
-  if (key === "jin") return true;
   const info = roster.value?.characters[key];
   return !!info && guozhanCharacterFactions(info).includes("jin");
 }
@@ -199,34 +186,10 @@ const sections = computed(() => {
   })).filter(section => section.ids.length);
 });
 
-const controls = computed(() => {
-  const config = settings.value;
-  return [
-    { label: "势力", field: "factions", items: rosterFactions.map(key => ({
-      key, label: translate(key), enabled: guozhanFactionEnabled(config, key, deckMode.value),
-    })) },
-    { label: "分包", field: "packs", items: rosterExpansionSwitches.map(([label, key]) => ({
-      key, label, enabled: guozhanPackEnabled(config, key),
-    })) },
-    { label: "特殊规则", field: "", items: [
-      { key: "jun", label: "君主", enabled: config.jun === true },
-      { key: "wild", label: "野心家", enabled: config.wild === true },
-      { key: "jilinqianyi", label: "戢鳞潜翼", enabled: config.jilinqianyi === true },
-      { key: "commanders", label: "启用统领", enabled: guozhanCommandersEnabled(config) },
-    ] },
-  ];
-});
-
-function toggleSettings() {
-  selected.value = null;
-  configuring.value = !configuring.value;
-}
-
 function saveOption(field: string, key: string, value: boolean) {
-  if (blocked(key)) return;
-  const config = settings.value;
-  settings.value = field ? { ...config, [field]: { ...config[field], [key]: value } } : { ...config, [key]: value };
-  game.saveConfig(guozhanPoolConfigKey(false), settings.value);
+  const path = field ? field + "." + key : key;
+  saveLocalMatchSetting("guozhanPool." + path, value);
+  settings.value = readGuozhanPoolSettings(false);
 }
 
 function factions(id: string) {
@@ -269,9 +232,8 @@ function toggleCharacter(id: string) {
   game.saveConfig("guozhan_banned", banned.value);
 }
 
-async function open(showSettings = false) {
+async function open() {
   selected.value = null;
-  configuring.value = showSettings;
   banned.value = lib.config.guozhan_banned || [];
   settings.value = readGuozhanPoolSettings(false);
   deckMode.value = lib.config.mode_config.guozhan?.guozhan_mode || "normal";
@@ -548,7 +510,6 @@ function usePlaceholder(event: Event) {
 .roster-grid img { width: 100%; aspect-ratio: 5 / 6; object-fit: cover; object-position: top; }
 .roster-grid span { align-self: center; padding: 4px; }
 .roster-header h2 { margin-right: auto; font-size: 18px; }
-.options { position: static; display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 8px; margin-top: 6px; }
 .roster-dialog [role="switch"] { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 6px; background: #362e26; }
 .roster-dialog [role="switch"]:disabled { opacity: .55; cursor: not-allowed; }
 .roster-dialog [role="switch"]::before {

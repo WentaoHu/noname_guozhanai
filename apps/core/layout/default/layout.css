@@ -2123,6 +2123,7 @@ div.select-all:not(.card):not(.player) {
 	font-weight: 600;
 }
 .player-skill-entry .skill + div {
+	position: relative;
 	display: block;
 	width: auto;
 }
@@ -2130,6 +2131,201 @@ div.select-all:not(.card):not(.player) {
 	.player-skill-reader .content > .player-skill-grid.many-skills,
 	.skill-reader-rules > .rule-notes-list:has(> :nth-child(2)) {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+/* The in-match reader uses the same panel and tab behavior as the other readers. */
+#window > .dialog.popped.player-skill-reader:has(.guozhan-skill-layout) {
+	box-sizing: border-box;
+	color: #f6edd8;
+	background: #13201f;
+	border: 1px solid #d6b57560;
+}
+.player-skill-reader:has(.guozhan-skill-layout) .skill-reader-controls {
+	flex: 1;
+}
+.player-skill-reader:has(.guozhan-skill-layout) .skill-reader-controls button:last-child {
+	margin-inline-start: auto;
+}
+.guozhan-skill-layout,
+.guozhan-skill-layout :is(.guozhan-skill-groups, .guozhan-skill-list, .guozhan-skill-thumb, .guozhan-skill-portrait) {
+	position: relative;
+	box-sizing: border-box;
+}
+.guozhan-skill-layout {
+	padding: 12px;
+	text-align: start;
+}
+.guozhan-skill-groups {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+	gap: 10px;
+}
+.guozhan-skill-group {
+	display: grid;
+	grid-template-columns: clamp(64px, 11vw, 110px) minmax(0, 1fr);
+	align-items: start;
+	gap: 10px;
+	padding: 10px;
+	border: 1px solid #d6b57540;
+	border-radius: 8px;
+}
+.guozhan-skill-portrait {
+	width: 100%;
+	aspect-ratio: 0.69;
+	border-radius: 5px;
+	background-position: center top;
+	background-size: cover;
+}
+.guozhan-skill-list h3,
+.guozhan-skill-extras h3 {
+	margin: 0 0 6px;
+	color: #efcc8f;
+	font-size: 18px;
+}
+.guozhan-skill-list h3 small {
+	font-size: 12px;
+	font-weight: normal;
+	color: #d8c9aa;
+}
+.guozhan-skill-layout .player-skill-entry {
+	display: block;
+	margin-block: 5px;
+	padding: 6px 8px;
+}
+.guozhan-skill-layout .player-skill-entry > div {
+	position: relative;
+	display: block;
+}
+.guozhan-skill-layout .player-skill-entry .skill {
+	color: #d0e7c8;
+}
+.guozhan-skill-layout > .commander-details {
+	margin: 10px 0 0;
+}
+.guozhan-skill-extras {
+	margin-top: 10px;
+}
+.guozhan-skill-extras > section + section {
+	margin-top: 10px;
+}
+.guozhan-skill-selector {
+	display: none;
+}
+.guozhan-skill-layout p {
+	margin: 4px 0;
+}
+.guozhan-equipment-list {
+	display: grid;
+	gap: 8px;
+	position: relative;
+	margin: 12px;
+	text-align: start;
+}
+.guozhan-equipment-list .player-skill-entry > div {
+	position: relative;
+}
+.guozhan-equipment-list .skill:has(> .card) {
+	min-height: 56px;
+}
+.guozhan-equipment-list .skill > .card {
+	position: relative;
+	inset: auto;
+	margin: 0;
+}
+@container (max-width: 700px) {
+	.guozhan-skill-selector {
+		position: sticky;
+		top: -12px;
+		z-index: 1;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 6px;
+		margin: -12px 0 8px;
+		padding: 8px 0;
+		background: #13201f;
+	}
+	.guozhan-skill-group:not(.guozhan-skill-current) {
+		display: none;
+	}
+	.guozhan-skill-group {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.guozhan-skill-portrait {
+		display: none;
+	}
+}
+.guozhan-skill-selector button {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	min-height: 44px;
+	min-width: 0;
+	padding: 3px 6px;
+	border: 1px solid #d6b57540;
+	border-radius: 6px;
+	color: inherit;
+	background: #172422;
+	font: inherit;
+	cursor: pointer;
+}
+.guozhan-skill-selector button[aria-pressed="true"] {
+	border-color: #c4a267;
+	color: #ffe2a9;
+	background: #403a29;
+}
+.guozhan-skill-thumb {
+	flex: 0 0 31px;
+	height: 33px;
+	border-radius: 4px;
+	background-position: center top;
+	background-size: cover;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+	.guozhan-skill-layout:has(> .guozhan-skill-selector) {
+		display: grid;
+		grid-template-columns: minmax(88px, 140px) minmax(0, 1fr);
+		gap: 0 10px;
+	}
+	.guozhan-skill-layout:has(> .guozhan-skill-selector) > :not(.guozhan-skill-selector) {
+		grid-column: 2;
+	}
+	.guozhan-skill-selector {
+		position: sticky;
+		top: 0;
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: 5px;
+		grid-column: 1;
+		grid-row: 1 / span 3;
+		align-self: start;
+		margin: 0;
+		padding: 0;
+	}
+	.guozhan-skill-group:not(.guozhan-skill-current), .guozhan-skill-portrait {
+		display: none;
+	}
+	.guozhan-skill-group {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.guozhan-skill-groups {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+@media (orientation: portrait) and (max-width: 600px) {
+	#window > .dialog.popped.player-skill-reader:has(.guozhan-skill-layout) {
+		inset: auto 0 0;
+		width: 100%;
+		max-height: min(85dvh, calc(100dvh - env(safe-area-inset-top)));
+		padding-bottom: env(safe-area-inset-bottom);
+		border-radius: 12px 12px 0 0;
+		transform: none;
+	}
+	.guozhan-skill-layout .guozhan-skill-groups {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.player-skill-reader:has(.guozhan-skill-layout) .skill-reader-header button {
+		padding-inline: 5px;
+		font-size: 13px;
 	}
 }
 #window[data-radius_size="reduce"] > .dialog.popped {

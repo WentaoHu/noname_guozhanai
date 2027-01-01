@@ -46,7 +46,8 @@ export function readGuozhanPoolSettings(online) {
 }
 
 // 将池排序独立于对局抽取势力的顺序。双势力按设计稿的第一势力排列。
-export const rosterFactions = ["han", "wei", "shu", "wu", "qun", "jin"];
+export const rosterFactionLabels = { han: "汉", wei: "魏", shu: "蜀", wu: "吴", qun: "群", jin: "晋" };
+export const rosterFactions = Object.keys(rosterFactionLabels);
 
 export function rosterFactionOrder(info) {
 	const index = rosterFactions.indexOf(guozhanCharacterFactions(info)[0]);

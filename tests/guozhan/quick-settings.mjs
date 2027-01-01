@@ -79,8 +79,28 @@ try {
 	}
 	await page.setViewportSize({ width: 393, height: 852 });
 	await page.locator(".adjust").tap();
-	await panel.locator("select").first().selectOption("6");
-	await tap("完成");
+	const matchSettings = page.getByRole("dialog", { name: "对局设置" });
+	const done = matchSettings.getByRole("button", { name: "完成" });
+	await matchSettings.getByRole("combobox", { name: "对局人数" }).selectOption("6");
+	await matchSettings.getByRole("combobox", { name: "候选武将数" }).selectOption("5");
+	for (const [width, height] of [[320, 568], [844, 390], [1024, 768], [1440, 900]]) {
+		await page.setViewportSize({ width, height });
+		for (const tab of ["武将", "卡牌", "模式"]) {
+			await matchSettings.getByRole("button", { name: tab, exact: true }).tap();
+			const fits = await matchSettings.evaluate(dialog => {
+				const main = dialog.querySelector("main");
+				const footer = dialog.querySelector("footer button");
+				const r = footer.getBoundingClientRect();
+				return {
+					scroll: main.scrollWidth - main.clientWidth, available: main.clientHeight > 0,
+					inView: r.bottom <= innerHeight + 1, touchSize: r.height >= 44,
+					reachable: footer.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)),
+				};
+			});
+			assert.deepEqual(fits, { scroll: 0, available: true, inView: true, touchSize: true, reachable: true }, width + " " + tab);
+		}
+	}
+	await done.tap();
 	await page.setViewportSize({ width: 844, height: 390 });
 	await page.locator(".home-settings").tap();
 	await tap("显示与操作");
@@ -122,8 +142,9 @@ try {
 	});
 	await tap("完成");
 	await page.getByRole("button", { name: "牌堆", exact: true }).tap();
-	await page.locator(".deck-panel").getByRole("button", { name: "汉晋应变", exact: true }).tap();
-	await page.locator(".deck-panel header button").tap();
+	await page.locator(".deck-panel").getByRole("button", { name: "牌堆设置" }).tap();
+	await matchSettings.getByRole("button", { name: "汉晋应变", exact: true }).tap();
+	await done.tap();
 	assert.match(await splash.innerText(), /6 人 · 汉晋应变/);
 	await page.reload();
 	await splash.waitFor();
@@ -133,8 +154,8 @@ try {
 	await character.waitFor();
 	assert.deepEqual(await page.evaluate(async () => {
 		const { game, lib } = await import("/noname.js");
-		return [game.players.length, lib.config.game_speed, lib.config.ai_play_delay];
-	}), [6, "fast", "medium"]);
+		return [game.players.length, lib.config.game_speed, lib.config.ai_play_delay, lib.config.mode_config.guozhan.choice_num];
+	}), [6, "fast", "medium", "5"]);
 
 	assert.deepEqual(await page.evaluate(async () => {
 		const { lib, ui } = await import("/noname.js");
