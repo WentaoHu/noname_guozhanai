@@ -26,6 +26,9 @@ async function installPace() {
 				await actor.useCard(card, target);
 				durations.push(Math.round(performance.now() - start));
 			}
+			// Keep the fourth title from replacing the third before the guest
+			// samples it. This fixture gate is outside both timing measurements.
+			await new Promise(resolve => { window.playResponse = resolve; });
 			const guest = game.players.find(p => p.ws);
 			const dodge = game.createCard2("shan", "heart", 2);
 			guest.directgain([dodge]);
@@ -98,8 +101,11 @@ export async function verifyPace([host, guest], reports, observe, lobby) {
 		assert.equal(await muted.locator(".gz-action-source").count(), 1);
 		assert.equal(await muted.locator(".gz-action-hit").count(), 1);
 	}
+	await host.waitForFunction(() => window.playResponse);
+	await host.evaluate(() => window.playResponse());
 	await guest.waitForFunction(() => match._status.imchoosing && match._status.event.type === "respondShan");
 	const promptMs = await host.evaluate(() => Math.round(performance.now() - window.responseStart));
+	assert.match(await guest.locator("#gz-action-bar strong").textContent(), /赵云对王平使用【杀】/);
 	console.log("客机响应窗口已打开，主机经过 ms", promptMs);
 	await guest.locator("#handcards1 .card.selectable").first().click();
 	await guest.evaluate(() => { if (match.ui.confirm && match._status.imchoosing) match.ui.click.ok(); });
