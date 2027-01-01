@@ -79,7 +79,7 @@ export async function runScenario(event) {
 	const decisions = scenario.decisions.slice();
 	const trace = window.trace = [];
 	window.guozhanDiagnosticState = () => ({ game, status: _status, recent: trace, events: trace.length });
-	let player;
+	let player, probe;
 	try {
 		if (!scenario.deck.length) throw Error("请为场景提供有序牌堆");
 		await setup(event, scenario);
@@ -130,6 +130,7 @@ export async function runScenario(event) {
 		}
 		// 保留初始座次，便于同时核对伤害、资源与离场角色。
 		const seats = game.players.slice();
+		if (router) probe = () => ({ audit: router.snapshot(), final: seats.map(snapshot) });
 		const popups = [];
 		if (scenario.expectPopup) {
 			const popup = player.popup;
@@ -181,12 +182,17 @@ export async function runScenario(event) {
 			experimentCheck = { opening: report.opening, actionSequence: report.actionSequence, calls: report.calls, hand: actual.hand, deck: actual.deck };
 		}
 		if (decisions.length) throw Error("未消费决策 " + JSON.stringify(decisions));
-		window.report = { state: actual, ...(router && { audit: router.snapshot(), final: seats.map(snapshot) }), ...(experimentCheck ? { experimentCheck } : {}) };
+		window.report = { state: actual, ...probe?.(), ...(experimentCheck ? { experimentCheck } : {}) };
 	} catch (error) {
 		window.captureGuozhanException?.("scenario", error);
 		// A secondary snapshot failure must not obscure the original exception.
 		let state;
 		try { state = player && snapshot(player); } catch {}
 		window.report = { error: error.stack || String(error), state };
+		// A timing assertion can fail after a real choice. Preserve the
+		// original error as well as the independent switch / action evidence.
+		if (scenario.b2Host && probe) {
+			try { Object.assign(window.report, probe()); } catch {}
+		}
 	}
 }

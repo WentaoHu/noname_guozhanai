@@ -40,7 +40,13 @@ try {
 		try {
 			const data = { ...scenario, commonProbe, b2Host: true, nativeOff: version === "off" };
 			const { audit, final } = await runPage(page, data, [], createDiagnostics(100), 60000, false, true,
-				overlay ? (page, origin) => serveCommon(page, sources, origin) : undefined);
+				overlay ? (page, origin) => serveCommon(page, sources, origin) : undefined).catch(async error => {
+					// Still compare snapshots after a failed performance check.
+					// Never turn a failed scenario into a successful exit.
+					console.error(full, version, error);
+					process.exitCode = 1;
+					return page.evaluate(() => window.report);
+				});
 			assert.deepEqual(audit.errors, []);
 			const gate = audit.seats[seat - 1].switches[key];
 			if (overlay) {
@@ -62,5 +68,5 @@ try {
 		assert.notDeepEqual(rows[i], rows[i + 2], jobs[i].join(" "));
 	}
 	assert.notDeepEqual(rows.at(-2), rows.at(-1));
-	console.log("Verified", cases.length, "B1 / native off / B2 triples and AI-19B follow-up");
+	console.log("Compared snapshots for", cases.length, "B1 / native off / B2 triples and AI-19B follow-up");
 } finally { await browser.close(); }
