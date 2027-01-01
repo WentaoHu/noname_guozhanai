@@ -2742,6 +2742,10 @@ game.import("card", function () {
 				},
 				ai: {
 					wuxie: (target, card, player, viewer, status) => {
+						if (get.mode() === "guozhan") {
+							const score = get.guozhanCounterIntent?.(viewer, player, target, card, status);
+							if (Number.isFinite(score)) return score;
+						}
 						if (
 							!target.countCards("hej") ||
 							status * get.attitude(viewer, player._trueMe || player) > 0 ||

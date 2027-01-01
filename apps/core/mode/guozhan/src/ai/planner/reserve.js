@@ -1,3 +1,4 @@
+import { visibleSkill } from "../knowledge/index.js";
 import { game, get, lib } from "noname";
 
 const element = c => c.name === "sha" && ["fire","thunder"].includes(c.nature);
@@ -8,6 +9,7 @@ const area = { wanjian: "shan", nanman: "sha" };
 export function reserve(p, card, window) {
 	if (!["sha","tiesuo","jiu","nanman","wanjian"].includes(card?.name) ||
 		get.guozhanStrategyEnabled?.(p,"AI-17A") === false) return;
+	if (window === "play" && card.name === "sha") return storeAttack(p, card);
 	const hand = p.getCards("h");
 	if (!hand.includes(card) || card.name !== get.name(card,p)) return;
 	const chain = hand.find(c => c.name === "tiesuo");
@@ -57,4 +59,21 @@ export function adjust(p, item, window, original) {
 		get.guozhanRecordReserve?.(p, { fallback: String(error) });
 	}
 	return original;
+}
+// The extra attack and second-use draw require two uses in the same phase.
+// Wait at most through the first turn. No target survives this decision.
+export function storeAttack(p, card) {
+	if (card?.name !== "sha" || card.nature || p.phaseNumber !== 1 || p.hp <= 1 || p.storage.jiu ||
+		!p.getCards("h").includes(card) || get.name(card,p) !== "sha" ||
+		p.countCards("h") !== 1 || !p.hasSkill("gz_paoxiao") || !p.hasSkill("gz_wusheng") ||
+		p.isUnseen() || p.hasJudge("lebu") || p.isTurnedOver() || p.getHandcardLimit() < 1 ||
+		get.guozhanStrategyEnabled?.(p,"AI-17B") === false) return;
+	const foes = game.players.filter(t => t !== p && !get.guozhanLikelyAlly(p,t));
+	if (new Set(foes.map(t => t.identity)).size < 2 || foes.some(t => t.isUnseen() || t.hp + (t.hujia || 0) <= 1 ||
+		!t.isTurnedOver() && (t.hp > 1 && visibleSkill(p,t,"gz_weikui") || visibleSkill(p,t,"gz_tuxi") ||
+			t.countCards("h") && t.getKnownCards(p).some(c => ["guohe","shunshou","lebu","juedou","sha"].includes(c.name))))) return;
+	const target = foes.find(t => t.hp === 2 && !t.hujia && !t.countCards("h") && !t.getEquip(2) && p.canUse(card,t));
+	if (!target || game.players.some(t => t !== p && !foes.includes(t) && t.countCards("h") &&
+		t.getKnownCards(p).some(c => c.name === "sha") && t.inRange(target))) return;
+	return { mode: "store", window: "play", hold: true, reason: "second-use-draw", expires: "next-play" };
 }

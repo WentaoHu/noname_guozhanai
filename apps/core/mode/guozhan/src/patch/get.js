@@ -2,7 +2,7 @@
 
 import { lib, game, ui, get, Get, ai, _status } from "noname";
 import { attitudeOf } from "../ai/queries.js";
-import { adjust } from "../ai/planner/reserve.js";
+import { adjust, reserve } from "../ai/planner/reserve.js";
 import { plannedOrder, plannedTarget } from "../ai/planner/index.js";
 import { reveal, control } from "../ai/strategy/revealBoard.js";
 import { doublePressure } from "../ai/knowledge/index.js";
@@ -544,6 +544,16 @@ export class GetGuozhan extends Get {
 
 	guozhanCounterIntent(viewer, source, target, card, state) {
 		try {
+			if (card.name === "guohe" && state === 1 && viewer === target && viewer.hp > 1 &&
+				!source.isUnseen() && !get.guozhanLikelyAlly(viewer, source) && !viewer.countCards("ej") &&
+				viewer.countCards("h") === 3 && viewer.countCards("h","wuxie") &&
+				get.guozhanStrategyEnabled?.(viewer,"AI-17B") !== false) {
+				const pair = reserve(viewer, viewer.getCards("h","tiesuo")[0], "counter");
+				if (pair?.cost > 0) {
+					get.guozhanRecordReserve?.(viewer, pair);
+					return 2;
+				}
+			}
 			const result = counterIntent(viewer, source, target, card, state);
 			if (result) get.guozhanRecordIntent?.(viewer, result);
 			return result?.score;
