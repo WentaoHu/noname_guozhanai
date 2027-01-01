@@ -40,6 +40,21 @@ async function setupTable({ id, pair }) {
 				const source = order[6];
 				await victim.showCharacter(2, false);
 				await source.showCharacter(2, false);
+				if (victim.name1 === "gz_zhangliao") {
+					// 固定上一步突袭所选角色，获得牌、扣减摸牌数、是否展示走原技能。
+					await source.loseToDiscardpile(source.getCards("he"));
+					const peach = game.createCard("tao", "heart", 6);
+					await source.gain(peach, "gain2");
+					const draw = { player: victim, num: 2 };
+					const skill = game.createEvent("gz_tuxi", false);
+					skill.player = victim;
+					skill.targets = [source];
+					skill._trigger = draw;
+					skill.setContent(lib.skill.gz_tuxi.content);
+					await skill;
+					window.settlement = { gained: victim.getCards("h").includes(peach), remaining: draw.num, shown: peach.hasGaintag("gz_tuxi_sha") };
+					return;
+				}
 				if (victim.name1 === "gz_zhanghe") {
 					// 固定放逐的上一步选人，实际翻面、摸牌、弃牌和结算由技能完成。
 					await victim.loseToDiscardpile(victim.getCards("he"));
@@ -97,6 +112,12 @@ async function setupTable({ id, pair }) {
 }
 
 const scenarios = [
+	{
+		title: "张辽突袭获得桃后保留原牌",
+		pair: ["gz_zhangliao", "gz_caoren"],
+		parent: "gz_tuxi",
+		settlement: { gained: true, remaining: 1, shown: false },
+	},
 	{
 		title: "曹丕放逐后客机组合四张牌保命",
 		pair: ["gz_zhanghe", "gz_zhangliao"],
@@ -184,7 +205,7 @@ async function play(t, scenario) {
 	await waitFor(() => page.evaluate(() => {
 		const { _status, ui } = ds;
 		if (!_status.imchoosing) return false;
-		if (["chooseCardTarget", "chooseTarget", "chooseToDiscard"].includes(_status.event.name)) return true;
+		if (["chooseCardTarget", "chooseTarget", "chooseToDiscard", "chooseBool"].includes(_status.event.name)) return true;
 		if (_status.event.name === "chooseToRespond" || _status.event.type === "wuxie") ui.click.cancel();
 		return false;
 	}), "客机收到技能选择");
@@ -210,7 +231,7 @@ async function play(t, scenario) {
 	assert.deepEqual(request, {
 		online: true,
 		pair: scenario.pair,
-		kind: ({ gz_duanliang_draw_cost: "chooseTarget", gz_fangzhu: "chooseToDiscard" })[scenario.parent] ?? "chooseCardTarget",
+		kind: ({ gz_duanliang_draw_cost: "chooseTarget", gz_fangzhu: "chooseToDiscard", gz_tuxi: "chooseBool" })[scenario.parent] ?? "chooseCardTarget",
 		parent: scenario.parent,
 		card: scenario.card,
 		auto: false,
