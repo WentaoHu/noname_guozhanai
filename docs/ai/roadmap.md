@@ -1,6 +1,6 @@
 # 汉晋国战 AI 升级路线图
 
-**当前进入第五阶段，见[四线程交接](#wave)。** 以下保留早期分阶段目标。 第一阶段只做 AI-01、AI-01B、AI-02、AI-03、AI-02B 和 AI-04。能比较选将与出牌、能复现问题后就实机试玩。多人实验按后续任务需要增加，八人局胜率分析不阻塞前两阶段。
+**当前进入第五阶段，见[四线程交接](#wave)。** 以下保留早期分阶段目标。第一阶段只做 AI-01、AI-01B、AI-02、AI-03、AI-02B 和 AI-04。能比较选将与出牌、能复现问题后就实机试玩。多人实验按后续任务需要增加，八人局胜率分析不阻塞前两阶段。
 
 [任务依赖清单](tasks.yaml) · [共享架构](architecture.md) · [分阶段验收协议](benchmark.md) · [国战测试指南](../test/README.md)
 
@@ -56,8 +56,8 @@
 
 #### 下一步怎样得到可核验的改进
 
-- **逐将线按批复验。** [SKILL-04 首批](SKILL-04.md)已交付吾彦和王濬。后续先固定旧策略犯错的局面和应当拒绝的反例，再改技能回调。按已验证武将累计，审计覆盖和题量单列。可独立修复的[规则缺陷](skill-review/findings.md)沿原入口处理。
-- **Common AI 继续做共享判断。** 沿已合入的 AI-14～15 继续做战略切换与支付比较。复用现有信息、资源、响应、目标和规划入口。ARCH-03 查复用与调用链，多个技能有相同缺口时再按[迁移约定](architecture.md#migration)提取。逐将交付不等夜跑、全量题库或 AI-13。
+- **逐将线按批复验。** [SKILL-04](SKILL-04.md) 已交付吾彦、王濬、韩遂骁逆及评分视角专项。后续先固定旧策略犯错的局面和应当拒绝的反例，再改技能回调。按已验证武将累计，审计覆盖和题量单列。可独立修复的[规则缺陷](skill-review/findings.md)沿原入口处理。
+- **Common AI 继续做共享判断。** AI-14～19 已合入，继续验证真实耗时与跨入口决策。复用现有信息、资源、响应、目标和规划入口。ARCH-03 查复用与调用链，多个技能有相同缺口时再按[迁移约定](architecture.md#migration)提取。逐将交付不等夜跑、全量题库或 AI-13。
 - **夜跑先回答“改了哪个动作”。** [AI-12 实验](../test/AI-12.md)已合入 #279。复用已合入的 AI-12B～E，让候选从开发题走到独立复验。详见[首夜验收](SKILL-04.md#night)。批次可以给实验提供题和候选，实验工具不负责写生产打法。
 
 ### AI 与实验任务
@@ -91,44 +91,44 @@
 | 5 | [AI-14 战场局势评估](AI-14-strategy.md#ai-14) | AI-07、AI-09 | 强弱排序、减员受益方及真实选人 | [已合并 #311](https://github.com/WentaoHu/noname_guozhanai/pull/311) |
 | 5 | [AI-14B 团队核心与救援取舍（真人队友濒死优先）](AI-14-strategy.md#ai-14b) | AI-14、AI-05 | 真人队友濒死优先救。AI 队友比较救援代价、核心输出和供牌协同 | [已合并 #312](https://github.com/WentaoHu/noname_guozhanai/pull/312) |
 | 5 | [AI-15 动态制衡与临时合作](AI-14-strategy.md#ai-15) | AI-14B | [跨势力出桃 80 题](AI-14-strategy.md#cross-peach)、放弃击杀与确定收尾 | [已合并 #313](https://github.com/WentaoHu/noname_guozhanai/pull/313) |
-| 5 | [EVAL-01 整套策略按席切换](AI-14-strategy.md#eval-01) | AI-02D、AI-15 | 逐席核验版本和调用 | 本轮可启动 |
-| 5 | [EVAL-02 同版复现与首个分歧诊断](AI-14-strategy.md#eval-02) | EVAL-01 | 拦截先漂移后改分 | 待前置合入 |
-| 5 | [LOOP-01 限定技回调兼容与历史复算](AI-14-strategy.md#loop-01) | AI-12F | 三技能复算与旧卷隔离 | 本轮可启动 |
-| 5 | [AI-16A 当前意图与目标选择](AI-14-strategy.md#ai-16a) | AI-15 | 威胁、改选及伤害 | 本轮可启动 |
-| 5 | [AI-16B 出牌、响应与连续转向](AI-14-strategy.md#ai-16b) | AI-16A | 连续转向与紧急中断 | 待前置合入 |
-| 5 | [AI-16 战略意图与切换](AI-14-strategy.md#ai-16) | AI-16B | 两批证据齐全 | B 批一并验收 |
-| 5 | [AI-17A 使用、响应与弃牌的保留成本](AI-14-strategy.md#ai-17a) | AI-16、AI-10 | 同资源跨窗口一致 | 待前置合入 |
-| 5 | [AI-17B 自然跨轮验证与止损](AI-14-strategy.md#ai-17b) | AI-17A | 正常轮次中兑现或放弃 | 待前置合入 |
-| 5 | [AI-17 跨回合资源规划](AI-14-strategy.md#ai-17) | AI-17B | 两批证据齐全 | B 批一并验收 |
-| 5 | [AI-18A 拆防、连环与酒杀序列](AI-14-strategy.md#ai-18a) | AI-17 | 失败后停止 | 待前置合入 |
-| 5 | [AI-18B 群伤、传导与中途改招](AI-14-strategy.md#ai-18b) | AI-18A | 真实敌我损益 | 待前置合入 |
-| 5 | [AI-18 爆发组合与战略牌](AI-14-strategy.md#ai-18) | AI-18B | 两批证据齐全 | B 批一并验收 |
-| 5 | [AI-19A 实体牌、印牌与移除成本](AI-14-strategy.md#ai-19a) | AI-14B | 合法选项与保留 | [进行中 #317](https://github.com/WentaoHu/noname_guozhanai/pull/317) |
-| 5 | [AI-19B 真实支付、翼从与后续救援](AI-14-strategy.md#ai-19b) | AI-19A | 实际槽位与后续状态 | [进行中 #323](https://github.com/WentaoHu/noname_guozhanai/pull/323) |
-| 5 | [AI-19 不可逆资源与统领印](AI-14-strategy.md#ai-19) | AI-19B | 两批证据齐全 | [进行中 #323](https://github.com/WentaoHu/noname_guozhanai/pull/323) |
-| 5 | [AI-12G 双牌堆题库与 Loop 3.0](AI-14-strategy.md#ai-12g) | AI-12B、AI-12D、AI-12E、AI-12F、LOOP-01、AI-18、AI-19 | 3000 道开发题与独立复核 | 待前置合入 |
-| 5 | [AI-12H 八人配对验收](AI-14-strategy.md#ai-12h) | AI-12G、EVAL-02 | 配对区间与退化 | 待前置合入 |
+| 5 | [EVAL-01 整套策略按席切换](AI-14-strategy.md#eval-01) | AI-02D、AI-15 | 逐席核验版本和调用 | 已合并 [#318](https://github.com/WentaoHu/noname_guozhanai/pull/318) |
+| 5 | [EVAL-02 同版复现与首个分歧诊断](AI-14-strategy.md#eval-02) | EVAL-01 | 拦截先漂移后改分 | 已合并 [#327](https://github.com/WentaoHu/noname_guozhanai/pull/327) |
+| 5 | [LOOP-01 限定技回调兼容与历史复算](AI-14-strategy.md#loop-01) | AI-12F | 三技能复算与旧卷隔离 | 已合并 [#319](https://github.com/WentaoHu/noname_guozhanai/pull/319) |
+| 5 | [AI-16A 当前意图与目标选择](AI-14-strategy.md#ai-16a) | AI-15 | 威胁、改选及伤害 | 已合并 [#315](https://github.com/WentaoHu/noname_guozhanai/pull/315) |
+| 5 | [AI-16B 出牌、响应与连续转向](AI-14-strategy.md#ai-16b) | AI-16A | 连续转向与紧急中断 | 已合并 [#316](https://github.com/WentaoHu/noname_guozhanai/pull/316) |
+| 5 | [AI-16 战略意图与切换](AI-14-strategy.md#ai-16) | AI-16B | 两批证据齐全 | 已合并 [#316](https://github.com/WentaoHu/noname_guozhanai/pull/316) |
+| 5 | [AI-17A 使用、响应与弃牌的保留成本](AI-14-strategy.md#ai-17a) | AI-16、AI-10 | 同资源跨窗口一致 | 已合并 [#320](https://github.com/WentaoHu/noname_guozhanai/pull/320) |
+| 5 | [AI-17B 自然跨轮验证与止损](AI-14-strategy.md#ai-17b) | AI-17A | 正常轮次中兑现或放弃 | 已合并 [#326](https://github.com/WentaoHu/noname_guozhanai/pull/326) |
+| 5 | [AI-17 跨回合资源规划](AI-14-strategy.md#ai-17) | AI-17B | 两批证据齐全 | 已合并 [#326](https://github.com/WentaoHu/noname_guozhanai/pull/326) |
+| 5 | [AI-18A 拆防、连环与酒杀序列](AI-14-strategy.md#ai-18a) | AI-17 | 失败后停止 | 已合并 [#330](https://github.com/WentaoHu/noname_guozhanai/pull/330) |
+| 5 | [AI-18B 群伤、传导与中途改招](AI-14-strategy.md#ai-18b) | AI-18A | 真实敌我损益 | 已合并 [#332](https://github.com/WentaoHu/noname_guozhanai/pull/332) |
+| 5 | [AI-18 爆发组合与战略牌](AI-14-strategy.md#ai-18) | AI-18B | 两批证据齐全 | 已合并 [#332](https://github.com/WentaoHu/noname_guozhanai/pull/332) |
+| 5 | [AI-19A 实体牌、印牌与移除成本](AI-14-strategy.md#ai-19a) | AI-14B | 合法选项与保留 | 已合并 [#317](https://github.com/WentaoHu/noname_guozhanai/pull/317) |
+| 5 | [AI-19B 真实支付、翼从与后续救援](AI-14-strategy.md#ai-19b) | AI-19A | 实际槽位与后续状态 | 已合并 [#323](https://github.com/WentaoHu/noname_guozhanai/pull/323) |
+| 5 | [AI-19 不可逆资源与统领印](AI-14-strategy.md#ai-19) | AI-19B | 两批证据齐全 | 已合并 [#323](https://github.com/WentaoHu/noname_guozhanai/pull/323) |
+| 5 | [PERF-01 规划耗时与超时回退](AI-14-strategy.md#perf-01) | AI-18、AI-19 | 冷启动及超时后真实动作 | 本轮可启动 |
+| 5 | [EVAL-03 B2 策略登记与先导复核](AI-14-strategy.md#eval-03) | EVAL-02、AI-18、AI-19 | 按席隔离、同版复现与盲评 | 本轮可启动 |
+| 5 | [BANK-01 多方局势与救援题](AI-14-strategy.md#bank-01) | AI-16、AI-19、LOOP-01 | 1000 道可达题，含救援 100 和跨势力出桃 80 | 本轮可启动 |
+| 5 | [BANK-02 组合与不可逆资源题](AI-14-strategy.md#bank-02) | AI-18、AI-19、LOOP-01 | 蓄爆 500、统领与限定技 500 | 本轮可启动 |
+| 5 | [AI-12G 双牌堆题库与 Loop 3.0](AI-14-strategy.md#ai-12g) | AI-12B、AI-12D、AI-12E、AI-12F、LOOP-01、AI-18、AI-19、BANK-01、BANK-02 | 3000 道开发题与独立复核 | 工具已合入，整卷待交付 |
+| 5 | [AI-12H 八人配对验收](AI-14-strategy.md#ai-12h) | AI-12G、EVAL-02、EVAL-03、PERF-01 | 配对区间与退化 | 待前置合入 |
 
 <a id="wave"></a>
-## 当前交接与四线程安排
+## 第三轮交接与四线程安排
 
-以 main `b58d7d8ce` 为排期快照。#309 已合入。#311 → #312 → #313 的能力均已在主线核实，#312 经开发分支进入主线。三项合计 80 次定向执行含 22 次回退。[团队救援](AI-14B-results.md)和[制衡案例](AI-15-results.md)支持局部改进。关张藏杀仅验证两个窗口，完整跨轮留给 AI-17B。
+以 main `ec4b86a81` 为集成快照。#315～333 已合并。[集成验收](V23-integration.md)分列动作、耗时与未决问题。AI-16～19 已有生产入口，[公共支援](skill-review/common-support.md)覆盖仁德、驰援与救援顺序。后续优先验证超时回退与整套策略，暂不新增正式权重。
 
-八人冒烟仅替换 `scoreTarget`，同一批 10 对开局双方各 29/80 胜席。同版自检另有 2/10 对轨迹不同。整套实战收益未决。保留将略双亮 AI-08-7、观微 SR-001 两项已知失败，逐项复现后判断归属，不放宽断言。
+- [#333 双堆先导](../test/A0-B1-results.md)的 352 局只比较历史 A0/B1，四组均未决。旧宿主有版本保护，当前集成版要另登记 B2。禁止绕过校验或将先导当作 AI-12H。
+- [Loop 3.0 工具](../test/loop3.md)由 [#319](https://github.com/WentaoHu/noname_guozhanai/pull/319)、[#321](https://github.com/WentaoHu/noname_guozhanai/pull/321)、[#322](https://github.com/WentaoHu/noname_guozhanai/pull/322)、[#324](https://github.com/WentaoHu/noname_guozhanai/pull/324)、[#325](https://github.com/WentaoHu/noname_guozhanai/pull/325)、[#328](https://github.com/WentaoHu/noname_guozhanai/pull/328)、[#329](https://github.com/WentaoHu/noname_guozhanai/pull/329) 交付。1000 道旧题中汉晋可配 558 道，2000 个新编号仍是预留位。40 个因素有定向动作证据，尚无正式采用结论。
 
-| 线程 | 首个 PR | 独占改动范围 | 交给下一批 |
-| --- | --- | --- | --- |
-| 1 | AI-16A | 战略意图、board / focus 目标排序和专属场景 | 给 AI-16B 意图、失效条件及调用记录 |
-| 2 | EVAL-01 | 配对宿主、版本登记、测试侧策略路由 | 合入后另开 EVAL-02 做报告和首次分歧检查 |
-| 3 | AI-19A | commander、统领支付 AI 与专属场景 | 给 AI-19B 合法备选、损失与实际选择 |
-| 4 | LOOP-01 | tests/guozhan/loop、对应单测及 Common Loop 复算说明 | 给 AI-12G 新旧题协议和兼容性证据 |
+| 持续开发线 | 负责范围 | 合并交接 |
+| --- | --- | --- |
+| PERF-01 | 生产规划器、耗时与超时安全回归 | 先稳定生产行为，交付版本与预算 |
+| EVAL-03 | 配对宿主、策略登记、漂移审计与先导 | 复核 PERF-01 后的最终宿主，交 AI-12H |
+| BANK-01 | 多方战略、救援题及独立文件，维护公共题目格式 | 先冻结格式，交 AI-12G 汇总 |
+| BANK-02 | 组合、统领和限定技独立文件 | 沿用同一格式，避免并改总目录，交 AI-12G 汇总 |
 
-**建议人工合并顺序**为本次排期 → LOOP-01 → EVAL-01 → AI-16A → AI-19A。四个首批可并行开发，顺序用于减少复测。EVAL-02 只等 EVAL-01，宜在两项生产改动合入后再核一次默认组合。AI-16B 和 AI-19B 各等自己 A 批。只有 tasks.yaml 的直接前置是硬依赖。A/B 批次是任务拆分，和实验里的策略 A/B 分开。原编号由 B 批 PR 验收，登记同一 PR，不再另开汇总实现。
-
-- 各线程从最新主线建独立工作树，先查在途工作。只改自己的入口、测试和结果文档。共享 team、patch/get、开关签名或公共测试宿主如需联改，先约定单一负责线程。按决策席和模块复用现有开关，关闭新批次要保留前置能力。能力 PR 补本模块版本和调用证明，评测线维护组合清单。
-- 每批只登记自己的任务行与 PR。合并前同步 main，复核交集、关闭路径和同输入回归。各阶段串行，Cloud 并发 5，本机 3，同实例全量验收互斥。不自动合并或发布。
-- 公共层先复用攻击收益与机会成本（骁逆、弩包 xunji），再复用支援需求和下一行动（仁德、驰援）。沿真实回调比对观察者、时机和合法条件，保留一次拆牌、弃武器、给牌限制等技能语义。逐将错误连同可见输入、版本、动作和结算交 SKILL-04，专项题不增加逐将完成数。ARCH-03 独立复核。AI-07B、11、13 仍待单独立项。
-- AI-16 → AI-17 → AI-18 和独立的 AI-19 汇入 AI-12G，另需 LOOP-01 与既有评测前置。AI-12H 等 AI-12G 和 EVAL-02。先验证真实动作，再搜索候选，独立复验后人工决定发布。题数、参数数和跑通局数均不代表实战收益。
+[四个线程的可复制指令及模型](AI-14-strategy.md#prompts)。四线可同时起步，各自持续开发、验证和分批提 PR。两条题库线先核对各自首批正反例，再扩题。按母局隔离，双牌堆执行不重复计题。AI-12G 合卷、限时跨夜和独立复算之后，AI-12H 再按最终宿主冻结定样。回退到同宿主关闭版并核对行为，关键退化阻止采用。SKILL-04、ARCH-03 独立推进，不接管逐将开发。Cloud 各阶段串行、并发 5，本机 3，同实例全量验收互斥。发布另审。
 
 ### 第五阶段的题库与实测
 
