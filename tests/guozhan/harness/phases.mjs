@@ -1,4 +1,4 @@
-import { game, get, lib, _status } from "noname";
+import { game, get, lib, ui, _status } from "noname";
 
 // 单阶段用于隔离技能。需要回合开始、历史重置和回合结束时用 turn。
 export async function execute({ type, player: seat, probeIndex, turn = seat, phases, roundStart = false, slots, plays, card, target, nature, allowed, extraRandom = false, amount = 1 }) {
@@ -60,6 +60,17 @@ export async function execute({ type, player: seat, probeIndex, turn = seat, pha
 	} else if (type === "tuningProbe") {
 		const { probe } = await import("../rules/ai12.test.mjs");
 		await probe(card);
+	} else if (type === "dimengEmpty") {
+		const [, first, second] = game.players;
+		if (game.hasPlayer(p => p !== actor && get.attitude(actor, p) < 1)) throw Error("仍有非友方");
+		ui.selected.targets.push(first);
+		try {
+			const score = lib.skill.gz_dimeng.ai.result.target(actor, second);
+			if (!Number.isFinite(score) || score > 0) throw Error("缔盟空候选评分异常");
+		} finally {
+			ui.selected.targets.pop();
+		}
+		await actor.phaseUse();
 	} else if (type === "balance") {
 		const { verify } = await import("../rules/ai15.test.mjs");
 		await verify(probeIndex);

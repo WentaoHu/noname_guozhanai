@@ -5924,7 +5924,7 @@ const skills = {
 						list.sort(function (a, b) {
 							return b.countCards("h") - a.countCards("h");
 						});
-						if (from.countCards("h") >= list[0].countCards("h")) {
+						if (!list.length || from.countCards("h") >= list[0].countCards("h")) {
 							return -get.attitude(player, target);
 						}
 						for (let i = 0; i < list.length && from.countCards("h") < list[i].countCards("h"); i++) {
