@@ -203,6 +203,36 @@ tasks:
     optional: true
     status: planned
     pr: null
+  - id: AI-12C
+    title: "统一能力成绩单与版本基线"
+    type: evaluation
+    phase: 4
+    doc: AI-12C-scorecard.md
+    depends_on: [AI-02B, AI-02C, AI-02D, AI-12]
+    migration: tooling
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-12D
+    title: "变体题库与机会评分"
+    type: evaluation
+    phase: 4
+    doc: AI-12D-variants.md
+    depends_on: [AI-12C, AI-02E]
+    migration: tooling
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-12E
+    title: "参数有效性与实验预算"
+    type: evaluation
+    phase: 4
+    doc: AI-12E-budget.md
+    depends_on: [AI-12C, AI-12]
+    migration: tooling
+    optional: false
+    status: planned
+    pr: null
   - id: ARCH-01
     title: "公共 AI 全量迁移"
     type: architecture
