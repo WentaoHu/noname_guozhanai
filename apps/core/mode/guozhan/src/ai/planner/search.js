@@ -30,12 +30,23 @@ function resolve(state, action) {
 		const points = 1 + state.wine;
 		const spread = armor === "baiyin" ? 1 : points + Number(armor === "tengjia" && nature === "fire");
 		let gain = action.certain ? 8 : 0;
-		const hit = rows.map((r, i) => {
-			if (r.hp <= 0 || (i !== id && !(nature && row.linked && r.linked))) return r;
-			const effect = i === id ? damage({ ...r, armor }, points, nature) : damage(r, spread, nature);
+		const hit = rows.slice();
+		// Primary damage resolves first, then the linked seats in phase
+		// order. Never carry a confirmed death or old link to the next ply.
+		const order = state.order ? [id, ...state.order.filter(i => i !== id)] : rows.keys();
+		for (const i of order) {
+			const r = rows[i];
+			if (r.hp <= 0 || (i !== id && !(nature && row.linked && r.linked))) continue;
+			const victim = i === id ? { ...r, armor } : { ...r };
+			if (state.order && r.saviors?.length) {
+				victim.rescue = r.saviors.reduce((p,[seat,chance]) =>
+					hit[seat].hp > 0 ? p + (1 - p) * chance : p, 0);
+			}
+			const effect = damage(victim, i === id ? points : spread, nature);
+			if (state.order && r.ally && effect.loss >= r.hp) return [];
 			gain += effect.value;
-			return { ...r, hp: r.hp - effect.loss, linked: !nature && r.linked };
-		});
+			hit[i] = { ...r, hp: r.hp - effect.loss, linked: !nature && r.linked };
+		}
 		const p = armor === "bagua" ? row.dodge : row.bare;
 		const used = { quota: state.quota - 1, wine: 0 };
 		const missed = rows.slice();

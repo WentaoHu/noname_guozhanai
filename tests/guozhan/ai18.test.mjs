@@ -33,3 +33,14 @@ test("AI-18A: keep a wounded Lion in place, remove a blocking Vine", () => {
 		assert.equal(read({ ...view, rows: [{ ...row,hp: 1,armor }] },cards).first.kind, first);
 	}
 });
+
+test("AI-18B: the first hit can remove a later rescuer, and friendly lethal interrupts the line", () => {
+	const first = { ...row, hp: 1, linked: true };
+	const second = { ...first, rescue: 1, saviors: [[0,1]] };
+	const fire = [actions[0]];
+	const result = read({ ...view, order: [1,0], rows: [first,second] }, fire);
+	assert.ok(Math.abs(result.score - read({ ...view, rows: [first,second] }, fire).score - 4) < 1e-9);
+	const ally = { ...first, ally: true, weight: -2.5 };
+	const line = read({ ...view, order: [0,1,2,3], rows: [first,first,first,ally] },fire);
+	assert.equal(line.first.kind,"stop");
+});

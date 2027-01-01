@@ -15,8 +15,8 @@ export const save = (file, value) => writeFile(file, JSON.stringify(value, null,
 const reviewed = {
 	"strategy/focus": "903223a60bd703af8068a06c791c4d6c580bd9c1e2ce9d109a5762c90df02223",
 	"draft/selection": "f8270ca65bc06ad57b1ab5823583fbee6ad1e89f23489eff854b7f9ded34c32f",
-	"planner/index": "69715b6ff4fa075a28db6510e5d0a2bba63cdb83c18c8bc0153f7ca826ff873a",
-	"planner/search": "e2a65c5fe6a98d05bb0c4d9616449430ff5386aacb56da1e09dd028ade8dff80",
+	"planner/index": "276dab4811aa4e7dc25dda9cb0ea1c6fcdacfbfc58b925737d233dee213c8396",
+	"planner/search": "b617d6641b9ace86e80164ecee3739c2a8a09ac2b7f275487a3e6c7efb7c448a",
 };
 
 export async function checkDefaults(root) {
