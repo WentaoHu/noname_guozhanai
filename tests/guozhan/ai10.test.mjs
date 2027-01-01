@@ -69,3 +69,15 @@ test("AI-10-6 deadline, malformed input, unsupported, immutable and bounded", ()
 	assert.ok(plan(view, actions).nodes <= 9 * actions.length);
 	assert.deepEqual({ actions, view }, snapshot);
 });
+
+test("PERF-01: exact elapsed deadline, default vs historical, and a frozen clock still bounds the beam", () => {
+	const options = { start: 10, now: () => 30 };
+	assert.equal(plan(view, [slash], options).first, slash);
+	assert.equal(plan(view, [slash], { ...options, ms: 20 }).fallback, "timeout");
+	assert.equal(plan(view, [slash], { ...options, now: () => 109.99 }).first, slash);
+	assert.equal(plan(view, [slash], { ...options, now: () => 110 }).fallback, "timeout");
+	for (const length of [400, 769]) {
+		const result = plan(view, Array(length).fill(slash), { now: () => 0 });
+		assert.deepEqual([result.nodes, result.first, result.fallback], [768, null, "node-limit"]);
+	}
+});

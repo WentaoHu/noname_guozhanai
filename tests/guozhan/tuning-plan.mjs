@@ -5,6 +5,7 @@ import { isDeepStrictEqual as equal } from "node:util";
 import { defaults, policyFor } from "./harness/tuning-policy.mjs";
 import { pairedPlan } from "./paired-plan.mjs";
 import { protocol } from "./paired-stats.mjs";
+import { DEFAULT_MS, NODE_LIMIT } from "../../apps/core/mode/guozhan/src/ai/planner/search.js";
 import { splitSeeds } from "./tuning.mjs";
 
 export const digest = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -15,8 +16,8 @@ export const save = (file, value) => writeFile(file, JSON.stringify(value, null,
 const reviewed = {
 	"strategy/focus": "903223a60bd703af8068a06c791c4d6c580bd9c1e2ce9d109a5762c90df02223",
 	"draft/selection": "f8270ca65bc06ad57b1ab5823583fbee6ad1e89f23489eff854b7f9ded34c32f",
-	"planner/index": "276dab4811aa4e7dc25dda9cb0ea1c6fcdacfbfc58b925737d233dee213c8396",
-	"planner/search": "b617d6641b9ace86e80164ecee3739c2a8a09ac2b7f275487a3e6c7efb7c448a",
+	"planner/index": "4da5f2b07d9eb9a32f9656d5fabb9ff3dd1d2550eb2e129ffafd279f15bbc31a",
+	"planner/search": "e388e4e6402987a9c025d91a6fe2841ab9eba70577a3ab80092a614881fabb51",
 };
 
 export async function checkDefaults(root) {
@@ -39,7 +40,7 @@ export async function plan(options, build, browser, source) {
 	const schedule = fixtures.map(({ group, leg, seed, sides }) => ({ group, leg, seed, sides }));
 	const split = splitSeeds(schedule);
 	return { schema: "AI-12/1", build, browser, source, protocol, options, config, schedule, split,
-		frozen: { reviewed, baseline: defaults[stage], difficulty: 2, depth: 2, beam: 4, setupDepth: 4, setupNodeLimit: 768, deadlineMs: 20, plannerClock: "frozen",
+		frozen: { reviewed, baseline: defaults[stage], difficulty: 2, depth: 2, beam: 4, setupDepth: 4, setupNodeLimit: NODE_LIMIT, deadlineMs: DEFAULT_MS, plannerClock: "frozen",
 			step: 0.1, range: [0.5, 1.5], shortlist: 2, objective: "paired points, safety and p95 veto",
 			guards: "no confirmed B errors, minGroups paired labels per metric on holdout" } };
 }
