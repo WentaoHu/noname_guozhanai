@@ -21,7 +21,7 @@ const errorLabels = {
 };
 let activeMenu;
 
-export function mountDedicatedSettingsMenu({ parent = ui.window, onClose, ...options }) {
+export function mountDedicatedSettingsMenu({ parent = ui.window, onClose, management, ...options }) {
 	void activeMenu?.close();
 	const draft = createRoomSettingsDraft(options);
 	const { fields, catalogs } = draft.projection();
@@ -176,6 +176,7 @@ export function mountDedicatedSettingsMenu({ parent = ui.window, onClose, ...opt
 	const status = ui.create.div(".dedicated-settings-status", footer);
 	status.setAttribute("role", "status");
 	const actions = ui.create.div(".dedicated-settings-actions", footer);
+	management?.(actions, button);
 	const cancel = button("取消", actions, () => { void close(); });
 	const save = button("保存设置", actions, () => { void draft.commit(); });
 
@@ -190,12 +191,17 @@ export function mountDedicatedSettingsMenu({ parent = ui.window, onClose, ...opt
 		refreshCharacters();
 		refreshCards();
 		save.hidden = cancel.hidden = !state.canEdit;
+		const confirm = actions.querySelector("[data-confirm]");
+		if (confirm) confirm.disabled = state.saving || !!state.changedPaths.length || state.conflicted;
 		save.disabled = state.saving || !state.changedPaths.length || state.conflicted;
 		const { snapshot, error, application } = state;
 		const pathLabel = labels.get(error?.path) ?? fields[error?.path]?.label;
 		const message = error && (errorLabels[error.code] || "请检查设置后重试");
 		status.textContent = [
 			`版本 ${snapshot.revision}`,
+			management && (snapshot.canManage ? "管理员 " + snapshot.seatId : "我的席位 " + snapshot.seatId + " · 管理员 " + snapshot.adminSeatId),
+			management && snapshot.phase === "waiting" && !snapshot.confirmed && "等待确认",
+			management && snapshot.holdGeneration === snapshot.generation + 1 && "已受理，下局等待确认",
 			message && [message, pathLabel, error.revision != null && `当前版本 ${error.revision}`].filter(Boolean).join(" · "),
 			state.saving && "正在保存",
 			application === "rejoinRequired" && "已保存，需重新加入房间",

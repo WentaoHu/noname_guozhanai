@@ -2860,6 +2860,7 @@ div.popup-container.editor2 > div {
 }
 .dedicated-settings-actions {
 	position: static;
+	flex-wrap: wrap;
 	display: flex;
 	gap: 6px;
 	margin-left: auto;

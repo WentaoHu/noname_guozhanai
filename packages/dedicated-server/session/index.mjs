@@ -109,7 +109,7 @@ async function runRound({ runtime, options, createHost, signal, emit, profile, o
 			const scope = Object.freeze({ instanceId, roomKey, roomId: host.roomId, generation });
 			control = createRoomControl({ host, profile, initial: roomConfig, scope, lifecycle, signal, emit });
 			await control.publish();
-			onControl?.(control.adapter, scope);
+			await onControl?.(control.adapter, scope, host);
 		}
 		snapshots = host.snapshots[Symbol.asyncIterator]();
 		const stopped = new Promise(resolve => {
@@ -124,6 +124,7 @@ async function runRound({ runtime, options, createHost, signal, emit, profile, o
 		if (signal.aborted) return;
 		if (reason === "rejoinRequired") {
 			await control.drain();
+			await host.flushSettings?.();
 			return;
 		}
 		await Promise.race([host.finish(reason), stopped]);

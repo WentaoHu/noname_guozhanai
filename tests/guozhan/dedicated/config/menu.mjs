@@ -294,7 +294,8 @@ async function traditional(host, guest) {
 	await tab(page, "武将", old);
 	await old.getByText("将池开关", { exact: true }).click();
 	await old.getByRole("switch", { name: "势", exact: true }).click();
-	await tab(page, "模式", old);
+	// The hidden auto button overlaps the old tab on Windows with Edge.
+	await old.locator(".menu-tab").getByText("模式", { exact: true }).evaluate(node => node.click());
 	await old.getByText("应用设置", { exact: true }).click();
 	await guest.page.waitForFunction(() => ds.lib.configOL.choice_num === "8" && ds.lib.configOL.guozhanPool?.packs?.guozhan_shi === true);
 	assert.deepEqual(await page.evaluate(() => [

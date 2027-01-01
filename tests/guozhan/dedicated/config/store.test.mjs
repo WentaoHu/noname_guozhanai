@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import * as fs from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, win32 } from "node:path";
+import { dirname, join, posix, win32 } from "node:path";
 import process from "node:process";
 import { test } from "node:test";
 import { URL } from "node:url";
@@ -36,7 +36,7 @@ function subset(actual, expected) {
 async function fixture(t) {
 	const dir = await fs.mkdtemp(join(tmpdir(), "noname-ds-config-"));
 	t.after(() => fs.rm(dir, { recursive: true, force: true }));
-	const options = { projection, preflight: engine, platform: "linux", env: { XDG_DATA_HOME: dir }, cwd: dir };
+	const options = { projection, preflight: engine, platform: process.platform, env: { XDG_DATA_HOME: dir, LOCALAPPDATA: dir }, cwd: dir };
 	const path = id => resolveProfilePath(id, options);
 	return { dir, options, path, store: createConfigStore(options) };
 }
@@ -115,8 +115,8 @@ test("T17/T26: resolves user and explicit paths, initializes only a missing defa
 	const { options, dir, store, path } = await fixture(t);
 	assert.equal(resolveProfilePath(profileId, { platform: "win32", env: { LOCALAPPDATA: "C:\\UserData" } }),
 		win32.join("C:\\UserData", "NonameGuozhan", "dedicated-server", "profiles", "default.json"));
-	assert.equal(resolveProfilePath(profileId, { platform: "darwin", home: dir }), join(dir, "Library", "Application Support", "NonameGuozhan", "dedicated-server", "profiles", "default.json"));
-	assert.equal(resolveProfilePath(profileId, { ...options, env: { XDG_DATA_HOME: "relative" }, home: dir }), join(dir, ".local", "share", "noname-guozhan", "dedicated-server", "profiles", "default.json"));
+	assert.equal(resolveProfilePath(profileId, { platform: "darwin", home: "/home/user" }), posix.join("/home/user", "Library", "Application Support", "NonameGuozhan", "dedicated-server", "profiles", "default.json"));
+	assert.equal(resolveProfilePath(profileId, { platform: "linux", env: { XDG_DATA_HOME: "relative" }, home: "/home/user" }), posix.join("/home/user", ".local", "share", "noname-guozhan", "dedicated-server", "profiles", "default.json"));
 	assert.equal(resolveProfilePath(profileId, { ...options, configPath: "./family.json" }), join(dir, "family.json"));
 	assert.equal(resolveProfilePath(profileId, { ...options, configPath: join(dir, "family.json") }), join(dir, "family.json"));
 	assert.throws(() => resolveProfilePath("../escape", options), { code: "VALUE", path: "profileId" });

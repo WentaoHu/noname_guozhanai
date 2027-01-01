@@ -51,6 +51,9 @@ test("默认值、三人、人数上下限与参数校验", () => {
 	assert.deepEqual(parseOptions([]), { humans: 2, maxAI: 6, webPort: 8090, lobbyPort: 8083 });
 	assert.deepEqual(parseOptions(["--humans", "3", "--max-ai", "5", "--web-port", "1", "--lobby-port", "65535"]),
 		{ humans: 3, maxAI: 5, webPort: 1, lobbyPort: 65535 });
+	assert.equal(parseOptions(["--start-policy", "confirm-first"]).startPolicy, "confirm-first");
+	assert.equal(parseOptions(["--start-policy", "auto"]).startPolicy, "auto");
+	assert.throws(() => parseOptions(["--start-policy", "invalid"]), { code: "VALUE" });
 	assert.equal(parseOptions(["--humans", "7", "--max-ai", "1"]).maxAI, 1);
 	for (const args of [
 		["--humans", "1"], ["--humans", "8"], ["--humans", "3", "--max-ai", "4"],

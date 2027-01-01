@@ -8,6 +8,7 @@ import { extensionMenu } from "./menu/pages/exetensionMenu.js";
 import { optionsMenu } from "./menu/pages/optionsMenu.js";
 import { otherMenu } from "./menu/pages/otherMenu.js";
 import { startMenu } from "./menu/pages/startMenu.js";
+import { receiveRoomSettings } from "./menu/roomControl.js";
 import { mountDedicatedSettingsMenu } from "./menu/dedicatedSettingsMenu.js";
 import { Pagination } from "@/util/pagination.js";
 
@@ -917,6 +918,7 @@ export class Create {
 	}
 	/** 创建菜单 */
 	menu = menu;
+	receiveRoomSettings = receiveRoomSettings;
 	dedicatedSettingsMenu = mountDedicatedSettingsMenu;
 	/** 创建“开始”菜单 */
 	startMenu = startMenu;

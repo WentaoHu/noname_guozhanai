@@ -1,4 +1,4 @@
-/* global localStorage, window */
+/* global localStorage, window, URL, WebSocket, setTimeout */
 import { randomUUID } from "node:crypto";
 import { applicationError, roomApplyMode } from "../config/room.mjs";
 import { installHost } from "./page.mjs";
@@ -141,6 +141,38 @@ export async function createHost({ context, origin, lobby, options, generation, 
 			throw failure ?? error;
 		}
 	}
+	const rejoinSent = Promise.withResolvers();
+	async function serveSettings(adapter, projection) {
+		const initialized = new Set();
+		async function send(seatId, packet) {
+			await call("sendSettings", { seatId, packet, projection: initialized.has(seatId) ? undefined : projection });
+			initialized.add(seatId);
+		}
+		while (!closing) {
+			const { seats, seatId, command } = await call("nextSettings");
+			if (seats) {
+				for (const id of seats) {
+					const result = await adapter.read(id);
+					if (result.ok) await send(id, { snapshot: result.value });
+				}
+				continue;
+			}
+			const result = await adapter.request(seatId, command);
+			const snapshot = result.value?.snapshot ?? result.snapshot;
+			await send(seatId, { requestId: command?.requestId, result, snapshot });
+			if (!result.ok) continue;
+			for (const id of snapshot.seatIds) {
+				if (id === seatId) continue;
+				const peer = await adapter.read(id);
+				if (peer.ok) await send(id, { snapshot: peer.value });
+			}
+			if (snapshot.rejoinRequired) {
+				rejoinSent.resolve();
+				return;
+			}
+		}
+	}
+
 	async function* snapshots() {
 		while (!closing) {
 			try {
@@ -190,6 +222,15 @@ export async function createHost({ context, origin, lobby, options, generation, 
 	}
 	return {
 		roomId, snapshots: snapshots(), start, finish, dispose, applyConfig,
+		async connectSettings(adapter, projection) {
+			await call("connectSettings");
+			void serveSettings(adapter, projection).catch(fail);
+		},
+		async flushSettings() {
+			// The settings loop may lose its connection during a durable commit.
+			await Promise.race([rejoinSent.promise, new Promise(resolve => setTimeout(resolve, 3000).unref())]);
+			await call("flushSettings");
+		},
 		controlMembers: () => call("controlMembers"),
 		setStartControl: state => call("setStartControl", state),
 		get appliedRevision() { return applied?.revision; },
