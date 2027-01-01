@@ -71,6 +71,9 @@ export async function execute({ type, player: seat, probeIndex, turn = seat, pha
 			ui.selected.targets.pop();
 		}
 		await actor.phaseUse();
+	} else if (type === "strategyWindow") {
+		const { verify } = await import("../rules/strategy-window.mjs");
+		await verify(probeIndex);
 	} else if (type === "balance") {
 		const { verify } = await import("../rules/ai15.test.mjs");
 		await verify(probeIndex);

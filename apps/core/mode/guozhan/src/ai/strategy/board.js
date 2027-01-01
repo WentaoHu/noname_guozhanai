@@ -1,3 +1,4 @@
+import { intent } from "./intent.js";
 import { stance } from "./balance.js";
 import { responseView } from "../knowledge/index.js";
 import { game, get, _status, lib } from "noname";
@@ -121,6 +122,17 @@ export function evaluate(viewer, target, { engine, card, source = viewer, cost, 
 		action.doubleStrike = true;
 	}
 	if (source === viewer && !direct) action.stance = stance(viewer, target, goal.field, action);
+	if (goal.field && source === viewer && slash && get.guozhanStrategyEnabled?.(viewer, "AI-16A") !== false) {
+		const id = game.players.indexOf(target);
+		const plan = intent(goal.field, game.players.indexOf(viewer), action, id);
+		action.intent = plan;
+		// Share AI-15's pressure slot. A known, reachable attack can
+		// outrank an empty seat even without a repeating crossbow.
+		if (plan?.threat === id && plan.reason === "reachable-attack" && !lethal && !counter &&
+			!goal.preserve && !action.doubleStrike && !action.stance && _status.currentPhase === viewer) {
+			action.exposure = Math.max(action.exposure || 0, 1.5);
+		}
+	}
 	const result = scoreTarget(goal, action);
 	return Number.isFinite(result.score) ? { ...result, goal, action } : null;
 }
