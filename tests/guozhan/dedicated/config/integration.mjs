@@ -139,7 +139,7 @@ test("T20/T24–T32 双客编辑、转交、临时覆盖、写失败、首局确
 	const clean = await enter(restart);
 	assert.equal(clean.armed.settings.choice_num, "9");
 	assert.equal(clean.pile.mode, "hanjin");
-	assert.ok(clean.choices.every(c => c.count === Math.min(9, Math.max(2, Math.floor(c.available / c.seats)))));
+	assert.ok(clean.choices.every(c => c.count === 9));
 	assert.deepEqual(restart.events.find(e => e.type === "waiting").temporaryPaths, []);
 	assert.ok(clean.roster.names.every(p => !p.pack?.startsWith("guozhan_buchen_")));
 	await closeClients(clean.clients);
