@@ -507,12 +507,22 @@ tasks:
     status: merged
     pr: 323
   - id: PERF-01
-    title: "规划耗时与超时回退"
+    title: "100 ms 规划预算与超时回退"
     type: ai
     phase: 5
     doc: AI-14-strategy.md
     depends_on: [AI-18, AI-19]
     migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: PACE-01
+    title: "电脑出牌节奏与自动化极速"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: []
+    migration: entrypoints
     optional: false
     status: planned
     pr: null
