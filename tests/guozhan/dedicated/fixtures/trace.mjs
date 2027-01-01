@@ -110,7 +110,7 @@ export class Trace {
 			} else {
 				assert.equal(type, "ended", "未知事件");
 				assert.equal(phase, "playing", "非法终局");
-				assert.ok(["normal", "allHumansDeadAndLeft"].includes(event.reason));
+				assert.ok(["normal", "allHumansDeadAndLeft", "allHumansLeft"].includes(event.reason));
 				this.phase = "ended";
 			}
 		}

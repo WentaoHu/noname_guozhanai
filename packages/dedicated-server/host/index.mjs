@@ -25,7 +25,7 @@ async function openRoom(page, origin, lobby, roomId, config) {
 		// Use our public, per-room alias from the outset, never export a saved player key.
 		game.onlineKey = roomId;
 		Object.assign(lib.config, { version: lib.version, connect_nickname: "主机 AI", last_ip: lobby, connect_mode: "guozhan" });
-		lib.config.mode_config.guozhan.connect_player_number = "8";
+		Object.assign(lib.config.mode_config.guozhan, { connect_player_number: "8", connect_observe: true });
 	}, { lobby, roomId });
 	await splash.click();
 	await page.getByLabel("大厅地址", { exact: true }).fill(lobby);
@@ -186,7 +186,7 @@ export async function createHost({ context, origin, lobby, options, generation, 
 		if (failure) throw failure;
 	}
 	function finish(reason) {
-		if (reason !== "normal" && reason !== "allHumansDeadAndLeft") throw Error("无效的结束原因");
+		if (reason !== "normal" && reason !== "allHumansDeadAndLeft" && reason !== "allHumansLeft") throw Error("无效的结束原因");
 		return finishing ??= (async () => {
 			if (reason === "normal") await call("delivered");
 			endReason = reason;

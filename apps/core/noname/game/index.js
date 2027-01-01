@@ -1961,6 +1961,7 @@ export class Game {
 			game.saveConfig("reconnect_info");
 			if (game.online) {
 				if (game.ws) {
+					if (game.ws.readyState === WebSocket.OPEN) game.send("leaveRoom");
 					game.ws.close();
 				}
 			} else {
