@@ -434,8 +434,8 @@ tasks:
     depends_on: [AI-17A]
     migration: capability
     optional: false
-    status: planned
-    pr: null
+    status: in_progress
+    pr: 326
   - id: AI-17
     title: "跨回合资源规划"
     type: ai
@@ -444,8 +444,8 @@ tasks:
     depends_on: [AI-17B]
     migration: capability
     optional: false
-    status: planned
-    pr: null
+    status: in_progress
+    pr: 326
   - id: AI-18A
     title: "拆防、连环与酒杀序列"
     type: ai
