@@ -4,6 +4,8 @@
 
 [AI-12 离线调参、独立留出与发布评估](AI-12.md)
 
+[Common AI 两晚试跑与晨报复算](common-loop.md)
+
 [ARCH-02B 检查矩阵、分组实测和回退](arch-02b-results.md)
 
 同一工作树连续复测前，先完成安装，再运行 `pnpm test:guozhan:prepare`。工作树、工具、锁文件或网页摘要变化时自动重建。需要多个目标时执行一次准备，再依次运行下列命令。浏览器读网页期间不要另起构建。单独的 `pnpm test:guozhan` 保留冷构建入口。
