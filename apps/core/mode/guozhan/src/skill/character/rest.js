@@ -19437,14 +19437,20 @@ export default {
 				if (bool1 && bool2) {
 					event.name1 = player.name1;
 					event.name2 = player.name2;
-					let preferred;
-					const result = await player
-						.chooseButton([`明置：请选择你要明置以发动【${get.translation(skill)}】的角色`, [[event.name1, event.name2], "character"]])
-						.set("ai", button => {
+					const choice = player.chooseButton([`明置：请选择你要明置以发动【${get.translation(skill)}】的角色`, [[event.name1, event.name2], "character"]]);
+					if (player.isOnline()) {
+						// Evaluate against the host's original trigger before sending the choice.
+						const slot = decide();
+						choice.set("preferredGeneral", slot < 0 ? null : player["name" + (slot + 1)]);
+						choice.set("ai", button => button.link === get.event().preferredGeneral ? 1 : 0);
+					} else {
+						let preferred;
+						choice.set("ai", button => {
 							preferred ??= decide();
 							return preferred >= 0 && button.link === player["name" + (preferred + 1)] ? 1 : 0;
-						})
-						.forResult();
+						});
+					}
+					const result = await choice.forResult();
 					if (result?.links?.length) {
 						const index = event.name1 == result.links[0] ? 0 : 1;
 						await player.showCharacter(index);
@@ -19457,7 +19463,13 @@ export default {
 					}
 				} else {
 					event.name1 = bool1 ? player.name1 : player.name2;
-					const result = await player.chooseBool(`是否明置${get.translation(event.name1)}以发动【${get.translation(skill)}】？`).set("ai", () => decide() >= 0).forResult();
+					const choice = player.chooseBool(`是否明置${get.translation(event.name1)}以发动【${get.translation(skill)}】？`);
+					if (player.isOnline()) {
+						choice.set("choice", decide() >= 0);
+					} else {
+						choice.set("ai", () => decide() >= 0);
+					}
+					const result = await choice.forResult();
 					if (result?.bool) {
 						const index = bool1 ? 0 : 1;
 						await player.showCharacter(index);

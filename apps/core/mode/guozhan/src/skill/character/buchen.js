@@ -11,7 +11,6 @@ const distinctSuits = (card, player) => !ui.selected.cards.some(c => get.suit(c,
 const limited = { limited: true, skillAnimation: true, enable: "phaseUse" };
 const pile = p => p.getExpansions("gz_bc_zilei");
 const hasThree = p => new Set(pile(p).map(c => get.type2(c))).size >= 3;
-const adjacent = p => [p.getPrevious(), p.getNext()].filter(t => t !== p);
 function phaseGained(player) {
 	const phase = _status.event.name === "phaseUse" ? _status.event : _status.event.getParent("phaseUse");
 	return player.hasHistory("gain", e => e.getParent("phaseUse") === phase);
@@ -25,11 +24,10 @@ function discarded(e, p) {
 }
 
 function moveOptions(source) {
-	return { sourceTargets: [source], aimTargets: adjacent(source) };
-}
-
-function canShift(p, source) {
-	return p.canMoveCard(null, false, [source], adjacent(source));
+	return {
+		sourceTargets: [source],
+		aimTargets: [source.getPrevious(), source.getNext()].filter(target => target && target !== source),
+	};
 }
 
 // inRange 独立计算座次，未经过 globalDistance。只在本技能指定的角色对上
@@ -211,10 +209,14 @@ const skills = {
 	},
 	fuhai: {
 		trigger: { player: ["damageEnd", "useCardAfter"] },
-		filter: (e, p) => (e.name === "damage" || get.type(e.card) === "equip") && game.hasPlayer(t => canShift(p, t)),
+		canShift(player, source, withAttitude = null) {
+			const { sourceTargets, aimTargets } = moveOptions(source);
+			return aimTargets.length > 0 && player.canMoveCard(withAttitude, false, sourceTargets, aimTargets);
+		},
+		filter: (e, p) => (e.name === "damage" || get.type(e.card) === "equip") && game.hasPlayer(t => lib.skill.gz_bc_fuhai.canShift(p, t)),
 		async cost(event, trigger, player) {
-			event.result = await player.chooseTarget("浮海：将该角色场上的一张牌移给相邻角色", (c, p, t) => canShift(p, t))
-				.set("ai", source => player.canMoveCard(true, false, [source], adjacent(source)) ? 1 : 0).forResult();
+			event.result = await player.chooseTarget("浮海：将该角色场上的一张牌移给相邻角色", (c, p, t) => lib.skill.gz_bc_fuhai.canShift(p, t))
+				.set("ai", source => lib.skill.gz_bc_fuhai.canShift(get.event().player, source, true) ? 1 : 0).forResult();
 		},
 		async content(event, trigger, player) {
 			await player.moveCard({ ...moveOptions(event.targets[0]), forced: true });
