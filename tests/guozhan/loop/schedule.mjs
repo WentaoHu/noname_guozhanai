@@ -5,5 +5,5 @@ export const blocks = [
 	["medicine", "weapon", "armor", "stealDraw", "stealWine", "volley"],
 	["dodge", "wine", "finish", "exposed", "vine", "wound"],
 	["duelAnswer", "duelKill", "duelBurst", "duelDraw", "duelWine"],
-	["armed", "flurry", "awake", "disrupt", "drunk", "lock", "counterplay"],
+	["armed", "flurry", "awake", "disrupt", "drunk", "lock", "counterplay", "reserve", "urgent", "full", "opening"],
 ];

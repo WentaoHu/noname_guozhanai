@@ -23,7 +23,7 @@ else if (process.argv.length > 2 && !all) {
 function launch() {
 	const root = fileURLToPath(new URL(".", import.meta.url));
 	process.chdir(root);
-	const dir = "test-results/common-loop-v21";
+	const dir = "test-results/common-loop-v22";
 	const cli = "tests/guozhan/common-loop.mjs";
 	const env = { ...process.env };
 	function run(command, args) {
@@ -51,7 +51,7 @@ function launch() {
 		prepare();
 		const scan = dir + "/parameter-scan.json";
 		if (!existsSync(scan)) run(process.execPath, ["tests/guozhan/loop/scan.mjs", scan]);
-		writeFileSync(dir + "/300题和公式.md", guide());
+		writeFileSync(dir + "/1000题和公式.md", guide());
 		const portable = dir + "/Codex-results.json";
 		let result;
 		do {
@@ -64,9 +64,9 @@ function launch() {
 		console.log("完整轮数", result.night, "汇总见", resolve(dir, "晨报.md"));
 		console.log("如果 Codex 在另一台机器，请同时附上 " + resolve(portable));
 		const text = "请让Codex校验 " + resolve(".") + " 仓库里的结果。请在该仓库执行 node " + cli +
-			" --verify --dir " + dir + "，只读复算 " + dir + " 下的全部轮次、晨报.md 和各轮 morning.md，用大白话说明继承了什么、哪些决策进步或退步、哪些仍未解决，区分开发与复核。若无法读取本机，请在同版仓库用 node ai-night.mjs --check 加上附件 Codex-results.json 的路径离线校验。不要重跑、改权重或发布。";
+			" --verify --dir " + dir + "，只读复算 " + dir + " 下的全部轮次、晨报.md 和各轮 morning.md，用大白话说明继承了什么、哪些决策进步或退步、哪些仍未解决，分别列出普通牌、雄异、驰援、骁逆的开发与复核成绩。若无法读取本机，请在同版仓库用 node ai-night.mjs --check 加上附件 Codex-results.json 的路径离线校验。不要重跑、改权重或发布。";
 		writeFileSync(dir + "/给Codex.txt", text + "\n");
-		console.log("\nV2.1 校验通过。复制下面这段话给能访问本机仓库的 Codex（也已保存到 " + dir + "/给Codex.txt）\n\n" + text);
+		console.log("\nV2.2 校验通过。复制下面这段话给能访问本机仓库的 Codex（也已保存到 " + dir + "/给Codex.txt）\n\n" + text);
 	} catch (error) {
 		console.error(error.message);
 		console.error("本次未完成。请让Codex校验 " + resolve(".") + " 仓库里的 " + dir + "，保留原始记录，先诊断失败原因。");

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { bank, panels } from "./bank.mjs";
 import { digest, read } from "./collect.mjs";
 import { defaults } from "./policy.mjs";
-import { propose, rank, verifyRows, sensitivity, compare, improves } from "./search.mjs";
+import { propose, proposeTiming, rank, verifyRows, sensitivity, compare, improves } from "./search.mjs";
 import { blocks } from "./schedule.mjs";
 import { report } from "./report.mjs";
 
@@ -25,9 +25,18 @@ export function start(dir) {
 export function makePlan(state) {
 	const active = blocks[state.night];
 	assert.ok(active, "No unused block");
-	const { weights, path, trials } = propose(bank, state.rows, state.weights, active);
+	// The last block has two independent decisions. Neither competes for
+	// the other's search budget, and both are frozen before opening the screen.
+	const timing = ["reserve", "urgent", "full", "opening"];
+	const card = propose(bank, state.rows, state.weights, active.filter(k => !timing.includes(k)));
+	const extra = active.filter(k => timing.includes(k));
+	const skill = extra.length ? proposeTiming(bank, state.rows, card.weights, extra) : null;
+	const weights = skill?.weights ?? card.weights;
+	const path = card.path.concat(skill?.path ?? []);
+	const trials = card.trials;
+	const timingSearch = skill?.counts ?? null;
 	const replay = bank.filter((_, i) => rank(state.rows[i], weights) !== state.rows[i].selected).map(q => q.id);
-	return { active, parent: state.parent, start: state.weights, weights, path, trials, replay, protocol: protocol() };
+	return { active, parent: state.parent, start: state.weights, weights, path, trials, timingSearch, replay, protocol: protocol() };
 }
 export function applyReplay(state, plan, rows) {
 	const copy = state.rows.slice();
@@ -40,7 +49,8 @@ export function applyReplay(state, plan, rows) {
 	return copy;
 }
 export function promote(dev, check) {
-	return improves(dev) && !!check && check.end >= check.start && !check.unsafe.length;
+	return improves(dev) && !!check && check.end >= check.start && !check.unsafe.length
+		&& Object.values(check.sections ?? {}).every(s => s.end >= s.start);
 }
 export function finish(state, plan, rows, panel, control, candidate) {
 	const night = state.night + 1;

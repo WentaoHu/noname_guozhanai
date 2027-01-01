@@ -6,7 +6,7 @@ import { dirname, join, sep } from "node:path";
 import { summarize } from "./summary.mjs";
 import { digest } from "./collect.mjs";
 
-const allowed = /^(?:freeze\.json|ready\.json|reference\/Q\d{3}\.json|night-\d{4}\/(?:plan\.json|panel\.json|morning\.md|record\.json|(?:replay|control|candidate)\/[QV]\d{3}\.json))$/;
+const allowed = /^(?:freeze\.json|ready\.json|reference\/Q\d{3,4}\.json|night-\d{4}\/(?:plan\.json|panel\.json|morning\.md|record\.json|(?:replay|control|candidate)\/[QV]\d{3,4}\.json))$/;
 export function pack(dir) {
 	const files = {};
 	for (const path of readdirSync(dir, { recursive: true }).sort()) {

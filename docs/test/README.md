@@ -1,6 +1,6 @@
 # 国战测试指南
 
-[Common AI V2.1 五轮优化、300 道题与晨报复算](common-loop.md)
+[Common AI V2.2 五轮优化、1000 道题与晨报复算](common-loop.md)
 
 [AI-02D 八人配对、Shadow、版本对照与离线重算](AI-02D.md)
 

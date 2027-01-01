@@ -9,7 +9,7 @@ import { summarize } from "./loop/summary.mjs";
 import { history, makePlan, applyReplay, finish, folder } from "./loop/history.mjs";
 
 const { values } = parseArgs({ options: {
-	dir: { type: "string", default: "test-results/common-loop-v21" },
+	dir: { type: "string", default: "test-results/common-loop-v22" },
 	parallel: { type: "string", default: "3" },
 	verify: { type: "boolean" }, run: { type: "boolean" },
 } });

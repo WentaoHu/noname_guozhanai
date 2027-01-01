@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { accepts, grade } from "./grade.mjs";
-import { keys, defaults, scores, features } from "./policy.mjs";
+import { accepts, grade, settled } from "./grade.mjs";
+import { keys, defaults, scores, features, limitedFeatures } from "./policy.mjs";
 
 export function rank(row, weights) {
 	const [a, b] = scores(row.choices, weights);
@@ -11,7 +11,20 @@ export function verifyRows(cases, rows, weights, reference) {
 	for (const [i, row] of rows.entries()) {
 		const q = cases[i];
 		assert.equal(row.choices.length, 2);
-		for (const [j,c] of row.choices.entries()) {
+		if (q.skill) {
+			assert.ok(settled(q, row), q.id + " unexpected skill resolution");
+			assert.deepEqual(row.before, q.scenario.players.map(p => ({
+				hp: p.hp, cards: p.hand.map(c => c.split(":")[0]).sort(),
+			})));
+			const indices = q.skill === "xiongyi" ? [0,2] : q.skill === "gz_bq_chiyuan" ? [2] : [];
+			const view = { recipients: indices.map(i => row.before[i]), foes: indices.length ? [] : [row.before[1],row.before[3]] };
+			assert.deepEqual(view, row.view);
+			assert.equal(row.native.length, indices.length || 2);
+			assert.ok(row.native.every(Number.isFinite));
+			const base = row.native.reduce((a,b) => a+b,0) > 0 ? 0.375 : -0.375;
+			assert.deepEqual(row.choices, [{ base:0, f:defaults }, { base, f:limitedFeatures(view) }]);
+			if (reference) assert.deepEqual(row.native, reference[i].native);
+		} else for (const [j,c] of row.choices.entries()) {
 			const player = q.scenario?.players[j + 1];
 			if (!player) continue;
 			const names = list => list.map(code => code.split(":")[0]).sort();
@@ -21,7 +34,7 @@ export function verifyRows(cases, rows, weights, reference) {
 			assert.deepEqual(row.before[j].cards, hand.concat(equip).sort());
 			assert.equal(row.before[j].hp, player.hp);
 		}
-		for (const c of row.choices) {
+		if (!q.skill) for (const c of row.choices) {
 			assert.ok(Number.isFinite(c.base));
 			assert.deepEqual(c.f, features(q.card, c.view));
 		}
@@ -31,7 +44,7 @@ export function verifyRows(cases, rows, weights, reference) {
 		}
 		assert.ok([0,1].includes(row.selected));
 		assert.equal(rank(reference?.[i] ?? row, weights), row.selected, q.id + " predicted and actual targets differ");
-		assert.equal(row.after.length, 2);
+		assert.equal(row.after.length, q.skill ? 4 : 2);
 	}
 }
 export function sensitivity(cases, rows) {
@@ -54,8 +67,8 @@ export function sensitivity(cases, rows) {
 	}
 	return evidence;
 }
-export function protectedKill(q) {
-	return q.rule === "!" || q.rule === "kill";
+export function protectedDecision(q) {
+	return !!q.skill || q.rule === "!" || q.rule === "kill";
 }
 // Search the measured first decision only. A changed ranking has to be
 // replayed against the actual engine before it can enter the checkpoint.
@@ -79,7 +92,7 @@ export function propose(cases, rows, initial, active = keys) {
 					if (accepts(q, next)) trial.gains.push(q.id);
 					else {
 						trial.losses.push(q.id);
-						if (protectedKill(q)) trial.unsafe.push(q.id);
+						if (protectedDecision(q)) trial.unsafe.push(q.id);
 					}
 				}
 				trial.net = trial.gains.length - trial.losses.length;
@@ -96,15 +109,25 @@ export function propose(cases, rows, initial, active = keys) {
 	return { weights, path, trials };
 }
 export function compare(cases, before, after) {
-	const result = { total: cases.length, start: 0, end: 0, gains: [], losses: [], unsafe: [], changes: [], missed: [] };
+	const result = { total: cases.length, sections: {}, start: 0, end: 0, gains: [], losses: [], unsafe: [], changes: [], missed: [] };
 	for (const [i,q] of cases.entries()) {
 		const a = before[i], b = after[i], old = grade(q, a), now = grade(q, b);
+		const section = result.sections[q.skill ? q.card : "普通牌"] ??= { total: 0, start: 0, end: 0, uses: 0, expected: 0, falseUses: 0, missedUses: 0 };
+		section.total++;
+		section.start += Number(old);
+		section.end += Number(now);
+		if (q.skill) {
+			section.expected += q.answer;
+			section.uses += b.selected;
+			section.falseUses += Number(!q.answer && b.selected);
+			section.missedUses += Number(q.answer && !b.selected);
+		}
 		result.start += Number(old);
 		result.end += Number(now);
 		if (!now) result.missed.push(q.id);
 		if (old !== now) {
 			result[now ? "gains" : "losses"].push(q.id);
-			if (!now && protectedKill(q)) result.unsafe.push(q.id);
+			if (!now && protectedDecision(q)) result.unsafe.push(q.id);
 		}
 		if (a.selected !== b.selected || old !== now) result.changes.push(q.id);
 	}
@@ -112,4 +135,43 @@ export function compare(cases, before, after) {
 }
 export function improves(result) {
 	return result.end > result.start && !result.unsafe.length;
+}
+
+// A cost of spending the charge may only work together with the value of
+// an immediate opportunity. Enumerate this small joint space exactly. The
+// two bases are 0 and ±3/8, so the common score unit is always 1/4.
+export function proposeTiming(cases, rows, initial, active) {
+	assert.equal(active.length, 4);
+	const inputs = cases.flatMap((q,i) => {
+		if (!q.skill) return [];
+		const { choices, selected } = rows[i];
+		const { base, f } = choices[1];
+		assert.equal(Math.abs(base), 0.375);
+		return [{ base, f: active.map(k => f[k]), selected, answer:q.answer }];
+	});
+	let best = { gains:0, norm:0, values:active.map(k => initial[k]) };
+	const counts = { tested:0, rejected:0, safeByGains:{} };
+	for (let n = 0; n < 9 ** active.length; n++) {
+		const values = active.map((_,i) => Math.floor(n / 9 ** i) % 9 - 4);
+		let gains = 0, unsafe = false;
+		counts.tested++;
+		for (const { base, f, selected, answer } of inputs) {
+			const next = Number(base + f.reduce((sum,x,i) => sum + x * values[i],0) / 4 > 0);
+			if (next === selected) continue;
+			if (next !== answer) { unsafe = true; break; }
+			gains++;
+		}
+		if (unsafe) { counts.rejected++; continue; }
+		counts.safeByGains[gains] = (counts.safeByGains[gains] ?? 0) + 1;
+		const norm = values.reduce((sum,x) => sum + Math.abs(x),0);
+		if (gains > best.gains || gains === best.gains && norm < best.norm) best = { gains, norm, values };
+	}
+	const weights = { ...initial };
+	const path = [];
+	for (const [i,key] of active.entries()) {
+		if (initial[key] === best.values[i]) continue;
+		weights[key] = best.values[i];
+		path.push({ key, value: weights[key] });
+	}
+	return { weights, path, counts };
 }
