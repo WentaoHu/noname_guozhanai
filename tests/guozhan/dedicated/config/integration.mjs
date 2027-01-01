@@ -5,41 +5,40 @@ import { test } from "node:test";
 import { closeClients, connect, join } from "../fixtures/clients.mjs";
 import { sandbox, start, shutdown, enter, file, filterJin, draw, respondWhilePlaying, leaveDead } from "./host.mjs";
 
-const panel = page => page.locator(".dedicated-settings-container");
+const panel = page => page.locator(".ds-editor");
 const control = (page, path, member) => panel(page).locator(
 	`[data-setting-path="${path}"]${member ? `[data-setting-member="${member}"]` : ""}`
 );
-const toggle = (page, path, member) => control(page, path, member).getByRole("switch");
-const status = page => panel(page).getByRole("status");
+const toggle = (page, path) => control(page, path);
+const status = page => panel(page).locator("header");
 const button = (page, name) => panel(page).getByRole("button", { name, exact: true });
-const tab = (page, name) => panel(page).locator(".menu-tab").getByText(name, { exact: true }).click();
+const tab = (page, name) => panel(page).locator(".tabs").getByText(name, { exact: true }).click();
 const upper = "guozhanPool.packs.guozhan_buchen_shang";
 const jin = "guozhanPool.factions.jin";
 const profile = async path => JSON.parse(await readFile(path, "utf8"));
 
 async function open(page) {
 	page.setDefaultTimeout(10000);
-	await page.waitForFunction(() => ds.ui.roomInfo?.textContent.includes("房间设置"));
-	const label = await page.evaluate(() => ds.ui.roomInfo.textContent);
-	await page.getByText(label, { exact: true }).first().click();
+	if (await page.evaluate(() => ds._status.gameStarted)) {
+		await page.waitForFunction(() => ds.ui.roomInfo?.textContent.includes("房间设置"));
+		await page.getByText("房间设置", { exact: true }).first().click();
+	} else {
+		await page.locator(".ds-room footer").getByRole("button", { name: /房间设置|查看设置/ }).click();
+	}
 	await panel(page).waitFor({ timeout: 8000 });
 }
 
 async function choose(page, key, value) {
 	await tab(page, "模式");
-	await control(page, key).getByRole("button").click();
-	const items = panel(page).locator(".popup-container:not(.hidden) .menu > div");
-	const index = await items.evaluateAll((nodes, value) => nodes.findIndex(node => node._link === value), value);
-	assert.ok(index >= 0, key + value);
-	await items.nth(index).click();
+	await control(page, key).locator("select").selectOption(value);
 }
 
 async function press(page, label) {
 	await button(page, label).click({ timeout: 8000 });
 }
 async function save(page) {
-	await press(page, "保存设置");
-	await page.waitForFunction(() => document.querySelector(".dedicated-settings-status")?.textContent.includes("设置已生效") || ds._status.gameStarted, null, { timeout: 30000 });
+	await press(page, "保存并确认");
+	await page.waitForFunction(() => !document.querySelector(".ds-editor") || ds._status.gameStarted, null, { timeout: 30000 });
 }
 
 async function seat(match, index) {
@@ -70,27 +69,29 @@ test("T20/T24–T32 双客编辑、转交、临时覆盖、写失败、首局确
 		await open(a);
 		assert.match(await status(a).innerText(), /管理员/);
 		await choose(a, "choice_num", "9");
-		await press(a, "取消");
+		await press(a, "放弃修改");
 		await panel(a).waitFor({ state: "hidden" });
-		await a.waitForFunction(() => !ds.ui.roomInfo.dataset.busy);
+		await a.getByText("等待你确认开局", { exact: true }).waitFor();
 		assert.equal((await profile(path)).revision, 3);
 		await open(a);
-		assert.match(await control(a, "choice_num").innerText(), /临时覆盖/);
-		await press(a, "移交管理");
-		await press(a, "移交给 seat-2");
+		assert.match(await panel(a).innerText(), /临时覆盖/);
+		await press(a, "返回房间");
+		await a.locator(".ds-room button.seat").click();
+		await a.getByRole("button", { name: "确认移交" }).click();
 		await panel(b).waitFor({ state: "hidden" });
 		await panel(a).waitFor({ state: "hidden" });
 		await open(b);
-		await choose(b, "guozhan_mode", "hanjin");
+		await tab(b, "卡牌");
+		await panel(b).locator(".deck").filter({hasText:"汉晋应变"}).click();
 		await tab(b, "武将");
 		await toggle(b, jin).click();
 		await toggle(b, upper).click();
 		await mkdir(path + ".lock");
-		await press(b, "保存设置");
-		await b.waitForFunction(() => document.querySelector(".dedicated-settings-status")?.textContent.includes("保存失败"));
+		await press(b, "保存并确认");
+		await b.waitForFunction(() => document.querySelector(".ds-room [role=status]")?.textContent.includes("保存失败"));
 		assert.equal((await profile(path)).revision, 3);
 		assert.equal(match.service.trace.phase, "waiting");
-		assert.match(await control(b, upper).innerText(), /临时覆盖/);
+		assert.match(await panel(b).innerText(), /临时覆盖/);
 		await rmdir(path + ".lock");
 		await save(b);
 	});
@@ -169,18 +170,11 @@ test("T21/T28–T32 满员编辑、确认后重建、禁将生效和旧请求隔
 	const room = trace.current.roomId;
 	const first = await seat(match, 0);
 	const a = first.page;
-	await open(a);
-	await press(a, "确认开局");
-	await panel(a).waitFor({ state: "hidden" });
-	await open(a);
-	await tab(a, "武将");
-	await button(a, "标准").click();
-	const hero = panel(a).locator(".guozhan-card-grid .character");
-	const index = await hero.evaluateAll(nodes => nodes.findIndex(node => node.link === "gz_caocao"));
-	assert.ok(index >= 0);
-	await hero.nth(index).click();
-	await toggle(a, "banned", "gz_caocao").click();
-	await press(a, "返回");
+	await a.locator(".ds-room").getByRole("button", {name:"确认开局"}).click();
+	await a.getByText("等待真人加入", {exact:true}).waitFor();
+	// Per-character bans are still supported by the service, outside the compact editor.
+	const edit = await request(a, "beginEdit");
+	assert.ok(edit.ok);
 	const other = await seat(match, 1);
 	const b = other.page;
 	await open(b);
@@ -197,7 +191,7 @@ test("T21/T28–T32 满员编辑、确认后重建、禁将生效和旧请求隔
 	assert.equal(trace.phase, "waiting");
 	const messages = [];
 	for (const page of [a, b]) page.on("dialog", d => messages.push(d.message()));
-	await press(a, "保存设置");
+	await request(a, "commit", { editId: edit.value.snapshot.editId, changes: { banned: ["gz_caocao"] } });
 	await match.scope.wait(() => trace.phase === "waiting" && trace.current.generation === 2, "等待房重建");
 	assert.equal(messages.filter(text => text.includes("重新加入")).length, 2);
 	assert.notEqual(trace.current.roomId, room);
@@ -244,7 +238,7 @@ test("T30/T31 auto 编辑中满员，离房移交后取消只开一次", async t
 	const last = await seat(match, 2);
 	await open(last.page);
 	assert.match(await status(last.page).innerText(), /只读/);
-	await press(guest.page, "取消");
+	await press(guest.page, "返回房间");
 	await match.scope.wait(() => match.service.trace.phase === "playing", "解除编辑锁自动开局");
 	assert.equal(match.events.filter(e => e.type === "started").length, 1);
 	await assert.rejects(readFile(box.profile), { code: "ENOENT" });

@@ -55,7 +55,7 @@ export async function installHost({ humans, generation, roomId, lobby, config, r
 			keys.add(client.onlineKey);
 			ids.add(client.id);
 			if (!aliases.has(client)) aliases.set(client, ++serial);
-			seats.push({ client, id: client.id, seatId: "seat-" + aliases.get(client) });
+			seats.push({ client, slot: game.connectPlayers.indexOf(p), id: client.id, seatId: "seat-" + aliases.get(client) });
 		}
 		return seats;
 	}
@@ -251,7 +251,13 @@ export async function installHost({ humans, generation, roomId, lobby, config, r
 			return (await inbox.read()).value;
 		},
 		sendSettings({ seatId, packet, projection }) {
-			const client = online().find(p => p.seatId === seatId)?.client;
+			const seats = online();
+			const client = seats.find(p => p.seatId === seatId)?.client;
+			// Aliases follow join order, not the waiting slots reused after departures.
+			if (packet.snapshot?.phase === "waiting" && !frozen) {
+				packet.snapshot.target = humans;
+				packet.snapshot.slots = Object.fromEntries(seats.map(p => [p.slot, p.seatId]));
+			}
 			if (!client) return;
 			if (!announced.has(client)) {
 				announced.add(client);

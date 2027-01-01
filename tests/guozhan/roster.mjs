@@ -40,6 +40,7 @@ try {
 	const rules = page.getByRole("dialog", { name: "对局规则" });
 	await rules.getByRole("button", { name: "将池配置", exact: true }).click();
 	await dialog.getByRole("region", { name: "将池配置" }).waitFor();
+	assert.deepEqual(await dialog.locator(".roster-section").filter({ hasText: "分包" }).getByRole("switch").allTextContents().then(labels => labels.map(label => label.trim())), ["国战标准", "阵", "势", "变", "权", "不臣·上", "不臣·中", "不臣·下", "矢", "弩", "发", "分壁"]);
 	await toggle("国战标准").click();
 	await button("关闭").click();
 	await rules.getByRole("button", { name: "完成" }).click();

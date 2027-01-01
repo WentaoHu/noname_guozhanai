@@ -134,7 +134,7 @@ import { rosterVoices } from "./rosterVoices";
 import { game, get, lib } from "noname";
 import { renderGuozhanMuseum } from "../../../mode/guozhan/src/museum.js";
 import {
-  guozhanCharacterFactions, guozhanCharacterEnabled, guozhanCommandersEnabled, guozhanExpansionSwitches, guozhanFactionEnabled, guozhanPackEnabled,
+  guozhanCharacterFactions, guozhanCharacterEnabled, guozhanCommandersEnabled, rosterExpansionSwitches, guozhanFactionEnabled, guozhanPackEnabled,
   guozhanCategories, guozhanCategoryPacks, rosterFactions, rosterFactionOrder, guozhanPackMembership,
   canEnableJin, guozhanPoolConfigKey, guozhanRosterCharacterVisible, readGuozhanPoolSettings,
 } from "../../../mode/guozhan/src/pool.js";
@@ -205,7 +205,7 @@ const controls = computed(() => {
     { label: "势力", field: "factions", items: rosterFactions.map(key => ({
       key, label: translate(key), enabled: guozhanFactionEnabled(config, key, deckMode.value),
     })) },
-    { label: "分包", field: "packs", items: guozhanExpansionSwitches.map(([label, key]) => ({
+    { label: "分包", field: "packs", items: rosterExpansionSwitches.map(([label, key]) => ({
       key, label, enabled: guozhanPackEnabled(config, key),
     })) },
     { label: "特殊规则", field: "", items: [
@@ -238,7 +238,7 @@ function packKey(id: string) {
 }
 
 function packLabel(id: string) {
-  return guozhanExpansionSwitches.find(([, key]) => key === packKey(id))?.[0] || "启用分包";
+  return rosterExpansionSwitches.find(([, key]) => key === packKey(id))?.[0] || "启用分包";
 }
 
 function packEnabled(id: string) {
