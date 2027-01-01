@@ -15,8 +15,8 @@ export const save = (file, value) => writeFile(file, JSON.stringify(value, null,
 const reviewed = {
 	"strategy/focus": "903223a60bd703af8068a06c791c4d6c580bd9c1e2ce9d109a5762c90df02223",
 	"draft/selection": "f8270ca65bc06ad57b1ab5823583fbee6ad1e89f23489eff854b7f9ded34c32f",
-	"planner/index": "f5c45229b1ec408cda4854cca8acc50ee5c98698a5360d2fe066509a3bae508c",
-	"planner/search": "dcbde89c3931ab8ff8643fc2f56b12c0f0a0e8452bdeafa0a4d945a8f67746de",
+	"planner/index": "69715b6ff4fa075a28db6510e5d0a2bba63cdb83c18c8bc0153f7ca826ff873a",
+	"planner/search": "e2a65c5fe6a98d05bb0c4d9616449430ff5386aacb56da1e09dd028ade8dff80",
 };
 
 export async function checkDefaults(root) {
@@ -39,7 +39,7 @@ export async function plan(options, build, browser, source) {
 	const schedule = fixtures.map(({ group, leg, seed, sides }) => ({ group, leg, seed, sides }));
 	const split = splitSeeds(schedule);
 	return { schema: "AI-12/1", build, browser, source, protocol, options, config, schedule, split,
-		frozen: { reviewed, baseline: defaults[stage], difficulty: 2, depth: 2, beam: 4, deadlineMs: 20, plannerClock: "frozen",
+		frozen: { reviewed, baseline: defaults[stage], difficulty: 2, depth: 2, beam: 4, setupDepth: 4, setupNodeLimit: 768, deadlineMs: 20, plannerClock: "frozen",
 			step: 0.1, range: [0.5, 1.5], shortlist: 2, objective: "paired points, safety and p95 veto",
 			guards: "no confirmed B errors, minGroups paired labels per metric on holdout" } };
 }
