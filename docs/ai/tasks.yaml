@@ -171,6 +171,16 @@ tasks:
     depends_on: [AI-05, AI-10, AI-02D]
     migration: tooling
     optional: false
+    status: merged
+    pr: 279
+  - id: AI-12B
+    title: "无人值守夜间实验"
+    type: evaluation
+    phase: 4
+    doc: AI-12B-nightly.md
+    depends_on: [AI-12]
+    migration: tooling
+    optional: false
     status: planned
     pr: null
   - id: AI-13
@@ -223,6 +233,7 @@ tasks:
     optional: false
     status: merged
     pr: 230
+  # 排期在 AI-12B 之后，夜报仅作审计线索。
   - id: ARCH-03
     title: "全局 AI 架构最终审计"
     type: architecture
