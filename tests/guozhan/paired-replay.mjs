@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { compact, pairedReport, protocol } from "./paired-report.mjs";
 import { isDeepStrictEqual } from "node:util";
 
-export async function replayBatch(dir, expected) {
+export async function replayBatch(dir, expected, { auditDeck = false } = {}) {
 	const json = await readFile(join(dir, "manifest.json"), "utf8");
 	const manifest = JSON.parse(json);
 	if (expected && !isDeepStrictEqual(manifest, expected)) throw Error("Unexpected batch manifest");
@@ -24,7 +24,13 @@ export async function replayBatch(dir, expected) {
 			if (error.code !== "ENOENT") rows.push({ group, leg, file, status: "invalid-file", errors: [error.message] });
 		}
 	}
-	return { manifest, summary: pairedReport(manifest, rows) };
+	const summary = pairedReport(manifest, rows);
+	if (!auditDeck) return { manifest, summary };
+	if (manifest.config.diagnostics !== 2) throw Error("Supplementary audit requires original v2 traces");
+	const config = { ...manifest.config, diagnostics: 3 };
+	return { manifest, summary,
+		deckAudit: pairedReport({ ...manifest, config }, rows),
+		exploratory: pairedReport({ ...manifest, config: { ...config, diagnostics: 4 } }, rows) };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

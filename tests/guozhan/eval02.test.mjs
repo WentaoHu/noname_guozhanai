@@ -91,3 +91,70 @@ test("EVAL-02 menu timing cannot move world, deck or decision streams", () => {
 	}
 	assert.deepEqual(run(true), run(false));
 });
+
+test("EVAL-02 initial deck built on either side of gameDraw, never erase a later wash or altered state", async () => {
+	const { manifest, rows, report } = await fixture();
+	const [a, b] = rows;
+	const init = Array.from({ length: 319 }, (_, i) => [0, "deck", i]);
+	const wash = [[8, "deck", 900]];
+	a.trace.opening = init;
+	a.trace.draws = wash;
+	b.trace.draws = [...structuredClone(init), ...structuredClone(wash)];
+	for (const d of b.decisions) d.drawStart = d.drawEnd = init.length;
+	assert.equal(report().groups[0].diagnosis.issue, "opening-random");
+	manifest.config.diagnostics = 3;
+	assert.equal(report().groups[0].diagnosis.status, "identical");
+	assert.equal(b.trace.draws.length, 320);
+	b.trace.draws.at(-1)[2]++;
+	assert.equal(report().groups[0].diagnosis.issue, "random");
+	b.trace.draws[1][2]++;
+	assert.equal(report().groups[0].diagnosis.issue, "opening-random");
+	b.trace.draws[1][1] = "ai:2:1";
+	assert.equal(report().groups[0].diagnosis.issue, "invalid-deck-stream");
+});
+
+test("EVAL-02 conditional reveal tie needs a matching real control and correct RNG state", async () => {
+	const { revealTie } = await import("./paired-diagnosis.mjs");
+	const order = ["bumingzhi", "明置甲", "明置乙", "tongshimingzhi"];
+	const decisions = ["A0", "B1"].map((id, i) => ({
+		policy: { id }, parent: "_mingzhi1", eventIndex: 42, seat: 2, kind: "chooseControl",
+		stream: "ai:2:1", decisionSequence: 1, drawStart: 0, drawEnd: 1 - i, actionStart: 0,
+		common: [["reveal", 2, i ? 0 : .6, i ? -1 : 0]], selected: [order[1 - i]], evidence: { order },
+	}));
+	const rows = decisions.map(d => ({ seed: 521, trace: {
+		actions: [[42, 42, d.kind, 2, null, null, d.selected[0]]], draws: [],
+	} }));
+	const rng = createRandomStreams(521, null, { draw: (key, state) => rows[0].trace.draws.push([42, key, state]) });
+	rng.scope("ai:2:1", rng.random);
+	assert.ok(revealTie(rows, decisions));
+	assert.ok(revealTie(rows.toReversed(), decisions.toReversed()));
+	decisions[0].drawEnd = 0;
+	decisions[1].drawEnd = 1;
+	rows[1].trace.draws = [...rows[0].trace.draws];
+	assert.ok(!revealTie(rows, decisions));
+	decisions[0].drawEnd = 1;
+	decisions[1].drawEnd = 0;
+	rows[1].trace.draws = [];
+	decisions[0].common[0][2] = .25;
+	assert.ok(!revealTie(rows, decisions));
+	decisions[0].common[0][2] = .6;
+	rows[0].trace.draws[0][2]++;
+	assert.ok(!revealTie(rows, decisions));
+	rows[0].trace.draws[0][2]--;
+	rows[1].trace.actions[0][6] = "明置乙";
+	assert.ok(!revealTie(rows, decisions));
+});
+
+test("EVAL-02 an earlier planner failure blocks attribution even if a later pass succeeded", async () => {
+	const { manifest, rows, report } = await fixture();
+	manifest.config.diagnostics = 4;
+	for (const r of rows) r.trace.opening = Array.from({ length: 319 }, (_, i) => [0, "deck", i]);
+	const d = rows[1].decisions[2];
+	d.candidates[1].components.policyTotal = 4;
+	d.selected[0].seat = 3;
+	const failure = { index: 2, eventIndex: 2, fallback: "timeout" };
+	rows[1].trace.plans.push(failure, { index: 2, eventIndex: 2, fallback: null });
+	assert.equal(report().groups[0].diagnosis.status, "fallback");
+	failure.index = failure.eventIndex = 4;
+	assert.equal(report().groups[0].diagnosis.status, "explained");
+});
