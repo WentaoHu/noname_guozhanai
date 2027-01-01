@@ -27,7 +27,7 @@ export async function freeze(v) {
 	const { baseline: strategy, candidate: compare, browser } = v;
 	if (!strategy || !compare || !browser) throw Error("Specify --baseline, --candidate and --browser");
 	const build = await experimentBuild();
-	if (!build.buildCommit || build.dirty) throw Error("Use a clean, identified build");
+	if (!build.buildCommit || build.commit !== build.buildCommit || build.dirty) throw Error("Use a clean, identified build");
 	const plans = [],
 		seed = Number(v.seed ?? 521),
 		parallel = Number(v.parallel ?? 5);
