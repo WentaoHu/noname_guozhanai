@@ -1,3 +1,4 @@
+/* global URL, console, process */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, readdir, writeFile } from "node:fs/promises";

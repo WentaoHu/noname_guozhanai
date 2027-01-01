@@ -1,3 +1,4 @@
+/* global console, document, process, structuredClone, window */
 // 手动复验连续结算。与默认 PR 场景发现分开。
 import { writeFile, mkdir } from "node:fs/promises";
 import { launchBrowser } from "../../../tests/guozhan/harness/browser.mjs";
