@@ -260,7 +260,9 @@ test("生产投影、传统缺省、合并样例与受控等待期应用", { ski
 	await writeFile(configPath, JSON.stringify(version({})));
 	const profile = patch => createRoomConfig({ ...probe, configPath, patch }).read();
 	const base = await profile({});
-	includes(base.settings, { ...defaults, characterPack: base.settings.characterPack, cardPack: ["extra", "standard"] });
+	// Browser builds can enumerate the same default packs in a different order.
+	assert.deepEqual(base.settings.cardPack.toSorted(), ["extra", "standard"]);
+	includes(base.settings, { ...defaults, characterPack: base.settings.characterPack, cardPack: base.settings.cardPack });
 	const next = await profile({ choice_num: "8", viewnext: true, initshow_draw: "off", aozhan: false, zhulian: false,
 		change_card: true, choose_timeout: "10", zhinang_tricks: ["guohe"] });
 	const recreation = await profile({ banned: ["gz_caocao"], mount_combine: true });
