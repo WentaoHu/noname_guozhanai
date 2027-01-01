@@ -21,7 +21,7 @@ export async function checkJinAI() {
 	}
 	const skill = id => lib.skill[jin(id)];
 	const targets = id => skill(id).ai.result.target;
-	for (const id of ["shiduo", "guoyi", "keqing"]) {
+	for (const id of ["shiduo", "guoyi"]) {
 		sign(targets(id)(self, ally), false, id + " 友方");
 		sign(targets(id)(self, enemy), true, id + " 敌方");
 	}
@@ -61,4 +61,9 @@ export async function checkJinAI() {
 		ui.selected.targets.splice(0, ui.selected.targets.length, ...selected);
 		Object.assign(_status.event, { player, use: last, recipient });
 	}
+	await ally.link(true);
+	await enemy.link(true);
+	const keqing = skill("keqing").ai.result.player;
+	sign(keqing(self, ally), false, "克清不压制同伴");
+	sign(keqing(self, enemy), true, "克清压制横置敌方");
 }
