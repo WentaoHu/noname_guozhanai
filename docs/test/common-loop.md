@@ -41,7 +41,7 @@ node ai-night.mjs --five
 
 [SKILL-04](../ai/SKILL-04.md) 维护真实逐将回调、目标组合、发动顺序、支付、联动和回归。本试验只比较同一合法行动窗口的发动与保留，不接管吾彦回澜，也不计入 SKILL-04 的逐将完成数。新样例暴露的逐将问题先按题号、版本、可见局面和实际结算交给该线复核。本文不修改生产评分。
 
-[四人明牌题](../../tests/guozhan/loop/limited.mjs) 使用普通牌堆，第一席为马腾或韩遂配潘凤，第三席为吕布配颜良文丑。韩当题改为韩当配甘宁，第三席孙权配丁奉。二、四席为魏敌。都在开局早期进行。通过将池与配将检查后，[实验入口](../../tests/guozhan/loop/timing.mjs) 核对技能存在、未消耗、过滤条件、敌友和指定目标。以现有技能 ai.result.target 乘态度符号之和的正负作为未调参起点。真实 chooseBool 做二选一，发动后经 useSkill 运行原技能。这个定向起点不等于自由出牌的正式 AI。
+[四人明牌题](../../tests/guozhan/loop/limited.mjs) 使用普通牌堆，第一席为马腾或韩遂配潘凤，第三席为吕布配颜良文丑。韩当题改为韩当配甘宁，第三席孙权配丁奉。二、四席为魏敌。都在开局早期进行。通过将池与配将检查后，[实验入口](../../tests/guozhan/loop/timing.mjs) 核对技能存在、未消耗、过滤条件、敌友和指定目标。雄异、驰援按 ai.result.target 乘态度符号，骁逆直接相加 ai.result.player。取总和正负作为未调参起点。真实 chooseBool 做二选一，发动后经 useSkill 运行原技能。这个定向起点不等于自由出牌的正式 AI。
 
 - 雄异给己方两席各补三张牌，核对受伤时回复一点。该局面固定人数相同，四组各十题，前两组发动，后两组保留。
 - 驰援固定支援第三席，两个在攻击范围内的敌人均无武器，核对摸两张。前两组发动，最后一组保留。
@@ -104,3 +104,24 @@ node --test --test-concurrency=5 tests/guozhan/common-loop.test.mjs
 | 向秀 | `gz_bc_xiangxiu` | 有化 | `gz_bc_youhua` | phaseUse |
 | 刘伶 | `gz_bc_liuling` | 忽忽 | `gz_bc_huhu` | trigger |
 | 诸葛恪 | `gz_zhugeke` | 黩武 | `gzduwu` | phaseUse |
+
+## LOOP-01 复算边界
+
+#309 的 head 0e7173522 用 target 与固定 order 5，合入 fe1041207 已含 #308 的 player 与动态 order。在 ceb9c51ee 实测 Q1071 旧入口报 info.ai.result.target is not a function。新采集用发动者收益原符号，独立记录 order，不能用出牌顺序替代固定窗口选择。旧包仍用原 history 校验，source 指纹不同不得续跑。未取得原 Codex-results.json，以下仅抄录 #309 供核对，不能与新采集相加。
+
+|轮|开发|复核|继承|
+|---|---|---|---|
+|1|703→753|8→10|是|
+|2|753→803|10→10|是|
+|3|803→836|10→10|是|
+|4|836→848|10→8|否，V534、V537|
+|5|836→886|18→22|是|
+
+历史 34 项有动作差异，限定技 80→100，12→12。第五轮 reserve/urgent/full/opening 为 2/4/0/1。以下独立协议只重测限定技，开发卷枚举后再开复核卷，异机只需 audit.json 和相同源码。
+
+```sh
+node tests/guozhan/loop/audit.mjs run test-results/loop01 5
+node tests/guozhan/loop/audit.mjs check test-results/loop01
+```
+
+ceb9c51ee 构建实跑 144 次，雄异 30→40、驰援 30→30、骁逆 20→30，发动 60、保留 40，复核 12→12。枚举 6561，否决 5244，独立进程校验通过。删 Q1011 一张摸牌并更新摘要后仍被拒绝。未测自由出牌。

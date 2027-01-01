@@ -263,3 +263,10 @@ test("joint timing search can preserve an attack while declining a wasted charge
 	assert.equal(plan.weights.reserve,2);
 	assert.equal(plan.weights.opening,1);
 });
+
+test("#309 frozen development, screens and replay protocol", async () => {
+	const { protocol } = await import("./loop/history.mjs");
+	assert.equal(digest(bank), "c35a027afa6d5fa6f2fe520495a7ac5c83b0dc99307cc47a59819be4ffedef45");
+	assert.equal(digest(panels), "4785793375caeb8c8dfe2e9da4d2748677bcf95407efd329851d489c348992a9");
+	assert.equal(protocol(), "4c32e7875985a0057300687c723323d9756a469c7dc22c75ace8a8c6cd145360");
+});
