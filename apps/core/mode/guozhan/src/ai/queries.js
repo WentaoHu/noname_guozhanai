@@ -1,4 +1,4 @@
-import { game, get } from "noname";
+import { game, get, lib, _status } from "noname";
 import { createDecisionContext } from "./context.js";
 import { enemy, friend, knownCards } from "./tactical.js";
 
@@ -30,4 +30,29 @@ export function knownHandOf(observer, target) {
 
 export function ownCount(player, name) {
 	return viewFor(player).ownCount(name);
+}
+
+// Public timing only. A plausible next play phase is not proof of a
+// particular legal play. Consumers still check range, cost and targets.
+export function hasActionWindow(target) {
+	return !target.isTurnedOver() && !target.skipList?.includes("phaseUse") && !target.hasJudge("lebu");
+}
+
+// Owner-only: needsToDiscard checks individual hand cards for exemptions.
+export function ownOverflow(player, incoming = 0) {
+	if (player.skipList?.includes("phaseDiscard")) return 0;
+	return Math.max(0, player.needsToDiscard(Math.ceil(incoming), undefined, true));
+}
+
+export function savablePeach(player, target, card) {
+	return get.name(card, player) === "tao" && lib.filter.cardSavable(card, player, target);
+}
+
+// Distinct callers estimate different outcomes. Only the seat order and
+// inclusion of the current helper are common to both rescue windows.
+export function rescueOrder(target, source, helper) {
+	const seats = game.filterPlayer().sortBySeat(_status.currentPhase || source || target);
+	if (!helper) return seats;
+	const start = seats.indexOf(helper);
+	return start < 0 ? [] : seats.slice(start);
 }

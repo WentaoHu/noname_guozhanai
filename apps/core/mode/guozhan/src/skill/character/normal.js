@@ -1,6 +1,7 @@
 import { relay } from "../../ai/strategy/team.js";
 import { plannedDiscard, discardPlan, safeFlip } from "./discardPlan.js";
-import { attitudeOf, isAlly, knownHandOf, ownCount } from "../../ai/queries.js";
+import { cardSupport, supportEnabled } from "../../ai/support.js";
+import { attitudeOf, hasActionWindow, isAlly, knownHandOf, ownCount, ownOverflow } from "../../ai/queries.js";
 import { compareCard, shuishanTarget } from "./fenbiAI.js";
 import { lib, game, ui, get, ai, _status } from "noname";
 import { visibleSkill } from "./shiRescue.js";
@@ -1401,7 +1402,8 @@ export default {
 			if (player == null) return 0;
 			if (relay(player, player.getNext(), card) || relayLastSha(player, card)) return 8;
 
-			if (ui.selected.cards.length >= Math.max(2, player.countCards("h") - player.hp)) {
+			const overflow = supportEnabled(player) ? ownOverflow(player) : player.countCards("h") - player.hp;
+			if (ui.selected.cards.length >= Math.max(2, overflow)) {
 				return 0;
 			}
 			if (player.hp == player.maxHp || player.storage.rerende < 0 || player.countCards("h") <= 1) {
@@ -1411,7 +1413,7 @@ export default {
 						return 11 - get.value(card);
 					}
 				}
-				if (player.countCards("h") > player.hp) {
+				if (overflow > 0) {
 					return 10 - get.value(card);
 				}
 				if (player.countCards("h") > 2) {
@@ -1476,9 +1478,14 @@ export default {
 					const nh = target.countCards("h");
 					const np = player.countCards("h");
 					if (player.hp == player.maxHp || player.storage.rerende < 0 || player.countCards("h") <= 1) {
-						if (nh >= np - 1 && np <= player.hp && !target.hasSkill("haoshi")) {
+						const spare = supportEnabled(player) ? ownOverflow(player) > 0 : np > player.hp;
+						if (nh >= np - 1 && !spare && !target.hasSkill("haoshi")) {
 							return 0;
 						}
+					}
+					if (supportEnabled(player) && isAlly(player, target)) {
+						// Rank recipients per card. Keep the explicit two-attack relay above a generic gift.
+						return Math.min(5, cardSupport(player, target, 1));
 					}
 					return Math.max(1, 5 - nh);
 				},
@@ -3976,7 +3983,7 @@ function relayLastSha(player, card, ally) {
 	if (!player || player.countCards("h") !== 1 || !card || get.name(card, player) !== "sha") return false;
 	const next = player.getNext();
 	if (!next || (ally && next !== ally) || next.isUnseen() || !player.isFriendOf(next) ||
-		next.isTurnedOver() || next.skipList?.includes("phaseUse") || next.hasJudge("lebu") ||
+		!hasActionWindow(next) ||
 		next.hasSkillTag("nogain") || player.getStorage("gz_rende_targeted").includes(next)) return false;
 	const foes = game.players.filter(p => p !== player && p !== next && !p.isUnseen() && !player.isFriendOf(p));
 	if (foes.some(p => player.canUse(card, p) && get.effect(p, card, player, player) > 0)) return false;

@@ -2,7 +2,7 @@ import { protectReserve } from "./ai/strategy/team.js";
 import { evaluateFollower, followerView, generalLoss } from "./ai/commander.js";
 import { printAttackValue, printValue } from "./ai/commanderValue.js";
 import { response, responseView } from "./ai/knowledge/index.js";
-import { attitudeOf, isAlly } from "./ai/queries.js";
+import { attitudeOf, isAlly, savablePeach } from "./ai/queries.js";
 import { protectsLife } from "./skill/character/bianAI.js";
 import { publicRevival, visibleSkill } from "./skill/character/shiRescue.js";
 import { game, get, lib, ui, _status } from "noname";
@@ -590,8 +590,7 @@ function preferPeach(event, player, ally, options) {
 	const use = event.getParent("useCard");
 	if (!use || use.card !== event.info_map.card || use.player?.hasSkill("gz_luoyi_buff") || use.baseDamage > 1 || use.extraDamage > 0
 		|| use.customArgs?.[ally.playerid]?.extraDamage > 0 || use.customArgs?.default?.extraDamage > 0) return false;
-	const peaches = player.getCards("hs", card => get.name(card, player) === "tao"
-		&& lib.filter.cardSavable(card, player, ally)
+	const peaches = player.getCards("hs", card => savablePeach(player, ally, card)
 		&& game.checkMod(card, player, ally, "unchanged", "playerEnabled", player) !== false
 		&& game.checkMod(card, player, ally, "unchanged", "targetEnabled", ally) !== false);
 	if (!peaches.length) return false;

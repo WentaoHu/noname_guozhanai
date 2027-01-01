@@ -1,17 +1,17 @@
 import { crossPeach } from "./balance.js";
 import { game, get, lib, _status } from "noname";
 import { responseView, visibleSkill } from "../knowledge/index.js";
+import { hasActionWindow, rescueOrder } from "../queries.js";
 import { board } from "./board.js";
 import { forces, forecast } from "./field.js";
 
 const enabled = p => get.guozhanStrategyEnabled?.(p, "AI-14B") !== false;
 const friend = (a, b) => a && b && a !== b && a.identity !== "unknown" && b.identity !== "unknown" && !a.isUnseen() && !b.isUnseen() && a.isFriendOf(b);
-const ready = p => !p.isTurnedOver() && !p.skipList?.includes("phaseUse") && !p.hasJudge("lebu");
 
 // Count only the extra attack. Never award the same damage to both partners.
 export function relay(giver, target, card) {
 	if (!card || !target || !enabled(giver) || giver.hp <= 0 || giver.getNext() !== target || !friend(giver, target)
-		|| !ready(target) || target.hasSkillTag("nogain") || giver.getStorage("gz_rende_targeted").includes(target)
+		|| !hasActionWindow(target) || target.hasSkillTag("nogain") || giver.getStorage("gz_rende_targeted").includes(target)
 		|| !visibleSkill(giver, target, "gz_paoxiao") || !visibleSkill(giver, target, "gz_wusheng")
 		|| get.color(card, giver) !== "red" || !["shan", "sha"].includes(get.name(card, giver))) return false;
 	if (!target.getKnownCards(giver).some(c => c.name === "sha" || get.color(c, false) === "red")) return false;
@@ -35,11 +35,10 @@ export function protectReserve(player, target, options) {
 // Bound subsequent responses in actual _save order. Unknown hands are
 // opportunities, never promises. Do not ask canSave about another hand.
 function remaining(player, target) {
-	const start = _status.currentPhase ?? _status.event.getTrigger()?.source ?? target;
-	const order = game.filterPlayer().sortBySeat(start);
+	const order = rescueOrder(target, _status.event?.getTrigger?.()?.source, player);
 	const view = responseView(player);
 	let known = 0, possible = 0;
-	for (const p of order.slice(order.indexOf(player))) {
+	for (const p of order) {
 		const estimate = view.estimate(p, "tao", { dying: target });
 		if (!estimate) continue;
 		const { ready, h, substitute } = estimate.evidence;
