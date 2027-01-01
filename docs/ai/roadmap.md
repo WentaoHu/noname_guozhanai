@@ -108,7 +108,7 @@
 | 5 | [AI-19B 真实支付、翼从与后续救援](AI-14-strategy.md#ai-19b) | AI-19A | 实际槽位与后续状态 | 已合并 [#323](https://github.com/WentaoHu/noname_guozhanai/pull/323) |
 | 5 | [AI-19 不可逆资源与统领印](AI-14-strategy.md#ai-19) | AI-19B | 两批证据齐全 | 已合并 [#323](https://github.com/WentaoHu/noname_guozhanai/pull/323) |
 | 5 | [PERF-01 100 ms 规划预算与超时回退](AI-14-strategy.md#perf-01) | AI-18、AI-19 | 冷启动及超时后真实动作 | 本轮可启动 |
-| 5 | [PACE-01 电脑出牌节奏、中央文字条与自动化极速](AI-14-strategy.md#pace-01) | 无 | 人能跟上连招，自动化零新增等待 | 本轮可启动 |
+| 5 | [PACE-01 电脑出牌节奏、中央文字条与自动化极速](AI-14-strategy.md#pace-01) | 无 | 人能跟上连招，自动化零新增等待 | [#336](https://github.com/WentaoHu/noname_guozhanai/pull/336) 验收中 · [记录](../test/PACE-01.md) |
 | 5 | [EVAL-03 B2 策略登记与先导复核](AI-14-strategy.md#eval-03) | EVAL-02、AI-18、AI-19 | 按席隔离、同版复现与盲评 | 本轮可启动 |
 | 6 | [BANK-01 多方局势与救援题](AI-14-strategy.md#bank-01) | AI-16、AI-19、LOOP-01 | 1000 道可达题，含救援 100 和跨势力出桃 80 | V2.4 再启动 |
 | 6 | [BANK-02 组合与不可逆资源题](AI-14-strategy.md#bank-02) | AI-18、AI-19、LOOP-01 | 蓄爆 500、统领与限定技 500 | V2.4 再启动 |

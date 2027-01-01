@@ -2636,6 +2636,7 @@ export class Player extends HTMLDivElement {
 		next.toShow = toShow;
 		next._args = immediate ? [num, log, immediate] : [num, log];
 		next.setContent("showCharacter");
+		if (log !== false) game.guozhanPace?.()?.begin(next);
 		var evt = _status.event;
 		if (!immediate && !["useSkill", "trigger"].includes(evt.name)) {
 			evt.next.remove(next);

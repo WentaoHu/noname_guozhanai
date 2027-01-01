@@ -6,7 +6,7 @@ import { observe } from "./trace.mjs";
 import { assertState } from "./assertions.mjs";
 import { installAIExperiment, testPolicies } from "./ai-experiment.mjs";
 
-async function setup(event, scenario) {
+export async function setup(event, scenario) {
 	_status.mode = "normal";
 	// 对局内移除、替换武将会修改公共将池。每局使用独立副本。
 	_status.characterlist = scenario.characterPool?.slice() || [];

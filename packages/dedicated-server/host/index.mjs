@@ -6,6 +6,7 @@ import { installMatchDiagnostics } from "./diagnostics.mjs";
 
 async function openRoom(page, origin, lobby, roomId, config) {
 	page.setDefaultTimeout(45000);
+	if (process.env.NONAME_TEST_INSTANT === "1") await page.addInitScript(() => { window.__guozhanInstant = true; });
 	await page.addInitScript(lobby => {
 		localStorage.setItem("gplv3_noname_alerted", "true");
 		// Refuse implicit address fallback before a socket can contact another lobby.
