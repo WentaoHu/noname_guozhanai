@@ -153,16 +153,6 @@ tasks:
     optional: false
     status: merged
     pr: 235
-  - id: AI-11
-    title: "性格与难度"
-    type: ai
-    phase: 3
-    doc: AI-11-strategy.md
-    depends_on: [AI-01, AI-07, AI-08]
-    migration: capability
-    optional: false
-    status: planned
-    pr: null
   - id: AI-02D
     title: "八人国战 · 配对对照与 Shadow"
     type: evaluation
@@ -178,7 +168,7 @@ tasks:
     type: evaluation
     phase: 4
     doc: AI-12-strategy.md
-    depends_on: [AI-05, AI-10, AI-11, AI-02D]
+    depends_on: [AI-05, AI-10, AI-02D]
     migration: tooling
     optional: false
     status: planned
@@ -190,6 +180,16 @@ tasks:
     doc: AI-13-strategy.md
     depends_on: [AI-02D, AI-10]
     migration: tooling
+    optional: true
+    status: planned
+    pr: null
+  - id: AI-11
+    title: "性格与难度"
+    type: ai
+    phase: 4
+    doc: AI-11-strategy.md
+    depends_on: [AI-01, AI-07, AI-08]
+    migration: capability
     optional: true
     status: planned
     pr: null
@@ -228,7 +228,7 @@ tasks:
     type: architecture
     phase: null
     doc: ARCH-03-audit.md
-    depends_on: [AI-11, ARCH-02, AI-05, AI-10]
+    depends_on: [ARCH-02, AI-05, AI-10]
     migration: audit
     optional: false
     status: planned

@@ -2,6 +2,8 @@
 
 [路线图](roadmap.md) · [共享架构](architecture.md) · [验收协议](benchmark.md) · [迁移规范](architecture.md#migration) · [复制执行指令](#sol)
 
+**排期**　第四阶段可选，已延后。优先评估和优化当前默认 AI。只有用户明确单独启动本项时才执行。ARCH-03 和 AI-12 均不依赖本项。若以后启动，补查新增调用与已有难度偏移的交集，保留默认基线供审计和离线对照。
+
 **前置依赖**　必须等 AI-01、AI-07、AI-08 全部合入 main 后再开始。
 
 **当前问题与位置**　patch/get.js 的 rawAttitude 有针对 game.me 的难度偏移，skill/character/rest.js 有明置抽样。难度、决策稳定性和风格缺少独立配置。
@@ -51,12 +53,12 @@
 ## Sol Prompt
 
 ```text
-在 WentaoHu/noname_guozhanai 独立完成 AI-11「性格与难度」。必须等 AI-01、AI-07、AI-08 全部合入 main 后再开始。
+在 WentaoHu/noname_guozhanai 独立完成 AI-11「性格与难度」。这是已延后的可选项，仅在用户明确单独启动后执行。必须等 AI-01、AI-07、AI-08 全部合入 main 后再开始。
 先读 AGENTS.md、docs/ai/tasks.yaml、docs/ai/architecture.md、docs/ai/benchmark.md、docs/ai/AI-11-strategy.md 和 docs/test/README.md。将本章的算法、接口和场景一起作为任务书。核对实际合并状态，若缺前置则列出阻塞，不复制未合并实现。获取最新 origin/main，基于它在主目录外创建独立 worktree 和功能分支。已有本任务 worktree 时先核对进度，保留已有工作。
 迁移责任（capability）　追踪硬编码偏好、真人难度偏移、随机分支和选将温度。只迁移风格参数，保留规则常量与强制判断。证明均衡基线兼容、同一权重只应用一次。
 以公开维护池为范围，查清本能力的直接和间接消费者。在本 PR 迁移所有语义等价调用，禁止把接入推给 ARCH-03。尚无全量清单时自行按分包建立本能力清单。
 PR 附迁移影响报告，列范围、调用位置、已复用、本次迁移、保留特例、无需迁移、能力缺口、未分类数与测试证据。特例说明理由，缺口指定跟进任务，不得遗漏未分类项。
-只检查相关国战代码和测试，默认相对 apps/core/mode/guozhan/src，apps/、tests/、docs/ 从仓库根目录算起。按 group、doubleGroup 排除所有带晋势力的武将和技能，跳过归档。保留单机、联机、玩家输入和规则语义。AI 仅使用可见信息。
+只检查相关国战代码和测试，默认相对 apps/core/mode/guozhan/src，apps/、tests/、docs/ 从仓库根目录算起。按 AGENTS.md 与 docs/ai/jin-maintenance.md 核对已登记晋将和合法开关，跳过归档。保留单机、联机、玩家输入和规则语义。AI 仅使用可见信息。
 当前问题与位置　patch/get.js 的 rawAttitude 有针对 game.me 的难度偏移，skill/character/rest.js 有明置抽样。难度、决策稳定性和风格缺少独立配置。
 
 设计方案　新增 ai/personality，提供均衡基线及猛将、谋士、保守、忠义、权谋、机会型六套风格权重。开局按座位固定性格，难度独立控制选将温度、近分选择和风险容忍度。默认均衡，提供测试配置与日志。
