@@ -484,8 +484,8 @@ tasks:
     depends_on: [AI-14B]
     migration: capability
     optional: false
-    status: planned
-    pr: null
+    status: in_progress
+    pr: 317
   - id: AI-19B
     title: "真实支付、翼从与后续救援"
     type: ai
