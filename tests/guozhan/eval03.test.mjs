@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { commonPolicy, commonSources, validateCommon } from "./common-refs.mjs";
 import { additions, commonRouter, dispatch, enabledFor } from "./harness/common-router.mjs";
 import { pairedPlan } from "./paired-plan.mjs";
-import { freeze, integratedDesign } from "./common-pilot.mjs";
+import { freeze, integratedDesign, previousDesign } from "./common-pilot.mjs";
 
 const plan = { mode: "mixed", games: 2, strategy: "B1", compare: "B2" };
 test("EVAL-03 rejects unreviewed hosts, combinations and incomplete rollback", async () => {
@@ -23,6 +23,11 @@ test("EVAL-03 rejects unreviewed hosts, combinations and incomplete rollback", a
 test("EVAL-03 frozen and wall cells preserve seats, pools, reruns and sample budget", async () => {
 	const { batches } = await freeze({}, "test", integratedDesign);
 	const cells = Object.values(batches);
+	const old = Object.values((await freeze({}, "test", previousDesign)).batches);
+	assert.ok(old.every(({ config }) => config.plannerMs === 20 && config.aiPlayDelay === "off"));
+	assert.ok(cells.every(({ config }, i) => config.plannerMs === 100 && config.nodes === 768 &&
+		config.aiPlayDelay === "instant" && config.policies.A.host !== old[i].config.policies.A.host &&
+		config.policies.A.host === config.policies.B.host));
 	assert.equal(cells.length, 16);
 	assert.ok(cells.every(({ config: c }, i) => c.aa === (i < 8) && c.parallel === 5 && !c.shadow &&
 		c.diagnostics === 4 && c.pool.length === (c.deck === "normal" ? 190 : 238)));

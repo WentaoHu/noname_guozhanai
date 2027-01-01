@@ -1,3 +1,4 @@
+import { DEFAULT_MS, NODE_LIMIT } from "../../apps/core/mode/guozhan/src/ai/planner/search.js";
 import { commonPolicy } from "./common-refs.mjs";
 import { resolveFocus } from "./paired-refs.mjs";
 import { createHash } from "node:crypto";
@@ -52,7 +53,7 @@ export async function pairedPlan(values, parallel) {
 	const registry = pairedPolicies();
 	const ids = { A: strategy, B: compare };
 	const policies = revisions || Object.fromEntries(Object.entries(ids).map(([side, id]) => {
-		if (common) return [side, commonPolicy(id, b2Host)];
+		if (common) return [side, commonPolicy(id, b2Host, values.previousPilot)];
 		const { version, decide } = registry.resolvePolicy(id);
 		if (!(stage === "draft" ? ["baseline", "draft-base"] : stage === "play" ? ["baseline", "low-positive", "low-card"] : []).includes(id)) {
 			throw Error("Unsupported stage or missing strategy adapter for " + stage + ": " + id);
@@ -63,7 +64,8 @@ export async function pairedPlan(values, parallel) {
 	if (same !== aa || (aa && strategy !== compare)) throw Error("Expected distinct implementations or explicit --aa");
 	const shadow = !common && !values["no-shadow"];
 	const plannerClock = values["wall-clock"] ? "wall" : "frozen";
-	const config = { ...(b2Host && { plannerMs: 20, nodes: 768, speed: "vvfast", aiPlayDelay: "off" }), ...(common && { common: true }), plannerClock, mode, stage, strategy, compare, aa, shadow, games, offset, seed, deck, adaptation, packs, selected, pool, timeout, parallel, policies };
+	const config = { ...(b2Host && (values.previousPilot ? { plannerMs: 20, nodes: 768, speed: "vvfast", aiPlayDelay: "off" } :
+		{ plannerMs: DEFAULT_MS, nodes: NODE_LIMIT, speed: "vvfast", aiPlayDelay: "instant" })), ...(common && { common: true }), plannerClock, mode, stage, strategy, compare, aa, shadow, games, offset, seed, deck, adaptation, packs, selected, pool, timeout, parallel, policies };
 	const versions = refs ? " --baseline " + policies.A.commit + " --candidate " + policies.B.commit
 		: " --strategy " + strategy + " --compare " + compare + (b2Host ? " --b2-host" : "");
 	const fixtures = [];

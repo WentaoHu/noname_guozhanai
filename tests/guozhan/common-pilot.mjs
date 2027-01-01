@@ -22,7 +22,7 @@ export const design = {
 // EVAL-03. The wall-clock cells intentionally reuse the first frozen
 // assignment. Complete both decks' self checks before either comparison.
 export const integratedDesign = {
-	...design, id: "EVAL-B1-B2/1", maxSeconds: 7200, aaMinimum: 2,
+	...design, id: "EVAL-B1-B2/2", maxSeconds: 7200, aaMinimum: 2,
 	plan: [["B1", "B2"], ["mixed", "focal"]].flatMap(arms =>
 		["frozen", "wall"].flatMap(clock => ["normal", "hanjin"].flatMap(deck =>
 			arms.map(arm => {
@@ -32,14 +32,16 @@ export const integratedDesign = {
 			})))),
 };
 
+export const previousDesign = { ...integratedDesign, id: "EVAL-B1-B2/1" };
+
 export async function freeze(build, browser, study = design) {
-	const current = study === integratedDesign;
+	const current = study === integratedDesign || study === previousDesign;
 	const batches = {};
 	for (const [deck, arm, seed, pairs, clock] of study.plan) {
 		const aa = arm !== "mixed" && arm !== "focal";
 		const { config, fixtures } = await pairedPlan({
 			mode: aa ? "mixed" : arm, aa, strategy: aa ? arm : current ? "B1" : "A0", compare: aa ? arm : current ? "B2" : "B1",
-			"b2-host": current, "wall-clock": clock === "wall",
+			"b2-host": current, previousPilot: study === previousDesign, "wall-clock": clock === "wall",
 			games: pairs * 2, seed, deck, packs: deck === "hanjin" ? "public-jin" : "public", timeout: study.timeout,
 		}, study.parallel);
 		config.diagnostics = current ? 4 : 2;

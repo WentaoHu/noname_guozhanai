@@ -39,7 +39,13 @@ export async function setupMatch({ fast, observe, selected, deck, adaptation, ex
 	delete lib.config.continue_name;
 	lib.config.version = lib.version;
 	lib.config.game_speed = "vvfast";
-	if (experiment?.policies?.A?.disabled) lib.config.ai_play_delay = "off";
+	if (experiment?.policies?.A?.disabled) {
+		const { DEFAULT_MS, NODE_LIMIT } = await import("/mode/guozhan/src/ai/planner/search.js");
+		if (!globalThis.__guozhanInstant || DEFAULT_MS !== 100 || NODE_LIMIT !== 768 || get.guozhanPlannerBudgetMs === 20) {
+			throw Error("Unexpected B2 pace or planner budget");
+		}
+		lib.config.ai_play_delay = "instant";
+	}
 	lib.config.ignore_error = false;
 	lib.config.auto_confirm = true;
 

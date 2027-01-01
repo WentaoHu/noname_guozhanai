@@ -153,3 +153,11 @@ git diff 13958a80d origin/main -- apps/core tests/guozhan/harness
 node tests/guozhan/common-pilot.mjs --b2 --parallel 5 --out test-results/EVAL-B1-B2-final
 node tests/guozhan/common-pilot-report.mjs test-results/EVAL-B1-B2-final
 ```
+
+### 收官集成复验（EVAL-B1-B2/2）
+
+上述交接记录与 CSV 均属于 /1，仍可离线复算。/2 审查 #339、#336 与 #338 的合并结果，按 apps/core 树 `5d68ed4011e1a28457c54bd0d9c161d0685b1813` 登记。两组均使用该树，按席关闭新增模块的 B1 仅作为同宿主对照。复用 /1 的双堆、换席和时钟分组，仍为 16 批 40 对，结果与 /1 分报，不合池。上面的 --b2 命令默认生成 /2。
+
+- PERF-01 在受连环影响的目标排序新增 AI-18B 判断，连同投影和群攻共四处。逐席替换全部四处，保留原 B1 关闭逻辑。冻结时只替换传入搜索的 now，真实时钟不替换。保留 768 节点限制。
+- 双方预算读取生产默认 100 ms。启动时核对规划器常量和极速标志，防止 20 ms 覆盖混入。PACE-01 用自动化入口跳过新增展示等待，双端的本地显示偏好不作为策略差异。#339 的主页设置、技能阅读与这两组开关无关。
+- 两版自检先行，漂移和超时单列。样本有限，不能据此宣称胜率提升。旧版 /1 按旧登记验证，其 20 ms 记录不得冒充本轮结果。

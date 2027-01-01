@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { design, integratedDesign, freeze } from "./common-pilot.mjs";
+import { design, integratedDesign, previousDesign, freeze } from "./common-pilot.mjs";
 import { replayBatch } from "./paired-replay.mjs";
 import { createRandomStreams } from "./harness/ai-experiment.mjs";
 import { compact } from "./paired-report.mjs";
@@ -221,8 +221,9 @@ async function analyse(dir, expected, jin) {
 
 export async function summarizePilot(root) {
 	const plan = await json(join(root, "plan.json"));
-	const current = plan.design.id === integratedDesign.id;
-	const study = current ? integratedDesign : design;
+	const study = [design, integratedDesign, previousDesign].find(d => d.id === plan.design.id);
+	assert.ok(study, "Unknown pilot design");
+	const current = study !== design;
 	const { build, browser } = Object.values(plan.batches)[0];
 	assert.ok(!build.dirty && build.commit === build.buildCommit && build.fingerprint);
 	assert.deepEqual(plan, await freeze(build, browser, study));
@@ -258,7 +259,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
 // Safe for version control. No hands, unrevealed general IDs, event payloads
 // or machine paths. Capture all assignments, including refused pairs.
 export function ledger(report) {
-	const current = report.design?.id === integratedDesign.id;
+	const current = [integratedDesign.id, previousDesign.id].includes(report.design?.id);
 	const fields = ["group", "seed", "leg0",
 		...(current ? ["leg0Status", "leg1Status"] : ["originalReason", "originalIssue", "originalStatus", "originalDelta"]),
 		"reason", "status", "issue", "firstModule", "firstScore", "firstAction",
@@ -276,7 +277,7 @@ export function ledger(report) {
 }
 
 export function factions(report) {
-	const ids = report.design?.id === integratedDesign.id ? { A: "B1", B: "B2" } : { A: "A0", B: "B1" };
+	const ids = [integratedDesign.id, previousDesign.id].includes(report.design?.id) ? { A: "B1", B: "B2" } : { A: "A0", B: "B1" };
 	const rows = ["batch,faction,strategy,groups,seats,wins,rate,low,high"];
 	for (const [batch, result] of Object.entries(report.batches)) {
 		for (const [name, sides] of Object.entries(result.byFaction ?? {})) {
