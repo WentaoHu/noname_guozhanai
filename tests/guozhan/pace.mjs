@@ -26,6 +26,7 @@ async function play(show) {
 		game.saveConfig("version", lib.version);
 		game.saveConfig("touchscreen", true);
 		game.saveConfig("phonelayout", true);
+		if (show) game.saveConfig("show_log", "center"); // 旧存档也只在菜单里显示历史。
 		await new Promise(resolve => game.saveConfig("ai_play_delay", show ? "standard" : "slow", false, resolve));
 	}, show);
 	await page.reload();
@@ -34,7 +35,10 @@ async function play(show) {
 	await page.waitForTimeout(750);
 	await page.evaluate(() => {
 		const frames = window.framesSeen = {};
+		const arenaLog = document.querySelector("#arenalog");
+		window.maxLogRows = 0;
 		function sample() {
+			window.maxLogRows = Math.max(window.maxLogRows, arenaLog.childElementCount);
 			const bar = document.querySelector("#gz-action-bar");
 			if (bar && getComputedStyle(bar).visibility === "visible") {
 				const { x, y, width, height } = bar.getBoundingClientRect();
@@ -54,11 +58,24 @@ async function play(show) {
 		window.go?.();
 	});
 	await page.waitForFunction(() => window.report);
-	const state = await page.evaluate(() => ({ ...window.report, frames: window.framesSeen }));
+	const state = await page.evaluate(() => ({ ...window.report, frames: window.framesSeen, maxLogRows: window.maxLogRows }));
 	console.log(state);
 	assert.ifError(state.error);
+	assert.equal(state.maxLogRows, 0, "出牌时不应在牌桌上叠放记录");
 	if (show) {
 		const panel = page.locator(".gz-settings[open]");
+		await page.locator("#roundmenu").tap();
+		await panel.getByRole("button", { name: "记录", exact: true }).tap();
+		const history = page.locator(".pausedbg #sidebar");
+		await history.waitFor({ timeout: 3000 });
+		const log = await history.innerText();
+		assert.match(log, /张郃.*火杀/);
+		assert.match(log, /孙权.*火属性伤害/);
+		assert.match(log, /孙权.*解除连环/);
+		await page.waitForTimeout(video ? 1800 : 600);
+		await history.tap();
+		await history.waitFor({ state: "hidden" });
+		assert.equal(await page.locator("#arenalog > div").count(), 0, "完整记录不应叠在牌桌上");
 		await page.locator("#roundmenu").tap();
 		await panel.getByText("操作设置", { exact: true }).tap();
 		const bar = panel.getByRole("switch", { name: "显示中央文字条" });

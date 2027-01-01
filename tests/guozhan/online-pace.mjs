@@ -95,6 +95,8 @@ export async function verifyPace([host, guest], reports, observe, lobby) {
 	console.log("主机用牌耗时 ms", durations);
 	assert.ok(durations[0] >= 790 && durations[1] >= 590);
 	for (const [i, page] of [host, guest].entries()) {
+		assert.equal(await page.locator("#arenalog > div").count(), 0);
+		assert.match(await page.evaluate(() => match.ui.sidebar.textContent), /赵云.*张辽.*杀/);
 		await page.evaluate(() => window.flushGuozhanDiagnostics());
 		reports[i].state = await page.evaluate(() => window.readMatch());
 		assert.equal(await page.evaluate(() => match.lib.configOL.choose_timeout), timeout);

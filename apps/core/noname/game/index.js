@@ -9305,7 +9305,8 @@ ${e instanceof Error ? e.stack : String(e)}`);
 				logvid = _status.event.getLogv();
 			}
 		}
-		if (lib.config.show_log == "off" || game.chess) {
+		// 国战的完整记录保留在快捷菜单的侧栏，不再复制到牌桌上。
+		if (lib.config.show_log == "off" || game.chess || get.mode() === "guozhan") {
 			return;
 		}
 		const nodeentry = node.cloneNode(true);
