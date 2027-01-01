@@ -1,6 +1,7 @@
 import { game, get, lib, ui, _status } from "noname";
 import { responseView } from "../knowledge/index.js";
 import { publicRevival } from "../../skill/character/shiRescue.js";
+import { groupPlan, noMaterial } from "./group.js";
 import { plan } from "./search.js";
 
 const choices = new WeakMap();
@@ -18,6 +19,21 @@ function decide(event, cards, start) {
 	const timeout = () => performance.now() - start >= 20;
 	const fail = fallback => ({ fallback, nodes: 0 });
 	const hand = actor.getCards("h");
+	const area = cards.filter(c => ["nanman","wanjian","lulitongxin"].includes(c?.name) &&
+		hand.includes(c) && get.name(c,actor) === c.name);
+	const expanded = get.guozhanStrategyEnabled?.(actor, "AI-18B") !== false;
+	const group = area.length && expanded ? groupPlan(actor, area, seats, timeout, publicRevival) : null;
+	if (group?.fallback) return group;
+	const search = (view, actions) => plan(view, actions, { start });
+	const line = tactical(actor, seats, cards, hand, search, timeout, fail, expanded);
+	if (!group) return line;
+	if (!line || line.fallback) return line?.fallback === "timeout" ? line : group;
+	// Each score replaces only its own card family. A retained area card
+	// must not bypass the separate safety check for a linked attack.
+	return { ...line, group };
+}
+
+function tactical(actor, seats, cards, hand, search, timeout, fail, expanded) {
 	const plays = [];
 	for (const item of cards) {
 		if (conversions.has(item)) {
@@ -60,6 +76,21 @@ function decide(event, cards, start) {
 	// Forced additional payments, suit streaks and skill-specific order
 	// overrides have a richer state than the two-step model.
 	if (["gz_bc_xuelu", "gz_bc_zhuliu", "gz_han_cuipo", "gz_han_botong"].some(s => actor.hasSkill(s))) return fail("skill-order");
+	// When the only removable card amplifies the only available attack,
+	// postpone removal for this pass. Reconsider it after the fire hit.
+	// Keep linked damage and conflicting targets in the full search.
+	if (expanded && burst && attacks.length === 1 && attacks[0].card.nature === "fire" &&
+		tricks.length === 1 && tricks[0].kind === "guohe" && actor.getCardUsable("sha") > 0) {
+		const trick = tricks[0], fire = attacks[0].card;
+		const legal = seats.filter(t => t !== actor && t.countCards("hej") && actor.canUse(trick.card, t));
+		const t = legal[0];
+		if (legal.length === 1 && !t.isUnseen() && !get.guozhanLikelyAlly(actor, t) &&
+			!t.isLinked() && t.countCards("hej") === 1 && t.getEquip("tengjia") &&
+			!t.hasSkillTag("unequip2") && !t.hasSkillTag("nofire") && actor.canUse(fire, t) &&
+			!actor.hasSkillTag("unequip", false, { name: "sha", card: fire, target: t })) {
+			return { first: { kind: "stop" }, eligible: new Set([trick.item]), reason: "fire-bonus", nodes: 1 };
+		}
+	}
 	// Prefer a clean one-hit opportunity. Unresolved skills still preclude certainty.
 	if (burst && plays.length === 2 && attacks.length === 1 && !attacks[0].card.nature && plays.some(a => a.kind === "jiu")) {
 		const { item, card } = attacks[0];
@@ -73,17 +104,19 @@ function decide(event, cards, start) {
 			}
 		}
 	}
-	const view = responseView(actor);
+	let view;
+	const responses = () => view ??= responseView(actor);
 	let counter = 0, again = 0;
 	const rows = [];
 	for (const t of seats) {
 		if (timeout()) return fail("timeout");
 		const ally = get.guozhanLikelyAlly(actor, t);
 		const enemy = !ally && get.guozhanPublicGroup(actor, t) !== "unknown" && get.attitude(actor, t) < 0;
-		const dodge = burst && (!enemy || !attacks.length) ? unused : view.estimate(t, "shan");
-		const bare = dodge !== unused && t.getEquip("bagua") ? view.estimate(t, "shan", { ignoreArmor: true }) : dodge;
+		const dodge = burst && (!enemy || !attacks.length || expanded && noMaterial(actor, t, "shan"))
+			? unused : responses().estimate(t, "shan");
+		const bare = dodge !== unused && t.getEquip("bagua") ? responses().estimate(t, "shan", { ignoreArmor: true }) : dodge;
 		if (enemy && tricks.length && (!burst || t.countCards("hes"))) {
-			const wx = view.estimate(t, "wuxie");
+			const wx = responses().estimate(t, "wuxie");
 			again = Math.max(again, remaining(wx), counter * probability(wx));
 			counter = 1 - (1 - counter) * (1 - probability(wx));
 		}
@@ -95,10 +128,13 @@ function decide(event, cards, start) {
 		const revival = enemy && publicRevival(actor, t);
 		if (revival && attacks.length && t.hp <= 3 + (actor.storage.jiu || 0)) return fail("revival");
 		let rescue = revival ? 1 : 0;
+		const saviors = [];
 		if (enemy && t.hp <= 3) {
 			for (const other of seats) {
 				if (other === actor || burst && !other.countCards("hes") || (other !== t && get.guozhanPublicGroup(actor, other) !== get.guozhanPublicGroup(actor, t))) continue;
-				rescue += (1 - rescue) * probability(view.estimate(other, "tao", { dying: t }));
+				const chance = probability(responses().estimate(other, "tao", { dying: t }));
+				if (expanded && chance > 0) saviors.push([seats.indexOf(other),chance]);
+				rescue += (1 - rescue) * chance;
 			}
 		}
 		rows.push({
@@ -106,7 +142,7 @@ function decide(event, cards, start) {
 			armor: armor && !t.hasSkillTag("unequip2") ? armor.name : null,
 			weight: enemy ? 1.5 + focus.goal.hostility / 6 : ally ? -2.5 : -0.5,
 			preserve: !!focus?.goal.preserve, counter: focus?.action.fatalCounter ? 5 : focus?.action.counter || 0,
-			rescue, dodge: probability(dodge), bare: probability(bare), again: remaining(dodge), againBare: remaining(bare),
+			ally, rescue, saviors, dodge: probability(dodge), bare: probability(bare), again: remaining(dodge), againBare: remaining(bare),
 			certain: !!focus?.certain,
 		});
 	}
@@ -151,8 +187,9 @@ function decide(event, cards, start) {
 		}
 	}
 	if (!actions.some(a => a.kind === "sha" || a.kind === "lebu")) return fail("no-target");
-	const result = plan({ rows, range, quota, burst,
-		wine: actor.storage.jiu || 0, counter, again }, actions, { start });
+	const result = search({ rows, range, quota, burst,
+		order: expanded ? seats.slice().sortBySeat(actor).map(t => seats.indexOf(t)) : undefined,
+		wine: actor.storage.jiu || 0, counter, again }, actions);
 	if (result.fallback) return result;
 	const first = result.first;
 	return { ...result, item: cards[first.index], eligible: new Set(actions.map(a => cards[a.index])),
@@ -175,24 +212,53 @@ export function plannedOrder(item, cards, original) {
 			const result = decide(event, cards, start);
 			if (result && !result.fallback) {
 				const orders = new Map();
-				for (const c of result.eligible) {
+				const group = result.group;
+				if (group) delete result.group;
+				for (const c of [...result.eligible, ...(group?.eligible ?? [])]) {
 					if (performance.now() - start >= 20) break;
-					orders.set(c, original(c));
+					const family = group?.eligible.has(c) ? group : result;
+					// A veto needs no priority comparison or expensive engine score.
+					const veto = family.reason === "hold" || family.reason === "fire-bonus" ||
+						family.reason === "save-wine" && c.name === "jiu";
+					orders.set(c, veto ? 0 : original(c));
 				}
-				const top = Math.max(...orders.values());
+				const highest = line => Math.max(...Array.from(line.eligible, c => orders.get(c)));
+				const top = highest(result);
+				if (group) {
+					result.area = { order: group.order, lines: group.lines, reason: group.reason };
+					if (Number.isFinite(highest(group)) && (!group.item || orders.get(group.item) > 0)) {
+						pass.area = { result: group, top: highest(group), orders };
+					}
+				}
 				if (performance.now() - start >= 20) result.fallback = "timeout";
 				else if (!Number.isFinite(top) || (result.item && !(orders.get(result.item) > 0))) result.fallback = "priority";
 				else Object.assign(pass, { result, orders, top });
 			}
 			if (result && get.guozhanRecordPlan) {
-				const { item, targets, eligible, ...summary } = result;
+				const { item, targets, eligible, group, ...summary } = result;
 				get.guozhanRecordPlan(event.player, summary, performance.now() - start);
 			}
 		} catch (error) {
 			get.guozhanRecordPlan?.(event.player, { fallback: "error", error: String(error) }, performance.now() - start);
 		}
 	}
-	if (!pass?.orders?.has(item)) return original(item);
+	if (pass?.orders && pass.area?.result.eligible.has(item)) pass = pass.area;
+	if (!pass?.result?.eligible.has(item)) {
+		// The fallback order must still respect a visible lethal ally
+		// veto. This check needs neither search nor response estimates.
+		if (item?.name === "nanman" || item?.name === "wanjian") {
+			try {
+				const p = event.player;
+				if (get.guozhanStrategyEnabled?.(p, "AI-18B") !== false && get.name(item,p) === item.name &&
+					game.players.some(t => t !== p && t.hp === 1 &&
+					!t.hujia && !t.isUnseen() && t.isFriendOf(p) && !t.countCards("hes") &&
+					p.canUse(item,t))) return 0;
+			} catch (error) {
+				get.guozhanRecordPlan?.(event.player,{ fallback: "error", error: String(error) },0);
+			}
+		}
+		return original(item);
+	}
 	const order = pass.orders.get(item);
 	if (!pass.result.item) return Math.min(0, order);
 	if (item === pass.result.item) return pass.top;
@@ -200,9 +266,10 @@ export function plannedOrder(item, cards, original) {
 }
 
 export function plannedTarget(event, target, score) {
-	const choice = choices.get(event)?.result;
+	const pass = choices.get(event);
+	const choice = pass?.orders && pass.area && pass.area.result.item === ui.selected.cards[0] ? pass.area?.result : pass?.result;
 	if (!choice?.targets || (event.skill || ui.selected.cards[0]) !== choice.item) return score;
 	if (choice.targets.some(t => !t.isIn())) return score;
-	if (choice.first.kind === "tiesuo") return choice.targets.includes(target) ? 1 : 0;
+	if (choice.first.kind === "tiesuo" || choice.first.kind === "lulitongxin") return choice.targets.includes(target) ? 1 : 0;
 	return score > 0 && choice.targets.includes(target) ? score + 100 : score;
 }
