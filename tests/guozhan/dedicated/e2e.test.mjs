@@ -24,6 +24,10 @@ test("协议仅消费 DS_EVENT，拒绝损坏记录和错误地址", () => {
 	assert.throws(() => replay([{ type: "error", stage: "host", message: "test" }]), /异常/);
 	assert.throws(() => replay([{ type: "error", stage: "host" }]), /message/);
 	assert.throws(() => new Trace(endpoints).push({ ...ready, lobby: "127.0.0.1:8082" }), /大厅/);
+	const { generation, roomId } = one;
+	const assigned = { type: "adminChanged", generation, roomId, reason: "assigned",
+		previousAdminSeatId: null, adminSeatId: "seat-1" };
+	assert.equal(replay([assigned, empty, one, full, start]).phase, "playing");
 });
 
 test("T01 T02 T03 T11 空等和单人等待超过十五分钟后退座再补齐", t => {

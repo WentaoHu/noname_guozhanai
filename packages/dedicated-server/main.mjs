@@ -66,6 +66,16 @@ function emit(event) {
 	console.log("DS_EVENT " + JSON.stringify(event));
 	if (event.type === "waiting") console.error("第 " + event.generation + " 局，等待真人 " + event.joined + "/" + event.target);
 	if (event.type === "started") console.error("第 " + event.generation + " 局开始，真人 " + event.humans + "，AI " + event.ai);
+	if (event.type === "adminChanged") {
+		const { generation, reason, previousAdminSeatId, adminSeatId } = event;
+		const change = {
+			assigned: "管理员已分配给 " + adminSeatId,
+			transfer: "管理员已从 " + previousAdminSeatId + " 移交给 " + adminSeatId,
+			departure: adminSeatId ? "管理员 " + previousAdminSeatId + " 已离房，由 " + adminSeatId + " 递补"
+				: "管理员 " + previousAdminSeatId + " 已离房，当前无管理员",
+		};
+		console.error("第 " + generation + " 局，" + change[reason]);
+	}
 }
 
 let stage = "options";

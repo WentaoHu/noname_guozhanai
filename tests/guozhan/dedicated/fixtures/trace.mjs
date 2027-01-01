@@ -71,6 +71,12 @@ export class Trace {
 		} else {
 			assert.ok(!this.stopping, "中断后仍推进");
 			assert.ok(Number.isSafeInteger(generation) && generation >= 0 && typeof roomId === "string" && roomId);
+			if (type === "adminChanged") {
+				assert.ok(["assigned", "transfer", "departure"].includes(event.reason));
+				assert.notEqual(event.previousAdminSeatId, event.adminSeatId);
+				this.events.push(event);
+				return;
+			}
 			if (type === "settings") {
 				assert.equal(generation, current?.generation);
 				assert.equal(roomId, current.roomId);

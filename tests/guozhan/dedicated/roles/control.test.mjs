@@ -143,10 +143,14 @@ async function session(t, { startPolicy = "auto", applyAtCreate, instanceId = "s
 
 test("T29/T30/T11 可信入座、只读、旧连接、跨房、移交、离开和重新入座", async t => {
 	t.mock.timers.enable({ apis: ["setTimeout"] });
-	const { host, hosts, control, profile } = await session(t, { startPolicy: "confirm-first" });
+	const { host, hosts, control, profile, events } = await session(t, { startPolicy: "confirm-first" });
+	const adminChanges = () => events.filter(event => event.type === "adminChanged")
+		.map(({ reason, previousAdminSeatId, adminSeatId }) => [reason, previousAdminSeatId, adminSeatId]);
 	t.mock.timers.tick(16 * 60_000);
+	assert.deepEqual(adminChanges(), []);
 	host.waiting("A");
 	await setImmediate();
+	assert.deepEqual(adminChanges(), [["assigned", null, "A"]]);
 	t.mock.timers.tick(16 * 60_000);
 	assert.equal(hosts.length, 1);
 	assert.equal(host.starts, 0);
@@ -165,7 +169,10 @@ test("T29/T30/T11 可信入座、只读、旧连接、跨房、移交、离开�
 	const { editId } = (await control.send("A", { action: "beginEdit" })).value.snapshot;
 	assert.equal((await control.read("B")).value.editId, undefined);
 	assert.equal((await control.send("A", { action: "transfer", targetSeatId: "observer" })).error.code, "FORBIDDEN");
-	assert.equal((await control.send("A", { action: "transfer", targetSeatId: "B" })).value.snapshot.canManage, false);
+	const transfer = control.request({ action: "transfer", targetSeatId: "B" });
+	const transferred = await control.adapter.request("A", transfer);
+	assert.equal(transferred.value.snapshot.canManage, false);
+	assert.deepEqual(await control.adapter.request("A", transfer), transferred);
 	assert.equal((await control.send("A", { action: "commit", editId, changes: { choice_num: "8" } })).error.code, "FORBIDDEN");
 	assert.equal((await control.send("B", { action: "commit", editId, changes: { choice_num: "8" } })).error.code, "STALE_EDIT");
 
@@ -174,14 +181,21 @@ test("T29/T30/T11 可信入座、只读、旧连接、跨房、移交、离开�
 	assert.equal((await control.read("A")).value.editing, false);
 	assert.equal((await control.read("B")).error.code, "FORBIDDEN");
 	host.waiting();
+	await setImmediate();
 	host.waiting("B-rejoined");
-	// Let the stream process the empty room before assessing the re-entry.
 	assert.equal((await control.read("B-rejoined")).value.adminSeatId, "B-rejoined");
 	assert.equal((await control.read("B-rejoined")).value.confirmed, false);
 	assert.equal((await control.send("B", { action: "confirm" })).error.code, "FORBIDDEN");
 	assert.equal(hosts.length, 1);
 	assert.equal(host.disposals, 0);
 	assert.equal(profile.writes, 0);
+	assert.deepEqual(adminChanges(), [
+		["assigned", null, "A"],
+		["transfer", "A", "B"],
+		["departure", "B", "A"],
+		["departure", "A", null],
+		["assigned", null, "B-rejoined"],
+	]);
 });
 
 test("T31/T32 满员与编辑同轮，写盘与回读分别解锁，重复提交只写一次", async t => {
