@@ -66,15 +66,27 @@ for (const front of [true, false]) {
 	}
 }
 
+// Observe the same hidden third member through two play windows.
+// A single kill now is a guard against blindly storing every attack.
+for (const split of [false, true]) {
+	for (const immediate of [false, true]) {
+		const actor = seat("shu", "guanyu", "zhangfei", { identity: "unknown", hidden: ["main", "vice"], shown: 0, hand: [sha] });
+		add("蓄杀 " + (split ? "3221" : "332") + (immediate ? " 立即击杀" : " 留杀再连击"),
+			[actor, { ...wei[1], hp: immediate ? 1 : 2 }, wei[0], shu[1], shu[2], split ? qun : wei[2], wu[1], wu[0]],
+			{ reveal: true, store: true, immediate });
+		scenarios.at(-1).deck = Array(12).fill("wuxie:club:13");
+	}
+}
+
 for (const row of scenarios.slice()) {
 	const q = row.action.probeIndex;
-	if (q.simplify || q.variant === "save" && row.players.length === 8 || q.reveal && !q.harvest
+	if (q.simplify || q.variant === "save" && row.players.length === 8 || q.reveal && !q.harvest && !q.immediate
 		|| ["331", "321"].includes(q.shape) && !q.danger || q.shape === "211" && q.danger) {
 		scenarios.push({ ...row, name: row.name + " 回退", action: { ...row.action, probeIndex: { ...q, legacy: true } } });
 	}
 }
 
-export async function verify({ pressure, front, simplify, legacy, variant, reveal, harvest, shape, danger }) {
+export async function verify({ pressure, front, simplify, legacy, variant, reveal, harvest, store, immediate, shape, danger }) {
 	const { game, get, lib, _status } = await import("noname");
 	if (legacy) get.guozhanStrategyEnabled = (_, key) => key !== "AI-15";
 	const [a,b,c,d] = game.players;
@@ -136,14 +148,40 @@ export async function verify({ pressure, front, simplify, legacy, variant, revea
 		_status.guozhanActiveFactions = ["wei","shu","wu","qun"];
 		_status.initshown = true;
 		game.roundNumber = a.phaseNumber = harvest ? 3 : 1;
-		const trigger = game.createEvent("trigger", false);
-		trigger.player = a;
-		trigger.skill = "_mingzhi1";
-		trigger._trigger = { name: "phase", player: a };
-		trigger.setContent(lib.skill._mingzhi1.content);
-		await trigger;
-		const shown = a.identity;
-		await a.phaseUse();
+		const play = async () => {
+			const trigger = game.createEvent("trigger", false);
+			trigger.player = a;
+			trigger.skill = "_mingzhi1";
+			trigger._trigger = { name: "phase", player: a };
+			trigger.setContent(lib.skill._mingzhi1.content);
+			await trigger;
+			const shown = a.identity;
+			await a.phaseUse();
+			return shown;
+		};
+		const publicSize = () => game.players.filter(t => get.guozhanPublicGroup(c, t) === "shu").length;
+		if (store && publicSize() !== 2) throw Error("暗将被计入对手视野");
+		const shown = await play();
+		if (store) {
+			const used = () => a.getHistory("useCard").filter(e => e.card.name === "sha").length;
+			if (legacy) {
+				if (shown !== "shu" || used() !== 1) throw Error("未复现抢先出杀 " + JSON.stringify({ shown, used: used() }));
+				return;
+			}
+			if (!immediate) {
+				if (!a.isUnseen() || used() || a.countCards("h", "sha") !== 1 || publicSize() !== 2) {
+					throw Error("未留杀 " + JSON.stringify({ shown, hand: a.countCards("h"), used: used(), seen: publicSize() }));
+				}
+				game.roundNumber = a.phaseNumber = 3;
+				await a.gain(game.createCard("sha", "club", 4), "gain2");
+				if (a.countCards("h", "sha") !== 2) throw Error("未补到第二杀");
+				await play();
+			}
+			if (publicSize() !== 3 || !b.isDead() || used() !== (immediate ? 1 : 2)) {
+				throw Error("未击杀 " + JSON.stringify({ shown, hp: b.hp, used: used(), seen: publicSize() }));
+			}
+			return;
+		}
 		if (legacy ? shown !== "shu" : harvest ? shown !== "shu" || !b.isDead() : !a.isUnseen() || a.countCards("h") !== 1) {
 			throw Error(JSON.stringify({ shown, hp: b.hp, hand: a.countCards("h") }));
 		}

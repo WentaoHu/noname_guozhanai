@@ -35,11 +35,17 @@ export function crossPeach(player, target, rows) {
 
 export function stance(viewer, target, field, action) {
 	if (!enabled(viewer) || !field || !action.slash || action.win || _status.currentPhase !== viewer ||
-		target.isUnseen() || viewer.isUnseen() || action.urgent && action.reward > 0) return;
+		target.isUnseen() || action.urgent && action.reward > 0) return;
 	const self = field.units[game.players.indexOf(viewer)];
 	const victim = field.units[game.players.indexOf(target)];
 	const ours = field.sides.find(c => c.side === self.group);
 	if (!ours) return;
+	if (viewer.isUnseen()) {
+		if (!action.lethal && !action.support && !field.priority && ours.size === 3 &&
+			viewer.countCards("h", "sha") === 1 && !field.units.some(u => u.group !== self.group && u.burst)
+			&& canStore(viewer, self.group)) return "wait";
+		return;
+	}
 	// No public Sha is not proof of an empty arsenal. Price only pressure
 	// against our own side, not a certain kill or a promise to attack.
 	if (!action.lethal && !action.counter && victim.group === field.primary && victim.unknown
@@ -63,6 +69,16 @@ export function stance(viewer, target, field, action) {
 		&& !field.units.some(u => u.group !== self.group && u.burst)) return "wait";
 }
 
+// A hidden third seat can hold a lone Sha for Paoxiao. Never plan on
+// another hidden partner, or postpone an available one-hit finish.
+function canStore(p, own) {
+	return game.players.length === 8 && p.phaseNumber <= 2 && p.hp > 1 && p.countCards("h") === 1
+		&& p.hiddenSkills.includes("gz_paoxiao") && p.wontYe(own)
+		&& game.players.filter(t => t !== p && t.identity === own).length === 2
+		&& !game.players.some(t => t !== p && !t.isUnseen() && t.identity !== own &&
+			t.hp + (t.hujia || 0) <= 1 && p.inRange(t));
+}
+
 // Only price voluntary disclosure. Never suppress a response or forced reveal.
 export function disclosure(p, own, camps) {
 	if (!enabled(p) || game.players.length !== 8 || !p.isUnseen() || p.hp <= 1 ||
@@ -70,8 +86,9 @@ export function disclosure(p, own, camps) {
 		game.players.filter(t => t !== p && t.identity === own).length !== 2) return 0;
 	const attacks = p.getCards("h").filter(c => get.name(c, p) === "sha" ||
 		p.hiddenSkills.includes("gz_wusheng") && get.color(c, p) === "red");
+	if (attacks.length === 1 && canStore(p, own)) return -8;
 	if (!attacks.length && p.phaseNumber <= 2 && p.countCards("h") <= p.hp) return -8;
 	if (attacks.length >= 2 && game.players.some(t => t !== p && !t.isUnseen() && t.identity !== own &&
-		t.hp + (t.hujia || 0) === 1 && !t.countCards("h") && !t.getEquip(2) && p.canUse({ name: "sha", isCard: true }, t))) return 5;
+		t.hp + (t.hujia || 0) <= (p.hiddenSkills.includes("gz_paoxiao") ? 2 : 1) && !t.countCards("h") && !t.getEquip(2) && p.canUse({ name: "sha", isCard: true }, t))) return 5;
 	return 0;
 }
