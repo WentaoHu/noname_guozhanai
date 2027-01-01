@@ -13,7 +13,7 @@ export const save = (file, value) => writeFile(file, JSON.stringify(value, null,
 
 // Re-audit the parameter map and planner budget if the built modules change.
 const reviewed = {
-	"strategy/focus": "52550756070b7b08f4365ad68b22975899c21571422afd85fa00826eef7cf0e0",
+	"strategy/focus": "a96fdbdb0bde9a12921597159fdee11ed4db5b13c551a9af0c0b382c3d6b0a5d",
 	"draft/selection": "f8270ca65bc06ad57b1ab5823583fbee6ad1e89f23489eff854b7f9ded34c32f",
 	"planner/index": "f5c45229b1ec408cda4854cca8acc50ee5c98698a5360d2fe066509a3bae508c",
 	"planner/search": "dcbde89c3931ab8ff8643fc2f56b12c0f0a0e8452bdeafa0a4d945a8f67746de",

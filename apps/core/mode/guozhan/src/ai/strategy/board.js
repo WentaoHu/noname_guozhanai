@@ -1,6 +1,7 @@
 import { responseView } from "../knowledge/index.js";
 import { game, get, _status, lib } from "noname";
 import { publicRevival, visibleSkill } from "../../skill/character/shiRescue.js";
+import { forces, forecast } from "./field.js";
 import { assessCamp, objective, scoreDelay, scoreTarget } from "./focus.js";
 
 // Rebuild for each query. Neither canUse nor any effect/attitude callback
@@ -60,10 +61,14 @@ function unresolved(viewer, player) {
 }
 
 export function evaluate(viewer, target, { engine, card, source = viewer, cost, direct = false }) {
-	const { rows, goal } = board(viewer, target);
+	const { rows, camps, goal } = board(viewer, target);
 	if (!goal || !Number.isFinite(goal.threat) || viewer === target || get.guozhanLikelyAlly(viewer, target)) return null;
 	if (engine != null && !(engine > 0)) return null;
 	const row = rows.get(target);
+	if (camps.size >= 3 && row.side && rows.has(viewer) && get.guozhanStrategyEnabled?.(viewer, "AI-14") !== false) {
+		const units = forces(viewer, rows);
+		goal.field = forecast(units, units[game.players.indexOf(viewer)], units[game.players.indexOf(target)]);
+	}
 	if (card?.name === "lebu" && engine > 0) {
 		if (target.isUnseen() || !goal.rival) return null;
 		const result = scoreDelay(goal, engine, target.countCards("h"), row.tempo);

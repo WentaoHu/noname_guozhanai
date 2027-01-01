@@ -43,6 +43,7 @@ export function scoreTarget(goal, action) {
 		// The engine stacks multipliers for low HP, empty hands and skill threat.
 		// Put positive Sha scores on a bounded scale before comparing a draw or kill.
 		immediate: action.slash && engine > 0 ? engine / (1 + engine / 8) : engine ?? goal.hostility,
+		pressure: action.slash && !lethal ? goal.field?.priority ?? 0 : 0,
 		elimination: chance * 5,
 		balance: chance * swing,
 		// Keep a useful third side unless the actual draw opens an urgent continuation.
@@ -68,7 +69,7 @@ export function scoreDelay(goal, engine, hand, tempo) {
 	const after = goal.ours - Math.max(goal.enemy - tempo, goal.rival);
 	const immediate = engine / (1 + engine / 2);
 	const denied = tempo > 0 ? 0.55 * Math.min(hand, 6) * (1 + tempo) / 2 : 0;
-	const balance = after - before;
+	const balance = after - before + (goal.field?.priority ?? 0);
 	return {
 		goal, before, after, certain: false, parts: { immediate, denied, balance },
 		score: immediate + denied + balance,
