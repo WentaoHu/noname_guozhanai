@@ -1,6 +1,10 @@
 // All features use just the public projection below. Neither a case ID nor
 // the preferred move is part of this interface. Zero is the native ranking.
 const registry = {
+	reserve: ["限定·留待后用", "每次发动取 −1"],
+	urgent: ["限定·救急", "有低血且手牌不足两张的受益人"],
+	full: ["限定·资源充足", "所有补牌对象手牌至少三张时 −1"],
+	opening: ["限定·攻击窗口", "明牌无闪的攻击目标数"],
 	dodge: ["杀·已知闪", "有明闪时 −1"],
 	wine: ["杀·濒死自救酒", "一血且有明酒时 −1"],
 	finish: ["杀·一血目标", "一血"],
@@ -88,4 +92,11 @@ export function scores(choices, weights) {
 	validate(weights);
 	const unit = Math.max(1, ...choices.map(c => Math.abs(c.base))) / 4;
 	return choices.map(c => c.base + unit * keys.reduce((sum, k) => sum + weights[k] * c.f[k], 0));
+}
+
+export function limitedFeatures({ recipients, foes }) {
+	return { ...defaults, reserve: -1,
+		urgent: Number(recipients.some(p => p.hp <= 2 && p.cards.length < 2)),
+		full: recipients.length && recipients.every(p => p.cards.length >= 3) ? -1 : 0,
+		opening: foes.filter(p => !p.cards.includes("shan")).length };
 }

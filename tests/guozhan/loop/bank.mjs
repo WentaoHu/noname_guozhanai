@@ -1,3 +1,5 @@
+import { limited, limitedReview } from "./limited.mjs";
+import { extra } from "./curriculum.mjs";
 import { families, cross, expand } from "./families.mjs";
 import { normal } from "../../../apps/core/mode/guozhan/src/info/pile.js";
 const names = {
@@ -169,3 +171,6 @@ export const bank = syllabus.flatMap(([group, card, rows], g) => rows.map(([spec
 }));
 bank.push(...expand(families, 201, "Q", item).flat());
 export const panels = expand(cross, 501, "V", item);
+bank.push(...extra(item));
+bank.push(...limited);
+panels[4].push(...limitedReview);

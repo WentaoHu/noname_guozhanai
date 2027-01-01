@@ -1,3 +1,4 @@
+import { timing } from "./timing.mjs";
 import { game, lib, get, _status } from "noname";
 import { defaults, features, keys, scores } from "./policy.mjs";
 
@@ -6,6 +7,7 @@ export async function play(event, scenario, setup) {
 	_status.auto = lib.config.auto_confirm = true;
 	lib.config.animation = lib.config.background_audio = false;
 	await setup(event, scenario);
+	if (scenario.skill) return timing(scenario.skill, weights, probe);
 	const [actor, ...foes] = game.players;
 	_status.currentPhase = actor;
 	const card = actor.getCards("h")[0];

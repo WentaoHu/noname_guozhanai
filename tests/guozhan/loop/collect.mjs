@@ -8,7 +8,7 @@ export const digest = value => createHash("sha256").update(JSON.stringify(value)
 export const read = path => JSON.parse(readFileSync(path));
 export const save = (path, value) => writeFileSync(path, JSON.stringify(value), { flag: "wx" });
 export async function identity(browser) {
-	const files = ["loop/families", "loop/bank", "loop/grade", "loop/policy", "loop/play", "loop/runner", "harness/game", "harness/scenario-page", "harness/player", "harness/browser", "harness/cards"];
+	const files = ["loop/curriculum", "loop/limited", "loop/timing", "loop/families", "loop/bank", "loop/grade", "loop/policy", "loop/play", "loop/runner", "harness/game", "harness/scenario-page", "harness/player", "harness/browser", "harness/cards"];
 	return { web: await fingerprint("dist/web"), engine: read("dist/web/build-version.json").commit,
 		browser: browser.version(), bank: digest(bank), panels: panels.map(digest),
 		source: digest(files.map(f => readFileSync(new URL("../" + f + ".mjs", import.meta.url), "utf8"))) };
