@@ -9987,6 +9987,8 @@ ${e instanceof Error ? e.stack : String(e)}`);
 			base[key] = value;
 		}
 
+		if (!local && key === "show_ai_action_bar" && value === false) game.guozhanPace?.()?.hideBar();
+		if (!local && key === "ai_play_delay") game.guozhanPace?.()?.refreshDelay();
 		save(storeKey, "config", value).then(callback);
 	}
 	/**

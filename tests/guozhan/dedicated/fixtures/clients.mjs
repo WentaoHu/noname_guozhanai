@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { createDiagnostics, installDiagnostics, acceptPageError } from "../../harness/diagnostics.mjs";
 import { checkView } from "./trace.mjs";
 
+// Some fixtures create the authoritative host in this process instead of
+// forking it through services.mjs. Cover every replacement host/context too.
+process.env.NONAME_TEST_INSTANT = "1";
+
 // Like online.mjs, import after navigation and reinstall on document changes.
 async function observe({ name, lobby, legacy }) {
 	const { lib, game, ui, _status } = await import("/noname.js");
@@ -96,6 +100,7 @@ export async function connect(scope, endpoint, name, legacy = false, mobile = fa
 			},
 		});
 	}, lobby);
+	await page.addInitScript(() => { globalThis.__guozhanInstant = true; });
 	await page.goto(origin, { waitUntil: "domcontentloaded" });
 	await openLobby(client);
 	return client;

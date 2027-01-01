@@ -2557,6 +2557,8 @@ export const Content = {
 		await event.trigger("showCharacterBegin");
 		await event.trigger("showCharacterEnd");
 		await event.trigger("showCharacterAfter");
+		const pause = game.guozhanPace?.()?.settle(event);
+		if (pause) await pause;
 		if (get.mode() == "identity" && player.isZhu) {
 			await event.trigger("zhuUpdate");
 		}
@@ -5072,6 +5074,10 @@ export const Content = {
 					delete ui.tempnowuxie;
 				}
 			});
+			if (get.mode() === "guozhan") {
+				if (result.bool && !event.skipped) return game.guozhanPace?.()?.settle(event);
+				return;
+			}
 			const interval = { short: 500, medium: 1000, long: 2000 }[lib.config.ai_play_delay];
 			if (interval && result.bool && !event.skipped && !event.isMine() && !event.isOnline()) {
 				// 所选停顿为固定时长，独立于游戏速度。
@@ -10188,6 +10194,7 @@ export const Content = {
 			await event.trigger("useCard0");
 		},
 		async (event, trigger, player) => {
+			game.guozhanPace?.()?.begin(event);
 			let { cards, card, targets, num } = event;
 			if (event.animate != false && event.line != false && !event.hideTargets) {
 				if (event.card.name == "wuxie" && event.getParent()._info_map) {
@@ -10611,6 +10618,7 @@ export const Content = {
 					await game.delayx(0.5);
 				}
 			}
+			game.guozhanPace?.()?.aim(event, next.target);
 			event._result = await next.forResult();
 		},
 		async (event, trigger, player) => {
@@ -10674,6 +10682,8 @@ export const Content = {
 			} else {
 				event.finish();
 			}
+			const pause = game.guozhanPace?.()?.settle(event);
+			if (pause) await pause;
 		},
 		async (event, trigger, player) => {
 			let { cards, card, targets, num } = event;
@@ -10771,6 +10781,7 @@ export const Content = {
 			str += "发动了";
 			if (!info.direct && info.log !== false) {
 				game.trySkillAudio(event.skill, player, null, null, null, [event, event.player]);
+				game.guozhanPace?.()?.begin(event);
 				game.log(player, str, "【" + get.skillTranslation(skill, player) + "】");
 				if (info.logv !== false) {
 					game.logv(player, skill, targets);
@@ -11014,6 +11025,8 @@ export const Content = {
 			} else {
 				event.finish();
 			}
+			const pause = game.guozhanPace?.()?.settle(event);
+			if (pause) await pause;
 		},
 		async () => {
 			ui.clear();
@@ -11178,6 +11191,7 @@ export const Content = {
 				game.log(player, "打出了", event.card);
 			}
 			player.actionHistory[player.actionHistory.length - 1].respond.push(event);
+			game.guozhanPace?.()?.respond(event);
 			event.lose_map = {
 				noowner: [],
 			};
@@ -12384,6 +12398,7 @@ export const Content = {
 				}
 			}
 			player.getHistory("damage").push(event);
+			game.guozhanPace?.()?.result(event);
 			if (!event.unreal) {
 				if (event.notrigger) {
 					player.changeHp(-num, false)._triggered = null;
@@ -12520,6 +12535,7 @@ export const Content = {
 			}, player);
 			player.$damagepop(num, "wood");
 			game.log(player, "回复了" + get.cnNumber(num) + "点体力");
+			game.guozhanPace?.()?.result(event);
 
 			await player.changeHp(num, false);
 		} else {
