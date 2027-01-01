@@ -48,6 +48,15 @@ async function setup(event, scenario) {
 
 export async function runScenario(event) {
 	const scenario = window.scenario;
+	if (scenario.commonLoop) {
+		try {
+			const { play } = await import("../loop/play.mjs");
+			window.report = await play(event, scenario, setup);
+		} catch (error) {
+			window.report = { error: error.stack || String(error) };
+		}
+		return;
+	}
 	if (scenario.benchmark) {
 		try {
 			const { playBenchmark } = await import("./benchmark-game.mjs");
