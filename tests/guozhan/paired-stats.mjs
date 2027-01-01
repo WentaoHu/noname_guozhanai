@@ -53,8 +53,30 @@ export function bootstrap(groups, p = protocol) {
 		if (ta && tb) draws.damagePerTurn.push(b / tb - a / ta);
 	}
 	return Object.fromEntries(Object.entries(draws).map(([key, values]) => {
-		values.sort((a, b) => a - b);
-		const interval = values.length === p.resamples ? [.025, .975].map(q => values[Math.floor((values.length - 1) * q)]) : null;
-		return [key, { interval, estimable: values.length }];
+		return [key, { interval: percentileInterval(values, p), estimable: values.length }];
 	}));
+}
+
+function percentileInterval(values, p) {
+	values.sort((a, b) => a - b);
+	return values.length === p.resamples ? [.025, .975].map(q => values[Math.floor((values.length - 1) * q)]) : null;
+}
+
+// Recompute the error-rate difference from whole, independently labelled
+// seed groups. Never bootstrap individual decisions or teammates.
+export function bootstrapRatio(groups, p = protocol) {
+	if (!groups.length) return null;
+	const random = createRandomStreams(p.bootstrapSeed).random, values = [];
+	for (let k = 0; k < p.resamples; k++) {
+		let a = 0, b = 0, na = 0, nb = 0;
+		for (let i = 0; i < groups.length; i++) {
+			const { A, B } = groups[Math.floor(random() * groups.length)];
+			a += A.errors;
+			b += B.errors;
+			na += A.n;
+			nb += B.n;
+		}
+		if (na && nb) values.push(b / nb - a / na);
+	}
+	return percentileInterval(values, p);
 }

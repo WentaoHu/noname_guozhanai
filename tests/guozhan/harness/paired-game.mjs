@@ -5,6 +5,11 @@ import { compareScore, pileDigest } from "./ai-experiment.mjs";
 // to the original chooseCharacter event, which still owns init and allegiance.
 export async function installPaired({ game, get, lib, _status, ui }, options) {
 	const registry = pairedPolicies();
+	if (options.policies.B.weights) {
+		const { registerCandidate } = await import("./tuning-policy.mjs");
+		const { scoreTarget } = await import("/mode/guozhan/src/ai/strategy/focus.js");
+		registerCandidate(registry, options.stage, options.policies.B, scoreTarget);
+	}
 	for (const { id, version, commit } of Object.values(options.policies)) {
 		if (!commit || registry.versions()[id]) continue;
 		const { scoreTarget } = await import("/tests/" + id + ".mjs");
@@ -21,7 +26,7 @@ export async function installPaired({ game, get, lib, _status, ui }, options) {
 			entry.scores = pairs.map(({ pair, total, position, synergy, parts }, i) => {
 				const { value, shadow } = compareScore(policy, other, "chooseCharacter", total,
 					{ pair, position, synergy, parts }, options.seed + seat * 10000 + i);
-				return { pair, total: value, engine: total, parts, shadow };
+				return { pair, total: value, engine: total, parts, synergy, shadow };
 			});
 			// Same single softmax roll as production, shared read-only by the copy.
 			const roll = pairs.length === 1 ? null : Math.random();
@@ -76,6 +81,7 @@ export async function installPaired({ game, get, lib, _status, ui }, options) {
 		}
 	});
 	window.readPaired = () => ({
+		difficulty: get.difficulty(),
 		rescues, reveals, remaining: pileDigest(Array.from(ui.cardPile.childNodes), Object.keys(_status.cardtag || {})),
 		metrics: seats.map((player, i) => {
 			const hits = player.getAllHistory("sourceDamage").filter(e => !e.unreal && e.player !== player)
