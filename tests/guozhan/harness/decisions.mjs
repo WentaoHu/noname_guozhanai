@@ -205,13 +205,15 @@ export function scriptDecision(event, player, queue, trace) {
 				const [min, max] = get.select(info.selectCard ?? (info.filterCard ? 1 : 0));
 				const view = info.viewAs && typeof info.viewAs === "object" ? get.autoViewAs(info.viewAs, cards) : null;
 				const [minTargets, maxTargets] = view ? lib.filter.selectTarget(view, player) : get.select(info.selectTarget ?? (info.filterTarget ? 1 : 0));
+				const canTarget = target => view
+					? player.canUse(view, target)
+					: info.filterTarget === true || (typeof info.filterTarget === "function" && info.filterTarget(null, player, target));
 				const available = game.expandSkills(player.getSkills("invisible").concat(lib.skill.global));
 				if (!available.includes(skill) || !lib.filter.filterEnable(current, player, skill) || (info.viewAs && !view)
 					|| cards.length < min || (max >= 0 && cards.length > max) || new Set(cards).size !== cards.length
 					|| cards.some(card => !card || !get.filter(info.filterCard)(card, player, current))
 					|| targets.length < minTargets || (maxTargets >= 0 && targets.length > maxTargets)
-					|| new Set(targets).size !== targets.length || targets.some(target => !target || !(view ?
-						player.canUse(view, target) : info.filterTarget(null, player, target)))) throw Error("非法技能决策 " + skill);
+					|| new Set(targets).size !== targets.length || targets.some(target => !target || !canTarget(target))) throw Error("非法技能决策 " + skill);
 				current.result = { bool: true, skill, cards, targets };
 				if (view) current.result.card = view;
 				await player.useResult(current.result, current);
