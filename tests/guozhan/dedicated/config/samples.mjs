@@ -33,7 +33,7 @@ export const help = {
 	save: "pnpm dedicated:lan --config ./family.json --packs buchen,bingqing --save-config",
 };
 export const missingOnUpdate = ["characterPack", "cardPack", "banned", "bannedcards"];
-export const readOnly = ["player_number", "junzhu", "jinEx", "observe", "observe_handcard"];
+export const readOnly = ["player_number", "junzhu", "jinEx", "observe_handcard"];
 export const factions = ["wei", "shu", "wu", "qun", "han", "jin"];
 // 通用包的缩小目录用于验证排除方向，不能当作完整网页目录。
 export const catalogs = {
@@ -44,7 +44,7 @@ export const catalogs = {
 export const exclusions = { connect_characters: ["diy"], connect_cards: ["guozhan", "yingbian"] };
 export const defaults = {
 	guozhan_mode: "normal", choice_num: "7", aozhan: true, separatism: false, shenInGuozhan: false,
-	initshow_draw: "mark", viewnext: false, zhulian: true, change_card: false, choose_timeout: "30", mount_combine: false,
+	initshow_draw: "mark", viewnext: false, zhulian: true, change_card: false, choose_timeout: "30", mount_combine: false, observe: true,
 	characterPack: ["mode_guozhan"], cardPack: ["standard"], banned: [], bannedcards: [],
 	zhinang_tricks: [...catalogs.trickIds],
 	guozhanPool: {

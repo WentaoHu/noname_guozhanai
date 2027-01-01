@@ -57,6 +57,7 @@ export async function connect(scope, endpoint, name, legacy = false, mobile = fa
 	});
 	page.on("crash", () => report.crashed = true);
 	page.on("dialog", async dialog => {
+		if (client.confirmLeave && dialog.message() === "结束当前对局并返回主屏？") return dialog.accept();
 		if (mobile && dialog.message().startsWith("是否切换到触屏模式")) return dialog.accept();
 		if (!dialog.message().includes("受信任")) report.dialog = true;
 		await dialog.dismiss();

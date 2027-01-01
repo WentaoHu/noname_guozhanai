@@ -27,6 +27,7 @@ export async function installHost({ humans, generation, roomId, lobby, config, r
 			(!controlled || startControl.saving);
 	}
 	const aliases = new WeakMap();
+	const exited = new WeakSet();
 	const reader = new ReadableStream({ start(controller) { stream = controller; } }).getReader();
 	const started = Promise.withResolvers();
 	const delivery = Promise.withResolvers();
@@ -92,6 +93,7 @@ export async function installHost({ humans, generation, roomId, lobby, config, r
 			generation, roomId, phase: over ? "over" : mapped ? "playing" : "waiting",
 			humans: list.map(({ seatId, player, client }) => ({
 				seatId, dead: mapped && game.dead.includes(player), left: mapped && client.closed,
+				...(exited.has(client) && { exited: true }),
 			})),
 			...(controlled && { control: startControl }),
 		};
@@ -130,17 +132,25 @@ export async function installHost({ humans, generation, roomId, lobby, config, r
 		receipt.resolve();
 		receipts.delete(this);
 	};
+	const leaveRoom = server.leaveRoom;
+	server.leaveRoom = function () {
+		if (frozen?.some(({ client }) => client === this)) exited.add(this);
+		return leaveRoom.call(this);
+	};
 	const init = server.init;
 	server.init = function (version, config, ...rest) {
 		if (this.onlineKey || this.closed) return;
 		const others = lib.node.clients.filter(c => c !== this && c.onlineKey && !c.closed && !lib.node.observing.includes(c));
-		if (frozen || typeof config?.onlineKey !== "string" || !config.onlineKey || config.onlineKey === game.onlineKey ||
-			others.length >= humans || others.some(c => c.onlineKey === config.onlineKey)) {
+		const canObserve = mapped && !over && lib.configOL.observe && lib.configOL.observeReady;
+		if ((frozen ? !canObserve : others.length >= humans) ||
+			typeof config?.onlineKey !== "string" || !config.onlineKey || config.onlineKey === game.onlineKey ||
+			others.some(c => c.onlineKey === config.onlineKey)) {
 			this.send("denied", frozen ? "gaming" : "number");
 			this.ws.close();
 			return;
 		}
-		return init.call(this, version, config, ...rest);
+		// The engine treats an ID in init as a seat claim before checking spectator admission.
+		return init.call(this, version, { ...config, id: undefined }, ...rest);
 	};
 	const update = game.updateWaiting;
 	game.updateWaiting = function (...args) {

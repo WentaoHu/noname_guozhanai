@@ -206,6 +206,21 @@ test("T05–T07 审计第 3 局托管、主机先死、真人观战；连续两�
 	assert.deepEqual(events.filter(e => e.type === "ended").map(e => e.generation), [1, 2]);
 });
 
+test("主动退出须等到离房，仍存活的意外断线保留原局", async t => {
+	const { host, hosts } = await setup(t);
+	host.waiting("AB");
+	const first = { ...seat("A", "01"), exited: true };
+	const second = { ...seat("B"), exited: true };
+	host.send("playing", [first, second]);
+	host.send("playing", [first, seat("B", "01")]);
+	await flush();
+	assert.deepEqual(host.finishes, []);
+	host.send("playing", [first, { ...second, left: true }]);
+	await flush();
+	assert.deepEqual(host.finishes, ["allHumansLeft"]);
+	assert.equal(hosts.length, 2);
+});
+
 test("冻结名单，空、缺席、重复、替换、跨房与跨代均不触发提前结束", async t => {
 	const { host } = await setup(t);
 	const a = seat("A", "11"), b = seat("B", "11");

@@ -25,7 +25,17 @@ async function setup(event, scenario) {
 	const { startKnowledge } = await import("/mode/guozhan/src/ai/knowledge/index.js");
 	startKnowledge(lib.card.list);
 	if (scenario.inpile) lib.inpile = [...new Set(lib.card.list.map(card => card[2]).filter(name => lib.card[name]))].sort(lib.sort.card);
-	if (scenario.commanders != null) _status.guozhanPoolSettings = { commanders: scenario.commanders };
+	if (scenario.poolSettings || scenario.commanders != null) {
+		_status.guozhanPoolSettings = { ...scenario.poolSettings, commanders: scenario.commanders };
+	}
+	if (scenario.poolSettings) {
+		const available = new Set(get.guozhanEnabledCharacters());
+		for (const { main, vice } of scenario.players) {
+			if (!available.has(main) || !available.has(vice) || !get.guozhanCanChoosePair(main, vice)) {
+				throw Error("场景配置不允许配将 " + main + "/" + vice);
+			}
+		}
+	}
 	game.fixedPile = !scenario.benchmark;
 	game.prepareArena(scenario.players.length, Boolean(scenario.benchmark));
 	game.players.forEach((player, index) => initPlayer(player, scenario.players[index], index));
@@ -48,6 +58,15 @@ async function setup(event, scenario) {
 
 export async function runScenario(event) {
 	const scenario = window.scenario;
+	if (scenario.commonLoop) {
+		try {
+			const { play } = await import("../loop/play.mjs");
+			window.report = await play(event, scenario, setup);
+		} catch (error) {
+			window.report = { error: error.stack || String(error) };
+		}
+		return;
+	}
 	if (scenario.benchmark) {
 		try {
 			const { playBenchmark } = await import("./benchmark-game.mjs");

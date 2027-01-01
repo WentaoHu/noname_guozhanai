@@ -12105,6 +12105,12 @@ export class Library {
 			/**
 			 * @this {import("./element/client.js").Client}
 			 */
+			leaveRoom() {
+				this.ws.close();
+			},
+			/**
+			 * @this {import("./element/client.js").Client}
+			 */
 			startGame() {
 				if (this.id == game.onlinezhu) {
 					game.resume();
@@ -12535,6 +12541,10 @@ export class Library {
 						function () {
 							if (ui.rooms || ui.connectStartButton) {
 								game.returnToSplash();
+								return;
+							}
+							if (game.online) {
+								game.exitOnlineRoom();
 								return;
 							}
 							game.saveConfig("tmp_owner_roomId");
