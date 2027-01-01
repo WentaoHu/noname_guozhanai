@@ -4,13 +4,18 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, unlinkSync } from "
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { guide } from "./tests/guozhan/loop/guide.mjs";
+import { summarize } from "./tests/guozhan/loop/summary.mjs";
+import { panels } from "./tests/guozhan/loop/bank.mjs";
 import { pack, unpackAndCheck } from "./tests/guozhan/loop/portable.mjs";
 
-if (process.argv.length > 2) {
-	if (process.argv.length !== 4 || process.argv[2] !== "--check") throw Error("Usage: node ai-night.mjs [--check FILE]");
+const all = process.argv.length === 3 && process.argv[2] === "--five";
+if (process.argv.length === 3 && process.argv[2] === "--book") console.log(guide());
+else if (process.argv.length > 2 && !all) {
+	if (process.argv.length !== 4 || process.argv[2] !== "--check") throw Error("Usage: node ai-night.mjs [--five | --book | --check FILE]");
 	const file = JSON.parse(readFileSync(process.argv[3], "utf8"));
-	const n = unpackAndCheck(file);
-	console.log("离线校验通过，完整轮数", n);
+	const { night: n, markdown } = unpackAndCheck(file);
+	console.log("离线校验通过，完整轮数", n, markdown);
 	for (const [name, body] of Object.entries(file.files)) if (name.endsWith("/morning.md")) console.log(body);
 	process.exitCode = 0;
 } else launch();
@@ -18,7 +23,7 @@ if (process.argv.length > 2) {
 function launch() {
 	const root = fileURLToPath(new URL(".", import.meta.url));
 	process.chdir(root);
-	const dir = "test-results/common-loop";
+	const dir = "test-results/common-loop-v22";
 	const cli = "tests/guozhan/common-loop.mjs";
 	const env = { ...process.env };
 	function run(command, args) {
@@ -44,15 +49,24 @@ function launch() {
 	writeFileSync(lock, String(process.pid), { flag: "wx" });
 	try {
 		prepare();
-		run(process.execPath, [cli, "--run", "--dir", dir, "--parallel", env.COMMON_AI_PARALLEL || "3"]);
-		run(process.execPath, [cli, "--verify", "--dir", dir]);
+		const scan = dir + "/parameter-scan.json";
+		if (!existsSync(scan)) run(process.execPath, ["tests/guozhan/loop/scan.mjs", scan]);
+		writeFileSync(dir + "/1000题和公式.md", guide());
 		const portable = dir + "/Codex-results.json";
-		writeFileSync(portable, JSON.stringify(pack(dir)));
+		let result;
+		do {
+			// Each run starts from disk in a new process, even in unattended mode.
+			run(process.execPath, [cli, "--run", "--dir", dir, "--parallel", env.COMMON_AI_PARALLEL || "3"]);
+			result = summarize(dir);
+			writeFileSync(dir + "/晨报.md", result.markdown);
+			writeFileSync(portable, JSON.stringify(pack(dir)));
+		} while (all && result.night < panels.length);
+		console.log("完整轮数", result.night, "汇总见", resolve(dir, "晨报.md"));
 		console.log("如果 Codex 在另一台机器，请同时附上 " + resolve(portable));
 		const text = "请让Codex校验 " + resolve(".") + " 仓库里的结果。请在该仓库执行 node " + cli +
-			" --verify --dir " + dir + "，只读复算 " + dir + " 下的全部轮次和 morning.md，用大白话说明继承了什么、哪些决策进步或退步、哪些仍未解决，区分开发与复核。若无法读取本机，请在同版仓库用 node ai-night.mjs --check 加上附件 Codex-results.json 的路径离线校验。不要重跑、改权重或发布。";
+			" --verify --dir " + dir + "，只读复算 " + dir + " 下的全部轮次、晨报.md 和各轮 morning.md，用大白话说明继承了什么、哪些决策进步或退步、哪些仍未解决，分别列出普通牌、雄异、驰援、骁逆的开发与复核成绩。若无法读取本机，请在同版仓库用 node ai-night.mjs --check 加上附件 Codex-results.json 的路径离线校验。不要重跑、改权重或发布。";
 		writeFileSync(dir + "/给Codex.txt", text + "\n");
-		console.log("\n校验通过。复制下面这段话给能访问本机仓库的 Codex（也已保存到 " + dir + "/给Codex.txt）\n\n" + text);
+		console.log("\nV2.2 校验通过。复制下面这段话给能访问本机仓库的 Codex（也已保存到 " + dir + "/给Codex.txt）\n\n" + text);
 	} catch (error) {
 		console.error(error.message);
 		console.error("本次未完成。请让Codex校验 " + resolve(".") + " 仓库里的 " + dir + "，保留原始记录，先诊断失败原因。");

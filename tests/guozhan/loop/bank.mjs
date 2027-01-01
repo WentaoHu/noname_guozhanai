@@ -1,3 +1,6 @@
+import { limited, limitedReview } from "./limited.mjs";
+import { extra } from "./curriculum.mjs";
+import { families, cross, expand } from "./families.mjs";
 import { normal } from "../../../apps/core/mode/guozhan/src/info/pile.js";
 const names = {
 	s: "sha", d: "shan", j: "jiu", p: "tao", u: "wuzhong", g: "guohe", f: "juedou",
@@ -7,9 +10,11 @@ const names = {
 export function build(card, pair, flip, seed, alternate = false) {
 	const pile = normal.slice();
 	function take(name) {
-		const i = pile.findIndex(r => r[2] === name && !r[3]);
+		const fire = name === "fire";
+		const i = pile.findIndex(r => fire ? r[2] === "sha" && r[3] === "fire" : r[2] === name && !r[3]);
 		if (i < 0) throw Error("Missing physical card " + name + " " + pair);
 		const [[suit, rank]] = pile.splice(i, 1);
+		if (fire) return ["sha", suit, rank, "fire"].join(":");
 		return [name, suit, rank].join(":");
 	}
 	const actor = { main: "gz_liubei", vice: "gz_weiyan", identity: "shu", hp: 4, hand: [take(card)], shown: 1 };
@@ -17,6 +22,7 @@ export function build(card, pair, flip, seed, alternate = false) {
 	if (alternate) roles.reverse();
 	const enemies = pair.map(([hp, ...spec], i) => {
 		const [main, vice] = roles[i];
+		if (!/^[1-4]$/.test(hp) || spec.some(x => x !== "-" && !Object.hasOwn(names, x))) throw Error("Invalid spec " + pair);
 		const cards = chars => spec.filter(x => chars.test(x)).map(x => take(names[x]));
 		return { main, vice, identity: "wei", hp: Number(hp), shown: 1, turned: spec.includes("-"),
 			hand: cards(/[a-z]/), equip: cards(/[A-Z]/) };
@@ -153,34 +159,6 @@ const syllabus = [
 	]],
 ];
 
-// Separate mixed-objective checklists, opened in order after candidate freeze.
-// They never supply optimization labels or promote a production configuration.
-const checks = [
-	[
-		["sha","1Bs 1jd","击杀持弩者，避开双保险","!"],
-		["sha","3Q 1dd","放弃虚假斩杀，打中持青釭者"],
-		["sha","1jH 2dd","无闪可逼出酒"],
-		["sha","2n 4C","压低持南蛮者血线"],
-		["lebu","4Bssu 1-f","爆发兼过牌对翻面决斗"],
-		["lebu","3wf 1-dd","阻止正面目标双锦囊"],
-		["lebu","4us 1-Bss","优先封锁当轮补给"],
-		["guohe","1p 3H","优先拆掉自救"],
-		["shunshou","2B 3z","全明时取连弩"],
-		["shunshou","2p 1B","阻断对一血弩手的救援"],
-	],
-	[
-		["sha","1gs 1jQ","击杀带拆残敌","!"],
-		["sha","2uQ 1ds","压制无闪过牌者"],
-		["sha","1jB 3dQ","以消耗保命酒为目标"],
-		["sha","2g 3Bss","制造一血突破口"],
-		["lebu","4Bssf 1ud","先封两杀与决斗"],
-		["lebu","3ns 1-uu","限制当轮南蛮与杀"],
-		["lebu","2ug 3-Bsss","即时过牌与拆优先"],
-		["guohe","1p 3z","拆自救优先看牌"],
-		["shunshou","2B 4d","取连弩准备爆发"],
-		["shunshou","3p 1Q","取桃切断救援"],
-	],
-];
 function item(id, group, card, spec, reason, rule, index) {
 	const flip = index % 4 < 2;
 	const pair = spec.split(" ");
@@ -191,5 +169,8 @@ export const bank = syllabus.flatMap(([group, card, rows], g) => rows.map(([spec
 	const i = g * 10 + j;
 	return item("Q" + (101 + i), group, card, spec, reason, rule, i);
 }));
-export const panels = checks.map((list, p) => list.map(([card,spec,reason,rule], j) =>
-	item("V" + (101 + p * 10 + j), "交叉复核", card, spec, reason, rule, 100 + p * 10 + j)));
+bank.push(...expand(families, 201, "Q", item).flat());
+export const panels = expand(cross, 501, "V", item);
+bank.push(...extra(item));
+bank.push(...limited);
+panels[4].push(...limitedReview);
