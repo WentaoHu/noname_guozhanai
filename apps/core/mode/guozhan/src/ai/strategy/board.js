@@ -1,3 +1,4 @@
+import { stance } from "./balance.js";
 import { responseView } from "../knowledge/index.js";
 import { game, get, _status, lib } from "noname";
 import { publicRevival, visibleSkill } from "../../skill/character/shiRescue.js";
@@ -119,6 +120,7 @@ export function evaluate(viewer, target, { engine, card, source = viewer, cost, 
 		&& viewer.countCards("h", c => c.name === "sha" || c.name === "shan" && get.color(c, viewer) === "red") >= 2) {
 		action.doubleStrike = true;
 	}
+	if (source === viewer && !direct) action.stance = stance(viewer, target, goal.field, action);
 	const result = scoreTarget(goal, action);
 	return Number.isFinite(result.score) ? { ...result, goal, action } : null;
 }

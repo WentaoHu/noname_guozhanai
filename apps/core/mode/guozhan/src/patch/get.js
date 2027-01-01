@@ -53,7 +53,7 @@ export class GetGuozhan extends Get {
 	}
 
 	guozhanLockedReveal(player) {
-		return reveal(player, [-1, ...this.guozhanLockedRevealSlots(player)], { random: () => 0 }).score;
+		return reveal(player, [-1, ...this.guozhanLockedRevealSlots(player)], { voluntary: true, random: () => 0 }).score;
 	}
 
 	guozhanDingjunCanTarget(source, recipient, target) {

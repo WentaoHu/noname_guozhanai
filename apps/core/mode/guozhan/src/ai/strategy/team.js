@@ -1,3 +1,4 @@
+import { crossPeach } from "./balance.js";
 import { game, get, lib, _status } from "noname";
 import { responseView, visibleSkill } from "../knowledge/index.js";
 import { board } from "./board.js";
@@ -53,8 +54,9 @@ function remaining(player, target) {
 }
 
 export function saveScore(player, target, card) {
-	if (!player || !target || target === player || target.hp > 0 || card?.name !== "tao" || !enabled(player)
-		|| !friend(player, target)) return;
+	if (!player || !target || target === player || target.hp > 0 || card?.name !== "tao") return;
+	if (!friend(player, target)) return crossPeach(player, target, board(player).rows);
+	if (!enabled(player)) return;
 	const need = 1 - target.hp;
 	if (need > 1) {
 		const bounds = remaining(player, target);
