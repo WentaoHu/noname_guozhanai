@@ -2640,20 +2640,35 @@ export default {
 		locked: true,
 		trigger: { target: "useCardToTarget" },
 		forced: true,
-		filter(event, player) {
-			if (get.type2(event.card) !== "trick") return false;
-			const info = get.info(event.card);
-			const select = typeof info?.selectTarget === "function" ? info.selectTarget(event.card, event.player) : info?.selectTarget;
+		canCancel(card, source, player, targets) {
+			if (get.type2(card) !== "trick") return false;
+			const info = get.info(card);
+			const select = typeof info?.selectTarget === "function" ? info.selectTarget(card, source) : info?.selectTarget;
 			if (select != null && get.select(select)[0] < 0) return false;
-			const targets = event.targets || [];
-			if (!game.hasPlayer(target => target !== player && !targets.includes(target) && lib.filter.filterTarget(event.card, event.player, target))) return false;
-			const first = game.getGlobalHistory("everything").find(current =>
+			return game.hasPlayer(other => other !== player && !targets.includes(other) && lib.filter.filterTarget(card, source, other));
+		},
+		firstTrick(player) {
+			return game.getGlobalHistory("everything").find(current =>
 				current.name === "useCardToTarget" && current.target === player && get.type2(current.card) === "trick"
 			);
-			return first === event;
+		},
+		filter(event, player) {
+			const skill = lib.skill.gz_qianxun;
+			return skill.canCancel(event.card, event.player, player, event.targets || []) && skill.firstTrick(player) === event;
 		},
 		async content(_event, trigger, player) {
 			trigger.getParent().excluded.add(player);
+		},
+		ai: {
+			effect: {
+				target(card, source, target) {
+					if (!source || !lib.skill.gz_qianxun.canCancel(card, source, target, [])) return;
+					// 首次被指定即消耗机会，即使那张锦囊没有被取消。
+					if (lib.skill.gz_qianxun.firstTrick(target)) return;
+					// 首次目睹抵消前仍可能试探。公开发动后，所有出牌者都能记住。
+					return target.hasAllHistory("useSkill", event => event.skill === "gz_qianxun") ? "zeroplayertarget" : 0.4;
+				},
+			},
 		},
 	},
 	gz_duoshi: {
@@ -2715,6 +2730,7 @@ export default {
 							return lib.skill.gz_duoshi.fireScore(current, current) > 0 ? 9 - get.value(card) : 0;
 						}).forResult();
 					if (result.bool) await actor.chooseUseTarget({ name: "huoshaolianying" }, result.cards, true);
+					else actor.popup("拒绝火烧");
 				},
 			},
 		},

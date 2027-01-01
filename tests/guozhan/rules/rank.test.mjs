@@ -22,7 +22,7 @@ export const scenarios = [
 		...shared, name: "AI-01B 断肠按新档移除乐进而保留曹操",
 		players: [opposite, wei, { main: "gz_caiwenji", vice: "gz_jiling", identity: "qun", hp: 1, shown: 1 }, shu],
 		action: { type: "damage", player: 2, target: 3 },
-		expect: { skills: { gz_duanchang: 1 }, hasSkills: { gz_jianxiong: true, gz_xiaoguo: false } },
+		expect: { disabledAvatars: [false, true], skills: { gz_duanchang: 1 }, hasSkills: { gz_jianxiong: true, gz_xiaoguo: false } },
 	},
 	{
 		...shared, name: "AI-01B 暴凌已明置时即使高档副将也按规则移除",

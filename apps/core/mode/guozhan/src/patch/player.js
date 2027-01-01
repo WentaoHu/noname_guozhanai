@@ -2,7 +2,7 @@ import { response } from "../ai/knowledge/index.js";
 import { forgetIdentity } from "../ai/strategy/identity.js";
 import { lib, game, ui, get, ai, _status } from "noname";
 
-const { mayHaveSha, mayHaveShan } = lib.element.Player.prototype;
+const { mayHaveSha, mayHaveShan, $reinit } = lib.element.Player.prototype;
 
 // Own-hand queries drive actual prompts. For another seat never fall back
 // to skillTagFilter: conversion callbacks there inspect the owner's hand.
@@ -541,6 +541,15 @@ export class PlayerGuozhan extends lib.element.Player {
 		next.setContent("removeCharacter");
 		return next;
 	}
+	$reinit(from, to, maxHp, online) {
+		$reinit.call(this, from, to, maxHp, online);
+		// 断肠的失效状态只属于原武将牌。
+		if (from !== to) {
+			if (this.name2 === to) this.node.avatar2.classList.remove("disabled");
+			else if (this.name1 === to) this.node.avatar.classList.remove("disabled");
+		}
+	}
+
 	$removeCharacter(num) {
 		if (!this.canRemoveCharacter()) return;
 		var name = this["name" + (num + 1)];
