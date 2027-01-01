@@ -1,5 +1,5 @@
 import { createConfigStore } from "./store.mjs";
-import { configError, normalize, validate } from "./settings.mjs";
+import { configError, failure, normalize, settingsPatch, validate } from "./settings.mjs";
 
 function valueAt(object, path) {
 	return path.split(".").reduce((value, key) => value?.[key], object);
@@ -29,29 +29,48 @@ function unwrap(result) {
 	throw configError(code, path, message, details);
 }
 
-// One instance per stable room/profile. Calls are serialized by the session
-// loop. A committed revision is never written again during room retries.
+// One instance per stable room/profile. The Session serializes its mutations.
 export function createRoomConfig({ projection, preflight, profileId = "default", configPath, patch, saveOnce }) {
 	const store = createConfigStore({ projection, preflight, configPath });
 	let overlay = patch;
 	let pendingSave = saveOnce;
 	let savedRevision;
+	function snapshot(revision, { settings, temporaryPaths }, verified) {
+		return { profileId, revision, savedRevision, temporaryPaths, settings, ...verified,
+			...toEngine(projection, settings, verified.effective) };
+	}
 	return {
 		async read() {
 			let { revision, settings } = unwrap(await store.load(profileId));
-			const merged = normalize(projection, settings, overlay);
-			settings = merged.settings;
-			const verified = unwrap(await validate(projection, settings, preflight));
-			let { temporaryPaths } = merged;
+			let merged = normalize(projection, settings, overlay);
+			const verified = unwrap(await validate(projection, merged.settings, preflight));
 			if (pendingSave) {
-				({ revision, settings } = unwrap(await store.commit(profileId, revision, settings)));
+				({ revision, settings } = unwrap(await store.commit(profileId, revision, merged.settings)));
 				savedRevision = revision;
 				pendingSave = false;
 				overlay = undefined;
-				temporaryPaths = [];
+				merged = { settings, temporaryPaths: [] };
 			}
-			return { profileId, revision, savedRevision, temporaryPaths, settings, ...verified,
-				...toEngine(projection, settings, verified.effective) };
+			return snapshot(revision, merged, verified);
+		},
+		async commit(expectedRevision, changes) {
+			try {
+				const edited = settingsPatch(projection, changes);
+				const { revision, settings } = unwrap(await store.load(profileId));
+				if (revision !== expectedRevision) throw configError("REVISION_CONFLICT", "baseRevision", undefined, { revision });
+				const current = normalize(projection, settings, overlay);
+				const nextOverlay = settingsPatch(projection, Object.fromEntries(current.temporaryPaths
+					.filter(path => !Object.hasOwn(changes, path)).map(path => [path, valueAt(current.settings, path)])));
+				const persisted = normalize(projection, settings, edited).settings;
+				const merged = normalize(projection, persisted, nextOverlay);
+				const verified = unwrap(await validate(projection, merged.settings, preflight));
+				const saved = unwrap(await store.commit(profileId, expectedRevision, persisted));
+				savedRevision = saved.revision;
+				overlay = nextOverlay;
+				return { ok: true, value: snapshot(savedRevision, merged, verified) };
+			} catch (error) {
+				return failure(error);
+			}
 		},
 	};
 }

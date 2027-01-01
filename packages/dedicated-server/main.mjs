@@ -20,22 +20,27 @@ async function startProfile(runtime, options) {
 		},
 		configPath: options.profilePath, patch: options.patch, saveOnce: options.saveOnce,
 	});
-	async function read() {
+	async function withProbe(operation) {
 		try {
-			return await profile.read();
+			return await operation();
 		} finally {
-			await probe?.close();
+			await probe?.close().catch(() => {
+				if (!runtime.signal.aborted) console.error("房间配置预检页面释放失败");
+			});
 			probe = undefined;
 		}
 	}
 	// Read before the session starts so profile errors have their own stage.
-	let first = await read();
+	let first = await withProbe(profile.read);
 	return {
 		read() {
-			if (!first) return read();
+			if (!first) return withProbe(profile.read);
 			const snapshot = first;
 			first = undefined;
 			return snapshot;
+		},
+		commit(revision, changes) {
+			return withProbe(() => profile.commit(revision, changes));
 		},
 	};
 }
