@@ -3,6 +3,7 @@ import { ui, game, get, ai, lib, _status } from "noname";
 import { createApp } from "vue";
 import { security } from "@/util/sandbox.js"
 import dedent from "dedent";
+import { importMatchReplay } from "@/util/matchReplay.js";
 
 export const otherMenu = function (/** @type { boolean | undefined } */ connectMenu) {
 	if (connectMenu) {
@@ -905,6 +906,7 @@ export const otherMenu = function (/** @type { boolean | undefined } */ connectM
 					importVideo.innerHTML = '<input type="file" accept="*/*" style="width:calc(100% - 40px)">' + '<button style="width:40px">确定</button>';
 					importVideo.lastChild.onclick = function () {
 						var fileToLoad = importVideo.firstChild.files[0];
+						const isMatchLog = fileToLoad?.name.toLowerCase().endsWith(".jsonl");
 						var fileReader = new FileReader();
 						fileReader.onload = function (fileLoadedEvent) {
 							var data = fileLoadedEvent.target.result;
@@ -912,10 +914,10 @@ export const otherMenu = function (/** @type { boolean | undefined } */ connectM
 								return;
 							}
 							try {
-								data = JSON.parse(lib.init.decode(data));
+								data = isMatchLog ? importMatchReplay(data) : JSON.parse(lib.init.decode(data));
 							} catch (e) {
 								console.log(e);
-								alert("导入失败");
+								alert(isMatchLog ? "请使用主机上的完整对局日志" : "导入失败");
 								return;
 							}
 							var store = lib.db.transaction(["video"], "readwrite").objectStore("video");

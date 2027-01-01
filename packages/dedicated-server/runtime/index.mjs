@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { stat } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { createServer as createProbe } from "node:net";
 import { networkInterfaces } from "node:os";
@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import serveStatic from "serve-static";
 import { sampleResources } from "./resources.mjs";
+import { createMatchDiagnostics, exportPrefix } from "../diagnostics.mjs";
 export { parseOptions } from "./options.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -22,9 +23,13 @@ async function checkBuild() {
 	}
 }
 
-function createWeb() {
+function createWeb(diagnostics) {
 	const serve = serveStatic(web, { redirect: false, index: false });
 	return createServer((req, res) => {
+		if (req.url.startsWith(exportPrefix)) {
+			void diagnostics.serve(req, res);
+			return;
+		}
 		if (req.url.split("?")[0] === "/") req.url = "/index.html";
 		serve(req, res, () => res.writeHead(404).end());
 	});
@@ -84,7 +89,7 @@ function printAddresses(webPort, lobbyPort) {
 	}
 }
 
-export async function startRuntime({ options, signal, emit }) {
+export async function startRuntime({ options, signal, emit, diagnosticsDirectory }) {
 	const { webPort, lobbyPort } = options;
 	const origin = "http://127.0.0.1:" + webPort;
 	const lobby = "127.0.0.1:" + lobbyPort;
@@ -92,7 +97,10 @@ export async function startRuntime({ options, signal, emit }) {
 	await checkBuild();
 	signal?.throwIfAborted();
 
-	const server = createWeb();
+	const build = await readFile(join(web, "build-version.json"), "utf8")
+		.then(text => JSON.parse(text).commit).catch(() => null);
+	const diagnostics = createMatchDiagnostics(diagnosticsDirectory ?? join(root, "logs", "dedicated-" + webPort + "-" + lobbyPort));
+	const server = createWeb(diagnostics);
 	const failure = new AbortController();
 	const lifetime = signal ? AbortSignal.any([signal, failure.signal]) : failure.signal;
 	let instance, browser, stopping;
@@ -108,7 +116,7 @@ export async function startRuntime({ options, signal, emit }) {
 				server.closeAllConnections();
 			});
 			stopping = Promise.resolve().then(async () => {
-				const results = await Promise.allSettled([webClosed, instance?.stop(), browser?.close()]);
+				const results = await Promise.allSettled([webClosed, instance?.stop(), browser?.close(), diagnostics.drain()]);
 				const failed = results.find(result => result.status === "rejected");
 				if (failed) throw failed.reason;
 			});
@@ -155,7 +163,7 @@ export async function startRuntime({ options, signal, emit }) {
 		lifetime.addEventListener("abort", onAbort, { once: true });
 		printAddresses(webPort, lobbyPort);
 		emit({ type: "ready", origin, lobby });
-		return { origin, lobby, browser, lobbyPid: instance.pid, signal: lifetime, stop, sample: intervalMs => sampleResources(browser, instance.pid, intervalMs) };
+		return { origin, lobby, browser, build, diagnostics, lobbyPid: instance.pid, signal: lifetime, stop, sample: intervalMs => sampleResources(browser, instance.pid, intervalMs) };
 	} catch (error) {
 		await stop();
 		throw error;

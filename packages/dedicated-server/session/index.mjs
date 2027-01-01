@@ -78,14 +78,14 @@ async function releaseRound(host, context, snapshots) {
 }
 
 async function runRound({ runtime, options, createHost, signal, emit, profile }, generation) {
-	const { browser, origin, lobby } = runtime;
+	const { browser, origin, lobby, diagnostics, build } = runtime;
 	let context, host, snapshots, onAbort;
 	try {
 		const roomConfig = profile ? await profile.read() : undefined;
 		signal.throwIfAborted();
 		context = await browser.newContext();
 		signal.throwIfAborted();
-		host = await createHost({ context, origin, lobby, options, generation, signal, ...(roomConfig && { roomConfig }) });
+		host = await createHost({ context, origin, lobby, options, generation, signal, ...(roomConfig && { roomConfig }), ...(diagnostics && { diagnostics, build }) });
 		signal.throwIfAborted();
 		if (roomConfig && host.appliedRevision !== roomConfig.revision) throw applicationError(roomConfig, "appliedRevision");
 		snapshots = host.snapshots[Symbol.asyncIterator]();
