@@ -21,7 +21,7 @@
 20,回调单测,统领和翼从,,披肝沥胆,gz_piganlidan,chooseTarget,ai,ReferenceError,attitudeOf,src/commanders.js,779,779,ReferenceError,本次修复,国战公共态度查询,浏览器还原 / number,commanderSkills.gz_piganlidan.content.chosen.forResult
 21,回调单测,统领和翼从,,黄巾雷使,gz_huangjin_leishi,chooseToDiscard,ai,ReferenceError,attitudeOf,src/commanders.js,836,836,ReferenceError,本次修复,国战公共态度查询,浏览器还原 / number,commanderSkills.gz_huangjin_leishi.cost.forResult
 22,回调单测,统领和翼从,,西凉精骑,gz_xiliang,chooseBool,ai,ReferenceError,attitudeOf,src/commanders.js,866,866,ReferenceError,本次修复,国战公共态度查询,浏览器还原 / boolean,commanderSkills.gz_xiliang.content.go.forResult
-23,回调单测,统领和翼从,,八阵,gz_bazhen,chooseTarget,ai,ReferenceError,card / player,src/commanders.js,1034,1034,ReferenceError,本次修复,选择字段或当前执行上下文,浏览器还原 / number,commanderSkills.gz_bazhen.content.chosen.forResult
+23,回调单测,统领和翼从,,八阵,gz_bazhen,chooseTarget,ai,ReferenceError,card / player,src/commanders.js,1034,1035,ReferenceError,主线 #305 已修复,八阵兵使用本机事件的选牌者与公开虚拟牌,浏览器还原 / number / 专用主机结算,commanderSkills.gz_bazhen.content.chosen.forResult
 24,回调单测,公共流程,,换将选槽,chooseSlot,chooseControl,ai,ReferenceError,slots / preferred,src/generalSwap.js,31,31,ReferenceError,本次修复,选择字段或当前执行上下文,浏览器还原 / number,chooseSlot.result.forResult
 25,回调单测,公共流程,,换将确认,offerSwap,chooseBool,ai,ReferenceError,plan / attitudeOf / chooser / a,src/generalSwap.js,40,41,ReferenceError,本次修复,国战公共态度查询,浏览器还原 / boolean,offerSwap.forResultBool
 26,回调单测,公共流程,,野心家身份,showYexingsContent,chooseControl,ai,ReferenceError,yexingGroupList,src/patch/content.js,774,774,ReferenceError,本次修复,选择字段或当前执行上下文,浏览器还原 / string,showYexingsContent
