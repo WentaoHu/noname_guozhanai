@@ -10,7 +10,21 @@ import { panels } from "./tests/guozhan/loop/bank.mjs";
 import { pack, unpackAndCheck } from "./tests/guozhan/loop/portable.mjs";
 
 const all = process.argv.length === 3 && process.argv[2] === "--five";
-if (process.argv.includes("--hours") || process.argv.includes("--check-v3")) await (await import("./tests/guozhan/loop3/night.mjs")).main(process.argv.slice(2));
+if (process.argv.includes("--hours") || process.argv.includes("--check-v3")) {
+	const args = process.argv.slice(2);
+	await (await import("./tests/guozhan/loop3/night.mjs")).main(args);
+	const { morning, publishLocal } = await import("./tests/guozhan/loop3/morning.mjs");
+	if (args.includes("--check-v3")) {
+		const { offline } = await import("./tests/guozhan/loop3/night.mjs");
+		console.log(morning(await offline(args[1])));
+	} else {
+		const { parseArgs } = await import("node:util");
+		const str = { type:"string" };
+		const { values } = parseArgs({ args,options:{ hours:str,dir:str,profile:str,rounds:str } });
+		const dir = values.dir ?? "test-results/loop3-"+(values.profile ?? "legacy");
+		await publishLocal(resolve(dir,"Codex-results.json"));
+	}
+}
 else if (process.argv.length === 3 && process.argv[2] === "--book") console.log(guide());
 else if (process.argv.length > 2 && !all) {
 	if (process.argv.length !== 4 || process.argv[2] !== "--check") throw Error("Usage: node ai-night.mjs [--five | --book | --check FILE]");
