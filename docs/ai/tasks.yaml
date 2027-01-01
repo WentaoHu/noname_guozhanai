@@ -424,8 +424,8 @@ tasks:
     depends_on: [AI-16, AI-10]
     migration: capability
     optional: false
-    status: planned
-    pr: null
+    status: in_progress
+    pr: 320
   - id: AI-17B
     title: "自然跨轮验证与止损"
     type: ai

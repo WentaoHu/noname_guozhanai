@@ -2,6 +2,7 @@
 
 import { lib, game, ui, get, Get, ai, _status } from "noname";
 import { attitudeOf } from "../ai/queries.js";
+import { adjust } from "../ai/planner/reserve.js";
 import { plannedOrder, plannedTarget } from "../ai/planner/index.js";
 import { reveal, control } from "../ai/strategy/revealBoard.js";
 import { doublePressure } from "../ai/knowledge/index.js";
@@ -588,7 +589,24 @@ export class GetGuozhan extends Get {
 	}
 
 	cacheOrder(item, candidates) {
-		return plannedOrder(item, candidates, c => super.cacheOrder(c));
+		const score = plannedOrder(item, candidates, c => super.cacheOrder(c));
+		const e = _status.event;
+		return e?.name === "chooseToUse" && e.type === "phase" && !e.skill && !e.forced && e.getParent()?.name === "phaseUse"
+			? adjust(e.player, item, "play", score) : score;
+	}
+
+	unuseful(card) {
+		const score = -get.useful(card);
+		const e = _status.event;
+		return e?.name === "chooseToDiscard" && e.getParent()?.name === "phaseDiscard"
+			? adjust(e.player, card, "discard", score) : score;
+	}
+
+	order(item, player) {
+		const score = super.order(item, player);
+		const e = _status.event;
+		return e?.name === "chooseToRespond" && e.toRespond && !e.skill && item?.name === "sha" &&
+			["nanman","juedou"].includes(e.getParent()?.name) ? adjust(e.player, item, "respond", score) : score;
 	}
 
 	// Default chooseToUse target callback. Ranking calls pass the candidates
