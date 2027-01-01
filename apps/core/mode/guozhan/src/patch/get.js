@@ -6,7 +6,7 @@ import { plannedOrder, plannedTarget } from "../ai/planner/index.js";
 import { reveal, control } from "../ai/strategy/revealBoard.js";
 import { doublePressure } from "../ai/knowledge/index.js";
 import { saveScore } from "../ai/strategy/team.js";
-import { board, evaluate } from "../ai/strategy/board.js";
+import { board, evaluate, counterIntent } from "../ai/strategy/board.js";
 import { belief, hasEvidence, rememberGroup, viewedGroup } from "../ai/strategy/identity.js";
 import { guozhanBaseScore, guozhanRating } from "../info/baseRank.js";
 import { getCommanderInfo } from "../commanders.js";
@@ -539,6 +539,16 @@ export class GetGuozhan extends Get {
 	guozhanThreat(from, target) {
 		if (!target || target === from) return 0;
 		return board(from, target).goal?.threat ?? 0;
+	}
+
+	guozhanCounterIntent(viewer, source, target, card, state) {
+		try {
+			const result = counterIntent(viewer, source, target, card, state);
+			if (result) get.guozhanRecordIntent?.(viewer, result);
+			return result?.score;
+		} catch (error) {
+			get.guozhanRecordIntent?.(viewer, { fallback: String(error) });
+		}
 	}
 
 	guozhanSaveScore(player, target, card) {

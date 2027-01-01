@@ -1793,6 +1793,10 @@ game.import("card", function () {
 				},
 				ai: {
 					wuxie(target, card, player, viewer, status) {
+						if (get.mode() === "guozhan") {
+							const score = get.guozhanCounterIntent?.(viewer, player, target, card, status);
+							if (Number.isFinite(score)) return score;
+						}
 						let att = get.attitude(viewer, target),
 							eff = get.effect(target, card, player, target);
 						if (Math.abs(att) < 1 || status * eff * att >= 0) {
