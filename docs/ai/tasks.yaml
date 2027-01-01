@@ -1,6 +1,7 @@
 # 编号只标识任务。depends_on 是直接合并依赖，phase 仅用于排期。
 # 状态为人工快照。启动或交接前核实 main、PR、分支和进行中的线程。
 schema_version: 1
+# 保留初始项目基线。V2.3 第二轮排期核对 main b58d7d8ce。
 baseline: "ee66cfcdd3062db3b8fb6e808d6e74db7be3d70c"
 tasks:
   - id: AI-01
@@ -322,7 +323,7 @@ tasks:
     depends_on: [AI-12]
     migration: tooling
     optional: false
-    status: in_progress
+    status: merged
     pr: 309
   - id: AI-14
     title: "战场局势评估"
@@ -332,8 +333,8 @@ tasks:
     depends_on: [AI-07, AI-09]
     migration: capability
     optional: false
-    status: planned
-    pr: null
+    status: merged
+    pr: 311
   - id: AI-14B
     title: "团队核心与救援取舍（真人队友濒死优先）"
     type: ai
@@ -342,14 +343,65 @@ tasks:
     depends_on: [AI-14, AI-05]
     migration: capability
     optional: false
-    status: planned
-    pr: null
+    status: merged
+    pr: 312
   - id: AI-15
     title: "动态制衡与临时合作"
     type: ai
     phase: 5
     doc: AI-14-strategy.md
     depends_on: [AI-14B]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 313
+  - id: EVAL-01
+    title: "整套策略按席切换"
+    type: evaluation
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-02D, AI-15]
+    migration: tooling
+    optional: false
+    status: planned
+    pr: null
+  - id: EVAL-02
+    title: "同版复现与首个分歧诊断"
+    type: evaluation
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [EVAL-01]
+    migration: tooling
+    optional: false
+    status: planned
+    pr: null
+  - id: LOOP-01
+    title: "限定技回调兼容与历史复算"
+    type: evaluation
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-12F]
+    migration: tooling
+    optional: false
+    status: planned
+    pr: null
+  # AI-16～19 为汇总里程碑。B 批 PR 同时验收原编号，合入后两行登记同一 PR，无第三个实现 PR。
+  - id: AI-16A
+    title: "当前意图与目标选择"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-15]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-16B
+    title: "出牌、响应与连续转向"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-16A]
     migration: capability
     optional: false
     status: planned
@@ -359,7 +411,27 @@ tasks:
     type: ai
     phase: 5
     doc: AI-14-strategy.md
-    depends_on: [AI-15]
+    depends_on: [AI-16B]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-17A
+    title: "使用、响应与弃牌的保留成本"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-16, AI-10]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-17B
+    title: "自然跨轮验证与止损"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-17A]
     migration: capability
     optional: false
     status: planned
@@ -369,7 +441,27 @@ tasks:
     type: ai
     phase: 5
     doc: AI-14-strategy.md
-    depends_on: [AI-16, AI-10]
+    depends_on: [AI-17B]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-18A
+    title: "拆防、连环与酒杀序列"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-17]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-18B
+    title: "群伤、传导与中途改招"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-18A]
     migration: capability
     optional: false
     status: planned
@@ -379,7 +471,27 @@ tasks:
     type: ai
     phase: 5
     doc: AI-14-strategy.md
-    depends_on: [AI-17]
+    depends_on: [AI-18B]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-19A
+    title: "实体牌、印牌与移除成本"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-14B]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-19B
+    title: "真实支付、翼从与后续救援"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-19A]
     migration: capability
     optional: false
     status: planned
@@ -389,7 +501,7 @@ tasks:
     type: ai
     phase: 5
     doc: AI-14-strategy.md
-    depends_on: [AI-14B]
+    depends_on: [AI-19B]
     migration: capability
     optional: false
     status: planned
@@ -399,7 +511,7 @@ tasks:
     type: evaluation
     phase: 5
     doc: AI-14-strategy.md
-    depends_on: [AI-12B, AI-12D, AI-12E, AI-12F, AI-18, AI-19]
+    depends_on: [AI-12B, AI-12D, AI-12E, AI-12F, LOOP-01, AI-18, AI-19]
     migration: tooling
     optional: false
     status: planned
@@ -409,7 +521,7 @@ tasks:
     type: evaluation
     phase: 5
     doc: AI-14-strategy.md
-    depends_on: [AI-12G]
+    depends_on: [AI-12G, EVAL-02]
     migration: tooling
     optional: false
     status: planned
