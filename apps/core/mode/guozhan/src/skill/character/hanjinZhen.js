@@ -562,7 +562,7 @@ export default {
 			const shaTargets = (control === "其队列" ? queue : [other]).filter(current => current !== player && player.canUse({ name: "sha" }, current, false));
 			if (shaTargets.length) await player.useCard({ name: "sha", isCard: true }, shaTargets, false);
 		},
-		ai: { order: 7, result: { target: equipmentSwap } },
+		ai: { order: 7, result: { player: equipmentSwap } },
 	},
 	gz_hj_zhuixing: {
 		audio: "jsrgxunji",

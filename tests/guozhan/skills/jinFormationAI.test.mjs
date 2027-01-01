@@ -27,7 +27,7 @@ export const scenarios = fixtures.map((caption, index) => ({
 }));
 
 export async function probe(index) {
-	const { game, lib, get, ui, _status } = await import("noname");
+	const { game, lib } = await import("noname");
 	const [self, ally, enemy, other] = game.players;
 	self.hp = 2;
 	function check(value, description) {
@@ -41,7 +41,7 @@ export async function probe(index) {
 			check(lib.skill["gz_hj_pozhu"].check(self.getCards("h", "tao")[0]) < 0, "破竹不弃桃");
 			break;
 		case 1:
-			check(rating("gz_hj_fengxie").target(self, ally) < 0, "不强拆队友装备");
+			check(rating("gz_hj_fengxie").player(self, ally) < 0, "不强拆队友装备");
 			break;
 		case 2:
 			self.hp = 1;
