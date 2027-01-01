@@ -1,7 +1,7 @@
 # 仅列可执行任务。DS-01F、DS-03 为分组。depends_on 是直接合并依赖，phase 只作排期。
 # merged 指实现已合入，不等于实机验收。开工前核实 main、在途 PR 和验收报告。
 schema_version: 1
-baseline: "2dc937e1b67c1844580fe666d11978cf31eab7ec"
+baseline: "d980768f7e42295bddf64377030550dca4bfbb18"
 tasks:
   - id: DS-00
     title: "主机与座位审计"
@@ -81,7 +81,9 @@ tasks:
     phase: 2
     depends_on: [DS-01F3]
     model: "Astra High"
-    status: planned
+    status: in_review
+    pr: 285
+    # 组件复验已通过，按实际合入状态放行 03C。见 results/DS-03A-review.md。
   - id: DS-03B
     title: "手机复用传统设置菜单"
     doc: DS-03B.md
