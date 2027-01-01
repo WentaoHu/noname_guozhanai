@@ -5060,68 +5060,70 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 				node = node.link;
 			}
 			const guozhanReader = !simple && get.mode() === "guozhan";
-			let capt = get.translation(node.name);
-			const characterInfo = get.character(node.name),
-				sex = node.sex || characterInfo[0];
-			if (sex && sex != "unknown" && lib.config.show_sex) {
-				capt += `&nbsp;&nbsp;${sex == "none" ? "无" : get.translation(sex)}`;
-			}
-			const group = node.group;
-			if (group && group != "unknown" && lib.config.show_group) {
-				capt += `&nbsp;&nbsp;${get.translation(group)}`;
-			}
-			uiintro.add(capt);
-
-			const visibleGenerals = get.mode() === "guozhan"
-				? [node.name1, node.name2].filter((name, slot) => name && !node.isUnseen(slot))
-				: [];
-			const revealedCommanders = visibleGenerals.filter(name => lib.translate[name + "_commander_notes"]);
-			if (simple && revealedCommanders.length) {
-				for (const name of revealedCommanders) {
-					uiintro.addText(`${get.translation(name)} · ${get.colorspan(lib.characterTitle[name])}`);
+			if (!guozhanReader) {
+				let capt = get.translation(node.name);
+				const characterInfo = get.character(node.name),
+					sex = node.sex || characterInfo[0];
+				if (sex && sex != "unknown" && lib.config.show_sex) {
+					capt += `&nbsp;&nbsp;${sex == "none" ? "无" : get.translation(sex)}`;
 				}
-			} else if (lib.characterTitle[node.name] && !lib.translate[node.name + "_commander_notes"]) {
-				uiintro.addText(get.colorspan(lib.characterTitle[node.name]));
-			}
+				const group = node.group;
+				if (group && group != "unknown" && lib.config.show_group) {
+					capt += `&nbsp;&nbsp;${get.translation(group)}`;
+				}
+				uiintro.add(capt);
 
-			if (lib.characterAppend[node.name]) {
-				uiintro.addText(get.colorspan(lib.characterAppend[node.name]));
-			}
+				const visibleGenerals = get.mode() === "guozhan"
+					? [node.name1, node.name2].filter((name, slot) => name && !node.isUnseen(slot))
+					: [];
+				const revealedCommanders = visibleGenerals.filter(name => lib.translate[name + "_commander_notes"]);
+				if (simple && revealedCommanders.length) {
+					for (const name of revealedCommanders) {
+						uiintro.addText(`${get.translation(name)} · ${get.colorspan(lib.characterTitle[name])}`);
+					}
+				} else if (lib.characterTitle[node.name] && !lib.translate[node.name + "_commander_notes"]) {
+					uiintro.addText(get.colorspan(lib.characterTitle[node.name]));
+				}
 
-			if (lib.config.show_sortPack) {
-				for (let packname in lib.characterPack) {
-					if (node.name in lib.characterPack[packname]) {
-						let pack = lib.translate[packname + "_character_config"],
-							sort;
-						if (lib.characterSort[packname]) {
-							let sorted = lib.characterSort[packname];
-							for (let sortname in sorted) {
-								if (sorted[sortname].includes(node.name)) {
-									sort = `<span style = "font-size:small">${lib.translate[sortname]}</span>`;
-									break;
+				if (lib.characterAppend[node.name]) {
+					uiintro.addText(get.colorspan(lib.characterAppend[node.name]));
+				}
+
+				if (lib.config.show_sortPack) {
+					for (let packname in lib.characterPack) {
+						if (node.name in lib.characterPack[packname]) {
+							let pack = lib.translate[packname + "_character_config"],
+								sort;
+							if (lib.characterSort[packname]) {
+								let sorted = lib.characterSort[packname];
+								for (let sortname in sorted) {
+									if (sorted[sortname].includes(node.name)) {
+										sort = `<span style = "font-size:small">${lib.translate[sortname]}</span>`;
+										break;
+									}
 								}
 							}
+							const sortPack = document.createElement("div");
+							sortPack.innerHTML = `${pack}${sort ? `<br>[${sort}]` : ""}`;
+							sortPack.appendChild(document.createElement("hr"));
+							sortPack.insertBefore(document.createElement("hr"), sortPack.firstChild);
+							uiintro.add(sortPack);
+							break;
 						}
-						const sortPack = document.createElement("div");
-						sortPack.innerHTML = `${pack}${sort ? `<br>[${sort}]` : ""}`;
-						sortPack.appendChild(document.createElement("hr"));
-						sortPack.insertBefore(document.createElement("hr"), sortPack.firstChild);
-						uiintro.add(sortPack);
-						break;
 					}
 				}
-			}
 
-			if (get.characterInitFilter(node.name)) {
-				const initFilters = get.characterInitFilter(node.name).filter(tag => {
-					if (!lib.characterInitFilter[node.name]) {
-						return true;
+				if (get.characterInitFilter(node.name)) {
+					const initFilters = get.characterInitFilter(node.name).filter(tag => {
+						if (!lib.characterInitFilter[node.name]) {
+							return true;
+						}
+						return lib.characterInitFilter[node.name](tag) !== false;
+					});
+					if (initFilters.length) {
+						const str = initFilters.reduce((strx, stry) => strx + lib.InitFilter[stry] + "<br>", "").slice(0, -4);
+						uiintro.addText(str);
 					}
-					return lib.characterInitFilter[node.name](tag) !== false;
-				});
-				if (initFilters.length) {
-					const str = initFilters.reduce((strx, stry) => strx + lib.InitFilter[stry] + "<br>", "").slice(0, -4);
-					uiintro.addText(str);
 				}
 			}
 
@@ -5284,7 +5286,7 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 			// 	}
 			// }
 
-			if (lib.config.right_range && _status.gameStarted) {
+			if (!guozhanReader && lib.config.right_range && _status.gameStarted) {
 				uiintro.add(ui.create.div(".placeholder"));
 				var table, tr, td;
 				table = document.createElement("table");
@@ -5345,7 +5347,7 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 					table.style.paddingBottom = "5px";
 				}
 			}
-			const equipment = guozhanReader ? ui.create.div(".player-skill-grid.guozhan-equipment-list") : null;
+			const equipment = guozhanReader ? ui.create.div(".guozhan-info-list.guozhan-equipment-list") : null;
 			if (!simple || get.is.phoneLayout()) {
 				var es = node.getCards("e");
 				for (var i = 0; i < es.length; i++) {
@@ -5386,7 +5388,7 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 						uiintro.content.lastChild.querySelector(".skill>.card").style.transform = "";
 					}
 				}
-				if (get.is.phoneLayout()) {
+				if (!guozhanReader && get.is.phoneLayout()) {
 					var markCoutainer = ui.create.div(".mark-container.marks");
 					for (var i in node.marks) {
 						var nodemark = node.marks[i].cloneNode(true);
@@ -5411,6 +5413,25 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 						uiintro.add(markCoutainer);
 					}
 				}
+			}
+			if (guozhanReader) {
+				const marks = ui.create.div(".guozhan-info-list");
+				for (const mark of Object.values(node.marks)) {
+					if (!mark.info || mark.parentNode !== node.node.marks) continue;
+					const intro = get.nodeintro(mark);
+					if (!intro) continue;
+					const entry = ui.create.div(".player-skill-entry.guozhan-mark-entry", marks);
+					const icon = ui.create.div(".mark-container.marks", entry);
+					const copy = mark.cloneNode(true);
+					copy.style.transform = "";
+					copy.classList.remove("pointerdiv");
+					copy.setAttribute("aria-hidden", "true");
+					icon.append(copy);
+					intro.content.classList.add("guozhan-mark-details");
+					entry.append(intro.content);
+				}
+				if (!marks.childElementCount) marks.textContent = "暂无标记";
+				uiintro.add(marks);
 			}
 			if (!game.observe && _status.gameStarted && game.me && node != game.me) {
 				ui.throwEmotion = [];
@@ -5499,7 +5520,7 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 				addFavourite.listen(ui.click.favouriteCharacter);
 				uiintro.add(addFavourite);
 			}
-			if (!simple || get.is.phoneLayout()) {
+			if (!guozhanReader && (!simple || get.is.phoneLayout())) {
 				let viewInfo = ui.create.div(".text.center.pointerdiv");
 				viewInfo.link = node;
 				viewInfo.innerHTML = "查看资料";
@@ -5524,9 +5545,9 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 			if (guozhanReader) {
 				if (!equipment.childElementCount) equipment.textContent = "暂无装备";
 				const panels = [
+					["装备信息", equipment],
 					...createGuozhanPlayerPanels(node, skillRows.map(row => row.id)),
-					["角色资料", uiintro.contentContainer],
-					["装备区", equipment],
+					["标志区", uiintro.contentContainer],
 				];
 				configureSkillReader(uiintro, undefined, "技能说明", panels, createGuozhanSkillLayout(node, skillRows));
 			}
