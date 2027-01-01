@@ -488,7 +488,7 @@ const skills = {
 		},
 	},
 	shouxi: {
-		scoreButtonCost: shouxiCost,
+		scoreProtection: shouxiCost,
 		audio: "shouxi",
 		trigger: { global: ["gainBefore", "loseBefore"] },
 		filter: (event, player) => event.type !== "discard" && protectedEquipment(event, player).length,
@@ -500,7 +500,7 @@ const skills = {
 					hand => get.suit(hand, get.player()) === get.event("hanSuit")).set("hanSuit", suit).set("logSkill", "gz_han_shouxi")
 					.set("hanOwner", get.owner(card)).set("hanEquipment", card)
 					.set("hanMover", trigger.name === "lose" ? trigger.discarder : trigger.player)
-					.set("ai", item => lib.skill.gz_han_shouxi.scoreButtonCost(item)).forResultBool();
+					.set("ai", item => lib.skill.gz_han_shouxi.scoreProtection(item)).forResultBool();
 				if (!paid) continue;
 				trigger.cards.remove(card);
 				trigger.result?.cards?.remove(card);

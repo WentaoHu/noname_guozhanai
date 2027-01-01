@@ -6423,8 +6423,8 @@ export default {
 					.set("prompt", "鸿举")
 					.set("choiceList", ["执行该军令", "不执行该军令，且被“调虎离山”化"])
 					.set("ai", function () {
-						var evt = _status.event.getParent(2);
-						return get.junlingEffect(evt.player, evt.junling, evt.current, evt.targets, evt.current) > 0 ? 0 : 1;
+						const choice = get.event();
+						return get.junlingEffect(choice.orderSource, choice.orderName, choice.player, choice.orderTargets, choice.player) > 0 ? 0 : 1;
 					});
 			} else {
 				event.goto(4);

@@ -434,7 +434,7 @@ const skills = {
 			const { links } = await player.choosePlayerCard(other, "e", get.prompt2("gz_bq_huanjia"))
 				.set("filterButton", b => get.player().canEquip(b.link, true))
 				.set("scoreOther", other)
-				.set("attack", {player: trigger.player, card: trigger.card})
+				.set("attack", { player: trigger.player, card: trigger.card })
 				.set("boosted", trigger.getParent().baseDamage > 1)
 				.set("ai", button => lib.skill.gz_bq_huanjia.scoreButton(button)).forResult();
 			if (!links?.length) return;

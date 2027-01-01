@@ -520,7 +520,7 @@ export default {
 		scoreControl() {
 			return Math.max(0, get.event().scoreGroups.indexOf(groupPlan(get.player()).identity));
 		},
-		scoreControl2() {
+		scoreAction() {
 			return groupPlan(get.player()).choice ?? 0;
 		},
 		trigger: { player: "phaseJieshuBegin" },
@@ -532,7 +532,7 @@ export default {
 			const members = game.filterPlayer(current => current.identity === control);
 			const covered = members.every(current => player.hasHistory("useCard", event => event.targets?.includes(current)));
 			if (!covered) return;
-			const choice = await player.chooseControl("摸牌", "弃牌").set("prompt", "惠化：令该势力各摸一张或各弃一张手牌").set("ai", () => lib.skill.gz_hj_huihua.scoreControl2()).forResult("control");
+			const choice = await player.chooseControl("摸牌", "弃牌").set("prompt", "惠化：令该势力各摸一张或各弃一张手牌").set("ai", () => lib.skill.gz_hj_huihua.scoreAction()).forResult("control");
 			for (const current of members.sortBySeat()) {
 				if (choice === "摸牌") await current.draw();
 				else if (current.countCards("h")) await current.chooseToDiscard("h", true);

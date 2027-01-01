@@ -29,7 +29,7 @@ function fudiScore(target, player) {
 export default {
 	gz_hj_zhengbi: {
 		scoreCard: zhengbiGift,
-		scoreCard2: zhengbiReturn,
+		scoreReturn: zhengbiReturn,
 		audio: "zhengbi",
 		enable: "phaseUse",
 		filter(_event, player) {
@@ -58,7 +58,7 @@ export default {
 					const count = get.type(first) === "basic" ? 2 : 1;
 					return [count, count];
 				})
-				.set("ai", card => lib.skill.gz_hj_zhengbi.scoreCard2(card)).forResult();
+				.set("ai", card => lib.skill.gz_hj_zhengbi.scoreReturn(card)).forResult();
 			const cards = back.cards || [];
 			const ok = cards.length === 1 && get.type(cards[0]) !== "basic"
 				|| cards.length === 2 && cards.every(card => get.type(card) === "basic");
@@ -131,7 +131,7 @@ export default {
 		},
 	},
 	gz_hj_dingjun: {
-		scoreButtonCost: dingjunButton,
+		scoreAttack: dingjunButton,
 		scoreCard(card) {
 			return -keepCost(card, get.player());
 		},
@@ -177,7 +177,7 @@ export default {
 				const event = get.event();
 				return event.player.canUse({ name: "sha", nature: button.link[3], isCard: true }, event.dingjunTarget);
 			}).set("dingjunTarget", target)
-				.set("ai", item => lib.skill.gz_hj_dingjun.scoreButtonCost(item)).forResult();
+				.set("ai", item => lib.skill.gz_hj_dingjun.scoreAttack(item)).forResult();
 			if (used.bool) await recipient.useCard({ name: "sha", nature: used.links[0][3], isCard: true }, target, false);
 			else if (recipient.countCards("he") >= 2) {
 				await recipient.chooseToGive(player, "he", [2, Infinity], true, "定军：交给至少两张牌")
@@ -268,7 +268,7 @@ export default {
 			const { draw } = allocation(get.player(), get.event().scoreOptionCount);
 			return draw ? draw - 1 : get.event().scoreOptionCount;
 		},
-		scoreControl2() {
+		scoreRange() {
 			const { range } = allocation(get.player(), get.event().scoreOptionCount);
 			return range ? range - 1 : get.event().scoreOptionCount;
 		},
@@ -349,7 +349,7 @@ export default {
 					const options = Array.from({ length: lib.skill.gz_hj_jueyan_range.remainingRangePoints(player) }, (_, index) => `攻击范围+${index + 1}`);
 					const { control } = await player.chooseControl([...options, "cancel2"]).set("prompt", "决堰：分配剩余点数来增加本回合攻击范围")
 						.set("scoreOptionCount", options.length)
-						.set("ai", () => lib.skill.gz_hj_jueyan.scoreControl2()).forResult();
+						.set("ai", () => lib.skill.gz_hj_jueyan.scoreRange()).forResult();
 					const count = options.indexOf(control) + 1;
 					if (!count) return;
 					player.storage.gz_hj_jueyan_bonus -= count;

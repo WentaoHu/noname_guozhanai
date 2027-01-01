@@ -97,9 +97,9 @@ const skills = {
 			return xia.bloodCost(get.player(), c);
 		},
 		scoreTarget(x) {
-		const view = createDecisionContext(get.player(), get, game.players);
-		return friend(view, x.playerid) ? -10 : -view.attitude(x.playerid);
-						},
+			const view = createDecisionContext(get.player(), get, game.players);
+			return friend(view, x.playerid) ? -10 : -view.attitude(x.playerid);
+		},
 		mod: { aiOrder: xia.bloodOrder },
 		trigger: { player: ["useCardAfter", "phaseJieshuBegin"] },
 		forced: true,
@@ -300,7 +300,7 @@ const skills = {
 	},
 	baolie: {
 		legalTarget(_, p, o) {
-			return 									invaders(p).includes(o);
+			return invaders(p).includes(o);
 		},
 		scoreTarget(x) {
 			return xia.challenge(get.player(), x);
@@ -315,8 +315,7 @@ const skills = {
 					? list
 					: (
 							await p
-								.chooseTarget("豹烈：选择至少" + p.hp + "名角色", [p.hp, list.length], true, (_, p, o) => lib.skill.gz_bc_baolie.legalTarget(_, p, o)
-								)
+								.chooseTarget("豹烈：选择至少" + p.hp + "名角色", [p.hp, list.length], true, (_, p, o) => lib.skill.gz_bc_baolie.legalTarget(_, p, o))
 								.set("ai", x => lib.skill.gz_bc_baolie.scoreTarget(x))
 								.forResult()
 						).targets;
@@ -347,7 +346,7 @@ const skills = {
 		scoreTarget(x) {
 			return xia.extraSha(get.event().scoreSource, get.player(), x);
 		},
-		scoreTarget2(x) {
+		scoreExcludedTarget(x) {
 			return friend(createDecisionContext(get.player(), get, game.players), x.playerid) ? 1 : -1;
 		},
 		trigger: { global: "useCard2" },
@@ -381,7 +380,7 @@ const skills = {
 					const { targets } = await p
 						.chooseTarget("犷骜：令杀对任意名目标无效", [1, t.targets.length], (_, p, x) => get.event().options.includes(x))
 						.set("options", t.targets)
-						.set("ai", x => lib.skill.gz_bc_guangao.scoreTarget2(x))
+						.set("ai", x => lib.skill.gz_bc_guangao.scoreExcludedTarget(x))
 						.forResult();
 					if (targets) t.getParent().excluded.addArray(targets);
 				},
@@ -630,7 +629,7 @@ const skills = {
 		scoreCard(card) {
 			return supportCost(card, get.player(), get.event().scoreX, get.event().scoreBenefit);
 		},
-		scoreCard2(card) {
+		scoreHealingCard(card) {
 			if (!get.event().scoreSource.isDamaged()) return -1;
 			return supportCost(card, get.player(), get.event().scoreSource, get.event().scoreSource.hp === 1 ? 7 : 5);
 		},
@@ -658,7 +657,7 @@ const skills = {
 				x.countCards("he") >= 3 &&
 				(await x.chooseToGive(p, 3, "he", "数荐：交给苏飞三张牌并令其回复体力？")
 					.set("scoreSource", p)
-					.set("ai", card => lib.skill.gz_bc_shujian.scoreCard2(card)).forResultBool())
+					.set("ai", card => lib.skill.gz_bc_shujian.scoreHealingCard(card)).forResultBool())
 			)
 				await p.recover();
 		},

@@ -107,7 +107,6 @@ function check(site, expr, field, seen = new Set()) {
 	}
 	if (ts.isFunctionLike(expr)) {
 		const refs = captures(expr);
-		callbacks.push({ at, field, source: expr.getText() });
 		// 本地选将对话框以及明置的离线分支不会经过 GameEvent.send。
 		if (
 			field === "filterButton" &&
@@ -117,7 +116,7 @@ function check(site, expr, field, seen = new Set()) {
 			refs.join() === "canReserveOtherSeats"
 		)
 			return;
-		if (at.includes("/rest.js:") && refs.includes("decide")) {
+		if (at.includes("/rest.js:") && refs.includes("decide") && refs.every(name => ["decide", "preferred", "player"].includes(name))) {
 			for (let n = site; n; n = n.parent)
 				if (
 					ts.isIfStatement(n) &&
@@ -127,6 +126,7 @@ function check(site, expr, field, seen = new Set()) {
 				)
 					return;
 		}
+		callbacks.push({ at, field, source: expr.getText() });
 		if (refs.length) errors.push(at + " " + field + " 引用 " + refs.join(", "));
 		return;
 	}

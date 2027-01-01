@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 const methods = [...new Set(callbacks.flatMap(({ source }) => source.match(/lib\.skill\.\w+\.\w+(?=\()/g) ?? []))];
-const list = callbacks.filter(c => /^(ai\d*|processAI|junlingAI|junlingTargetAI)$/.test(c.field) && !c.source.includes("decide()"));
+const list = callbacks.filter(c => /^(ai\d*|processAI|junlingAI|junlingTargetAI)$/.test(c.field));
 test("国战选择经 GameEvent.send 后仍以同一观察者对合法候选评分", async t => {
 	const browser = await launchBrowser();
 	t.after(() => browser.close());
@@ -19,8 +19,7 @@ test("国战选择经 GameEvent.send 后仍以同一观察者对合法候选评�
 		async ({ methods, list }) => {
 			const { game, get, lib, ui, _status } = await import("/noname.js");
 			const { default: skills } = await import("/mode/guozhan/src/skill/index.js");
-			const { pack } = await import("/mode/guozhan/src/character/index.js");
-			// Three seats with a fixed friendly and hostile candidate. Only the transport is intercepted.
+						// Three seats with a fixed friendly and hostile candidate. Only the transport is intercepted.
 			const players = Array.from({ length: 3 }, () => ui.create.player());
 			const [player, target, third] = players;
 			Object.assign(lib.skill, skills);
@@ -106,6 +105,11 @@ test("国战选择经 GameEvent.send 后仍以同一观察者对合法候选评�
 								if (field === "processAI")
 									return event.processAI(event.list).map(row => row.reduce((total, c) => 10 * total + c.number, 0));
 								const input = kind === "chooseBool" ? event.getParent() : argument;
+								if (id === "gz_hj_dingjun" && field === "ai2") {
+									const eligible = [player, target, third].filter(t => event.filterTarget(card, player, t));
+									const expected = ui.selected.targets.length ? [third] : [target, third];
+									if (eligible.length !== expected.length || eligible.some((t, i) => t !== expected[i])) throw Error("定军合法候选变化");
+								}
 								const values = [event[field](input, player)];
 								if (kind === "chooseTarget" || field === "ai2") values.push(event[field](third, player));
 								return values;
@@ -233,4 +237,9 @@ test("国战选择经 GameEvent.send 后仍以同一观察者对合法候选评�
 		[41, 0],
 	]);
 	assert.deepEqual(scores("gz_chizhong", "ai2"), [[3, -2]]);
+	assert.deepEqual(scores("gz_duanliang.subSkill.draw", "ai"), [[3, -2]]);
+	// 第一轮评分选中友方，第二轮只能选其可杀的敌方。突袭的首选则相反。
+	const winners = (id, field) => scores(id, field).map(pair => pair.indexOf(Math.max(...pair)));
+	assert.deepEqual(winners("gz_hj_dingjun", "ai2"), [0, 1]);
+	assert.deepEqual(winners("gz_tuxi", "ai").at(-1), 1);
 });

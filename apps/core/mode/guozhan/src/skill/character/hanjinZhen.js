@@ -60,7 +60,7 @@ export default {
 		scoreTarget(target) {
 			return transferScore(get.player(), target);
 		},
-		scoreTarget2(target) {
+		scoreRecipient(target) {
 			return -transferNeed(target, target.countCards("h")) - 1;
 		},
 		audio: "decadejingce",
@@ -91,7 +91,7 @@ export default {
 						true,
 						(_card, _player, target) => get.event().recipients.includes(target)
 					).set("recipients", recipients.slice())
-						.set("ai", target => lib.skill.gz_hj_pigong.scoreTarget2(target))
+						.set("ai", target => lib.skill.gz_hj_pigong.scoreRecipient(target))
 						.forResult();
 					recipients.splice(0, recipients.length, ...(targets || []).sortBySeat());
 				}
@@ -419,7 +419,7 @@ export default {
 			if (benefit <= 0) return 0;
 			return benefit + Math.max(equipmentScore(target, get.player()), equipmentScore(get.player(), get.player()));
 		},
-		scoreTarget2(current) {
+		scoreOwner(current) {
 			return equipmentScore(current, get.player()) + 1;
 		},
 		audio: "xinfu_xionghuo",
@@ -437,7 +437,7 @@ export default {
 				const choice = await player
 					.chooseTarget("剽戮：弃置你或其的一张坐骑或宝物", (_card, _player, current) => get.event().options.includes(current))
 					.set("options", owners)
-					.set("ai", current => lib.skill.gz_hj_piaolu.scoreTarget2(current))
+					.set("ai", current => lib.skill.gz_hj_piaolu.scoreOwner(current))
 					.forResult();
 				owner = choice.targets?.[0];
 			}
