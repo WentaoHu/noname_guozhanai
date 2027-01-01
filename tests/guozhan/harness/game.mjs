@@ -103,7 +103,18 @@ export async function runScenario(event) {
 		}
 		// 保留初始座次，便于同时核对伤害、资源与离场角色。
 		const seats = game.players.slice();
+		const popups = [];
+		if (scenario.expectPopup) {
+			const popup = player.popup;
+			player.popup = function (text, ...args) {
+				popups.push(text);
+				return popup.call(this, text, ...args);
+			};
+		}
 		await execute(scenario.action);
+		if (scenario.expectPopup && !popups.includes(scenario.expectPopup)) {
+			throw Error("缺少头像提示 " + scenario.expectPopup + "，实际 " + JSON.stringify(popups));
+		}
 		if (window.report?.error) return;
 		const actual = snapshot(player);
 		actual.phases = trace.filter(entry => lib.phaseName.includes(entry.event)).map(entry => entry.event);

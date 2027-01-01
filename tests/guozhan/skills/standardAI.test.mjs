@@ -42,7 +42,7 @@ export const scenarios = [
 		seat("gz_xuzhu", "gz_zhanghe", "wei", 4, 4),
 		seat("gz_zhangliao", "gz_xiahouyuan", "wei", 4, 4),
 		seat("gz_zhangfei", "gz_huangyueying", "shu", 4, 4),
-	], { type: "sequence", player: 1, plays: [{ type: "discardEquip", player: 1 }, { type: "phaseUse", player: 1 }] }, 2, { useTargets: [], handNames: ["sha", "guohe"] }, { deck: ["shan:heart:11", "shan:diamond:3", "tao:heart:4", "sha:heart:10"] }),
+	], { type: "sequence", player: 1, plays: [{ type: "discardEquip", player: 1 }, { type: "phaseUse", player: 1 }] }, 2, { useTargets: [], handNames: ["sha", "guohe"] }, { expectPopup: "拒绝火烧", deck: ["shan:heart:11", "shan:diamond:3", "tao:heart:4", "sha:heart:10"] }),
 	scene("02 伪溃不在一血自杀", [
 		seat("gz_caoren", "gz_xuzhu", "wei", 1, 4),
 		seat("gz_lvmeng", "gz_sunshangxiang", "wu", 4, 4),

@@ -19,6 +19,7 @@ export function snapshot(player) {
 	const names = cards => Array.from(cards, card => card.name + ":" + card.suit);
 	return {
 		identity: player.identity,
+		disabledAvatars: [player.node.avatar, player.node.avatar2].map(node => node.classList.contains("disabled")),
 		hidden: ["main", "vice"].filter((_, i) => player.isUnseen(i)),
 		hp: player.hp,
 		maxHp: player.maxHp,
