@@ -94,16 +94,16 @@ const versionStatus = ref(
 
 async function checkPublishedVersion() {
   try {
-    const response = await fetch(new URL("build-version.json", document.baseURI), {
+    const response = await fetch("https://wentaohu.github.io/noname_guozhanai/build-version.json", {
       cache: "no-store",
       signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) throw new Error();
     const { commit } = await response.json();
     if (typeof commit !== "string" || !/^[a-f0-9]{40}$/.test(commit)) throw new Error();
-    versionStatus.value = commit === buildVersion?.commit ? "已是最新发布" : `线上版本 ${commit.slice(0, 7)}`;
+    versionStatus.value = commit === buildVersion?.commit ? "已是最新发布" : `Pages 发布版本 ${commit.slice(0, 7)}，请检查更新`;
   } catch {
-    versionStatus.value = "暂无法检查";
+    versionStatus.value = "暂时无法检查";
   }
 }
 
