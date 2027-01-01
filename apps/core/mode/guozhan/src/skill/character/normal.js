@@ -2766,6 +2766,30 @@ export default {
 			const used = player.storage.gz_tianxiang_used || [];
 			return used.length < 2 && player.countCards("he", card => get.suit(card, player) == "heart" && lib.filter.cardDiscardable(card, player)) > 0 && event.num > 0;
 		},
+		targetScore(target) {
+			const att = attitudeOf(get.player(), target);
+			const trigger = get.event().getTrigger();
+			let da = 0;
+			if (get.player().hp == 1) {
+				da = 10;
+			}
+			const eff = get.damageEffect(target, trigger.source, target);
+			if (att == 0) {
+				return 0.1 + da;
+			}
+			if (eff >= 0 && att > 0) {
+				return att + da;
+			}
+			if (att > 0 && target.hp > 1) {
+				if (target.maxHp - target.hp >= 3) {
+					return att * 1.1 + da;
+				}
+				if (target.maxHp - target.hp >= 2) {
+					return att * 0.9 + da;
+				}
+			}
+			return -att + da;
+		},
 		async cost(event, trigger, player) {
 			event.result = await player
 				.chooseCardTarget({
@@ -2778,28 +2802,8 @@ export default {
 						return 10 - get.value(card);
 					},
 					ai2(target) {
-						const att = attitudeOf(get.player(), target);
-						const trigger = get.event().getTrigger();
-						let da = 0;
-						if (get.player().hp == 1) {
-							da = 10;
-						}
-						const eff = get.damageEffect(target, trigger.source, target);
-						if (att == 0) {
-							return 0.1 + da;
-						}
-						if (eff >= 0 && att > 0) {
-							return att + da;
-						}
-						if (att > 0 && target.hp > 1) {
-							if (target.maxHp - target.hp >= 3) {
-								return att * 1.1 + da;
-							}
-							if (target.maxHp - target.hp >= 2) {
-								return att * 0.9 + da;
-							}
-						}
-						return -att + da;
+						// 联机只传回调源码，客机从本地技能读取依赖模块的评分函数。
+						return lib.skill.gz_tianxiang.targetScore(target);
 					},
 					prompt: get.prompt(event.skill),
 					prompt2: lib.translate[`${event.skill}_info`],
