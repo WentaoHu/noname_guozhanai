@@ -2,7 +2,7 @@
 
 [Windows 安装和连续开局](lan.md) · [DS-01E 验收记录](results/DS-01E.md)
 
-给新线程发一句话即可，例如「读取并执行 `docs/dedicated-server/DS-01F1.md`，按任务书完成验证并开 PR」。替换文件名即可切换任务。每份任务书都包含执行指令，线程自行读取引用文件。
+给新线程发一句话即可，例如「读取并执行 `docs/dedicated-server/DS-03A.md`，按任务书完成验证并开 PR」。替换文件名即可切换任务。每份任务书都包含执行指令，线程自行读取引用文件。
 
 [产品目标与手动基线](roadmap.md) · [依赖清单](tasks.yaml) · [接口与分工](contract.md) · [验收矩阵](acceptance.md)
 
@@ -16,11 +16,12 @@
 
 ## 调度与交接
 
-- DS-00 至 DS-01E 已合入，Windows 双手机基线继续实测。先开 [DS-01F1](DS-01F1.md)，其合入后分别开 [DS-01F2](DS-01F2.md) 和 [DS-03B](DS-03B.md)。前者写存储，后者用模拟适配器改菜单，两者不等对方。
-- F2 后做 F3，再做 03A。03A 和 03B 都合入后做 03C。推荐先交付手机单房，再排多房间。DS-02 技术上仅依赖 F3，若提前开发要隔离对 host/session 的修改。03C 后可独立推进 DS-04。
+- 已合入独立主机、[命令行配置](lan.md#用命令行设置房间)和手机设置菜单组件。03B 使用模拟传输，手机端真实提交与双手机验收仍待完成。
+- 先做 [DS-03A](DS-03A.md) 的管理员权限和开局控制，合入后做 [DS-03C](DS-03C.md) 接通手机。DS-02 仅依赖 F3，建议排在单房体验之后，避免与 03A 同时改动 host/session。03C 后可并行推进 DS-04。
 - DS-01F 与 [DS-03](DS-03.md) 是分组，直接选下表子项执行。表中“无”仅表示没有前置依赖。已合并项保留历史任务书。
 - 每项一个独立分支和 PR。前置按 [tasks.yaml](tasks.yaml) 的直接合并依赖判断。开工前核实最新 main、在途 PR 和交接记录。状态是规划时快照，未自动同步。已完成的任务不要重复实现，先检查遗漏证据。
-- 任务 PR 标题带编号，报告本项结果与后续可启动任务。不要求多个线程同时修改索引；依赖变动时一起更新清单、表格和受影响任务书。模型为建议，可按可用额度调整。
+- 创建 PR 后，读取 GitHub 返回的实际编号，立即将当前 Codex 线程重命名为 `PR<编号>`，例如 `PR273`。保留 PR 标题中的任务编号。若环境不支持改名或操作失败，交接时注明未改名和目标名称，仍返回 PR 链接与验收结果。
+- 报告本项结果与后续可启动任务。不要求多个线程同时修改索引；依赖变动时一起更新清单、表格和受影响任务书。模型为建议，可按可用额度调整。
 
 | 任务书 | 必须先合入 | 建议模型 |
 | --- | --- | --- |
@@ -30,11 +31,11 @@
 | [DS-01C 对局循环与提前结束](DS-01C.md) · [已合入 #245](https://github.com/WentaoHu/noname_guozhanai/pull/245) | [DS-00](DS-00.md) | Astra Medium |
 | [DS-01D 双客机黑盒验收](DS-01D.md) · [已合入 #240](https://github.com/WentaoHu/noname_guozhanai/pull/240) | 无 | Sol High |
 | [DS-01E 接线、连续两局与发布验收](DS-01E.md) · [已合入 #256](https://github.com/WentaoHu/noname_guozhanai/pull/256) | [DS-01A](DS-01A.md)、[DS-01B](DS-01B.md)、[DS-01C](DS-01C.md)、[DS-01D](DS-01D.md) | Astra High |
-| [DS-01F1 联机选项审计与 CLI 映射](DS-01F1.md) | [DS-01E](DS-01E.md) | Astra High |
-| [DS-01F2 配置合并与文件持久化](DS-01F2.md) | [DS-01F1](DS-01F1.md) | Sol High |
-| [DS-01F3 CLI 设房、主机应用与跨局继承](DS-01F3.md) | [DS-01F2](DS-01F2.md) | Astra High |
+| [DS-01F1 联机选项审计与 CLI 映射](DS-01F1.md) · [已合入 #268](https://github.com/WentaoHu/noname_guozhanai/pull/268) | [DS-01E](DS-01E.md) | Astra High |
+| [DS-01F2 配置合并与文件持久化](DS-01F2.md) · [已合入 #271](https://github.com/WentaoHu/noname_guozhanai/pull/271) | [DS-01F1](DS-01F1.md) | Sol High |
+| [DS-01F3 CLI 设房、主机应用与跨局继承](DS-01F3.md) · [已合入 #275](https://github.com/WentaoHu/noname_guozhanai/pull/275) | [DS-01F2](DS-01F2.md) | Astra High |
 | [DS-03A 单房管理员与开局控制](DS-03A.md) | [DS-01F3](DS-01F3.md) | Astra High |
-| [DS-03B 手机复用传统设置菜单](DS-03B.md) | [DS-01F1](DS-01F1.md) | Astra High |
+| [DS-03B 手机复用传统设置菜单](DS-03B.md) · [已合入 #272](https://github.com/WentaoHu/noname_guozhanai/pull/272) | [DS-01F1](DS-01F1.md) | Astra High |
 | [DS-03C 手机配置集成与实机验收](DS-03C.md) | [DS-03A](DS-03A.md)、[DS-03B](DS-03B.md) | Astra High |
 | [DS-02 多房间与会话隔离](DS-02.md) | [DS-01F3](DS-01F3.md) | Sol High |
 | [DS-03D 多房间管理权限隔离](DS-03D.md) | [DS-02](DS-02.md)、[DS-03C](DS-03C.md) | Astra Medium |

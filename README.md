@@ -25,20 +25,32 @@ npm run setup
 
 ### 独立主机 · 自动连续开局
 
-Windows 电脑需安装 Edge。首次使用时，在上面的 `npm run setup` 之后执行：
+Windows 电脑需安装 Edge。首次安装时，在上面的 `npm run setup` 后执行以下两条命令。更新代码前先停服，更新后重跑 `npm run setup` 和这两条命令。
 
 ```powershell
 pnpm --filter @noname/dedicated-server install --frozen-lockfile
 pnpm test:guozhan:prepare
 ```
 
-**日常只需运行 `pnpm dedicated:lan`**，保持电脑唤醒和终端开启。
+**日常只需运行 `pnpm dedicated:lan`**，保持电脑唤醒和终端开启。手机锁屏可能断线。
 
 1. 看到「等待真人 0/2」后，两部手机打开终端显示的手机网页，例如 `http://192.168.1.20:8090/`。
 2. 点「联机」，填写对应的大厅地址，例如 `192.168.1.20:8083`，加入「主机 AI」房间。两人入座后自动开局，另六席由 AI 控制。
 3. 结算后退出房间，回大厅加入新房。所有真人都阵亡并离房时，电脑也会自动重建。按 `Ctrl+C` 停服。
 
-支持 2～7 名真人。三人局用 `pnpm dedicated:lan --humans 3`。锁屏可能断线。更新、换端口及排错见 [Windows 局域网指南](docs/dedicated-server/lan.md)。
+**自定义房间**　启动时任选一条命令。
+
+```powershell
+# 应变牌堆，追加不臣和矢弩发
+pnpm dedicated:lan --deck yingbian --packs "buchen,bingqing"
+
+# 汉晋应变，开启全部可玩分包和晋势力偏好，保存到默认档
+pnpm dedicated:lan --deck hanjin --packs all --jin --save-config
+```
+
+`--packs` 保留已开启的包。房间参数默认只在本次运行的各局生效，加 `--save-config` 保存后，下次直接运行 `pnpm dedicated:lan` 即可沿用。
+
+支持 2～7 名真人，三人局加 `--humans 3`。用 `pnpm dedicated:lan --help` 查看参数。分包短名、禁将、配置恢复及排错见 [Windows 局域网指南](docs/dedicated-server/lan.md)。
 
 ### 传统模式 · 玩家手动建房
 
