@@ -174,11 +174,16 @@ async function analyse(dir, expected, jin) {
 			}
 		}
 		groups.push({
-			...(!historical && { seat: d.firstAction?.seat, event: d.firstAction?.eventIndex,
-				round: d.firstAction?.round, leg0Status: legs[0].status, leg1Status: legs[1].status }),
 			group, seed, consumers: [...differences].sort().join("|"), leg0: fixtures[i * 2].sides.join(""),
-			exploratoryIssue: extra.diagnosis.issue, exploratoryStatus: extra.diagnosis.status,
-			originalIssue: initial.diagnosis.issue, originalReason: initial.reason, originalStatus: initial.diagnosis.status, originalDelta: initial.delta,
+			...(historical ? {
+				exploratoryIssue: extra.diagnosis.issue, exploratoryStatus: extra.diagnosis.status,
+				originalIssue: initial.diagnosis.issue, originalReason: initial.reason, originalStatus: initial.diagnosis.status, originalDelta: initial.delta,
+			} : {
+				seat: d.firstAction?.seat, event: d.firstAction?.eventIndex, round: d.firstAction?.round,
+				leg0Status: legs[0].status, leg1Status: legs[1].status,
+				fallbackAt: d.firstFallback?.index ?? (d.status === "fallback" ? d.detail?.at?.index : undefined),
+				engineEvent0: d.firstEngineDifference?.[0]?.[0], engineEvent1: d.firstEngineDifference?.[1]?.[0],
+			}),
 			reason: g.reason, status: d.status, issue: d.issue,
 			firstModule: d.firstModule?.index, firstScore: d.firstScore?.index, firstAction: d.firstAction?.index,
 			changed, assignedA, assignedB, delta: g.delta, assignedDelta: g.assignedDelta,
@@ -207,8 +212,8 @@ async function analyse(dir, expected, jin) {
 		validPairs, missing, reasons, biased, verified, conclusion, delta, interval: intervals?.points.interval,
 		byFaction: config.aa ? null : factionRates(seats, groups.filter(g => g.assignedDelta != null).map(g => g.group)),
 		primary, sensitivity, completeBudget, complete, completeTotals, audit, observations, totals, budget, groups, bytes,
-		postHoc: { n: exploratory.validPairs, delta: exploratory.delta, interval: exploratory.intervals?.points.interval,
-			reasons: exploratory.reasons, totals: exploratory.totals },
+		...(historical ? { postHoc: { n: exploratory.validPairs, delta: exploratory.delta, interval: exploratory.intervals?.points.interval,
+			reasons: exploratory.reasons, totals: exploratory.totals } } : { clock: config.plannerClock }),
 		elapsedMs: report.elapsedMs,
 		manifestSha256: digest(await readFile(join(dir, "manifest.json"))), legsSha256: hashes.digest("hex"),
 	};
@@ -253,13 +258,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
 // Safe for version control. No hands, unrevealed general IDs, event payloads
 // or machine paths. Capture all assignments, including refused pairs.
 export function ledger(report) {
-	const fields = ["group", "seed", "leg0", "originalReason", "originalIssue", "originalStatus", "originalDelta", "reason", "status", "issue", "firstModule", "firstScore",
-		"firstAction", "consumers", "changed", "assignedA", "assignedB", "delta", "assignedDelta", "exploratoryStatus", "exploratoryIssue"];
-	if (report.design?.id === integratedDesign.id) {
-		fields.splice(2, fields.length, "leg0", "leg0Status", "leg1Status", "reason", "status", "issue",
-			"firstModule", "firstScore", "firstAction", "seat", "round", "event", "consumers",
-			"changed", "assignedA", "assignedB", "delta", "assignedDelta");
-	}
+	const current = report.design?.id === integratedDesign.id;
+	const fields = ["group", "seed", "leg0",
+		...(current ? ["leg0Status", "leg1Status"] : ["originalReason", "originalIssue", "originalStatus", "originalDelta"]),
+		"reason", "status", "issue", "firstModule", "firstScore", "firstAction",
+		...(current ? ["seat", "round", "event", "fallbackAt", "engineEvent0", "engineEvent1"] : []),
+		"consumers", "changed", "assignedA", "assignedB", "delta", "assignedDelta",
+		...(current ? [] : ["exploratoryStatus", "exploratoryIssue"])];
 	const rows = [["batch", ...fields].join(",")];
 	for (const [batch, { groups }] of Object.entries(report.batches)) {
 		for (const group of groups) {
@@ -271,11 +276,12 @@ export function ledger(report) {
 }
 
 export function factions(report) {
+	const ids = report.design?.id === integratedDesign.id ? { A: "B1", B: "B2" } : { A: "A0", B: "B1" };
 	const rows = ["batch,faction,strategy,groups,seats,wins,rate,low,high"];
 	for (const [batch, result] of Object.entries(report.batches)) {
 		for (const [name, sides] of Object.entries(result.byFaction ?? {})) {
 			for (const [key, s] of Object.entries(sides)) {
-				rows.push([batch, name, report.design.id === integratedDesign.id ? (key === "A" ? "B1" : "B2") : (key === "A" ? "A0" : "B1"), s.groups, s.n, s.wins, s.rate,
+				rows.push([batch, name, ids[key], s.groups, s.n, s.wins, s.rate,
 					s.interval?.[0], s.interval?.[1]].join(","));
 			}
 		}

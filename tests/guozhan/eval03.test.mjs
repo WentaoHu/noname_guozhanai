@@ -71,3 +71,16 @@ test("EVAL-03 uses the deciding seat for every switch and rejects cross-seat lea
 	assert.throws(() => enabledFor(players[0], "unknown"));
 	assert.equal(validateCommon(row, config), "common-incomplete");
 });
+
+test("EVAL-03 separates a Basic retry from the first engine event without publishing private details", async () => {
+	const { ledger, factions } = await import("./common-pilot-report.mjs");
+	const group = { group: 1, firstAction: 12, engineEvent0: 314, engineEvent1: 314, hand: "private" };
+	const report = { design: integratedDesign, batches: { mixed: { groups: [group],
+		byFaction: { jin: { A: { n: 2 }, B: { n: 3 } } } } } };
+	const [header, values] = ledger(report).trim().split("\n").map(row => row.split(","));
+	assert.equal(values[header.indexOf("firstAction")], "12");
+	assert.equal(values[header.indexOf("engineEvent0")], "314");
+	assert.doesNotMatch(ledger(report), /private|exploratory/);
+	assert.match(factions(report), /jin,B1,,2/);
+	assert.match(factions(report), /jin,B2,,3/);
+});
