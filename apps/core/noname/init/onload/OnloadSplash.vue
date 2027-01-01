@@ -22,7 +22,7 @@
   <GuozhanRoster v-if="entries.includes(rosterKey)" ref="roster" />
   <GuozhanDeck v-if="entries.includes(deckKey)" ref="deck" @change="refreshSummary" />
   <button v-if="entries.includes('guozhan')" class="home-settings" @click="settings?.open()">设置</button>
-  <GuozhanSettings v-if="entries.includes('guozhan')" ref="settings" @style-change="changeStyle" @close="refreshSummary" @legacy="startLegacy" />
+  <GuozhanSettings v-if="entries.includes('guozhan')" ref="settings" @style-change="changeStyle" @close="refreshSummary" @legacy="startLegacy" @pool-settings="roster?.open(true)" />
   <aside class="build-version" aria-label="游戏版本">
     <header>
       <span>当前版本</span>

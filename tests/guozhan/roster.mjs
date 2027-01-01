@@ -36,7 +36,21 @@ try {
 		const key = guozhanPoolConfigKey(false);
 		game.saveConfig(key, { ...lib.config[key], showUnmaintained: true, packs: { ...lib.config[key]?.packs, guozhan_double: true, guozhan_others: true, guozhan_sp: true, guozhan_other: true } });
 	});
+	await page.getByRole("button", { name: /调整规则/ }).click();
+	const rules = page.getByRole("dialog", { name: "对局规则" });
+	await rules.getByRole("button", { name: "将池配置", exact: true }).click();
+	await dialog.getByRole("region", { name: "将池配置" }).waitFor();
+	await toggle("国战标准").click();
+	await button("关闭").click();
+	await rules.getByRole("button", { name: "完成" }).click();
 	await open();
+	const configButton = await button("将池配置").boundingBox();
+	const tabs = await dialog.getByRole("navigation", { name: "武将分类" }).boundingBox();
+	assert.ok(configButton && tabs && configButton.y + configButton.height <= tabs.y);
+	await button("将池配置").click();
+	assert.equal(await toggle("国战标准").getAttribute("aria-checked"), "false");
+	await toggle("国战标准").click();
+	await button("返回武将").click();
 	// 不开启晋势力也能查阅各分包。双势力按卡面第一势力排序，保留另一侧的标注。
 	const factionOrder = [..."汉魏蜀吴群晋"];
 	for (const [label, counts] of [
@@ -85,7 +99,7 @@ try {
 	}));
 	const caoRating = await readRating(dialog.locator(".rating"));
 	assert.equal(caoRating.score, "45");
-	assert.deepEqual(caoRating.dimensions.map(([label]) => label), ["资源获取", "输出", "控制", "生存", "团队贡献", "发动机会"]);
+	assert.deepEqual(caoRating.dimensions.map(([label]) => label), ["过牌能力", "输出", "控制", "生存", "团队辅助", "技能频率"]);
 	const checkExplanation = async panel => {
 		const info = panel.locator(".rating-info");
 		const summary = info.locator("summary");
@@ -212,7 +226,7 @@ try {
 	await mengda.click();
 	assert.match(await dialog.locator("h3").innerText(), /孟达 · 魏 \/ 蜀/);
 	await button("返回列表").click();
-	await button("将池设置").click();
+	await button("将池配置").click();
 	assert.equal(await toggle("晋").count(), 1);
 	assert.equal(await toggle("双势力旧将").count(), 0);
 	assert.equal(await toggle("晋标准").count(), 0);
@@ -230,7 +244,7 @@ try {
 		else await adaptation.setChecked(enabled);
 		await deck.getByRole("button", { name: "关闭" }).click();
 		await open();
-		await button("将池设置").click();
+		await button("将池配置").click();
 	};
 	// 联机房间取实际模式，即便历史配置显式开启晋将，原版与关闭应变的牌堆也必须拦截。
 	const matrix = await page.evaluate(async () => {

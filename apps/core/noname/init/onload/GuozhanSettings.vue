@@ -46,6 +46,7 @@
         <button class="link" @click="page = 'advanced'">高级设置</button>
       </template>
       <template v-else-if="page === 'rules'">
+        <button class="link" @click="emit('pool-settings')">将池配置</button>
         <SettingRows :fields="rules" />
       </template>
       <template v-else-if="page === 'display'">
@@ -88,7 +89,7 @@ import DisplayPreview from "./DisplayPreview.vue";
 import SettingRows from "./SettingRows.vue";
 
 const props = defineProps<{ playing?: boolean; online?: boolean; waiting?: boolean }>();
-const emit = defineEmits(["close", "legacy", "style-change"]);
+const emit = defineEmits(["close", "legacy", "style-change", "pool-settings"]);
 const panel = ref<HTMLDialogElement>();
 const titles = { home: "设置", rules: "对局规则", quick: "快捷菜单", controls: "操作设置", network: "联机资料与网络", display: "显示与操作", advanced: "高级设置", help: "国战规则" };
 const categories = { 手牌: cards, 武将: generals, 背景: table, 操作: display };
