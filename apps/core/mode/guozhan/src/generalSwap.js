@@ -29,7 +29,8 @@ export async function chooseSlot(chooser, owner, prompt, fixed, slots = generalS
 		return (slot ? "副将" : "主将") + (owner !== chooser && owner.isUnseen(slot) ? "（暗置）" : "·" + get.translation(name));
 	});
 	const result = await chooser.chooseControl(labels).set("prompt", prompt + "：" + get.translation(owner))
-		.set("ai", () => slots.includes(preferred) ? slots.indexOf(preferred) : 1).forResult();
+		.set("slotPreference", slots.includes(preferred) ? slots.indexOf(preferred) : 1)
+		.set("ai", () => get.event().slotPreference).forResult();
 	return slots[result.index] ?? null;
 }
 
@@ -37,7 +38,7 @@ export async function chooseSlot(chooser, owner, prompt, fixed, slots = generalS
 export async function offerSwap(chooser, a, b, reason, { first, second, forced = false, plan } = {}) {
 	if (!a.isIn() || !b.isIn() || !generalSlots(a).length || !generalSlots(b).length) return false;
 	if ((first != null && !generalSlots(a).includes(first)) || (second != null && !generalSlots(b).includes(second))) return false;
-	if (!forced && !(await chooser.chooseBool(reason + "：是否交换武将？").set("ai", () => plan === undefined ? attitudeOf(chooser, a) > 0 : !!plan).forResultBool())) return false;
+	if (!forced && !(await chooser.chooseBool(reason + "：是否交换武将？").set("swapPlan", plan === undefined ? null : !!plan).set("swapOwner", a).set("ai", () => get.event().swapPlan ?? get.guozhanAttitudeOf(get.player(), get.event().swapOwner) > 0).forResultBool())) return false;
 	const options = generalSlots(b).filter(y => second == null || y === second);
 	const available = generalSlots(a).filter(x => options.some(y => canSwap(a, x, b, y)));
 	const x = await chooseSlot(chooser, a, reason, first, available, plan?.first);

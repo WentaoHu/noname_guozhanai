@@ -69,20 +69,22 @@ export const followerSkills = {
 		},
 	},
 	xianzhen: {
+		scoreCard(c) {
+			const player = get.player(), { target, amount, attack } = get.event();
+			if (attitudeOf(player, target) >= 0 || amount >= target.hp) return 0;
+			const lethal = amount + 1 >= target.hp;
+			if (get.name(c, player) === "tao" && (!lethal || player.hp <= 2)) return 0;
+			if (get.name(c, player) === "jiu" && player.hp <= 1) return 0;
+			const lion = target.getEquip(2)?.name === "baiyin" && !player.hasSkillTag("unequip", false, { name: "sha", card: attack, target });
+			if (lion && amount >= 1) return 0;
+			return (lethal ? 9 : 4.5) - get.value(c, player);
+		},
 		trigger: { source: "damageBegin1" }, direct: true,
 		filter: (e, p) => e.card?.name === "sha" && e.notLink() && p.countCards("he", campCost),
 		async content(event, trigger, player) {
 			const { bool } = await player.chooseToDiscard("he", get.prompt2("gz_bq_xianzhen"), campCost)
-				.set("ai", c => {
-					const target = trigger.player;
-					if (attitudeOf(player, target) >= 0 || trigger.num >= target.hp) return 0;
-					const lethal = trigger.num + 1 >= target.hp;
-					if (get.name(c, player) === "tao" && (!lethal || player.hp <= 2)) return 0;
-					if (get.name(c, player) === "jiu" && player.hp <= 1) return 0;
-					const lion = target.getEquip(2)?.name === "baiyin" && !player.hasSkillTag("unequip", false, { name: "sha", card: trigger.card, target });
-					if (lion && trigger.num >= 1) return 0;
-					return (lethal ? 9 : 4.5) - get.value(c, player);
-				}).forResult();
+				.set("attack", trigger.card).set("amount", trigger.num).set("target", trigger.player)
+				.set("ai", c => lib.skill.gz_bq_xianzhen.scoreCard(c)).forResult();
 			if (!bool) return;
 			player.logSkill("gz_bq_xianzhen", trigger.player);
 			trigger.num++;

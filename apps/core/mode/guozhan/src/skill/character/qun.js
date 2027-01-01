@@ -63,10 +63,10 @@ export default {
 			event.result = await player
 				.chooseToDiscard("he", get.prompt2(event.skill))
 				.set("ai", card => {
-					const color = get.color(card, player);
+					const color = get.color(card, get.player());
 					const other = color === "red" ? "black" : "red";
-					if (!player.hasCard(c => get.color(c, player) === other && get.name(c, player) !== "tao", "hes")) return 0;
-					return player.hasUseTarget({ name: "juedou" }) ? 4 - get.value(card) : 0;
+					if (!get.player().hasCard(c => get.color(c, get.player()) === other && get.name(c, get.player()) !== "tao", "hes")) return 0;
+					return get.player().hasUseTarget({ name: "juedou" }) ? 4 - get.value(card) : 0;
 				})
 				.forResult();
 		},
@@ -161,7 +161,7 @@ export default {
 		async cost(event, _trigger, player) {
 			event.result = await player
 				.chooseTarget(get.prompt2(event.skill), (_card, player, target) => player.canCompare(target))
-				.set("ai", target => player.hasCard(card => get.number(card, player) > 1 && get.name(card, player) !== "tao", "h") ? -attitudeOf(player, target) : 0)
+				.set("ai", target => get.player().hasCard(card => get.number(card, get.player()) > 1 && get.name(card, get.player()) !== "tao", "h") ? -get.guozhanAttitudeOf(get.player(), target) : 0)
 				.forResult();
 		},
 		async content(event, _trigger, player) {
@@ -206,7 +206,7 @@ export default {
 		async cost(event, _trigger, player) {
 			event.result = await player
 				.chooseTarget(get.prompt2(event.skill), (_card, player, target) => target !== player && target.countDiscardableCards(player, "he") > 0)
-				.set("ai", target => -attitudeOf(get.player(), target))
+				.set("ai", target => -get.guozhanAttitudeOf(get.player(), target))
 				.forResult();
 		},
 		async content(event, _trigger, player) {
@@ -313,7 +313,7 @@ export default {
 			const { targets: chosen } = await player
 				.chooseTarget("骁逆：弃置一名未受伤害的目标两张牌", (_card, _player, target) => get.event("qunMissed").includes(target))
 				.set("qunMissed", missed)
-				.set("ai", target => -attitudeOf(get.player(), target))
+				.set("ai", target => -get.guozhanAttitudeOf(get.player(), target))
 				.forResult();
 			if (chosen?.length) await player.discardPlayerCard(chosen[0], "he", 2, true);
 		},

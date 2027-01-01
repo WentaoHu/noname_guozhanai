@@ -96,9 +96,13 @@ export function recastTarget(p, x) {
 	return Math.min(3, x.countCards("he") - 1);
 }
 
-export function safeDiscard(p, t, c) {
+export function canDefend(p, t) {
 	const use = t.getParent();
-	if (t.target !== p || use.directHit === true || use.directHit?.includes?.(p) || p.hp > (use.baseDamage || 1) || !lib.filter.cardDiscardable(c, p)) return false;
+	return t.target === p && use.directHit !== true && !use.directHit?.includes?.(p) && p.hp <= (use.baseDamage || 1);
+}
+
+export function safeDiscard(p, c) {
+	if (!lib.filter.cardDiscardable(c, p)) return false;
 	return !rescue(p, c) && get.value(c, p) < 6 && p.hasCard(x =>
 		x !== c && get.name(x, p) === "shan" && get.suit(x, p) !== get.suit(c, p) &&
 		!p.getStorage("gz_bc_weigu_ban").includes(get.suit(x, p)), "hs");

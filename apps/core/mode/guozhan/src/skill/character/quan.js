@@ -106,8 +106,9 @@ export default {
 			if (choices.length) {
 				result = await target
 					.chooseControl(choices)
+					.set("scoreOptionCount", choices.length)
 					.set("ai", (event, player) => {
-						if (choices.length > 1) {
+						if (get.event().scoreOptionCount > 1) {
 							if (player.countCards("he", { type: ["trick", "delay", "equip"] }, card => get.value(card) < 7)) {
 								return 0;
 							}
@@ -134,7 +135,7 @@ export default {
 			return;
 
 			function controlCheck() {
-				if (choices.length > 1) {
+				if (get.event().choiceList.length > 1) {
 					const player = get.player();
 					let identity = null;
 					if (
@@ -302,7 +303,8 @@ export default {
 			return;
 
 			function chooseJunlingCheck() {
-				if (attitudeOf(target, player) > 0) {
+				const { orderSource: player, orderName: junling, orderTargets: junlingTargets, player: target } = get.event();
+				if (get.guozhanAttitudeOf(target, player) > 0) {
 					return get.junlingEffect(player, junling, target, junlingTargets, target) > 1 ? 0 : 1;
 				}
 				return get.junlingEffect(player, junling, target, junlingTargets, target) >= -1 ? 0 : 1;

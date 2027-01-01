@@ -779,7 +779,7 @@ export const commanderSkills = {
 			const chosen = await player
 				.chooseTarget("将" + get.translation(card) + "交给一名其他角色", (_card, _source, target) => !_status.event.blocked?.has(target))
 				.set("blocked", blocked)
-				.set("ai", target => attitudeOf(get.player(), target))
+				.set("ai", target => get.guozhanAttitudeOf(get.player(), target))
 				.forResult();
 			if (!chosen.bool) return;
 			const receiver = chosen.targets[0];
@@ -835,7 +835,7 @@ export const commanderSkills = {
 		async cost(event, trigger, player) {
 			event.result = await player.chooseToDiscard("h", get.prompt2(event.skill, trigger.player))
 				.set("target", trigger.player)
-				.set("ai", card => attitudeOf(get.player(), get.event("target")) < 0 ? 6 - get.value(card) : 0)
+				.set("ai", card => get.guozhanAttitudeOf(get.player(), get.event("target")) < 0 ? 6 - get.value(card) : 0)
 				.forResult();
 		},
 		async content(_event, trigger, player) {
@@ -863,7 +863,7 @@ export const commanderSkills = {
 				});
 				return;
 			}
-			const go = await player.chooseBool(get.prompt("gz_xiliang", trigger.target), "令其弃置一张牌").set("ai", () => attitudeOf(get.player(), get.event().getTrigger().target) < 0).forResult();
+			const go = await player.chooseBool(get.prompt("gz_xiliang", trigger.target), "令其弃置一张牌").set("ai", () => get.guozhanAttitudeOf(get.player(), get.event().getTrigger().target) < 0).forResult();
 			if (!go.bool) return;
 			player.logSkill("gz_xiliang", trigger.target);
 			await trigger.target.chooseToDiscard("he", true, "西凉精骑：弃置一张牌");
@@ -997,7 +997,7 @@ export const commanderSkills = {
 			const colors = [...new Set(trigger.cards.map(card => get.color(card)).filter(color => color && color !== "none" && !player.getStorage("gz_jinfan_used").includes(color)))];
 			const color = colors[0];
 			if (!color || !player.countCards("he", card => get.color(card) === color)) return;
-			const result = await player.chooseToDiscard("he", `锦帆军：你可以弃置一张${get.translation(color)}牌，然后摸两张牌`, card => get.color(card) === color).set("ai", card => 6 - get.value(card)).forResult();
+			const result = await player.chooseToDiscard("he", `锦帆军：你可以弃置一张${get.translation(color)}牌，然后摸两张牌`, card => get.color(card) === get.event().requiredColor).set("requiredColor", color).set("ai", card => 6 - get.value(card)).forResult();
 			if (!result.bool) return;
 			player.addTempSkill("gz_jinfan_used");
 			player.markAuto("gz_jinfan_used", [color]);
@@ -1032,8 +1032,9 @@ export const commanderSkills = {
 			const card = { name: "diaohulishan", isCard: true };
 			const actor = trigger.player;
 			const chosen = await player
-				.chooseTarget("八阵兵：是否视为使用【调虎离山】？", [1, 2], (_card, _player, target) => player.canUse(card, target, false))
-				.set("ai", target => get.effect(target, card, player, player))
+				.chooseTarget("八阵兵：是否视为使用【调虎离山】？", [1, 2], (_card, actor, target) => actor.canUse(get.event().scoreCard, target, false))
+				.set("scoreCard", card)
+				.set("ai", target => get.effect(target, get.event().scoreCard, get.player(), get.player()))
 				.forResult();
 			if (!chosen.bool || !actor?.isIn()) return;
 			const use = player.useCard(card, chosen.targets).set("skill", "gz_bazhen");

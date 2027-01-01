@@ -28,6 +28,8 @@ function fudiScore(target, player) {
 /** @type {Record<string, Skill>} */
 export default {
 	gz_hj_zhengbi: {
+		scoreCard: zhengbiGift,
+		scoreCard2: zhengbiReturn,
 		audio: "zhengbi",
 		enable: "phaseUse",
 		filter(_event, player) {
@@ -35,7 +37,7 @@ export default {
 		},
 		filterTarget: true,
 		async content(event, _trigger, player) {
-			const given = await player.chooseCard("he", true, "征辟：交给其一张牌").set("ai", zhengbiGift).forResult();
+			const given = await player.chooseCard("he", true, "征辟：交给其一张牌").set("ai", card => lib.skill.gz_hj_zhengbi.scoreCard(card)).forResult();
 			if (!given.bool) return;
 			const remaining = player.storage.gz_hj_zhengbi_remaining
 				?? (event.target.isUnseen(0) || event.target.isUnseen(1) ? 2 : 1);
@@ -56,7 +58,7 @@ export default {
 					const count = get.type(first) === "basic" ? 2 : 1;
 					return [count, count];
 				})
-				.set("ai", zhengbiReturn).forResult();
+				.set("ai", card => lib.skill.gz_hj_zhengbi.scoreCard2(card)).forResult();
 			const cards = back.cards || [];
 			const ok = cards.length === 1 && get.type(cards[0]) !== "basic"
 				|| cards.length === 2 && cards.every(card => get.type(card) === "basic");
@@ -73,13 +75,14 @@ export default {
 		},
 	},
 	gz_hj_yajun: {
+		scoreTarget: yajunTarget,
 		trigger: { player: "phaseDrawBegin2" },
 		filter: event => !event.numFixed,
 		async content(_event, trigger, player) {
 			// 裁定允许保留额外摸牌并放弃拼点。手牌上限只在实际拼点后改变。
 			trigger.num++;
 			const { targets } = await player.chooseTarget("雅俊：与一名角色拼点", (_card, source, target) => source.canCompare(target))
-				.set("ai", yajunTarget).forResult();
+				.set("ai", target => lib.skill.gz_hj_yajun.scoreTarget(target)).forResult();
 			const target = targets?.[0];
 			if (!target) return;
 			const compared = await player.chooseToCompare(target, yajunCard).forResult();
@@ -128,6 +131,10 @@ export default {
 		},
 	},
 	gz_hj_dingjun: {
+		scoreButtonCost: dingjunButton,
+		scoreCard(card) {
+			return -keepCost(card, get.player());
+		},
 		cardScore(card) {
 			return 9 - keepCost(card, get.player());
 		},
@@ -170,11 +177,11 @@ export default {
 				const event = get.event();
 				return event.player.canUse({ name: "sha", nature: button.link[3], isCard: true }, event.dingjunTarget);
 			}).set("dingjunTarget", target)
-				.set("ai", dingjunButton).forResult();
+				.set("ai", item => lib.skill.gz_hj_dingjun.scoreButtonCost(item)).forResult();
 			if (used.bool) await recipient.useCard({ name: "sha", nature: used.links[0][3], isCard: true }, target, false);
 			else if (recipient.countCards("he") >= 2) {
 				await recipient.chooseToGive(player, "he", [2, Infinity], true, "定军：交给至少两张牌")
-					.set("ai", card => -keepCost(card, get.player()));
+					.set("ai", card => lib.skill.gz_hj_dingjun.scoreCard(card));
 			}
 		},
 	},
@@ -218,7 +225,8 @@ export default {
 					if (!choices.length) continue;
 					const { control } = await target.chooseControl([...choices, "cancel2"])
 						.set("prompt", "将略：是否明置武将牌，增加1点体力上限并回复1点体力？")
-						.set("ai", () => get.guozhanRevealControl(target, { benefit: 4 })).forResult();
+						.set("scoreTarget", target)
+						.set("ai", () => get.guozhanRevealControl(get.event().scoreTarget, { benefit: 4 })).forResult();
 					const index = choices.indexOf(control);
 					if (index < 0) continue;
 					await target.showCharacter(slots[index] ?? 2, undefined, true);
@@ -252,6 +260,18 @@ export default {
 		ai: { order: 1, result: { player: 1 } },
 	},
 	gz_hj_jueyan: {
+		scoreButton(button) {
+			return jueyanCard(button.link);
+		},
+		scoreTarget: jueyanSource,
+		scoreControl() {
+			const { draw } = allocation(get.player(), get.event().scoreOptionCount);
+			return draw ? draw - 1 : get.event().scoreOptionCount;
+		},
+		scoreControl2() {
+			const { range } = allocation(get.player(), get.event().scoreOptionCount);
+			return range ? range - 1 : get.event().scoreOptionCount;
+		},
 		audio: "drlt_jueyan",
 		mainSkill: true,
 		init(player) {
@@ -269,8 +289,8 @@ export default {
 				createDialog: dialog,
 				filterTarget: (_card, source, target) => target !== source,
 				manualConfirm: true,
-				ai1: button => jueyanCard(button.link),
-				ai2: jueyanSource,
+				ai1: button => lib.skill.gz_hj_jueyan.scoreButton(button),
+				ai2: target => lib.skill.gz_hj_jueyan.scoreTarget(target),
 			}).forResult();
 			if (result.bool) event.result = { bool: true, cards: result.links, targets: result.targets };
 		},
@@ -304,10 +324,8 @@ export default {
 				async content(_event, trigger, player) {
 					const options = Array.from({ length: player.storage.gz_hj_jueyan_bonus }, (_, index) => `多摸${index + 1}张`);
 					const { control } = await player.chooseControl([...options, "cancel2"]).set("prompt", "决堰：分配点数来增加本次摸牌数")
-						.set("ai", () => {
-							const { draw } = allocation(player, options.length);
-							return draw ? draw - 1 : options.length;
-						}).forResult();
+						.set("scoreOptionCount", options.length)
+						.set("ai", () => lib.skill.gz_hj_jueyan.scoreControl()).forResult();
 					const count = options.indexOf(control) + 1;
 					if (!count) return;
 					trigger.num += count;
@@ -330,10 +348,8 @@ export default {
 				async content(_event, _trigger, player) {
 					const options = Array.from({ length: lib.skill.gz_hj_jueyan_range.remainingRangePoints(player) }, (_, index) => `攻击范围+${index + 1}`);
 					const { control } = await player.chooseControl([...options, "cancel2"]).set("prompt", "决堰：分配剩余点数来增加本回合攻击范围")
-						.set("ai", () => {
-							const { range } = allocation(player, options.length);
-							return range ? range - 1 : options.length;
-						}).forResult();
+						.set("scoreOptionCount", options.length)
+						.set("ai", () => lib.skill.gz_hj_jueyan.scoreControl2()).forResult();
 					const count = options.indexOf(control) + 1;
 					if (!count) return;
 					player.storage.gz_hj_jueyan_bonus -= count;
@@ -395,6 +411,9 @@ export default {
 		async content(_event, trigger) { trigger.num++; },
 	},
 	gz_hj_fudi: {
+		scoreTarget(target) {
+			return fudiScore(target, get.player());
+		},
 		audio: "gzfudi",
 		trigger: { player: "damageEnd" },
 		filter: (event, player) => event.source?.isIn() && player.countCards("h"),
@@ -413,7 +432,7 @@ export default {
 				const targets = await player.chooseTarget("附敌：选择一名体力最高的角色受到伤害", true,
 					(_card, _player, target) => get.event().fudiTargets.includes(target))
 					.set("fudiTargets", tied)
-					.set("ai", target => fudiScore(target, get.player()))
+					.set("ai", target => lib.skill.gz_hj_fudi.scoreTarget(target))
 					.forResult("targets");
 				victim = targets[0];
 			}
@@ -422,6 +441,7 @@ export default {
 		},
 	},
 	gz_hj_yongsi: {
+		scoreOrder: yongsiChoice,
 		audio: "yongsi2.mp3",
 		enable: "phaseUse",
 		usable: 1,
@@ -431,7 +451,7 @@ export default {
 			const { junling, targets } = await player.chooseJunlingFor(target).forResult();
 			const { index } = await target.chooseJunlingControl(player, junling, targets)
 				.set("choiceList", ["执行军令", "不执行，袁术获得你的手牌后再交给你等量的牌"])
-				.set("ai", yongsiChoice).forResult();
+				.set("ai", () => lib.skill.gz_hj_yongsi.scoreOrder()).forResult();
 			if (index === 0) {
 				await target.carryOutJunling(player, junling, targets);
 				return;
@@ -446,7 +466,7 @@ export default {
 	gz_hj_chengxi: {
 		trigger: { player: "phaseZhunbeiBegin" },
 		async content(_event, _trigger, player) {
-			const result = await player.chooseTarget("乘隙：令一名角色视为使用【以逸待劳】").set("ai", target => attitudeOf(player, target)).forResult();
+			const result = await player.chooseTarget("乘隙：令一名角色视为使用【以逸待劳】").set("ai", target => get.guozhanAttitudeOf(get.player(), target)).forResult();
 			const target = result.targets?.[0];
 			if (!target) return;
 			await target.chooseUseTarget({ name: "yiyi", isCard: true }, true);
@@ -462,7 +482,7 @@ export default {
 			const { index } = await trigger.player.chooseJunlingControl(player, junling, targets).set("choiceList", ["执行军令，卫瓘可以防止此伤害", "拒绝军令，此伤害翻倍"]).forResult();
 			if (index === 0) {
 				await trigger.player.carryOutJunling(player, junling, targets);
-				const prevent = await player.chooseBool("追诛：是否防止此伤害？").set("ai", () => attitudeOf(player, trigger.player) > 0).forResult("bool");
+				const prevent = await player.chooseBool("追诛：是否防止此伤害？").set("scoreTarget", trigger.player).set("ai", () => get.guozhanAttitudeOf(get.player(), get.event().scoreTarget) > 0).forResult("bool");
 				if (prevent) trigger.cancel();
 			} else trigger.num *= 2;
 		},
@@ -478,6 +498,9 @@ export default {
 		},
 	},
 	gz_hj_feilu: {
+		scoreControl() {
+			return rescueSlot(get.player(), get.event().scoreSource);
+		},
 		trigger: { global: "dying" },
 		filter: (event, player) => !player.getStorage("gz_hj_feilu_used").includes(event.player),
 		check: (event, player) => event.player.hp === 0 && attitudeOf(player, event.player) > 0 && event.player.canRemoveCharacter(),
@@ -485,7 +508,7 @@ export default {
 			player.markAuto("gz_hj_feilu_used", [trigger.player]);
 			const control = trigger.player.canRemoveCharacter() && await trigger.player.chooseControl("移除武将", "失去废戮").set("prompt", "废戮：移除一个武将并回复1点体力，或令贾南风失去此技能并且你死亡").set("ai", () => 0).forResult("control");
 			if (control === "移除武将" && trigger.player.canRemoveCharacter()) {
-				const slot = trigger.player.name2 ? await player.chooseControl("主将", "副将").set("ai", () => rescueSlot(player, trigger.player)).forResult("index") : 0;
+				const slot = trigger.player.name2 ? await player.chooseControl("主将", "副将").set("scoreSource", trigger.player).set("ai", () => lib.skill.gz_hj_feilu.scoreControl()).forResult("index") : 0;
 				await trigger.player.removeCharacter(slot);
 				await trigger.player.recover();
 			} else {

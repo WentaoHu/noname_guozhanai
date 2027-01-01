@@ -60,6 +60,11 @@ export const attackSkills = {
 		},
 	},
 	chuming: {
+		scoreControl() {
+			const { victim, trickNames, player } = get.event();
+			const attack = victims(victim).some(t => get.damageEffect(t, victim, player) > 0);
+			return Math.max(0, trickNames.indexOf(attack ? "jiedao" : "guohe"));
+		},
 		global: "gz_bq_chuming_use",
 		subSkill: {
 			use: {
@@ -85,10 +90,7 @@ export const attackSkills = {
 					const list = options(player, target);
 					if (!list.length) return;
 					const name = list.length === 1 ? list[0] : list[await player.chooseControl(list.map(key => get.translation(key)))
-						.set("prompt", "畜鸣：选择对其使用的锦囊").set("ai", () => {
-						const victim = victims(target).some(t => get.damageEffect(t, target, player) > 0);
-						return Math.max(0, list.indexOf(victim ? "jiedao" : "guohe"));
-					}).forResult("index")];
+						.set("prompt", "畜鸣：选择对其使用的锦囊").set("victim", target).set("trickNames", list).set("ai", () => lib.skill.gz_bq_chuming.scoreControl()).forResult("index")];
 					if (name === "guohe") {
 						await player.useCard({ name, isCard: true }, target);
 						return;

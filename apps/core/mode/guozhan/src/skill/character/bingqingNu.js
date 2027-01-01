@@ -35,18 +35,19 @@ function shareCarriage(owner) {
 	}
 }
 
-async function equipFromField(player, filter, forced) {
+async function equipFromField(player, forced) {
+	const filter = card => player.canEquip(card, true);
 	const sources = game.filterPlayer(p => p.countCards("e", filter));
 	if (!sources.length) return;
 	const result = await player.chooseTarget("选择装备来源", forced, (_, p, t) => get.event().sources.includes(t))
 		.set("sources", sources)
-		.set("ai", t => Math.max(...t.getCards("e", filter).map(c => carriageScore(player, t, c)))).forResult();
+		.set("ai", t => lib.skill.gz_bq_bajia.sourceScore(t)).forResult();
 	if (!result.bool) return;
 	const from = result.targets[0];
 	const allowed = from.getCards("e", filter);
 	if (!allowed.length) return;
 	const card = allowed.length === 1 ? allowed[0] : (await player.chooseButton(["选择装备", allowed], true)
-		.set("ai", b => carriageScore(player, from, b.link)).forResult("links"))[0];
+		.set("scoreFrom", from).set("ai", b => lib.skill.gz_bq_bajia.equipScore(b.link)).forResult("links"))[0];
 	if (!from.getCards("e").includes(card) || !filter(card)) return;
 	await player.equip(card);
 	return card;
@@ -105,11 +106,18 @@ const skills = {
 		subSkill: { used: { charlotte: true, onremove: true } },
 	},
 	bajia: {
+		sourceScore(target) {
+			const player = get.player();
+			return Math.max(...target.getCards("e", card => player.canEquip(card, true)).map(card => carriageScore(player, target, card)));
+		},
+		equipScore(card) {
+			return carriageScore(get.player(), get.event().scoreFrom, card);
+		},
 		trigger: { player: "showCharacterAfter" },
 		forced: true,
 		filter: e => e.toShow?.includes("gz_bq_yangfenghanxian") && game.hasPlayer(t => t.countCards("e")),
 		async content(event, trigger, player) {
-			const card = await equipFromField(player, c => player.canEquip(c, true), true);
+			const card = await equipFromField(player, true);
 			if (!card || !player.getCards("e").includes(card)) return;
 			player.storage.gz_bq_bajia = card;
 			player.markSkill("gz_bq_bajia");
@@ -233,7 +241,8 @@ const skills = {
 			const best = ally(player, target) ? Math.max(...amounts) : Math.min(...amounts);
 			const index = await player.chooseControl([...options, "cancel2"])
 				.set("prompt", "越险：令" + get.translation(target) + "摸几张牌？其只能用因此摸到的牌响应此【杀】")
-				.set("ai", () => lib.skill.gz_bq_yuexian.check(trigger, player) ? amounts.indexOf(best) : amounts.length)
+				.set("preferredDraw", lib.skill.gz_bq_yuexian.check(trigger, player) ? amounts.indexOf(best) : amounts.length)
+				.set("ai", () => get.event().preferredDraw)
 				.forResult("index");
 			if (amounts[index] != null) event.result = { bool: true, cost_data: amounts[index] };
 		},
@@ -283,6 +292,10 @@ const skills = {
 		},
 	},
 	kangrui: {
+		scoreControl() {
+			const event = get.event();
+			return kangruiChoice(get.player(), event.scoreTarget, { name: event.phaseName, num: event.phaseCount });
+		},
 		trigger: { global: "changeHp" },
 		filter: e => e.num < 0 && e.player === _status.currentPhase && game.getGlobalHistory("changeHp", h => h.player === e.player && h.num < 0)[0] === e,
 		direct: true,
@@ -290,7 +303,10 @@ const skills = {
 			const target = trigger.player;
 			const { index } = await player.chooseControl("回复体力", "增伤并清空手牌上限", "cancel2")
 				.set("prompt", get.prompt2("gz_bq_kangrui", target))
-				.set("ai", () => kangruiChoice(player, target, stage(trigger))).forResult();
+				.set("scoreTarget", target)
+				.set("phaseName", stage(trigger)?.name)
+				.set("phaseCount", stage(trigger)?.num)
+				.set("ai", () => lib.skill.gz_bq_kangrui.scoreControl()).forResult();
 			if (index !== 0 && index !== 1) return;
 			player.logSkill("gz_bq_kangrui", target);
 			if (!index) await target.recover();
@@ -311,6 +327,9 @@ const skills = {
 		},
 	},
 	shanji: {
+		scoreButton(b) {
+			return discardValue(get.event().scoreTarget, b.link);
+		},
 		enable: "phaseUse", usable: 1, position: "he", filterCard: true,
 		discard: false, lose: false, delay: false,
 		filterTarget: (_, p, t) => p !== t && t.countDiscardableCards(p, "he"),
@@ -319,7 +338,8 @@ const skills = {
 			const target = event.target, before = target.inRange(player);
 			await player.discard(event.cards);
 			const other = await player.discardPlayerCard(target, "he", true)
-				.set("ai", b => discardValue(target, b.link)).forResult();
+				.set("scoreTarget", target)
+				.set("ai", b => lib.skill.gz_bq_shanji.scoreButton(b)).forResult();
 			if (!other.cards?.some(c => c.name === "shan") && !event.cards.some(c => c.name === "shan") && !(before && !target.inRange(player))) return;
 			// filterInD 默认查处理区，闪击只能取仍在弃牌堆的牌。
 			const cards = [...new Set(target.getHistory("lose").flatMap(e => e.cards2))].filterInD("d");
@@ -338,18 +358,27 @@ const skills = {
 		},
 	},
 	gongqi: {
+		legalTarget(_, p, t) {
+			return t !== p && t.countDiscardableCards(p, "he") > 0;
+		},
+		scoreTarget(t) {
+			return discardGain(get.player(), t) - get.guozhanAttitudeOf(get.player(), t) * 0.1;
+		},
+		scoreButton(b) {
+			return discardValue(get.event().scoreTarget, b.link);
+		},
 		enable: "phaseUse", usable: 1, position: "he", filterCard: true, selectTarget: 0,
 		check: c => bowCost(get.player(), c),
 		async content(event, trigger, player) {
 			player.addTempSkill("gz_bq_gongqi_range");
 			if (get.type(event.cards[0]) !== "equip") return;
-			const canDiscard = (p, t) => t !== p && t.countDiscardableCards(p, "he") > 0;
-			if (!game.hasPlayer(t => canDiscard(player, t))) return;
-			const { targets } = await player.chooseTarget("弃置其他角色一张牌", true, (_, p, t) => canDiscard(p, t))
-				.set("ai", t => discardGain(player, t) - attitudeOf(player, t) * 0.1).forResult();
+			const canDiscard = lib.skill.gz_bq_gongqi.legalTarget;
+			if (!game.hasPlayer(t => canDiscard(null, player, t))) return;
+			const { targets } = await player.chooseTarget("弃置其他角色一张牌", true, (_, p, t) => lib.skill.gz_bq_gongqi.legalTarget(_, p, t))
+				.set("ai", t => lib.skill.gz_bq_gongqi.scoreTarget(t)).forResult();
 			const target = targets?.[0];
-			if (target && canDiscard(player, target)) {
-				await player.discardPlayerCard(target, "he", true).set("ai", b => discardValue(target, b.link));
+			if (target && canDiscard(null, player, target)) {
+				await player.discardPlayerCard(target, "he", true).set("scoreTarget", target).set("ai", b => lib.skill.gz_bq_gongqi.scoreButton(b));
 			}
 		},
 		subSkill: { range: { charlotte: true, mod: { attackRange: (p, n) => n + 4 } } },
@@ -364,18 +393,25 @@ const skills = {
 			for (const current of game.filterPlayer(t => t.inRange(target)).sortBySeat()) {
 				if (!target.isIn()) break;
 				const choice = await current.chooseToDiscard("he", "弃置一张武器牌，否则令" + get.translation(target) + "摸一张牌", { subtype: "equip1" })
-					.set("ai", c => attitudeOf(current, target) >= 0 ? 0 : 3 + (target.hp <= 1 ? 2 : 0) - get.value(c, current)).forResult();
+					.set("scoreTarget", target)
+					.set("ai", c => get.guozhanAttitudeOf(get.player(), get.event().scoreTarget) >= 0 ? 0 : 3 + (get.event().scoreTarget.hp <= 1 ? 2 : 0) - get.value(c, get.player())).forResult();
 				if (!choice.bool) await target.draw();
 			}
 		},
 		ai: { order: 6, result: { target: reliefScore } },
 	},
 	xunji: {
+		legalTarget(c, p, t) {
+			return canRaid(t, p, _status.currentPhase);
+		},
+		scoreTarget(t) {
+			return get.guozhanAttackScore(get.player(), t, sha());
+		},
 		trigger: { global: "phaseEnd" }, direct: true,
 		filter: (e, p) => game.hasPlayer(t => canRaid(t, p, e.player)),
 		async content(event, trigger, player) {
-			const targets = await player.chooseTarget(get.prompt2("gz_bq_xunji"), [1, Infinity], (c, p, t) => canRaid(t, p, _status.currentPhase))
-				.set("ai", t => get.guozhanAttackScore(player, t, sha())).forResult("targets");
+			const targets = await player.chooseTarget(get.prompt2("gz_bq_xunji"), [1, Infinity], (c, p, t) => lib.skill.gz_bq_xunji.legalTarget(c, p, t))
+				.set("ai", t => lib.skill.gz_bq_xunji.scoreTarget(t)).forResult("targets");
 			if (!targets?.length) return;
 			player.logSkill("gz_bq_xunji", targets);
 			for (const t of targets.sortBySeat()) {
@@ -384,6 +420,10 @@ const skills = {
 		},
 	},
 	huanjia: {
+		scoreButton(button) {
+			const { player, scoreOther, attack, boosted } = get.event();
+			return borrowScore(player, scoreOther, button.link, attack, boosted);
+		},
 		trigger: attacks, direct: true,
 		filter(e, p) {
 			const other = e.player === p ? e.target : e.player;
@@ -392,8 +432,11 @@ const skills = {
 		async content(event, trigger, player) {
 			const other = trigger.player === player ? trigger.target : trigger.player;
 			const { links } = await player.choosePlayerCard(other, "e", get.prompt2("gz_bq_huanjia"))
-				.set("filterButton", b => player.canEquip(b.link, true))
-				.set("ai", b => borrowScore(player, other, b.link, trigger)).forResult();
+				.set("filterButton", b => get.player().canEquip(b.link, true))
+				.set("scoreOther", other)
+				.set("attack", {player: trigger.player, card: trigger.card})
+				.set("boosted", trigger.getParent().baseDamage > 1)
+				.set("ai", button => lib.skill.gz_bq_huanjia.scoreButton(button)).forResult();
 			if (!links?.length) return;
 			player.logSkill("gz_bq_huanjia", other);
 			const subtype = get.subtype(links[0]);
@@ -519,12 +562,16 @@ const skills = {
 		async content(event, trigger) { await trigger.player.draw(); },
 	},
 	tijun: {
+		scoreButton: moveChoice,
+		scoreTarget(t) {
+			return moveScore(get.player(), get.event().equipment, t);
+		},
 		trigger: { player: "phaseJudgeBefore" }, direct: true,
 		filter: (e, p) => movable(p).length > 0,
 		async content(event, trigger, player) {
 			const cards = movable(player);
 			const { links } = await player.chooseButton([get.prompt2("gz_bq_tijun"), cards])
-				.set("ai", moveChoice).forResult();
+				.set("ai", button => lib.skill.gz_bq_tijun.scoreButton(button)).forResult();
 			if (!links?.length) return;
 			const card = links[0];
 			if (get.position(card) === "j") {
@@ -534,7 +581,7 @@ const skills = {
 				const { targets } = await player.chooseTarget("选择装备的去向", true, (_, p, t) => {
 					const card = get.event().equipment;
 					return get.owner(card) !== t && t.canEquip(card, true);
-				}).set("equipment", card).set("ai", t => moveScore(get.player(), get.event().equipment, t)).forResult();
+				}).set("equipment", card).set("ai", t => lib.skill.gz_bq_tijun.scoreTarget(t)).forResult();
 				if (!targets) return;
 				player.logSkill("gz_bq_tijun", targets);
 				await targets[0].equip(card);
@@ -544,6 +591,12 @@ const skills = {
 		},
 	},
 	shizhong: {
+		scoreTarget(t) {
+			return extraAttack(get.player(), get.event().scoreTrigger, t);
+		},
+		scoreActivation() {
+			return distinctZones(get.event().scoreTargets);
+		},
 		trigger: { player: "useCard2" }, direct: true,
 		filter(e, p) {
 			const phase = stage(e);
@@ -553,9 +606,13 @@ const skills = {
 			const x = player.countCards("ej");
 			const available = (c, p, t) => !trigger.targets.includes(t) && p.canUse(trigger.card, t);
 			const count = x && game.hasPlayer(t => available(null, player, t));
-			const targets = count ? await player.chooseTarget(get.prompt2("gz_bq_shizhong"), [0, x], available)
-				.set("ai", t => extraAttack(player, trigger, t)).forResult()
-				: await player.chooseBool(get.prompt2("gz_bq_shizhong")).set("ai", () => distinctZones(trigger.targets)).forResult();
+			const targets = count ? await player.chooseTarget(get.prompt2("gz_bq_shizhong"), [0, x], (_card, actor, t) => {
+				const use = get.event().scoreTrigger;
+				return !use.targets.includes(t) && actor.canUse(use.card, t);
+			})
+				.set("scoreTrigger", { card: trigger.card, targets: trigger.targets })
+				.set("ai", t => lib.skill.gz_bq_shizhong.scoreTarget(t)).forResult()
+				: await player.chooseBool(get.prompt2("gz_bq_shizhong")).set("scoreTargets", trigger.targets).set("ai", () => lib.skill.gz_bq_shizhong.scoreActivation()).forResult();
 			if (!targets.bool) return;
 			player.logSkill("gz_bq_shizhong", targets.targets || []);
 			player.getHistory("custom").push({ shizhong: stage(trigger) });

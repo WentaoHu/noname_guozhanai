@@ -170,7 +170,7 @@ const skills = {
 		async cost(event, _trigger, player) {
 			event.result = await player.chooseTarget([1, revealCount()], "修体：令所选角色将手牌补至体力上限",
 				(_card, _player, target) => target.countCards("h") < target.maxHp)
-				.set("ai", target => attitudeOf(get.player(), target)).forResult();
+				.set("ai", target => get.guozhanAttitudeOf(get.player(), target)).forResult();
 		},
 		async content(event) {
 			for (const target of event.targets.sortBySeat()) await target.drawTo(target.maxHp);
@@ -259,6 +259,9 @@ const skills = {
 		},
 	},
 	suifu: {
+		scoreTarget(target) {
+			return suifuOrder(get.player(), target);
+		},
 		audio: "dcsuifu",
 		trigger: { global: "phaseEnd" },
 		filter: (event, player) => game.countPlayer(target => target.isMinor() && target.getHistory("damage").length > 0) >= 2,
@@ -270,7 +273,7 @@ const skills = {
 			if (cards.length) await target.lose(cards, ui.cardPile, "insert");
 			if (!player.isIn()) return;
 			const chosen = await player.chooseTarget("绥抚：选择【五谷丰登】的结算起点", true)
-				.set("ai", target => suifuOrder(player, target)).forResult();
+				.set("ai", target => lib.skill.gz_han_suifu.scoreTarget(target)).forResult();
 			const origin = chosen.targets?.[0];
 			if (!origin) return;
 			const targets = game.filterPlayer(current => current.isIn()).sortBySeat(origin);
@@ -303,12 +306,13 @@ const skills = {
 			const worthwhile = reduce || (attitudeOf(player, target) < 0 && !lethal(player, target, trigger.num)
 				&& !(target.getEquip("baiyin") && trigger.num >= 1));
 			event.result = await player.chooseToDiscard("he", jieyuanDiscardable, "竭缘：弃置一张红色牌，增加或减少1点伤害")
+				.set("scoreWorthwhile", worthwhile).set("scoreUrgent", urgent).set("scoreReduce", reduce)
 				.set("ai", card => {
-					if (!worthwhile) return 0;
-					const value = get.value(card, player);
-					if (urgent && reduce) return 30 - value;
-					if (get.name(card, player) === "tao") return 0;
-					return (urgent ? 15 : reduce ? 8 : 6) - value;
+					if (!get.event().scoreWorthwhile) return 0;
+					const value = get.value(card, get.player());
+					if (get.event().scoreUrgent && get.event().scoreReduce) return 30 - value;
+					if (get.name(card, get.player()) === "tao") return 0;
+					return (get.event().scoreUrgent ? 15 : get.event().scoreReduce ? 8 : 6) - value;
 				})
 				.set("chooseonly", true).forResult();
 		},
@@ -397,19 +401,21 @@ const skills = {
 		},
 	},
 	yujue: {
+		scoreCard: yujueCost,
+		scoreOrder: yujueChoice,
 		audio: "yujue",
 		trigger: { global: "phaseUseBegin" },
 		filter: (_event, player) => player.countCards("he"),
 		async cost(event, trigger, player) {
 			event.result = await player.chooseToDiscard("he", "鬻爵：弃置一张牌，向当前角色发起军令")
-				.set("chooseonly", true).set("yujueTarget", trigger.player).set("ai", yujueCost).forResult();
+				.set("chooseonly", true).set("yujueTarget", trigger.player).set("ai", card => lib.skill.gz_han_yujue.scoreCard(card)).forResult();
 		},
 		async content(event, trigger, player) {
 			await player.discard(event.cards);
 			const target = trigger.player;
 			const { junling, targets } = await player.chooseJunlingFor(target).forResult();
 			const { index } = await target.chooseJunlingControl(player, junling, targets)
-				.set("choiceList", ["执行军令，本回合首次造成伤害后摸两张牌", "拒绝军令"]).set("ai", yujueChoice).forResult();
+				.set("choiceList", ["执行军令，本回合首次造成伤害后摸两张牌", "拒绝军令"]).set("ai", () => lib.skill.gz_han_yujue.scoreOrder()).forResult();
 			if (index === 0) {
 				target.addTempSkill("gz_han_yujue_reward", phaseAfter);
 				await target.carryOutJunling(player, junling, targets);
@@ -417,7 +423,8 @@ const skills = {
 				await target.link(true);
 			} else {
 				const slot = await player.chooseControl(["主将", "副将"]).set("prompt", "鬻爵：选择暗置哪张武将牌")
-					.set("ai", () => get.guozhanRemovalCost(target, 1, player) > get.guozhanRemovalCost(target, 0, player) ? 1 : 0).forResult("index");
+					.set("scoreTarget", target)
+					.set("ai", () => get.guozhanRemovalCost(get.event().scoreTarget, 1, get.player()) > get.guozhanRemovalCost(get.event().scoreTarget, 0, get.player()) ? 1 : 0).forResult("index");
 				await target.hideCharacter(slot);
 				target.addTempSkill("gz_han_yujue_hidden", phaseAfter);
 				target.markAuto("gz_han_yujue_hidden", [slot === 0 ? target.name1 : target.name2]);
@@ -445,6 +452,12 @@ const skills = {
 		},
 	},
 	xuanhu: {
+		scoreTarget(target) {
+			return xuanhuTarget(get.player(), target);
+		},
+		scoreControl() {
+			return xuanhuDiscard(get.player()) ? 1 : 0;
+		},
 		audio: "huimin",
 		trigger: { global: "phaseEnd" },
 		filter(_event, player) {
@@ -458,12 +471,12 @@ const skills = {
 			});
 		},
 		async cost(event, _trigger, player) {
-			event.result = await player.chooseTarget("悬壶：令一名角色摸或弃置一张牌").set("ai", target => xuanhuTarget(player, target)).forResult();
+			event.result = await player.chooseTarget("悬壶：令一名角色摸或弃置一张牌").set("ai", target => lib.skill.gz_han_xuanhu.scoreTarget(target)).forResult();
 		},
 		async content(event) {
 			const target = event.targets[0];
 			const control = await target.chooseControl("摸一张", "弃一张").set("prompt", "悬壶")
-				.set("ai", () => xuanhuDiscard(get.player()) ? 1 : 0).forResult("control");
+				.set("ai", () => lib.skill.gz_han_xuanhu.scoreControl()).forResult("control");
 			if (control === "弃一张" && target.countCards("he")) {
 				await target.chooseToDiscard("he", true).set("ai", card => {
 					const owner = get.player();
@@ -475,6 +488,7 @@ const skills = {
 		},
 	},
 	shouxi: {
+		scoreButtonCost: shouxiCost,
 		audio: "shouxi",
 		trigger: { global: ["gainBefore", "loseBefore"] },
 		filter: (event, player) => event.type !== "discard" && protectedEquipment(event, player).length,
@@ -486,7 +500,7 @@ const skills = {
 					hand => get.suit(hand, get.player()) === get.event("hanSuit")).set("hanSuit", suit).set("logSkill", "gz_han_shouxi")
 					.set("hanOwner", get.owner(card)).set("hanEquipment", card)
 					.set("hanMover", trigger.name === "lose" ? trigger.discarder : trigger.player)
-					.set("ai", shouxiCost).forResultBool();
+					.set("ai", item => lib.skill.gz_han_shouxi.scoreButtonCost(item)).forResultBool();
 				if (!paid) continue;
 				trigger.cards.remove(card);
 				trigger.result?.cards?.remove(card);
