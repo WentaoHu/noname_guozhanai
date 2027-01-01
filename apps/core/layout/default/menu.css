@@ -2579,6 +2579,11 @@ div.popup-container.editor2 > div {
 	.online-screen .online-address { gap: 6px; padding: 12px 18px; }
 	.connect-address-actions { margin-top: 0; }
 }
+/* 重排座位时会读取房间栏和按钮的位置，缩放和尺寸必须在同一帧生效。 */
+#window > .online-waiting,
+#window:has(> .online-waiting) > :is(.player.connect, .connectbutton) {
+	transition-property: opacity, box-shadow;
+}
 #window > .online-waiting {
 	position: absolute;
 	zoom: calc(1 / var(--game-ui-scale, 1));
