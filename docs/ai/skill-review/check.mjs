@@ -1,3 +1,4 @@
+/* global Buffer, URL, console, process, structuredClone */
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -22,7 +23,8 @@ const index = unique(skills, "id"), fixtures = unique(scenes, "ref");
 const sorted = values => [...values].sort();
 const union = values => sorted(new Set(values));
 const words = (...values) => values.forEach(v => assert.ok(typeof v === "string" && v.trim(), "缺少文字依据"));
-const frozen = process.argv.includes("--frozen-source");
+// 冻结台账的行号与场景都默认使用各自的历史版本。
+const frozen = !process.argv.includes("--live-source");
 const baseline = "8f8cf08a24502c562e954b6755b21db1e7ffd16f";
 // #228 在原审查中补记了仁德和武圣的 helper，normal.js 的定位随该次复验冻结。
 const followUp = "6b58f36e01811cabc578d034ac62c572c587922b";
@@ -50,15 +52,16 @@ assert.equal(unique(generals, "id").size, 238);
 assert.equal(generals.filter(g => g.factions.includes("jin")).length, 48);
 assert.deepEqual(generals.map(g => [g.id, g.pack, g.factions, g.skills.map(s => s.id)]),
 	roster.map(g => [g.id, g.pack, g.doubleGroup.length ? g.doubleGroup : [g.group], g.skills.map(s => s.id)]));
-// 定军在 #248 更换了固定题。冻结审计仍以原场景索引和断言为依据。
-const promptFixture = "tests/guozhan/skills/skillPrompts.test.mjs";
-const frozenPromptFixture = frozen ? "data:text/javascript;base64," + Buffer.from(readRevision(followUp, promptFixture)).toString("base64") : null;
+// 冻结序号只用于原场景集。现行场景另由 SKILL-03 校验。
 const expectations = new Map();
+const suites = new Map();
 for (const { ref, file, index, name, bots } of scenes) {
 	const path = "tests/guozhan/skills/" + file;
-	const url = frozenPromptFixture && path === promptFixture ? frozenPromptFixture : new URL(path, root);
-	const { scenarios } = await import(url);
-	const s = scenarios[index - 1];
+	if (!suites.has(path)) {
+		const url = frozen ? "data:text/javascript;base64," + Buffer.from(readRevision(baseline, path)).toString("base64") : new URL(path, root);
+		suites.set(path, (await import(url)).scenarios);
+	}
+	const s = suites.get(path)[index - 1];
 	assert.equal(s.name, name, file);
 	assert.deepEqual(s.bots ?? false, bots);
 	expectations.set(ref, { expect: s.expect, expectSeats: s.expectSeats });
