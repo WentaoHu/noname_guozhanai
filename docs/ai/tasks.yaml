@@ -1,7 +1,7 @@
 # 编号只标识任务。depends_on 是直接合并依赖，phase 仅用于排期。
 # 状态为人工快照。启动或交接前核实 main、PR、分支和进行中的线程。
 schema_version: 1
-# 保留初始项目基线。V2.3 第三轮排期核对 main ec4b86a81。
+# 保留初始项目基线。V2.3 收官基于 main 256b3560e。phase 5 为 V2.3，phase 6 为 V2.4。
 baseline: "ee66cfcdd3062db3b8fb6e808d6e74db7be3d70c"
 tasks:
   - id: AI-01
@@ -536,10 +536,11 @@ tasks:
     optional: false
     status: planned
     pr: null
+  # V2.4 才启动。前置合入不代表本轮可领。
   - id: BANK-01
     title: "多方局势与救援题"
     type: evaluation
-    phase: 5
+    phase: 6
     doc: AI-14-strategy.md
     depends_on: [AI-16, AI-19, LOOP-01]
     migration: tooling
@@ -549,7 +550,7 @@ tasks:
   - id: BANK-02
     title: "组合与不可逆资源题"
     type: evaluation
-    phase: 5
+    phase: 6
     doc: AI-14-strategy.md
     depends_on: [AI-18, AI-19, LOOP-01]
     migration: tooling
@@ -559,7 +560,7 @@ tasks:
   - id: AI-12G
     title: "双牌堆题库与 Loop 3.0"
     type: evaluation
-    phase: 5
+    phase: 6
     doc: AI-14-strategy.md
     depends_on: [AI-12B, AI-12D, AI-12E, AI-12F, LOOP-01, AI-18, AI-19, BANK-01, BANK-02]
     migration: tooling
@@ -569,7 +570,7 @@ tasks:
   - id: AI-12H
     title: "八人配对验收"
     type: evaluation
-    phase: 5
+    phase: 6
     doc: AI-14-strategy.md
     depends_on: [AI-12G, EVAL-02, EVAL-03, PERF-01]
     migration: tooling
