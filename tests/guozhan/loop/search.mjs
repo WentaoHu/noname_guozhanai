@@ -11,6 +11,16 @@ export function verifyRows(cases, rows, weights, reference) {
 	for (const [i, row] of rows.entries()) {
 		const q = cases[i];
 		assert.equal(row.choices.length, 2);
+		for (const [j,c] of row.choices.entries()) {
+			const player = q.scenario?.players[j + 1];
+			if (!player) continue;
+			const names = list => list.map(code => code.split(":")[0]).sort();
+			const hand = names(player.hand), equip = names(player.equip);
+			assert.deepEqual({ ...c.view, equip: [...c.view.equip].sort() }, { hp: player.hp, count: hand.length, known: hand,
+				bow: equip.includes("zhuge"), turned: player.turned, equip }, q.id + " unexpected public state");
+			assert.deepEqual(row.before[j].cards, hand.concat(equip).sort());
+			assert.equal(row.before[j].hp, player.hp);
+		}
 		for (const c of row.choices) {
 			assert.ok(Number.isFinite(c.base));
 			assert.deepEqual(c.f, features(q.card, c.view));
@@ -34,6 +44,7 @@ export function sensitivity(cases, rows) {
 			assert.equal(pair.length, 2);
 			for (const [j, w] of [-4, 4].entries()) {
 				const values = scores(row.choices, { ...defaults, [key]: w });
+				assert.ok([0, 1].includes(pair[j]));
 				assert.equal(values[pair[j]], Math.max(...values));
 			}
 			if (pair[0] !== pair[1]) ids.push(cases[i].id);
@@ -48,14 +59,14 @@ export function protectedKill(q) {
 }
 // Search the measured first decision only. A changed ranking has to be
 // replayed against the actual engine before it can enter the checkpoint.
-export function propose(cases, rows, initial) {
+export function propose(cases, rows, initial, active = keys) {
 	const path = [];
 	let weights = initial;
 	const trials = [];
 	for (let step = 0; step < 2; step++) {
 		const current = rows.map(r => rank(r, weights));
 		const options = [];
-		for (const key of keys) {
+		for (const key of active) {
 			for (let value = -4; value <= 4; value++) {
 				if (weights[key] === value) continue;
 				const w = { ...weights, [key]: value };

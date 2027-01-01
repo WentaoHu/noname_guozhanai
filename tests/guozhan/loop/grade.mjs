@@ -6,7 +6,8 @@ export function grade(q, r) {
 	const i = r.selected, old = r.before[i], now = r.after[i];
 	const hit = accepts(q, i);
 	if (q.card === "lebu") return hit && !old.delay && now.delay;
-	if (q.card === "sha") {
+	if (["sha", "fire", "juedou"].includes(q.card)) {
+		if (q.rule === "double") return hit && old.hp - now.hp === 2;
 		if (q.rule === "!" || q.rule === "kill") return hit && now.dead;
 		if (q.rule === "=" && (old.cards.includes("shan") || old.hp === 1 && old.cards.includes("jiu"))) {
 			return now.cards.length < old.cards.length;
