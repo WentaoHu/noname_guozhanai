@@ -18,14 +18,14 @@ export function features(card, { hp, known, count, bow, turned }) {
 	const has = name => known.includes(name);
 	const f = { ...defaults };
 	if (card === "sha") {
-		f.dodge = -Number(has("shan"));
-		f.wine = -Number(hp === 1 && has("jiu"));
+		f.dodge = has("shan") ? -1 : 0;
+		f.wine = hp === 1 && has("jiu") ? -1 : 0;
 		f.finish = Number(hp === 1);
 		f.exposed = Number(!count);
 	} else if (card === "lebu") {
 		f.burst = Number(bow && known.filter(c => c === "sha").length >= 2);
 		f.refill = Number(has("wuzhong"));
-		f.tempo = -Number(turned);
+		f.tempo = turned ? -1 : 0;
 		f.pressure = known.filter(c => ["juedou", "nanman", "wanjian"].includes(c)).length;
 	} else if (["guohe", "shunshou"].includes(card)) {
 		f.medicine = Number(count === 1 && has("tao"));

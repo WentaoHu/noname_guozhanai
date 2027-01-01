@@ -2,8 +2,6 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { bank, panels } from "./bank.mjs";
 import { defaults } from "./policy.mjs";
-import { run } from "./runner.mjs";
-import { launchBrowser } from "../harness/browser.mjs";
 import { fingerprint } from "../web-build.mjs";
 
 export const digest = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -18,6 +16,8 @@ export async function identity(browser) {
 export async function collect(dir, parallel) {
 	mkdirSync(dir, { recursive: true });
 	mkdirSync(dir + "/reference");
+	const { run } = await import("./runner.mjs");
+	const { launchBrowser } = await import("../harness/browser.mjs");
 	const browser = await launchBrowser();
 	try {
 		const meta = await identity(browser);

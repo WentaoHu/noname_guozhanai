@@ -8,7 +8,9 @@ export function grade(q, r) {
 	if (q.card === "lebu") return hit && !old.delay && now.delay;
 	if (q.card === "sha") {
 		if (q.rule === "!" || q.rule === "kill") return hit && now.dead;
-		if (q.rule === "=") return now.cards.length < old.cards.length;
+		if (q.rule === "=" && (old.cards.includes("shan") || old.hp === 1 && old.cards.includes("jiu"))) {
+			return now.cards.length < old.cards.length;
+		}
 		return hit && (now.hp < old.hp || (old.hp === 1 && old.cards.includes("jiu") && !now.cards.includes("jiu")));
 	}
 	return hit && old.cards.length === 1 && !now.cards.length && (q.card !== "shunshou" || r.own.includes(old.cards[0]));
