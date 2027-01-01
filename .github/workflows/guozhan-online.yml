@@ -28,11 +28,14 @@ jobs:
       - run: pnpm --filter . --filter noname... --filter @noname/server install --frozen-lockfile
       - run: pnpm --filter @noname/dedicated-server install --frozen-lockfile
       - run: google-chrome --version
+      - name: 检查国战联机选择回调的外部引用
+        run: node tests/guozhan/online-ai-scope.mjs
       - run: pnpm build:web
       - name: 验证国战技能的联机回调
         run: |
           node tests/guozhan/online-piganlidan.mjs
           node tests/guozhan/online-skill-callbacks.mjs
+          node tests/guozhan/online-ai-decisions.mjs
           node tests/guozhan/dedicated/online-tianxiang.mjs
           node tests/guozhan/dedicated/online-bazhen.mjs
       - name: 并行验证联机界面与一局八人托管

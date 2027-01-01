@@ -20,7 +20,8 @@ export const scenarios = [
 	{
 		name: "张辽回合结束，突袭展示的桃恢复原名并清除标记",
 		seed: 12345,
-		players,
+		// 两人局在 phaseBefore 进入鏖战，清掉突袭标记后桃仍会被鏖战改名。
+		players: [...players, { main: "gz_xuhuang", vice: "gz_caoren" }, { main: "gz_zhaoyun", vice: "gz_huangzhong" }],
 		deck: ["shan:club", "jiu:spade"],
 		decisions,
 		action: { type: "turn", player: 1, phases: ["phaseDraw"] },

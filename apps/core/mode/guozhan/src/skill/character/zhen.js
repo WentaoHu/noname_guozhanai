@@ -54,6 +54,7 @@ export default {
 
 	// gz_caohong
 	fake_huyuan: {
+		equipSlotOpen,
 		audio: "yuanhu",
 		trigger: {
 			player: "phaseJieshuBegin",
@@ -77,13 +78,13 @@ export default {
 					},
 					position: "he",
 					filterTarget(card, player, target) {
-						return equipSlotOpen(target, card);
+						return lib.skill.fake_huyuan.equipSlotOpen(target, card);
 					},
 					ai1(card) {
 						return 6 - get.value(card);
 					},
 					ai2(target) {
-						return attitudeOf(get.player(), target) - 3;
+						return get.guozhanAttitudeOf(get.player(), target) - 3;
 					},
 				})
 				.setHiddenSkill("fake_huyuan")

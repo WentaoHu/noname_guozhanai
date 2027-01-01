@@ -1081,7 +1081,7 @@ export default {
 									if (!th || target.getEquip("zhangba") || target.getEquip("guanshi")) {
 										return 0;
 									}
-									if (!target.inRange(player) || player.countCards("hs", { name: "shan" }) > 1) {
+									if (!target.inRange(get.player()) || get.player().countCards("hs", { name: "shan" }) > 1) {
 										return Math.min((1 + th) * 0.3, target.getHandcardLimit() * 0.2);
 									}
 								}
@@ -2822,7 +2822,7 @@ export default {
 							.set("ai", function () {
 								if (
 									game.hasPlayer(function (current) {
-										return current != player && get.attitude(player, current) > 0;
+										return current != get.player() && get.attitude(get.player(), current) > 0;
 									})
 								) {
 									return 0;

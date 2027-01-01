@@ -102,10 +102,11 @@ function chuanxinScore(player, damage, name) {
 async function placeGuanxing(player, cards, bottomCount) {
 	const next = player.chooseToMove(bottomCount ? "恂恂：将两张牌置于牌堆底" : "恂恂：卜算两张", true);
 	next.set("list", [["牌堆顶", cards], ["牌堆底"]]);
-	if (bottomCount) next.set("filterOk", moved => moved[1].length === bottomCount);
+	if (bottomCount) next.set("filterOk", moved => moved[1].length === get.event().bottomCount);
+	next.set("bottomCount", bottomCount);
 	next.set("processAI", list => {
-		const ordered = list[0][1].slice().sort((a, b) => get.value(b, player) - get.value(a, player));
-		const topCount = ordered.length - bottomCount;
+		const ordered = list[0][1].slice().sort((a, b) => get.value(b, get.player()) - get.value(a, get.player()));
+		const topCount = ordered.length - get.event().bottomCount;
 		return [ordered.slice(0, topCount), ordered.slice(topCount)];
 	});
 	const result = await next.forResult();
@@ -160,20 +161,15 @@ function fenmingChoice(player, link) {
 async function yinghunEffect(player) {
 	const num = player.getDamagedHp();
 	const chosen = await player.chooseTarget("英魂：选择一名其他角色", (_card, source, target) => source !== target)
-		.set("ai", target => {
-			const attitude = attitudeOf(player, target);
-			if (isAlly(player, target)) return 5 * num;
-			if (attitude > 0) return attitude * num;
-			// 敌人先摸一张，只有还能多弃牌时才有收益。
-			return -attitude * Math.min(num - 1, target.countCards("he"));
-		}).forResult();
+		.set("scoreNum", num)
+		.set("ai", target => lib.skill.gz_hj_yinghun.scoreTarget(target)).forResult();
 	if (!chosen.bool) return;
 	const target = chosen.targets[0];
 	let drawMany = num <= 1;
 	if (!drawMany) {
 		const drawThenDiscard = `摸${get.cnNumber(num)}张并弃置一张`;
 		const discardMany = `摸一张并弃置${get.cnNumber(num)}张`;
-		const control = await player.chooseControl(drawThenDiscard, discardMany).set("prompt", "英魂：选择一项").set("ai", () => (isAlly(player, target) || attitudeOf(player, target) > 0 ? drawThenDiscard : discardMany)).forResult("control");
+		const control = await player.chooseControl(drawThenDiscard, discardMany).set("prompt", "英魂：选择一项").set("scoreTarget", target).set("scoreDrawThenDiscard", drawThenDiscard).set("scoreDiscardMany", discardMany).set("ai", () => lib.skill.gz_hj_yinghun.scoreControl()).forResult("control");
 		drawMany = control === drawThenDiscard;
 	}
 	if (drawMany) {
@@ -199,27 +195,28 @@ export default {
 		},
 	},
 	gz_hj_qianxi: {
+		scoreTarget(target) {
+			if (isAlly(get.player(), target) || !target.countCards("h")) return 0;
+			const attitude = get.guozhanAttitudeOf(get.player(), target);
+			if (attitude >= 0) return 0;
+			const pressure = get.player().hasSha() && get.player().canUse("sha", target) ? 2 : 1;
+			return -attitude * pressure * Math.min(3, target.countCards("h"));
+		},
 		audio: "qianxi",
 		trigger: { player: "phaseZhunbeiBegin" },
 		async content(_event, _trigger, player) {
 			await player.draw();
 			const discarded = await player.chooseToDiscard("he", true, "潜袭：弃置一张牌")
 				.set("ai", card => {
-					const color = get.color(card, player);
-					const canAttack = player.hasCard(other => other !== card && get.name(other, player) === "sha", "hs");
+					const color = get.color(card, get.player());
+					const canAttack = get.player().hasCard(other => other !== card && get.name(other, get.player()) === "sha", "hs");
 					// 进攻时倾向封红色的闪，但不要为此弃掉唯一的杀。
-					return 6 - get.value(card, player) + (canAttack && color === "red" ? 2 : 0);
+					return 6 - get.value(card, get.player()) + (canAttack && color === "red" ? 2 : 0);
 				}).forResult();
 			const card = discarded.cards?.[0];
 			if (!card) return;
 			const result = await player.chooseTarget("潜袭：令距离1的角色不能使用或打出该颜色的手牌", (_card, source, target) => get.distance(source, target) === 1)
-				.set("ai", target => {
-					if (isAlly(player, target) || !target.countCards("h")) return 0;
-					const attitude = attitudeOf(player, target);
-					if (attitude >= 0) return 0;
-					const pressure = player.hasSha() && player.canUse("sha", target) ? 2 : 1;
-					return -attitude * pressure * Math.min(3, target.countCards("h"));
-				}).forResult();
+				.set("ai", target => lib.skill.gz_hj_qianxi.scoreTarget(target)).forResult();
 			const target = result.targets?.[0];
 			if (!target) return;
 			target.storage.gz_hj_qianxi_color = get.color(card, player);
@@ -309,6 +306,16 @@ export default {
 		intro: { name: "珠联璧合", content: "mark" },
 	},
 	gz_hj_yinghun: {
+		scoreTarget(target) {
+			const attitude = get.guozhanAttitudeOf(get.player(), target);
+			if (isAlly(get.player(), target)) return 5 * get.event().scoreNum;
+			if (attitude > 0) return attitude * get.event().scoreNum;
+			// 敌人先摸一张，只有还能多弃牌时才有收益。
+			return -attitude * Math.min(get.event().scoreNum - 1, target.countCards("he"));
+		},
+		scoreControl() {
+			return (isAlly(get.player(), get.event().scoreTarget) || get.guozhanAttitudeOf(get.player(), get.event().scoreTarget) > 0 ? get.event().scoreDrawThenDiscard : get.event().scoreDiscardMany);
+		},
 		trigger: { player: "phaseZhunbeiBegin" },
 		filter(_event, player) {
 			if (player.storage.gz_hj_yinghun_skip) {
@@ -341,6 +348,9 @@ export default {
 		},
 	},
 	gz_hj_fenming: {
+		scoreTarget(target) {
+			return fenmingLinkScore(get.player(), target);
+		},
 		audio: "fenming",
 		enable: "phaseUse",
 		filter: (_event, player) => !player.storage.gz_hj_fenming_link || !player.storage.gz_hj_fenming_discard,
@@ -364,7 +374,7 @@ export default {
 				player.storage.gz_hj_fenming_link = true;
 				const limit = Math.max(1, player.getDamagedHp());
 				const result = await player.chooseTarget([1, limit], "奋命：横置至多" + limit + "名角色")
-					.set("ai", target => fenmingLinkScore(player, target)).forResult();
+					.set("ai", target => lib.skill.gz_hj_fenming.scoreTarget(target)).forResult();
 				for (const target of result.targets || []) if (!target.isLinked()) await target.link(true);
 				if (!player.isLinked()) await player.link(true);
 			} else {
@@ -391,6 +401,12 @@ export default {
 		},
 	},
 	gz_hj_chuanxin: {
+		scoreButton(button) {
+			return chuanxinScore(get.player(), get.event().scoreTrigger, button.link);
+		},
+		scoreActivation() {
+			return swapFollower(get.player(), get.event().scoreTrigger, get.event().scoreName);
+		},
 		audio: "chuanxin",
 		trigger: { source: "damageBegin1" },
 		filter(event, player) {
@@ -407,13 +423,15 @@ export default {
 			const shown = lib.skill.gz_hj_chuanxin.drawFollowers(followerPool());
 			if (!shown.length) return;
 			const result = await player.chooseButton(true, ["穿心：选择一种翼从", [shown, "character"]])
-				.set("ai", button => chuanxinScore(player, trigger, button.link)).forResult();
+				.set("scoreTrigger", { player: trigger.player, num: trigger.num })
+				.set("ai", button => lib.skill.gz_hj_chuanxin.scoreButton(button)).forResult();
 			const name = result.links?.[0];
 			if (!name) return;
 			const deputy = trigger.player.name2;
 			const canSwap = trigger.player.canRemoveCharacter();
 			const accept = canSwap && await trigger.player.chooseBool(`穿心：是否将副将变更为${get.translation(name)}？否则伤害+1。`)
-				.set("ai", () => swapFollower(trigger.player, trigger, name)).forResult("bool");
+				.set("scoreTrigger", { player: trigger.player, num: trigger.num }).set("scoreName", name)
+				.set("ai", () => lib.skill.gz_hj_chuanxin.scoreActivation()).forResult("bool");
 			if (accept) {
 				await trigger.player.reinit(deputy, name, false);
 				return;
@@ -482,28 +500,39 @@ export default {
 		},
 	},
 	gz_hj_miluan: {
+		scoreTarget(target) {
+			return extraTarget(get.event().scoreCard, get.player(), target);
+		},
 		usable: 1,
 		trigger: { player: "useCardToPlayered" },
 		filter: event => event.isFirstTarget && event.targets?.length === 1 && event.target !== event.player,
 		async content(_event, trigger, player) {
 			const extra = Math.min(2, game.countPlayer(current => current !== trigger.target && !trigger.targets.includes(current)));
 			if (!extra) return;
-			const result = await player.chooseTarget([1, extra], `弭乱：额外指定至多${extra}名目标`, (_card, _player, target) => target !== trigger.target && !trigger.targets.includes(target) && lib.filter.targetEnabled2(trigger.card, player, target))
-				.set("ai", target => extraTarget(trigger.card, player, target)).forResult();
+			const result = await player.chooseTarget([1, extra], `弭乱：额外指定至多${extra}名目标`, (_card, actor, target) => !get.event().excluded.includes(target) && lib.filter.targetEnabled2(get.event().scoreCard, actor, target))
+				.set("excluded", [trigger.target, ...trigger.targets])
+				.set("scoreCard", trigger.card)
+				.set("ai", target => lib.skill.gz_hj_miluan.scoreTarget(target)).forResult();
 			for (const target of result.targets || []) trigger.getParent().targets.add(target);
 		},
 	},
 	gz_hj_huihua: {
+		scoreControl() {
+			return Math.max(0, get.event().scoreGroups.indexOf(groupPlan(get.player()).identity));
+		},
+		scoreAction() {
+			return groupPlan(get.player()).choice ?? 0;
+		},
 		trigger: { player: "phaseJieshuBegin" },
 		check: (_event, player) => groupPlan(player).score > 0,
 		async content(_event, _trigger, player) {
 			const groups = [...new Set(game.filterPlayer(current => current.identity && !["unknown", "ye"].includes(current.identity)).map(current => current.identity))];
 			if (!groups.length) return;
-			const control = await player.chooseControl(groups).set("prompt", "惠化：选择一个势力").set("ai", () => Math.max(0, groups.indexOf(groupPlan(player).identity))).forResult("control");
+			const control = await player.chooseControl(groups).set("prompt", "惠化：选择一个势力").set("scoreGroups", groups).set("ai", () => lib.skill.gz_hj_huihua.scoreControl()).forResult("control");
 			const members = game.filterPlayer(current => current.identity === control);
 			const covered = members.every(current => player.hasHistory("useCard", event => event.targets?.includes(current)));
 			if (!covered) return;
-			const choice = await player.chooseControl("摸牌", "弃牌").set("prompt", "惠化：令该势力各摸一张或各弃一张手牌").set("ai", () => groupPlan(player).choice ?? 0).forResult("control");
+			const choice = await player.chooseControl("摸牌", "弃牌").set("prompt", "惠化：令该势力各摸一张或各弃一张手牌").set("ai", () => lib.skill.gz_hj_huihua.scoreAction()).forResult("control");
 			for (const current of members.sortBySeat()) {
 				if (choice === "摸牌") await current.draw();
 				else if (current.countCards("h")) await current.chooseToDiscard("h", true);

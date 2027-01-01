@@ -32,12 +32,11 @@ export function carriageReplacement(player, card) {
 	return player.hp <= 1 || get.equipValue(card, player) - get.equipValue(shared, player) <= cost;
 }
 
-export function borrowScore(player, other, card, use) {
+export function borrowScore(player, other, card, use, boosted = use.getParent().baseDamage > 1) {
 	const attack = use.player === player;
 	const armor = get.subtype(card) === "equip2";
 	const old = player.getEquip(card);
 	const fire = get.natureList(use.card).includes("fire");
-	const boosted = use.getParent().baseDamage > 1;
 	// 原装备会被顶掉，借到的装备通常也会归还。
 	let score = old ? -Math.max(0, get.equipValue(old, player)) : 0;
 	if (old && old === player.storage.gz_bq_bajia) return 0;

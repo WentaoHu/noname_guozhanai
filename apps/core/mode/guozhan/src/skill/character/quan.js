@@ -106,8 +106,9 @@ export default {
 			if (choices.length) {
 				result = await target
 					.chooseControl(choices)
+					.set("scoreOptionCount", choices.length)
 					.set("ai", (event, player) => {
-						if (choices.length > 1) {
+						if (get.event().scoreOptionCount > 1) {
 							if (player.countCards("he", { type: ["trick", "delay", "equip"] }, card => get.value(card) < 7)) {
 								return 0;
 							}
@@ -134,7 +135,7 @@ export default {
 			return;
 
 			function controlCheck() {
-				if (choices.length > 1) {
+				if (get.event().choiceList.length > 1) {
 					const player = get.player();
 					let identity = null;
 					if (
@@ -243,6 +244,8 @@ export default {
 	},
 
 	gz_jieyue: {
+		cardScore: jieyueCost,
+		targetScore: jieyueTarget,
 		audio: ["jieyue", 2],
 		audioname2: {
 			gz_jun_caocao: "jianan_jieyue",
@@ -268,8 +271,8 @@ export default {
 					filterTarget(card, player, target) {
 						return target.identity != "wei" && target != player;
 					},
-					ai1: jieyueCost,
-					ai2: target => jieyueTarget(target),
+					ai1: card => lib.skill.gz_jieyue.cardScore(card),
+					ai2: target => lib.skill.gz_jieyue.targetScore(target),
 				})
 				.setHiddenSkill("gz_jieyue")
 				.forResult();
@@ -300,7 +303,8 @@ export default {
 			return;
 
 			function chooseJunlingCheck() {
-				if (attitudeOf(target, player) > 0) {
+				const { orderSource: player, orderName: junling, orderTargets: junlingTargets, player: target } = get.event();
+				if (get.guozhanAttitudeOf(target, player) > 0) {
 					return get.junlingEffect(player, junling, target, junlingTargets, target) > 1 ? 0 : 1;
 				}
 				return get.junlingEffect(player, junling, target, junlingTargets, target) >= -1 ? 0 : 1;

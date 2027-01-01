@@ -27,7 +27,7 @@ export default {
 				.chooseTarget("西园军：选择一名角色，背面选定其一张手牌", (_card, _player, target) => target.countCards("h") > 0)
 				.set("ai", target => {
 					const player = get.player();
-					return -attitudeOf(player, target);
+					return -get.guozhanAttitudeOf(player, target);
 				})
 				.forResult();
 		},

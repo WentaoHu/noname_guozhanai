@@ -34,8 +34,8 @@ export function comparePartner(player, source, target, damage) {
 	const known = knownCards(view, target.playerid);
 	const high = Math.max(0, ...known.map(c => c.number));
 	const onlySave = hand === 1 && known.some(c => ["tao", "jiu"].includes(c.name));
-	const use = damage.getParent();
-	const incoming = (use.baseDamage || 1) + (use.customArgs?.[player.playerid]?.extraDamage || 0);
+	const use = typeof damage === "number" ? null : damage.getParent();
+	const incoming = use ? (use.baseDamage || 1) + (use.customArgs?.[player.playerid]?.extraDamage || 0) : damage;
 	if (target === player && player.hp <= incoming && player.countCards("h", rescue) === 1) {
 		// 自己能决定是否参加拼点，只有一张救命牌且它是最高点时避免自动出掉。
 		const save = player.getCards("h", rescue)[0];

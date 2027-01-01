@@ -771,7 +771,7 @@ export const showYexingsContent = async (event, _trigger, player) => {
 		const next = target.chooseControl(yexingGroupList);
 
 		next.set("prompt", "请选择自己所属的野心家势力的标识");
-		next.set("ai", () => (yexingGroupList ? yexingGroupList.randomGet() : 0));
+		next.set("ai", () => get.event().controls.randomGet());
 
 		/** @type {string} */
 		let text;
@@ -850,7 +850,7 @@ export const showYexingsContent = async (event, _trigger, player) => {
 			function check(_event, _player) {
 				const player = get.player();
 				const source = get.event().source;
-				const friendsCount = target.getFriends(true, false).length;
+				const friendsCount = get.event().source.getFriends(true, false).length;
 
 				if (game.players.length <= 2 * friendsCount) {
 					return false;
@@ -997,9 +997,11 @@ export const chooseJunlingFor = async (event, _trigger, player) => {
 
 	const { links: chooseResult } = await player
 		.chooseButton([prompt, [junlings, "vcard"]], true)
+		.set("orderPerformer", target)
+		.set("orderRisk", event.orderRisk)
 		.set("ai", event.junlingAI ?? (button => {
 			// @ts-expect-error 祖宗之法就是这么写的
-			return get.junlingEffect(get.player(), button.link[2], get.event()?.getParent()?.target, [], get.player());
+			return get.junlingEffect(get.player(), button.link[2], get.event().orderPerformer, [], get.player());
 		}))
 		.forResult();
 
@@ -1015,7 +1017,8 @@ export const chooseJunlingFor = async (event, _trigger, player) => {
 		// @ts-expect-error 祖宗之法就是这么做的
 		const { targets } = await player
 			.chooseTarget("选择一名角色，做为若该军令被执行，受到伤害的角色", true)
-			.set("ai", event.junlingTargetAI ?? (other => get.damageEffect(other, target, player)))
+			.set("orderPerformer", target)
+			.set("ai", event.junlingTargetAI ?? (other => get.damageEffect(other, get.event().orderPerformer, get.player())))
 			.forResult();
 
 		if (targets.length > 0) {
@@ -1061,11 +1064,16 @@ export const chooseJunlingControl = async (event, _trigger, player) => {
 
 	if (!event.ai) {
 		event.ai = () => {
-			return Math.floor(controls.length * Math.random());
+			return Math.floor(get.event().controls.length * Math.random());
 		};
 	}
 
-	const result = await player.chooseControl(controls).set("dialog", dialog).set("ai", event.ai).forResult();
+	const result = await player.chooseControl(controls)
+		.set("dialog", dialog)
+		.set("orderSource", event.source)
+		.set("orderName", event.junling)
+		.set("orderTargets", event.targets ?? [])
+		.set("ai", event.ai).forResult();
 	const result2 = {
 		index: result.index,
 		control: result.control,

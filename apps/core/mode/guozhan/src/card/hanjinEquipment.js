@@ -89,8 +89,8 @@ export const hanjinSkills={
  gz_hj_zhoujun_lingbingyin_skill:lord({
   trigger:{player:["equipAfter","phaseZhunbeiBegin"]},forced:true,filter(e,p,n){return n==="equipAfter"?e.vcards?.some(c=>c.name===id("zhoujun_lingbingyin")):adjustments(p.getHandcardLimit(),p.getCardUsable("sha",true)).length>0;},
   async content(e,t,p){
-   if(e.triggername==="equipAfter"){for(const q of game.filterPlayer(q=>q!==p&&present(q)&&size(p)!==0&&size(q)===size(p)&&q.countCards("he")).sortBySeat(p))if(p.isIn()&&q.isIn())await q.chooseToGive(p,"he",1,"州郡领兵印：可以交给对方一张牌").set("ai",card=>get.attitude(q,p)>0?5-get.value(card):0);}
-   else{const opts=adjustments(p.getHandcardLimit(),p.getCardUsable("sha",true)),labels=opts.map(([d,s,h])=>"摸牌 "+d+"，杀 "+s+"，手牌上限 "+h);const r=await p.chooseControl(...labels,"cancel2").set("prompt","州郡领兵印：调整本回合三项数值").set("ai",()=>{const scores=opts.map(([d,sl,h])=>2*d+sl*Math.min(2,p.countCards("h","sha"))+h);const best=Math.max(...scores);return best>0?scores.indexOf(best):opts.length;}).forResult("index");if(opts[r]){p.storage.gz_hj_seal_adjust=opts[r];p.addTempSkill("gz_hj_seal_adjust",{global:"phaseAfter"});}}
+   if(e.triggername==="equipAfter"){for(const q of game.filterPlayer(q=>q!==p&&present(q)&&size(p)!==0&&size(q)===size(p)&&q.countCards("he")).sortBySeat(p))if(p.isIn()&&q.isIn())await q.chooseToGive(p,"he",1,"州郡领兵印：可以交给对方一张牌").set("scoreSource", p).set("ai",card=>get.attitude(get.player(),get.event().scoreSource)>0?5-get.value(card):0);}
+   else{const opts=adjustments(p.getHandcardLimit(),p.getCardUsable("sha",true)),labels=opts.map(([d,s,h])=>"摸牌 "+d+"，杀 "+s+"，手牌上限 "+h);const r=await p.chooseControl(...labels,"cancel2").set("prompt","州郡领兵印：调整本回合三项数值").set("scoreOptions",opts).set("ai",()=>{const scores=get.event().scoreOptions.map(([d,sl,h])=>2*d+sl*Math.min(2,get.player().countCards("h","sha"))+h);const best=Math.max(...scores);return best>0?scores.indexOf(best):get.event().scoreOptions.length;}).forResult("index");if(opts[r]){p.storage.gz_hj_seal_adjust=opts[r];p.addTempSkill("gz_hj_seal_adjust",{global:"phaseAfter"});}}
   }
  }),
  gz_hj_seal_adjust:{charlotte:true,onremove:true,mark:true,intro:{content:"本回合摸牌、出杀、手牌上限修正：$"},mod:{cardUsable(c,p,n){if(c.name==="sha")return Math.max(0,n+(p.storage.gz_hj_seal_adjust?.[1]||0));},maxHandcard(p,n){return Math.max(0,n+(p.storage.gz_hj_seal_adjust?.[2]||0));}},trigger:{player:"phaseDrawBegin2"},forced:true,popup:false,filter(e){return !e.numFixed;},content(){trigger.num=Math.max(0,trigger.num+(player.storage.gz_hj_seal_adjust?.[0]||0));}},
@@ -108,7 +108,7 @@ export const hanjinSkills={
    async content(e,t,p){
     for(const q of game.filterPlayer(q=>present(q)&&friend(p,q)).sortBySeat(p)){
      const r=await q.chooseToRespond("血海魔王樽：是否打出一张黑桃牌协助使用酒？",{suit:"spade"})
-      .set("source",p).set("ai",card=>get.attitude(q,p)>0?6-get.value(card):0).forResult();
+      .set("source",p).set("scoreSource", p).set("scoreQ", q).set("ai",card=>get.attitude(get.player(),get.event().scoreSource)>0?6-get.value(card):0).forResult();
      if(r?.bool)return;
     }
     t.getParent().set("hanjinWineDeclined",true);t.cancel();t.getParent().goto(0);

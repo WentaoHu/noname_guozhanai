@@ -57,6 +57,12 @@ export default {
 		},
 	},
 	gz_hj_pigong: {
+		scoreTarget(target) {
+			return transferScore(get.player(), target);
+		},
+		scoreRecipient(target) {
+			return -transferNeed(target, target.countCards("h")) - 1;
+		},
 		audio: "decadejingce",
 		mainSkill: true,
 		init(player) {
@@ -69,7 +75,7 @@ export default {
 			event.result = await player.chooseTarget(
 				"疲攻：选择一名已明置武将牌的角色，令其交给同势力的其他角色各一张手牌",
 				(_card, _player, target) => target.isIn() && !target.isUnseen()
-			).set("ai", target => transferScore(get.player(), target)).forResult();
+			).set("ai", target => lib.skill.gz_hj_pigong.scoreTarget(target)).forResult();
 		},
 		async content(event, _trigger, player) {
 			const giver = event.targets[0];
@@ -85,7 +91,7 @@ export default {
 						true,
 						(_card, _player, target) => get.event().recipients.includes(target)
 					).set("recipients", recipients.slice())
-						.set("ai", target => -transferNeed(target, target.countCards("h")) - 1)
+						.set("ai", target => lib.skill.gz_hj_pigong.scoreRecipient(target))
 						.forResult();
 					recipients.splice(0, recipients.length, ...(targets || []).sortBySeat());
 				}
@@ -142,7 +148,8 @@ export default {
 		async content(event, _trigger, player) {
 			const target = event.target;
 			await target.chooseToUse(`挑衅：你可以对${get.translation(player)}使用一张【杀】`, { name: "sha" })
-				.set("filterTarget", (card, source, aim) => aim === player && lib.filter.targetEnabled(card, source, aim));
+				.set("challenger", player)
+				.set("filterTarget", (card, source, aim) => aim === get.event().challenger && lib.filter.targetEnabled(card, source, aim));
 			const harmed = player.hasHistory("damage", evt => evt.card?.name === "sha" && evt.source === target && evt.getParent("gz_hj_tiaoxin", true));
 			if (!harmed && target.countCards("he")) await player.discardPlayerCard(target, "he", true);
 		},
@@ -394,7 +401,7 @@ export default {
 				},
 				async cost(event, trigger, player) {
 					const result = await player.chooseButton([`千幻：移去一张牌，取消${get.translation(trigger.card)}`, player.getExpansions("gz_hj_qianhuan")])
-						.set("manualConfirm", true).set("ai", () => get.effect(trigger.target, trigger.card, trigger.player, player) < 0 ? 1 : 0).forResult();
+						.set("manualConfirm", true).set("scoreVictim", trigger.target).set("scoreCard", trigger.card).set("scoreSource", trigger.player).set("ai", () => get.effect(get.event().scoreVictim, get.event().scoreCard, get.event().scoreSource, get.player()) < 0 ? 1 : 0).forResult();
 					if (result.bool) event.result = { bool: true, cards: result.links };
 				},
 				async content(event, trigger, player) {
@@ -405,17 +412,22 @@ export default {
 		},
 	},
 	gz_hj_piaolu: {
+		eligibleCard: mountOrTreasure,
+		scoreTarget(target) {
+			const benefit = get.damageEffect(target, get.player(), get.player());
+			if (target.hasSkillTag("filterDamage", null, { player: get.player(), card: get.event().scoreCard })) return 0;
+			if (benefit <= 0) return 0;
+			return benefit + Math.max(equipmentScore(target, get.player()), equipmentScore(get.player(), get.player()));
+		},
+		scoreOwner(current) {
+			return equipmentScore(current, get.player()) + 1;
+		},
 		audio: "xinfu_xionghuo",
 		trigger: { player: "useCardToPlayered" },
 		filter: event => get.tag(event.card, "damage") && event.targets?.some(target => target.countCards("e", mountOrTreasure) || event.player.countCards("e", mountOrTreasure)),
 		async content(_event, trigger, player) {
 			const targets = trigger.targets.filter(target => target.isIn());
-			const result = await player.chooseTarget("剽戮：选择一个目标", (_card, _player, target) => targets.includes(target)).set("ai", target => {
-				const benefit = get.damageEffect(target, player, player);
-				if (target.hasSkillTag("filterDamage", null, { player, card: trigger.card })) return 0;
-				if (benefit <= 0) return 0;
-				return benefit + Math.max(equipmentScore(target, player), equipmentScore(player, player));
-			}).forResult();
+			const result = await player.chooseTarget("剽戮：选择一个目标", (_card, _player, target) => get.event().options.includes(target)).set("options", targets).set("scoreCard", trigger.card).set("ai", target => lib.skill.gz_hj_piaolu.scoreTarget(target)).forResult();
 			const target = result.targets?.[0];
 			if (!target) return;
 			const owners = [player, target].filter((owner, index, list) => owner.countCards("e", mountOrTreasure) && list.indexOf(owner) === index);
@@ -423,13 +435,14 @@ export default {
 			let owner = owners[0];
 			if (owners.length > 1) {
 				const choice = await player
-					.chooseTarget("剽戮：弃置你或其的一张坐骑或宝物", (_card, _player, current) => owners.includes(current))
-					.set("ai", current => equipmentScore(current, player) + 1)
+					.chooseTarget("剽戮：弃置你或其的一张坐骑或宝物", (_card, _player, current) => get.event().options.includes(current))
+					.set("options", owners)
+					.set("ai", current => lib.skill.gz_hj_piaolu.scoreOwner(current))
 					.forResult();
 				owner = choice.targets?.[0];
 			}
 			if (!owner) return;
-			const discarded = await player.discardPlayerCard(owner, "e", card => mountOrTreasure(card), true).forResult();
+			const discarded = await player.discardPlayerCard(owner, "e", card => lib.skill.gz_hj_piaolu.eligibleCard(card), true).forResult();
 			if (!discarded?.bool) return;
 			const use = trigger.getParent("useCard");
 			use.customArgs ??= {};
@@ -451,6 +464,9 @@ export default {
 		},
 	},
 	gz_hj_sanchen: {
+		scoreControl() {
+			return restoreCycle(get.event().scorePlayer, get.player());
+		},
 		audio: "sanchen",
 		enable: "phaseUse",
 		usable: 1,
@@ -467,7 +483,7 @@ export default {
 			const discarded = await target.chooseToDiscard("he", 3, true).forResult();
 			const types = [...new Set((discarded.cards || []).map(card => get.type2(card)))];
 			if (types.length < 3) return;
-			const control = await target.chooseControl("摸一张牌", "复原三陈").set("prompt", "三陈：弃置的牌类别各不相同").set("ai", () => restoreCycle(player, target)).forResult("control");
+			const control = await target.chooseControl("摸一张牌", "复原三陈").set("prompt", "三陈：弃置的牌类别各不相同").set("scorePlayer", player).set("ai", () => lib.skill.gz_hj_sanchen.scoreControl()).forResult("control");
 			if (control === "摸一张牌") {
 				await target.draw();
 				return;
@@ -537,10 +553,11 @@ export default {
 		multitarget: true,
 		async content(event, _trigger, player) {
 			const [first, second] = event.targets;
-			const firstCard = (await player.choosePlayerCard(first, "e", true).set("prompt", "锋械：选择第一名角色交出的装备").set("ai", b => -get.equipValue(b.link, first)).forResult()).cards?.[0];
+			const firstCard = (await player.choosePlayerCard(first, "e", true).set("prompt", "锋械：选择第一名角色交出的装备").set("scoreFirst", first).set("ai", b => -get.equipValue(b.link, get.event().scoreFirst)).forResult()).cards?.[0];
 			if (!firstCard) return;
 			const blocked = !second.canEquip(firstCard, false);
-			const picked = await player.choosePlayerCard(second, "e", true).set("prompt", "锋械：选择第二名角色交出的装备").set("filterButton", button => !blocked || get.subtype(button.link) === get.subtype(firstCard)).set("ai", b => get.equipValue(b.link, player)).forResult();
+			const picked = await player.choosePlayerCard(second, "e", true).set("prompt", "锋械：选择第二名角色交出的装备").set("requiredSlot", blocked ? get.subtype(firstCard) : null)
+				.set("filterButton", button => !get.event().requiredSlot || get.subtype(button.link) === get.event().requiredSlot).set("ai", b => get.equipValue(b.link, get.player())).forResult();
 			const secondCard = picked.cards?.[0];
 			if (!secondCard || secondCard === firstCard) return;
 			await game.loseAsync({
@@ -558,7 +575,7 @@ export default {
 			const other = first === player ? second : second === player ? first : null;
 			if (!other?.isIn()) return;
 			const queue = game.filterPlayer(current => current === other || other.inline(current));
-			const control = queue.length > 1 ? await player.chooseControl("该角色", "其队列").set("prompt", "锋械：视为使用【杀】").set("ai", () => Number(queue.some(t => t !== other && get.effect(t, { name: "sha" }, player, player) > 0) && queue.every(t => t === player || get.effect(t, { name: "sha" }, player, player) >= 0))).forResult("control") : "该角色";
+			const control = queue.length > 1 ? await player.chooseControl("该角色", "其队列").set("prompt", "锋械：视为使用【杀】").set("scoreQueue", queue).set("scoreOther", other).set("ai", () => Number(get.event().scoreQueue.some(t => t !== get.event().scoreOther && get.effect(t, { name: "sha" }, get.player(), get.player()) > 0) && get.event().scoreQueue.every(t => t === get.player() || get.effect(t, { name: "sha" }, get.player(), get.player()) >= 0))).forResult("control") : "该角色";
 			const shaTargets = (control === "其队列" ? queue : [other]).filter(current => current !== player && player.canUse({ name: "sha" }, current, false));
 			if (shaTargets.length) await player.useCard({ name: "sha", isCard: true }, shaTargets, false);
 		},
@@ -664,7 +681,8 @@ async function inspectAndTrim(player, target) {
 	if (target.countCards("h")) await player.viewHandcards(target);
 	for (const suit of ["spade", "club"]) {
 		if (!target.countCards("h", { suit })) continue;
-		const result = await player.discardPlayerCard(target, "h", `尚义：可以弃置一张${get.translation(suit)}手牌`).set("filterButton", button => get.suit(button.link) === suit).forResult();
+		const result = await player.discardPlayerCard(target, "h", `尚义：可以弃置一张${get.translation(suit)}手牌`).set("requiredSuit", suit)
+			.set("filterButton", button => get.suit(button.link) === get.event().requiredSuit).forResult();
 		if (!result?.bool) continue;
 	}
 }

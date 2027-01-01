@@ -154,7 +154,7 @@ const skills = {
 		trigger: { player: "phaseUseBegin" },
 		async content(e, t, p) {
 			const choices = Array.from({ length: p.hp + 1 }, (_, n) => String(n));
-			const loss = (await p.chooseControl(choices).set("prompt", "泰然：失去多少点体力？").set("ai", () => Number(p.hp > 2)).forResult()).index;
+			const loss = (await p.chooseControl(choices).set("prompt", "泰然：失去多少点体力？").set("ai", () => Number(get.player().hp > 2)).forResult()).index;
 			if (loss > 0) await p.loseHp(loss);
 			if (!p.isIn()) return;
 			const n = p.getDamagedHp();
@@ -237,7 +237,8 @@ const skills = {
 			if (x === p) {
 				const pending = pendingAdaptations(t).length > 0;
 				ok = await p.chooseToDiscard("通法：弃置一张牌并无视条件应变", "he")
-					.set("ai", card => pending || get.value(card, p) < 0 ? get.unuseful(card) : 0)
+					.set("scorePending", pending)
+					.set("ai", card => get.event().scorePending || get.value(card, get.player()) < 0 ? get.unuseful(card) : 0)
 					.forResultBool();
 			} else {
 				ok = await x.chooseToGive(p, "he", "通法：交给贾充一张牌并无视条件应变").forResultBool();
@@ -249,10 +250,11 @@ const skills = {
 		},
 	},
 	beishi: {
+		scoreCard: deflectCost,
 		trigger: { target: "useCardToTarget" }, direct: true,
 		filter: (e, p) => e.player !== p && e.targets.length === 1 && (e.card.name === "sha" || get.type2(e.card) === "trick") && p.hasCard(c => get.type2(c) === get.type2(e.card), "he"),
 		async content(e, t, p) {
-			if (!await p.chooseToDiscard("悖弑：弃置同类别牌并取消目标", "he", c => get.type2(c) === get.event().kind).set("kind", get.type2(t.card)).set("use", t).set("ai", deflectCost).forResultBool()) return;
+			if (!await p.chooseToDiscard("悖弑：弃置同类别牌并取消目标", "he", c => get.type2(c) === get.event().kind).set("kind", get.type2(t.card)).set("use", t).set("ai", c => lib.skill.gz_hanjin_jin_beishi.scoreCard(c)).forResultBool()) return;
 			p.logSkill(e.name);
 			t.targets.remove(p);
 			t.getParent().triggeredTargets2?.remove(p);
@@ -280,7 +282,7 @@ const skills = {
 			game.setNature(t.card, "ice");
 			p.when({ global: "useCardAfter" }).filter(u => u === t).step(async () => {
 				if (!damageBy(t).length) {
-					const targets = await p.chooseTarget("柔克：横置或重置至多两名角色", [1, 2]).set("ai", x => (x.isLinked() ? 1 : -1) * get.attitude(p, x)).forResultTargets();
+					const targets = await p.chooseTarget("柔克：横置或重置至多两名角色", [1, 2]).set("ai", x => (x.isLinked() ? 1 : -1) * get.attitude(get.player(), x)).forResultTargets();
 					for (const x of targets || []) await x.link();
 				}
 			});
@@ -304,9 +306,12 @@ const skills = {
 		},
 	},
 	shiren: {
+		legalTarget(_, p, x) {
+			return x !== p && (p.identity === "unknown" || x.identity === "unknown" || !same(p, x)) && x.countCards("h");
+		},
 		trigger: { player: "phaseZhunbeiBegin" }, direct: true,
 		async content(e, t, p) {
-			const targets = await p.chooseTarget("识人：选择至多三名其他势力角色", [1, 3], (_, p, x) => x !== p && (p.identity === "unknown" || x.identity === "unknown" || !same(p, x)) && x.countCards("h")).set("ai", x => -get.attitude(p, x)).forResultTargets();
+			const targets = await p.chooseTarget("识人：选择至多三名其他势力角色", [1, 3], (_, p, x) => lib.skill.gz_hanjin_jin_shiren.legalTarget(_, p, x)).set("ai", x => -get.attitude(get.player(), x)).forResultTargets();
 			if (!targets?.length) return;
 			p.logSkill(e.name, targets);
 			const chosen = [];
@@ -335,10 +340,11 @@ const skills = {
 		},
 	},
 	xuxia: {
+		scoreCard: aidCost,
 		trigger: { global: "damageEnd" }, usable: 1, direct: true,
 		filter: (e, p) => e.player.isIn() && shown(e.player) < shown(p) && p.countCards("he") >= 2,
 		async content(e, t, p) {
-			if (await p.chooseToGive(t.player, "he", 2, "恤下：交给其两张牌并摸两张牌").set("recipient", t.player).set("ai", aidCost).forResultBool()) {
+			if (await p.chooseToGive(t.player, "he", 2, "恤下：交给其两张牌并摸两张牌").set("recipient", t.player).set("ai", c => lib.skill.gz_hanjin_jin_xuxia.scoreCard(c)).forResultBool()) {
 				p.logSkill(e.name, t.player);
 				await p.draw(2);
 			} else p.storage.counttrigger[e.name]--;
@@ -424,7 +430,7 @@ const skills = {
 		async content(e, t, p) {
 			const draw = p.getDamagedHp() - p.countCards("h");
 			if (canIceSlash(p, t.player)) {
-				const cards = await p.chooseCard("伤逝：将手牌当冰杀使用", "h", [1, Infinity], draw <= 0).set("ai", c => draw > 0 ? -1 : 6 - get.value(c)).forResultCards();
+				const cards = await p.chooseCard("伤逝：将手牌当冰杀使用", "h", [1, Infinity], draw <= 0).set("scoreDraw", draw).set("ai", c => get.event().scoreDraw > 0 ? -1 : 6 - get.value(c)).forResultCards();
 				if (cards?.length) {
 					await p.useCard({ name: "sha", nature: "ice" }, cards, t.player, false);
 					return;
@@ -477,23 +483,24 @@ const skills = {
 				else await p.gainPlayerCard(x, "h", true);
 			}
 			if (choices.size === 2) {
-				const [x] = await p.chooseTarget("果毅：对其中一名角色造成1点伤害", (_, p, x) => get.event().list.includes(x)).set("list", e.targets).set("ai", x => get.damageEffect(x, p, p)).forResultTargets() || [];
+				const [x] = await p.chooseTarget("果毅：对其中一名角色造成1点伤害", (_, p, x) => get.event().list.includes(x)).set("list", e.targets).set("ai", x => get.damageEffect(x, get.player(), get.player())).forResultTargets() || [];
 				if (x) await x.damage(p);
 			}
 		},
 	},
 	ciwei: {
+		scoreCard: counterCost,
 		// useCard2 已完成应变增减目标。留在 useCard 统一写入 excluded，不取消原目标。
 		trigger: { global: "useCard" }, direct: true,
 		filter: (e, p) => e.player !== p && e.player === _status.currentPhase &&
 			e.player.getHistory("useCard")[1] === e && p.countDiscardableCards(p, "he"),
 		async content(e, t, p) {
-			if (!await p.chooseToDiscard("慈威：弃置一张牌", "he").set("use", t).set("ai", counterCost).forResultBool()) return;
+			if (!await p.chooseToDiscard("慈威：弃置一张牌", "he").set("use", t).set("ai", c => lib.skill.gz_hanjin_jin_ciwei.scoreCard(c)).forResultBool()) return;
 			p.logSkill(e.name);
 			if (["basic", "trick"].includes(get.type(t.card))) {
 				if (!t.targets?.length) return;
 				const targets = await p.chooseTarget("慈威：令此牌对任意名目标无效", [1, t.targets.length], (_, p, x) => get.event().list.includes(x))
-					.set("list", t.targets).set("ai", x => -get.effect(x, t.card, t.player, p)).forResultTargets();
+					.set("list", t.targets).set("scoreSource", t.player).set("scoreCard", t.card).set("ai", x => -get.effect(x, get.event().scoreCard, get.event().scoreSource, get.player())).forResultTargets();
 				if (targets?.length) t.excluded.addArray(targets);
 			} else if (!t.player.isLinked()) await t.player.link(true);
 		},
@@ -529,7 +536,7 @@ const skills = {
 				async content(e, t, p) {
 					const list = damageBy(t).map(d => d.player);
 					const targets = await p.chooseTarget("乘流：横置受到伤害的角色", [1, Infinity], (c, p, x) => get.event().list.includes(x) && !x.isLinked())
-					.set("list", list).set("ai", x => lib.skill.gz_hanjin_jin_chengliu.linkScore(get.player(), x)).forResultTargets();
+						.set("list", list).set("ai", x => lib.skill.gz_hanjin_jin_chengliu.linkScore(get.player(), x)).forResultTargets();
 					if (!targets?.length) return;
 					p.logSkill("gz_hanjin_jin_chengliu", targets);
 					for (const x of targets) await x.link(true);
@@ -661,7 +668,7 @@ const skills = {
 			}
 			if (fired(x)) {
 				const [target] = await p.chooseTarget("腹心死士：视为使用杀", (_, p, y) => get.event().actor.inRange(y) && p.canUse({ name: "sha" }, y, false))
-					.set("actor", x).set("ai", y => get.guozhanAttackScore(p, y)).forResultTargets() || [];
+					.set("actor", x).set("ai", y => get.guozhanAttackScore(get.player(), y)).forResultTargets() || [];
 				if (target) await p.useCard({ name: "sha", isCard: true }, target, false);
 			}
 		},

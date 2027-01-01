@@ -33,7 +33,8 @@ async function inspect(owner, who, compare, seen) {
 		return;
 	}
 	const { cards } = await owner.chooseCard("h", "近宠：" + get.translation(who) + "的拼点牌是" + get.translation(original) + "，可选择一张手牌替换")
-		.set("ai", c => compareSwap(owner, who, seen.get(who), points, c)).forResult();
+		.set("scoreWho", who).set("scoreSeen", seen.get(who)).set("scorePoints", points)
+		.set("ai", c => lib.skill.gz_bq_jinchong.scoreCard(c)).forResult();
 	if (!cards?.length) return;
 	const card = cards[0];
 	seen.set(who, get.number(card, owner));
@@ -92,6 +93,9 @@ function partners(player) {
 
 const skills = {
 	jinchong: {
+		scoreCard(c) {
+			return compareSwap(get.player(), get.event().scoreWho, get.event().scoreSeen, get.event().scorePoints, c);
+		},
 		trigger: { global: "compareCardShowBefore" }, direct: true,
 		filter: (e, p) => participants(e, p).length > 0,
 		async content(event, trigger, player) {
@@ -126,12 +130,16 @@ const skills = {
 		},
 	},
 	shanglian: {
+		scoreTarget(candidate) {
+			const { player, user, incoming } = get.event();
+			return comparePartner(player, user, candidate, incoming);
+		},
 		trigger: { target: "useCardToTargeted" }, direct: true,
 		filter: e => damageCard(e.card) && game.hasPlayer(t => t.isDamaged() && t.canCompare(e.player)),
 		async content(event, trigger, player) {
 			const source = trigger.player;
 			const other = await player.chooseTarget(get.prompt2("gz_bq_shanglian"), (_, p, t) => t.isDamaged() && t.canCompare(get.event().user))
-				.set("user", source).set("ai", t => comparePartner(player, source, t, trigger)).forResult("targets");
+				.set("user", source).set("incoming", (trigger.getParent().baseDamage || 1) + (trigger.getParent().customArgs?.[player.playerid]?.extraDamage || 0)).set("ai", candidate => lib.skill.gz_bq_shanglian.scoreTarget(candidate)).forResult("targets");
 			if (!other?.length) return;
 			const [target] = other;
 			player.logSkill("gz_bq_shanglian", [target, source]);
@@ -140,6 +148,9 @@ const skills = {
 		},
 	},
 	xinggong: {
+		scoreActivation() {
+			return safeLink(get.player(), get.event().scorePlayer);
+		},
 		enable: "phaseUse", usable: 1,
 		filter: (e, p) => p.isLinked() || game.hasPlayer(t => ally(p, t) && !t.isLinked()),
 		async content(event, trigger, player) {
@@ -153,7 +164,8 @@ const skills = {
 			for (const current of game.filterPlayer(t => ally(player, t)).sortBySeat()) {
 				if (!player.isIn() || !current.isIn() || current.isLinked()) continue;
 				const yes = await current.chooseBool("兴宫：是否横置并与" + get.translation(player) + "各摸一张牌？")
-					.set("ai", () => safeLink(current, player)).forResultBool();
+					.set("scorePlayer", player)
+					.set("ai", () => lib.skill.gz_bq_xinggong.scoreActivation()).forResultBool();
 				if (!yes) continue;
 				await current.link(true);
 				await current.draw();
@@ -171,12 +183,15 @@ const skills = {
 		},
 	},
 	huikuo: {
+		scoreTarget(t) {
+			return recoveryTarget(get.player(), t);
+		},
 		trigger: { global: "phaseEnd" }, direct: true,
 		filter: (e, p) => game.filterPlayer2(t => ally(p, t))
 			.flatMap(t => t.getHistory("damage")).reduce((n, d) => n + d.num, 0) >= 2,
 		async content(event, trigger, player) {
 			const targets = await player.chooseTarget(get.prompt2("gz_bq_huikuo"), () => true)
-				.set("ai", t => recoveryTarget(player, t)).forResult("targets");
+				.set("ai", t => lib.skill.gz_bq_huikuo.scoreTarget(t)).forResult("targets");
 			if (!targets?.length) return;
 			const [who] = targets;
 			player.logSkill("gz_bq_huikuo", who);
@@ -186,18 +201,25 @@ const skills = {
 		},
 	},
 	xiansi: {
+		scoreTarget(t) {
+			return inverseChoice(get.player(), t, ui.selected.targets);
+		},
+		scoreButton(b) {
+			return inverseCard(get.player(), get.event().scoreCurrent, b.link);
+		},
 		trigger: { player: "phaseZhunbeiBegin" }, direct: true,
 		filter: (e, p) => game.hasPlayer(t => t.countCards("he")),
 		async content(event, trigger, player) {
 			// 一次选定全部目标。牌进入“逆”后，只调整已选角色的取牌偏好。
 			const targets = await player.chooseTarget(get.prompt2(inverse), [1, 2], (_, p, t) => t.countCards("he"))
-				.set("ai", t => inverseChoice(player, t, ui.selected.targets)).forResult("targets");
+				.set("ai", t => lib.skill.gz_bq_xiansi.scoreTarget(t)).forResult("targets");
 			if (!targets?.length) return;
 			player.logSkill(inverse, targets);
 			for (const current of targets.sortBySeat()) {
 				if (!player.isIn() || !current.isIn() || !current.countCards("he")) continue;
 				const { cards } = await player.choosePlayerCard(current, "he", true)
-					.set("ai", b => inverseCard(player, current, b.link)).forResult();
+					.set("scoreCurrent", current)
+					.set("ai", b => lib.skill.gz_bq_xiansi.scoreButton(b)).forResult();
 				if (cards?.length) await player.addToExpansion(cards, "give", current).gaintag.add(inverse);
 			}
 		},
@@ -242,6 +264,18 @@ const skills = {
 		},
 	},
 	canshi: {
+		legalTarget(_, p, t) {
+			return canTakeTwo(t, p);
+		},
+		scoreTarget(t) {
+			return canshiLoop(get.player(), get.player(), t)?.streak >= 4 ? 0 : drawReplacement(get.player(), t, get.event().scoreAmount);
+		},
+		scoreActivation() {
+			return !(canshiLoop(get.event().scorePlayer, get.player(), get.event().scorePlayer)?.streak >= 4) && acceptDraw(get.player(), get.event().scorePlayer, get.event().scoreAmount);
+		},
+		scoreButton(b) {
+			return drawButton(get.player(), get.event().scoreTarget, b.link);
+		},
 		trigger: { global: "drawBefore" }, direct: true,
 		filter(e, p) {
 			if (e.num <= 0 || !e.player.isIn()) return false;
@@ -251,19 +285,20 @@ const skills = {
 		async content(event, trigger, player) {
 			const actor = trigger.player, self = actor === player;
 			let target = player;
-			const looping = candidate => canshiLoop(player, actor, candidate)?.streak >= 4;
 			if (self) {
-				const targets = await actor.chooseTarget("残蚀：放弃本次摸牌，改为获得一名其他角色区域内两张牌", (_, p, t) => canTakeTwo(t, p))
-					.set("ai", t => looping(t) ? 0 : drawReplacement(actor, t, trigger.num)).forResult("targets");
+				const targets = await actor.chooseTarget("残蚀：放弃本次摸牌，改为获得一名其他角色区域内两张牌", (_, p, t) => lib.skill.gz_bq_canshi.legalTarget(_, p, t))
+					.set("scoreAmount", trigger.num)
+					.set("ai", t => lib.skill.gz_bq_canshi.scoreTarget(t)).forResult("targets");
 				if (!targets?.length) return;
 				target = targets[0];
 			} else if (!(await actor.chooseBool("残蚀：改为获得" + get.translation(player) + "区域内两张牌？")
-				.set("ai", () => !looping(player) && acceptDraw(actor, player, trigger.num)).forResultBool())) return;
+				.set("scorePlayer", player).set("scoreAmount", trigger.num)
+				.set("ai", () => lib.skill.gz_bq_canshi.scoreActivation()).forResultBool())) return;
 			const attempt = canshiLoop(player, actor, target);
 			player.addTempSkill(self ? "gz_bq_canshi_self" : "gz_bq_canshi_other", "roundStart");
 			player.logSkill("gz_bq_canshi", self ? target : actor);
 			trigger.cancel();
-			const gain = actor.gainPlayerCard(target, "hej", 2, true).set("ai", b => drawButton(actor, target, b.link));
+			const gain = actor.gainPlayerCard(target, "hej", 2, true).set("scoreTarget", target).set("ai", b => lib.skill.gz_bq_canshi.scoreButton(b));
 			await gain;
 			recordCanshiTransfer(player, attempt, gain.done?.cards?.filter(card => actor.getCards("he").includes(card)));
 		},
@@ -273,13 +308,16 @@ const skills = {
 		forced: true, locked: true,
 	},
 	neifa: {
+		scoreCard(c) {
+			return neifaDiscard(get.player(), c);
+		},
 		trigger: { player: "phaseUseBegin" },
 		check: (e, p) => startNeifa(p),
 		async content(event, trigger, player) {
 			await player.draw();
 			if (!player.countCards("he")) return;
 			const cards = await player.chooseToDiscard("he", true, "内伐：弃置基本牌走基本牌路线，弃置其他牌走非基本牌路线")
-				.set("ai", c => neifaDiscard(player, c)).forResult("cards");
+				.set("ai", c => lib.skill.gz_bq_neifa.scoreCard(c)).forResult("cards");
 			if (!cards?.length) return;
 			const key = basic(cards[0]) ? "gz_bq_neifa_basic" : "gz_bq_neifa_other";
 			player.addTempSkill(key);
@@ -297,7 +335,7 @@ const skills = {
 					const other = await player.chooseTarget("内伐：可额外指定一名桃的目标", (_, p, t) => {
 						const use = get.event().use;
 						return !use.targets.includes(t) && t.isDamaged() && lib.filter.targetEnabled2(use.card, p, t);
-					}).set("use", trigger).set("ai", t => get.recoverEffect(t, player, player)).forResult("targets");
+					}).set("use", trigger).set("ai", t => get.recoverEffect(t, get.player(), get.player())).forResult("targets");
 					if (other?.length) trigger.targets.add(other[0]);
 				},
 				charlotte: true, marktext: "基", intro: { content: "只能使用基本牌，基本牌目标上限、次数上限和攻击范围各加一" },
@@ -334,7 +372,7 @@ const skills = {
 						return;
 					}
 					const targets = await player.chooseTarget("内伐：选择保留的两个目标", 2, true, (c, p, t) => get.event().allowed.includes(t))
-						.set("allowed", trigger.targets.slice()).set("ai", t => get.effect(t, trigger.card, player, player)).forResult("targets");
+						.set("allowed", trigger.targets.slice()).set("scoreCard", trigger.card).set("ai", t => get.effect(t, get.event().scoreCard, get.player(), get.player())).forResult("targets");
 					trigger.targets = trigger.targets.filter(t => targets.includes(t));
 				},
 			},
@@ -371,7 +409,7 @@ const skills = {
 					const cards = damageChoices(player);
 					if (!cards.length) return;
 					const choice = await player.chooseButton(["凌夺：将一张伤害牌当所选牌使用", [cards, "vcard"]])
-						.set("ai", b => player.getUseValue({ name: b.link[2], nature: b.link[3] })).forResult("links");
+						.set("ai", b => get.player().getUseValue({ name: b.link[2], nature: b.link[3] })).forResult("links");
 					if (!choice?.length) return;
 					const [, , name, nature] = choice[0];
 					const card = { name, nature, isCard: true };

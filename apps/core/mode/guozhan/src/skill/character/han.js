@@ -363,7 +363,7 @@ const skills = {
 				.chooseTarget("选择与收牌者拼点的角色", true, (_card, player, target) => target !== player && get.event("recipient").canCompare(target))
 				.set("recipient", recipient)
 				.set("hanMizhaoScores", scores)
-				.set("ai", target => get.event("hanMizhaoScores")[target.playerid] || (attitudeOf(get.player(), target) < 0 ? 0.1 : -10))
+				.set("ai", target => get.event("hanMizhaoScores")[target.playerid] || (get.guozhanAttitudeOf(get.player(), target) < 0 ? 0.1 : -10))
 				.forResult();
 			if (!targets?.length) return;
 			const opponent = targets[0];
@@ -466,7 +466,7 @@ const skills = {
 				async cost(event, _trigger, player) {
 					event.result = await player
 						.chooseTarget("滔乱：选择至多三名角色，各展示并交给你一张手牌", [1, 3], (_card, player, target) => player.getStorage("gz_han_taoluan_used").includes(target) && target.countCards("h"))
-						.set("ai", target => -attitudeOf(get.player(), target))
+						.set("ai", target => -get.guozhanAttitudeOf(get.player(), target))
 						.forResult();
 				},
 				async content(event, _trigger, player) {
@@ -489,11 +489,12 @@ const skills = {
 					if (player.name2 && !player.isUnseen(1)) options.push("副将");
 					if (!options.length) return;
 					const { control } = await player.chooseControl(options).set("prompt", "滔乱：暗置一张武将牌")
+						.set("scoreOptions", options)
 						.set("ai", () => {
 							// 暗置张让能重开滔乱，并保留另一槽当前生效的技能。
 							const name = "gz_han_zhangrang";
-							if (options.length !== 2 || game.checkMod(player, name, "unchanged", "guozhanRevealEnabled", player) === false) return 0;
-							return player.name2 === name ? 1 : 0;
+							if (get.event().scoreOptions.length !== 2 || game.checkMod(get.player(), name, "unchanged", "guozhanRevealEnabled", get.player()) === false) return 0;
+							return get.player().name2 === name ? 1 : 0;
 						}).forResult();
 					await player.hideCharacter(control === "主将" ? 0 : 1);
 				},
@@ -769,7 +770,7 @@ const skills = {
 			event.result = await player
 				.chooseTarget("谋溃：选择此【杀】的一名目标", (_card, _player, target) => get.event("shaTargets").includes(target))
 				.set("shaTargets", trigger.targets.slice())
-				.set("ai", target => -attitudeOf(get.player(), target))
+				.set("ai", target => -get.guozhanAttitudeOf(get.player(), target))
 				.forResult();
 		},
 		async content(event, trigger, player) {
@@ -783,11 +784,11 @@ const skills = {
 				? target.getCards("e", card => get.subtype(card) === "equip1" && !get.info(card).onLose &&
 					get.equipValueNumber(card) > 0 && lib.filter.canBeDiscarded(card, player, target))
 				: [];
-			const { control } = await player.chooseControl(options).set("ai", () => weapons.length ? 2 : 0).forResult();
+			const { control } = await player.chooseControl(options).set("scoreOptionCount", weapons.length).set("ai", () => get.event().scoreOptionCount ? 2 : 0).forResult();
 			if (control !== "弃置其一张牌") await player.draw();
 			if (control !== "摸一张牌" && target.countDiscardableCards(player, "he")) {
 				const discard = player.discardPlayerCard(target, "he", true);
-				if (control === "两项都做" && weapons.length) discard.set("ai", button => weapons.includes(button.link) ? get.equipValueNumber(button.link) : 0);
+				if (control === "两项都做" && weapons.length) discard.set("scoreWeapons", weapons).set("ai", button => get.event().scoreWeapons.includes(button.link) ? get.equipValueNumber(button.link) : 0);
 				await discard;
 			}
 			if (control === "两项都做") {
@@ -809,13 +810,16 @@ const skills = {
 		},
 	},
 	chengzhao: {
+		scoreTarget(target) {
+			return canRiskCompare(get.player()) ? -get.guozhanAttitudeOf(get.player(), target) : 0;
+		},
 		audio: "chengzhao",
 		trigger: { global: "phaseEnd" },
 		filter: (_event, player) => hadCardsThisTurn(player) >= 2 && game.hasPlayer(other => player.canCompare(other)),
 		async cost(event, _trigger, player) {
 			event.result = await player
 				.chooseTarget("承诏：选择一名角色拼点", (_card, player, target) => player.canCompare(target))
-				.set("ai", target => canRiskCompare(player) ? -attitudeOf(player, target) : 0)
+				.set("ai", target => lib.skill.gz_han_chengzhao.scoreTarget(target))
 				.forResult();
 		},
 		async content(event, _trigger, player) {
@@ -892,7 +896,7 @@ const skills = {
 				.chooseTarget("诀别：选择一名与唐姬同势力的角色", (_card, dying, target) => target !== dying && target.isFriendOf(get.event("tangji")))
 				.set("tangji", player)
 				.set("forceDie", true)
-				.set("ai", target => attitudeOf(get.player(), target))
+				.set("ai", target => get.guozhanAttitudeOf(get.player(), target))
 				.forResult();
 			if (!player.isIn() || !targets?.length) return;
 			const target = targets[0];
@@ -906,17 +910,18 @@ const skills = {
 		},
 	},
 	zhudian: {
+		scoreCard(card) {
+			const name = get.name(card, get.player());
+			const response = { sha: "shan", wanjian: "shan", nanman: "sha", juedou: "sha" }[get.event().scoreName];
+			if ((name === response || name === "tao" || name === "jiu" && get.player().hp <= 1) && get.player().countCards("hs", name) === 1) return 0;
+			const keepsSet = botongSet(get.player(), get.player().getCards("he").filter(c => c !== card)).length;
+			return 10 + (keepsSet ? 3 : 0) - get.value(card, get.player());
+		},
 		audio: "bizhuan",
 		trigger: { target: "useCardToTargeted" },
 		filter: (event, player) => event.player !== player && get.color(event.card, event.player) === "black" && player.hasCard(card => player.canRecast(card), "he"),
 		async cost(event, trigger, player) {
-			event.result = await player.chooseCard("he", "铸典：重铸一张牌", card => get.player().canRecast(card)).set("ai", card => {
-				const name = get.name(card, player);
-				const response = { sha: "shan", wanjian: "shan", nanman: "sha", juedou: "sha" }[trigger.card.name];
-				if ((name === response || name === "tao" || name === "jiu" && player.hp <= 1) && player.countCards("hs", name) === 1) return 0;
-				const keepsSet = botongSet(player, player.getCards("he").filter(c => c !== card)).length;
-				return 10 + (keepsSet ? 3 : 0) - get.value(card, player);
-			}).forResult();
+			event.result = await player.chooseCard("he", "铸典：重铸一张牌", card => get.player().canRecast(card)).set("scoreName", trigger.card.name).set("ai", card => lib.skill.gz_han_zhudian.scoreCard(card)).forResult();
 		},
 		async content(event, _trigger, player) {
 			const recast = player.recast(event.cards);
@@ -985,7 +990,7 @@ const skills = {
 				async cost(event, _trigger, player) {
 					event.result = await player
 						.chooseTarget("博通：可以将材料交给另一名角色", lib.filter.notMe)
-						.set("ai", target => attitudeOf(get.player(), target))
+						.set("ai", target => get.guozhanAttitudeOf(get.player(), target))
 						.forResult();
 				},
 				async content(event, trigger) {
@@ -1116,7 +1121,7 @@ const skills = {
 		async cost(event, _trigger, player) {
 			event.result = await player
 				.chooseTarget("威屯：跳过弃牌阶段，选择【桃园结义】和【五谷丰登】的目标", [1, Infinity])
-				.set("ai", target => attitudeOf(get.player(), target))
+				.set("ai", target => get.guozhanAttitudeOf(get.player(), target))
 				.forResult();
 		},
 		async content(event, trigger, player) {
@@ -1217,7 +1222,7 @@ const skills = {
 					const opponent = compare.compareTarget;
 					const score = lib.skill.gz_han_kannan.compareCardScore(actor, opponent, card);
 					const rank = get.number(card, actor) || 0;
-					const tieBreak = attitudeOf(actor, opponent) > 0 ? -rank : rank;
+					const tieBreak = get.guozhanAttitudeOf(actor, opponent) > 0 ? -rank : rank;
 					return score + (tieBreak - get.value(card, actor) * 0.5) / 1000;
 				}
 				return get.number(card, actor) - get.value(card, actor) * 0.5;

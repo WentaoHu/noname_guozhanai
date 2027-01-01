@@ -827,8 +827,8 @@ export default {
 						const vals = cards.reduce((sum, card) => {
 							return sum + get.value(card, target);
 						}, 0);
-						if (target != player && target.countCards("h") + cards.length > player.countCards("h")) {
-							return vals + get.damageEffect(target, player, player);
+						if (target != get.player() && target.countCards("h") + cards.length > get.player().countCards("h")) {
+							return vals + get.damageEffect(target, get.player(), get.player());
 						}
 						return vals;
 					},
@@ -1441,7 +1441,7 @@ export default {
 			});
 			if (cards2.length) {
 				player.chooseButton(["陈见：" + (event.goon ? "是否" : "请") + "使用其中一张牌" + (event.goon ? "？" : ""), cards2], !event.goon).set("ai", function (button) {
-					return player.getUseValue(button.link);
+					return get.player().getUseValue(button.link);
 				});
 			} else {
 				event.finish();
@@ -2797,6 +2797,7 @@ export default {
 					.set("prompt", "排异")
 					.set("choiceList", ["执行此军令，然后" + str + "摸" + cnNum + "张牌并将一张“权”置入弃牌堆", "不执行此军令，然后" + str + "可以对至多" + cnNum + "名与你势力相同的角色各造成1点伤害并移去等量的“权”"])
 					.set("ai", () => {
+						const { orderSource: player, orderName: junling, orderTargets: targets, player: target } = get.event();
 						const all = Math.max(1, Math.min(player.maxHp, player.getExpansions("fakequanji").length));
 						const effect = get.junlingEffect(player, junling, target, targets, target);
 						const eff1 = effect + get.effect(player, { name: "draw" }, player, target) * all;
@@ -5269,7 +5270,7 @@ export default {
 				.set("ai", function (target) {
 					var aim = _status.event.aim;
 					var cards = target.getCards("hs", function (card) {
-						return target.canUse(card, aim, false) && get.effect(aim, card, target, player) > 0 && get.effect(aim, card, target, target) > 0;
+						return target.canUse(card, aim, false) && get.effect(aim, card, target, get.player()) > 0 && get.effect(aim, card, target, target) > 0;
 					});
 					if (cards.length) {
 						return cards.some(card => get.tag(card, "damage")) ? 2 : 1;
@@ -6422,8 +6423,8 @@ export default {
 					.set("prompt", "鸿举")
 					.set("choiceList", ["执行该军令", "不执行该军令，且被“调虎离山”化"])
 					.set("ai", function () {
-						var evt = _status.event.getParent(2);
-						return get.junlingEffect(evt.player, evt.junling, evt.current, evt.targets, evt.current) > 0 ? 0 : 1;
+						const choice = get.event();
+						return get.junlingEffect(choice.orderSource, choice.orderName, choice.player, choice.orderTargets, choice.player) > 0 ? 0 : 1;
 					});
 			} else {
 				event.goto(4);
@@ -8628,7 +8629,7 @@ export default {
 					for (var i of group) {
 						if (
 							game.hasPlayer(function (current) {
-								return player.inRange(current) && current.identity == i;
+								return get.player().inRange(current) && current.identity == i;
 							})
 						) {
 							return 1 + Math.random();
@@ -9934,18 +9935,18 @@ export default {
 	},
 	//诸葛恪
 	gzduwu: {
-		orderTarget(player, performer) {
-			return x => duwuRisk(player, x) ? -100 : get.damageEffect(x, performer, player);
+		orderRisk: duwuRisk,
+		scoreVictim(x) {
+			const player = get.player();
+			return duwuRisk(player, x) ? -100 : get.damageEffect(x, get.event().orderPerformer, player);
 		},
-		chooseOrder(player, targets) {
-			const risk = targets.some(x => duwuRisk(player, x));
-			return button => {
-				const order = button.link[2];
-				// 两张都危险时优先军令一，仍可另选伤害对象。
-				if (risk && order === "junling3") return -100;
-				if (risk && order === "junling1") return -90;
-				return get.junlingEffect(player, order, targets[0], [], player);
-			};
+		scoreOrder(button) {
+			const { orderRisk, orderPerformer, player } = get.event();
+			const order = button.link[2];
+			// 两张都危险时优先军令一，仍可另选伤害对象。
+			if (orderRisk && order === "junling3") return -100;
+			if (orderRisk && order === "junling1") return -90;
+			return get.junlingEffect(player, order, orderPerformer, [], player);
 		},
 		limited: true,
 		audio: 2,
@@ -9989,14 +9990,13 @@ export default {
 		selectCard: [0, 1],
 		multitarget: true,
 		multiline: true,
-		// StepCompiler rebuilds content without module bindings. Keep this callback
-		// beside chooseOrder so it can resolve the decision adapter at response time.
+		// 客机只有选择事件的直接父事件，军令评分只读取该层。
 		respondOrder() {
-			const evt = _status.event.getParent(2);
-			const junlingEff = get.junlingEffect(evt.player, evt.junling, evt.current, evt.targets, evt.current);
-			const damageEff = get.damageEffect(evt.current, evt.player, evt.current);
-			const attitudeSelf = attitudeOf(evt.current, evt.current);
-			const drawEff = get.effect(evt.player, { name: "draw" }, evt.player, evt.current);
+			const evt = get.event();
+			const junlingEff = get.junlingEffect(evt.orderSource, evt.orderName, evt.player, evt.orderTargets, evt.player);
+			const damageEff = get.damageEffect(evt.player, evt.orderSource, evt.player);
+			const attitudeSelf = get.guozhanAttitudeOf(evt.player, evt.player);
+			const drawEff = get.effect(evt.orderSource, { name: "draw" }, evt.orderSource, evt.player);
 
 			return junlingEff > damageEff / attitudeSelf + drawEff ? 0 : 1;
 		},
@@ -10009,8 +10009,9 @@ export default {
 			game.delayx();
 			player.chooseJunlingFor(event.players[0])
 				.set("prompt", "为所有目标角色选择军令牌")
-				.set("junlingAI", lib.skill.gzduwu.chooseOrder(player, event.players))
-				.set("junlingTargetAI", lib.skill.gzduwu.orderTarget(player, event.players[0]));
+				.set("orderRisk", event.players.some(x => lib.skill.gzduwu.orderRisk(player, x)))
+				.set("junlingAI", button => lib.skill.gzduwu.scoreOrder(button))
+				.set("junlingTargetAI", x => lib.skill.gzduwu.scoreVictim(x));
 			"step 1";
 			event.junling = result.junling;
 			event.targets = result.targets;
@@ -10024,7 +10025,7 @@ export default {
 					.chooseJunlingControl(player, event.junling, targets)
 					.set("prompt", "黩武")
 					.set("choiceList", ["执行该军令", "不执行该军令并受到1点伤害"])
-					.set("ai", lib.skill.gzduwu.respondOrder);
+					.set("ai", () => lib.skill.gzduwu.respondOrder());
 			} else {
 				event.goto(4);
 			}
@@ -10789,11 +10790,7 @@ export default {
 				.set("prompt", "劝进")
 				.set("choiceList", ["执行该军令，然后" + str + "摸一张牌", "不执行该军令，然后其将手牌摸至与全场最多相同"])
 				.set("ai", function () {
-					var evt = _status.event.getParent(2),
-						player = evt.target,
-						source = evt.player,
-						junling = evt.junling,
-						targets = evt.targets;
+					const { player, orderSource: source, orderName: junling, orderTargets: targets } = get.event();
 					var num = 0;
 					game.countPlayer(function (current) {
 						var num2 = current.countCards("h");
@@ -10803,12 +10800,12 @@ export default {
 					});
 					num = Math.max(0, num - source.countCards("h"));
 					if (num > 1) {
-						if (get.attitude(player, target) > 0) {
+						if (get.attitude(player, get.player()) > 0) {
 							return get.junlingEffect(source, junling, player, targets, player) > num;
 						}
 						return get.junlingEffect(source, junling, player, targets, player) > -num;
 					}
-					if (get.attitude(player, target) > 0) {
+					if (get.attitude(player, get.player()) > 0) {
 						return get.junlingEffect(source, junling, player, targets, player) > 0;
 					}
 					return get.junlingEffect(source, junling, player, targets, player) > 1;
@@ -13021,6 +13018,7 @@ export default {
 		},
 	},
 	gzbuyi: {
+		scoreOrder: buyiChoice,
 		trigger: { global: "dyingAfter" },
 		usable: 1,
 		filter(event, player) {
@@ -13044,7 +13042,7 @@ export default {
 				.set("prompt", "补益")
 				.set("choiceList", choiceList)
 				.set("buyiPatient", trigger.player)
-				.set("ai", buyiChoice).forResult();
+				.set("ai", () => lib.skill.gzbuyi.scoreOrder()).forResult();
 			if (index === 0) {
 				await trigger.source.carryOutJunling(player, order.junling, order.targets);
 			} else {
@@ -13211,10 +13209,10 @@ export default {
 				.set("prompt", "伪帝")
 				.set("choiceList", choiceList)
 				.set("ai", function () {
-					if (get.attitude(target, player) >= 0) {
-						return get.junlingEffect(player, result.junling, target, result.targets, target) >= 0 ? 0 : 1;
+					if (get.attitude(get.player(), get.event().orderSource) >= 0) {
+						return get.junlingEffect(get.event().orderSource, get.event().orderName, get.player(), get.event().orderTargets, get.player()) >= 0 ? 0 : 1;
 					}
-					return get.junlingEffect(player, result.junling, target, result.targets, target) >= -1 ? 0 : 1;
+					return get.junlingEffect(get.event().orderSource, get.event().orderName, get.player(), get.event().orderTargets, get.player()) >= -1 ? 0 : 1;
 				});
 			"step 2";
 			if (result.index == 0) {
@@ -13434,7 +13432,7 @@ export default {
 						})
 						.set("list", list)
 						.set("ai", function (target) {
-							return get.damageEffect(target, player, player);
+							return get.damageEffect(target, get.player(), get.player());
 						});
 				}
 			} else {
@@ -13584,7 +13582,7 @@ export default {
 					}
 					if (
 						skills.includes("gz_jieyue") &&
-						player.countCards("h", function (card) {
+						get.player().countCards("h", function (card) {
 							return get.value(card) < 7;
 						}) > 1
 					) {
@@ -13616,7 +13614,7 @@ export default {
 					event._result = { control: list[0] };
 				} else {
 					player.chooseControl(list).set("ai", function () {
-						return get.guozhanRank(player.name1, player) < get.guozhanRank(player.name2, player) ? "主将" : "副将";
+						return get.guozhanRank(get.player().name1, get.player()) < get.guozhanRank(get.player().name2, get.player()) ? "主将" : "副将";
 					}).prompt = "请选择暗置一张武将牌";
 				}
 			}
@@ -13631,13 +13629,13 @@ export default {
 			player
 				.chooseControl(event.skills)
 				.set("ai", function () {
-					var skills = event.skills;
-					if (skills.includes("qiaobian") && player.countCards("h") > 3) {
+					const skills = get.event().controls;
+					if (skills.includes("qiaobian") && get.player().countCards("h") > 3) {
 						return "qiaobian";
 					}
 					if (
 						skills.includes("gz_jieyue") &&
-						player.countCards("h", function (card) {
+						get.player().countCards("h", function (card) {
 							return get.value(card) < 7;
 						})
 					) {
@@ -13919,8 +13917,9 @@ export default {
 			} else {
 				player
 					.chooseControl()
+					.set("scoreOptionCount", choices.length)
 					.set("ai", function () {
-						if (choices.length > 1) {
+						if (get.event().scoreOptionCount > 1) {
 							var player = _status.event.player;
 							if (
 								!game.hasPlayer(function (current) {
@@ -14010,8 +14009,9 @@ export default {
 			if (choices.length) {
 				target
 					.chooseControl(choices)
+					.set("scoreOptionCount", choices.length)
 					.set("ai", function (event, player) {
-						if (choices.length > 1) {
+						if (get.event().scoreOptionCount > 1) {
 							if (
 								player.countCards("he", { type: ["trick", "delay", "equip"] }, function (card) {
 									return get.value(card) < 7;
@@ -14237,10 +14237,10 @@ export default {
 				.set("prompt", "节钺")
 				.set("choiceList", choiceList)
 				.set("ai", function () {
-					if (get.attitude(target, player) > 0) {
-						return get.junlingEffect(player, result.junling, target, result.targets, target) > 1 ? 0 : 1;
+					if (get.attitude(get.player(), get.event().orderSource) > 0) {
+						return get.junlingEffect(get.event().orderSource, get.event().orderName, get.player(), get.event().orderTargets, get.player()) > 1 ? 0 : 1;
 					}
-					return get.junlingEffect(player, result.junling, target, result.targets, target) >= -1 ? 0 : 1;
+					return get.junlingEffect(get.event().orderSource, get.event().orderName, get.player(), get.event().orderTargets, get.player()) >= -1 ? 0 : 1;
 				});
 			"step 3";
 			if (result.index == 0) {
@@ -14311,11 +14311,11 @@ export default {
 						.chooseJunlingControl(player, event.junling, targets)
 						.set("prompt", "将略")
 						.set("choiceList", choiceList)
-						.set("ai", function () {
-							if (event.junling == "junling6" && (event.current.countCards("h") > 3 || event.current.countCards("e") > 2)) {
+												.set("ai", function () {
+							if (get.event().orderName == "junling6" && (get.player().countCards("h") > 3 || get.player().countCards("e") > 2)) {
 								return 1;
 							}
-							return event.junling == "junling5" ? 1 : 0;
+							return get.event().orderName == "junling5" ? 1 : 0;
 						});
 				} else if ((event.filterName(event.current.name1) || event.filterName(event.current.name2)) && event.current.wontYe(player.identity)) {
 					event.showCharacter = true;
@@ -14325,11 +14325,11 @@ export default {
 						.chooseJunlingControl(player, event.junling, targets)
 						.set("prompt", "将略")
 						.set("choiceList", choiceList)
-						.set("ai", function () {
-							if (event.junling == "junling6" && (event.current.countCards("h") > 3 || event.current.countCards("e") > 2)) {
+												.set("ai", function () {
+							if (get.event().orderName == "junling6" && (get.player().countCards("h") > 3 || get.player().countCards("e") > 2)) {
 								return 1;
 							}
-							return event.junling == "junling5" ? 1 : 0;
+							return get.event().orderName == "junling5" ? 1 : 0;
 						});
 				} else {
 					event.current.chooseJunlingControl(player, event.junling, targets).set("prompt", "将略").set("controls", ["ok"]);
@@ -14479,9 +14479,10 @@ export default {
 					var list = ["gz_wusheng", "gz_paoxiao", "gz_longdan", "gz_tieji", "liegong", "xinkuanggu"];
 					player
 						.chooseControl(list)
+						.set("scoreList", list)
 						.set("ai", function () {
 							let res = get.event().res;
-							if (list.includes(res)) {
+							if (get.event().scoreList.includes(res)) {
 								return res;
 							}
 							return 0;
@@ -16027,7 +16028,7 @@ export default {
 						.chooseControl(controls)
 						.set("ai", function () {
 							var choice = "主将";
-							var skills = lib.character[target.name2][3];
+							var skills = lib.character[get.player().name2][3];
 							for (var i = 0; i < skills.length; i++) {
 								var info = get.info(skills[i]);
 								if (info && info.ai && info.ai.maixie) {
@@ -19395,7 +19396,7 @@ export default {
 			if (player.isUnseen(1)) controls.push("明置" + get.translation(player.name2));
 			if (player.isUnseen()) controls.push("tongshimingzhi");
 			const { control } = await player.chooseControl(...controls, true)
-				.set("ai", () => get.guozhanRevealControl(player, { phase: true, trigger }))
+				.set("ai", () => get.guozhanRevealControl(get.player(), { phase: true, trigger: get.event().getTrigger() }))
 				.forResult();
 			switch (control) {
 				case "明置" + get.translation(player.name1):

@@ -40,6 +40,10 @@ const sameFaction = (first, second) => first === second || first.isFriendOf(seco
 /** @type {Record<string, Skill>} */
 export default {
 	gz_hj_wanwei: {
+		scoreCard(card) {
+			if (get.name(card, get.player()) === "tao" && ownCount(get.player(), "tao") === 1) return 0;
+			return get.event().scoreSaved + (get.event().scoreTarget !== get.player() && get.event().scoreTarget.hp === 1 ? 2 : 0) - get.value(card, get.player());
+		},
 		audio: "wanwei",
 		usable: 1,
 		trigger: { global: ["rewriteGainResult", "rewriteDiscardResult", "gainBefore", "discardBefore"] },
@@ -66,10 +70,8 @@ export default {
 					return lib.skill.gz_hj_wanwei.legal(card, owner, evt.mover, evt.discardMove, evt.original);
 				})
 				.set("mover", mover).set("discardMove", discard).set("original", player === target ? cards : [])
-				.set("ai", card => {
-					if (get.name(card, player) === "tao" && ownCount(player, "tao") === 1) return 0;
-					return saved + (target !== player && target.hp === 1 ? 2 : 0) - get.value(card, player);
-				});
+				.set("scoreTarget", target).set("scoreSaved", saved)
+				.set("ai", card => lib.skill.gz_hj_wanwei.scoreCard(card));
 			event.result = await choice.forResult();
 		},
 		legal: wanweiCard,
@@ -161,6 +163,9 @@ export default {
 		},
 	},
 	gz_hj_zhiman: {
+		scoreActivation() {
+			return shouldReplaceVice(get.player());
+		},
 		audio: "zhiman",
 		trigger: { source: "damageBegin2" },
 		filter: event => event.player !== event.source && event.player.countCards("hej"),
@@ -176,7 +181,7 @@ export default {
 			trigger.cancel();
 			await player.gainPlayerCard(trigger.player, "hej", true);
 			if (sameFaction(trigger.player, player) && !trigger.player.storage.gz_hj_zhiman_changed && trigger.player.name2) {
-				const change = await trigger.player.chooseBool("制蛮：是否变更副将？").set("ai", () => shouldReplaceVice(get.player())).forResult("bool");
+				const change = await trigger.player.chooseBool("制蛮：是否变更副将？").set("ai", () => lib.skill.gz_hj_zhiman.scoreActivation()).forResult("bool");
 				if (change) {
 					trigger.player.storage.gz_hj_zhiman_changed = true;
 					await trigger.player.changeVice();
@@ -185,6 +190,16 @@ export default {
 		},
 	},
 	gz_hj_diaodu: {
+		scoreMove(target) {
+			const event = get.event();
+			return equipmentPlan(event.player, event.transferOwner, event.transferCard).move(target);
+		},
+		scoreTarget(owner) {
+			return Math.max(...owner.getCards("e").map(card => equipmentPlan(get.player(), owner, card).score));
+		},
+		scoreButton(button) {
+			return equipmentPlan(get.player(), get.event().scoreOwner, button.link).score;
+		},
 		audio: "diaodu",
 		trigger: { player: "phaseZhunbeiBegin" },
 		filter: (_event, player) => game.hasPlayer(owner => sameFaction(owner, player) && owner.countCards("e")),
@@ -209,13 +224,14 @@ export default {
 			event.result = await player
 				.chooseTarget("调度：选择一名同势力角色，获得或移动其一张装备", (_card, _player, target) => get.event().diaoduOwners.includes(target))
 				.set("manualConfirm", true).set("diaoduOwners", owners)
-				.set("ai", owner => Math.max(...owner.getCards("e").map(card => equipmentPlan(player, owner, card).score)))
+				.set("ai", owner => lib.skill.gz_hj_diaodu.scoreTarget(owner))
 				.forResult();
 		},
 		async content(event, _trigger, player) {
 			const owner = event.targets[0];
 			const picked = await player.choosePlayerCard(owner, "e", true)
-				.set("ai", button => equipmentPlan(player, owner, button.link).score).forResult();
+				.set("scoreOwner", owner)
+				.set("ai", button => lib.skill.gz_hj_diaodu.scoreButton(button)).forResult();
 			const card = picked.cards?.[0];
 			if (!card) return;
 			const recipients = game.filterPlayer(target => target.canEquip(card, true));
@@ -223,7 +239,8 @@ export default {
 				const { targets } = await player
 					.chooseTarget("调度：移动给一名角色，或取消以获得", (_card, _player, target) => get.event().diaoduRecipients.includes(target))
 					.set("diaoduRecipients", recipients)
-					.set("ai", equipmentPlan(player, owner, card).move)
+					.set("transferCard", card).set("transferOwner", owner)
+					.set("ai", target => lib.skill.gz_hj_diaodu.scoreMove(target))
 					.forResult();
 				if (targets?.[0]) {
 					await targets[0].equip(card);
@@ -266,7 +283,8 @@ export default {
 			let name = souls[0];
 			if (souls.length > 1) {
 				const { links } = await player.chooseButton(true, [`化形：${control}，请选择一张“魂”`, [souls, "character"]])
-					.set("ai", button => control === "变更副将" ? get.guozhanReplacementValue(player, 1, button.link, player) : 10 - get.guozhanBaseRank(button.link)).forResult();
+					.set("scoreControl", control)
+					.set("ai", button => get.event().scoreControl === "变更副将" ? get.guozhanReplacementValue(get.player(), 1, button.link, get.player()) : 10 - get.guozhanBaseRank(button.link)).forResult();
 				name = links?.[0];
 			}
 			if (!name) return;
@@ -361,6 +379,12 @@ export default {
 		},
 	},
 	gz_hj_sidao: {
+		scoreCard(card) {
+			return Math.max(0, ...get.event().sidaoTargets.map(target => sidaoScore(get.player(), target, card)));
+		},
+		scoreTarget(target) {
+			return sidaoScore(get.player(), target, get.event().scoreGivenCard);
+		},
 		usable: 1,
 		trigger: { player: "useCardAfter" },
 		filter(event, player) {
@@ -380,7 +404,7 @@ export default {
 				.set("sidaoTargets", targets)
 				.set("filterCard", (card, player) => get.event().sidaoTargets.some(target =>
 					player.canUse(get.autoViewAs({ name: "shunshou" }, [card]), target, false)))
-				.set("ai", card => Math.max(0, ...get.event().sidaoTargets.map(target => sidaoScore(get.player(), target, card)))).forResult();
+				.set("ai", card => lib.skill.gz_hj_sidao.scoreCard(card)).forResult();
 			if (!result.bool) return;
 			const trick = get.autoViewAs({ name: "shunshou" }, result.cards);
 			const legal = targets.filter(target => player.canUse(trick, target, false));
@@ -389,7 +413,8 @@ export default {
 			if (legal.length > 1) {
 				const choice = await player.chooseTarget("伺盗：选择【顺手牵羊】的目标", (_card, _player, target) => get.event().sidaoTargets.includes(target))
 					.set("sidaoTargets", legal)
-					.set("ai", target => sidaoScore(player, target, result.cards[0])).forResult();
+					.set("scoreGivenCard", result.cards[0])
+					.set("ai", target => lib.skill.gz_hj_sidao.scoreTarget(target)).forResult();
 				if (!choice.bool) return;
 				event.result = { bool: true, cards: result.cards, targets: choice.targets };
 			} else {
@@ -410,7 +435,7 @@ export default {
 		async content(_event, trigger, player) {
 			trigger.player.markAuto("gz_hj_yingzheng_used", [player]);
 			trigger.player.addTempSkill("gz_hj_yingzheng_clear");
-			const give = await trigger.player.chooseBool(`应政：是否令${get.translation(player)}获得此牌？`).set("ai", () => attitudeOf(trigger.player, player) > 0).forResult("bool");
+			const give = await trigger.player.chooseBool(`应政：是否令${get.translation(player)}获得此牌？`).set("scorePlayer", player).set("ai", () => get.guozhanAttitudeOf(get.player(), get.event().scorePlayer) > 0).forResult("bool");
 			if (!give) return;
 			const cards = (trigger.cards || []).filter(card => get.position(card, true) === "d");
 			if (cards.length) await player.gain(cards, "gain2");
@@ -423,7 +448,7 @@ export default {
 		usable: 1,
 		filterTarget: true,
 		async content(event, _trigger, player) {
-			const recast = await player.chooseCard("h", true, "拨律：重铸一张手牌").set("ai", c => -get.value(c, player)).forResult();
+			const recast = await player.chooseCard("h", true, "拨律：重铸一张手牌").set("ai", c => -get.value(c, get.player())).forResult();
 			const card = recast.cards?.[0];
 			if (!card) return;
 			const suit = get.suit(card, player);
@@ -451,13 +476,16 @@ export default {
 		},
 	},
 	gz_hj_wudu: {
+		scoreControl() {
+			return showOrHurt(get.player());
+		},
 		enable: "phaseUse",
 		usable: 1,
 		filterCard: true,
 		check: keepDefense,
 		filterTarget: (_card, _player, target) => target.countCards("h"),
 		async content(event, _trigger, player) {
-			const control = await event.target.chooseControl("展示手牌", "受到伤害").set("prompt", "武督").set("ai", () => showOrHurt(event.target)).forResult("control");
+			const control = await event.target.chooseControl("展示手牌", "受到伤害").set("prompt", "武督").set("ai", () => lib.skill.gz_hj_wudu.scoreControl()).forResult("control");
 			if (control === "展示手牌") {
 				event.target.addTempSkill("gz_hj_wudu_show", { player: "phaseAfter" });
 				event.target.markSkill("gz_hj_wudu_show");
