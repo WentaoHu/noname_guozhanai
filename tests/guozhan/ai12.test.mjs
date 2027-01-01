@@ -152,6 +152,8 @@ test("AI-12-6 validation winner regresses on fresh holdout, veto release", async
 test("AI-12-7 current defaults, projected scores, fixed draft and refusal of unregistered knobs", async () => {
 	const m = await experiment();
 	await checkDefaults("apps/core/mode/guozhan/src/ai");
+	assert.equal(m.frozen.deadlineMs, 100);
+	assert.equal(m.frozen.setupNodeLimit, 768);
 	const { config } = batchFor(m, "train", m.split.train, candidate);
 	assert.throws(() => batchFor(m, "train", m.split.train, { ...candidate, version: "other" }));
 	const { manifest, rows, report } = await example("mixed");

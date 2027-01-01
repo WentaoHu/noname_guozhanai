@@ -2,7 +2,7 @@ import { game, get, lib, ui, _status } from "noname";
 import { responseView } from "../knowledge/index.js";
 import { publicRevival } from "../../skill/character/shiRescue.js";
 import { groupPlan, noMaterial } from "./group.js";
-import { plan } from "./search.js";
+import { deadline, DEFAULT_MS, LEGACY_MS, plan } from "./search.js";
 
 const choices = new WeakMap();
 const supported = new Set(["sha", "guohe", "jiu", "tiesuo", "lebu"]);
@@ -13,10 +13,10 @@ const remaining = estimate => Math.max(estimate.evidence.substitute, Math.min(1,
 
 // One visible snapshot for the entire ranking pass. Never retain live players
 // in search nodes, nor run engine callbacks from a hypothetical position.
-function decide(event, cards, start) {
+function decide(event, cards, budget) {
 	const actor = event.player;
 	const seats = game.players.slice();
-	const timeout = () => performance.now() - start >= 20;
+	const timeout = deadline(budget);
 	const fail = fallback => ({ fallback, nodes: 0 });
 	const hand = actor.getCards("h");
 	const area = cards.filter(c => ["nanman","wanjian","lulitongxin"].includes(c?.name) &&
@@ -24,10 +24,17 @@ function decide(event, cards, start) {
 	const expanded = get.guozhanStrategyEnabled?.(actor, "AI-18B") !== false;
 	const group = area.length && expanded ? groupPlan(actor, area, seats, timeout, publicRevival) : null;
 	if (group?.fallback) return group;
-	const search = (view, actions) => plan(view, actions, { start });
+	const search = (view, actions) => {
+		if (!get.guozhanRecordPlan) return plan(view, actions, budget);
+		const begin = performance.now();
+		const result = plan(view, actions, budget);
+		result.searchMs = performance.now() - begin;
+		return result;
+	};
 	const line = tactical(actor, seats, cards, hand, search, timeout, fail, expanded);
 	if (!group) return line;
-	if (!line || line.fallback) return line?.fallback === "timeout" ? line : group;
+	if (!line) return group;
+	if (line.fallback && line.fallback !== "timeout" && line.fallback !== "node-limit") return group;
 	// Each score replaces only its own card family. A retained area card
 	// must not bypass the separate safety check for a linked attack.
 	return { ...line, group };
@@ -196,6 +203,37 @@ function tactical(actor, seats, cards, hand, search, timeout, fail, expanded) {
 		targets: first.targets?.map(i => seats[i]) };
 }
 
+// These exclusions are complete before priority comparisons start. They
+// never promote a card, force a target, or survive a new candidate array.
+function veto(line, card) {
+	return line.reason === "hold" || line.reason === "fire-bonus" || line.reason === "lion-heal" ||
+		line.reason === "save-wine" && card.name === "jiu";
+}
+
+function rank(pass, result, original, expired) {
+	const { group } = result;
+	if (group) result.area = { order: group.order, lines: group.lines, reason: group.reason };
+	const orders = new Map();
+	for (const line of group ? [result, group] : [result]) {
+		let top = -Infinity;
+		for (const c of line.eligible) {
+			if (expired()) return "timeout";
+			const value = veto(line, c) ? 0 : original(c);
+			orders.set(c, value);
+			top = Math.max(top, value);
+		}
+		if (expired()) return "timeout";
+		if (!Number.isFinite(top) || (line.item && !(orders.get(line.item) > 0))) {
+			if (line === result) return "priority";
+			continue;
+		}
+		if (line === result) pass.top = top;
+		else pass.area = { result: line, top, orders };
+	}
+	Object.assign(pass, { result, orders });
+	return result.fallback;
+}
+
 // Basic.chooseCard passes the same candidate array to each score, and no
 // array to the final sign check. A retry after exclusion always gets a new
 // array. No queue survives a response, a nested prompt or a new event.
@@ -208,40 +246,32 @@ export function plannedOrder(item, cards, original) {
 		pass = { cards };
 		choices.set(event, pass);
 		const start = performance.now();
+		const ms = get.guozhanPlannerBudgetMs === LEGACY_MS ? LEGACY_MS : DEFAULT_MS;
+		const now = () => performance.now();
+		const budget = { start, now, ms };
 		try {
-			const result = decide(event, cards, start);
-			if (result && !result.fallback) {
-				const orders = new Map();
-				const group = result.group;
-				if (group) delete result.group;
-				for (const c of [...result.eligible, ...(group?.eligible ?? [])]) {
-					if (performance.now() - start >= 20) break;
-					const family = group?.eligible.has(c) ? group : result;
-					// A veto needs no priority comparison or expensive engine score.
-					const veto = family.reason === "hold" || family.reason === "fire-bonus" ||
-						family.reason === "save-wine" && c.name === "jiu";
-					orders.set(c, veto ? 0 : original(c));
-				}
-				const highest = line => Math.max(...Array.from(line.eligible, c => orders.get(c)));
-				const top = highest(result);
-				if (group) {
-					result.area = { order: group.order, lines: group.lines, reason: group.reason };
-					if (Number.isFinite(highest(group)) && (!group.item || orders.get(group.item) > 0)) {
-						pass.area = { result: group, top: highest(group), orders };
+			const result = decide(event, cards, budget);
+			const rankedAt = get.guozhanRecordPlan && performance.now();
+			if (result && !result.fallback) result.fallback = rank(pass, result, original, deadline(budget));
+			if (result?.fallback === "timeout" || result?.fallback === "node-limit") {
+				pass.interrupted = true;
+				for (const line of [result, result.group]) {
+					for (const c of line?.eligible ?? []) {
+						if (veto(line, c)) (pass.blocked ??= new Set()).add(c);
 					}
 				}
-				if (performance.now() - start >= 20) result.fallback = "timeout";
-				else if (!Number.isFinite(top) || (result.item && !(orders.get(result.item) > 0))) result.fallback = "priority";
-				else Object.assign(pass, { result, orders, top });
 			}
 			if (result && get.guozhanRecordPlan) {
 				const { item, targets, eligible, group, ...summary } = result;
+				summary.budgetMs = ms;
+				summary.rankMs = performance.now() - rankedAt;
 				get.guozhanRecordPlan(event.player, summary, performance.now() - start);
 			}
 		} catch (error) {
 			get.guozhanRecordPlan?.(event.player, { fallback: "error", error: String(error) }, performance.now() - start);
 		}
 	}
+	if (pass?.blocked?.has(item)) return 0;
 	if (pass?.orders && pass.area?.result.eligible.has(item)) pass = pass.area;
 	if (!pass?.result?.eligible.has(item)) {
 		// The fallback order must still respect a visible lethal ally
@@ -267,6 +297,14 @@ export function plannedOrder(item, cards, original) {
 
 export function plannedTarget(event, target, score) {
 	const pass = choices.get(event);
+	// An interrupted projection has no reliable target ranking. Keep the
+	// original score for unlinked alternatives and veto visible ally spread.
+	const card = ui.selected.cards[0];
+	if (pass?.interrupted && !event.skill && card?.name === "sha" && target.isLinked() &&
+		get.guozhanStrategyEnabled?.(event.player, "AI-18B") !== false &&
+		["fire", "thunder"].includes(get.nature(card, event.player)) &&
+		game.players.some(p => p !== event.player && p !== target && p.isLinked() &&
+			!p.isUnseen() && p.isFriendOf(event.player))) return Math.min(0, score);
 	const choice = pass?.orders && pass.area && pass.area.result.item === ui.selected.cards[0] ? pass.area?.result : pass?.result;
 	if (!choice?.targets || (event.skill || ui.selected.cards[0]) !== choice.item) return score;
 	if (choice.targets.some(t => !t.isIn())) return score;

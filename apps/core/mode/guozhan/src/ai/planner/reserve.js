@@ -1,8 +1,23 @@
+import { CacheContext } from "../../../../../noname/library/cache/cacheContext.js";
 import { visibleSkill } from "../knowledge/index.js";
 import { game, get, lib } from "noname";
 
 const element = c => c.name === "sha" && ["fire","thunder"].includes(c.nature);
 const area = { wanjian: "shan", nanman: "sha" };
+
+// Basic.chooseCard already scopes engine queries to a ranking pass. A
+// standalone response or reserve query needs the same reuse for the repeated
+// skill/modifier lookups inside hand limit, inRange and canUse.
+function withOrderCache(fn) {
+	if (CacheContext.getCacheContext()) return fn();
+	CacheContext.setCacheContext(new CacheContext());
+	CacheContext.setInCacheEnvironment(true);
+	try { return fn(); }
+	finally {
+		CacheContext.setInCacheEnvironment(false);
+		CacheContext.removeCacheContext();
+	}
+}
 
 // One play window ahead. Count only a pair in hand, never a prospective
 // draw. Public removal and overflow can erase the value of waiting.
@@ -10,13 +25,17 @@ export function reserve(p, card, window) {
 	if (!["sha","tiesuo","jiu","nanman","wanjian"].includes(card?.name) ||
 		get.guozhanStrategyEnabled?.(p,"AI-17A") === false) return;
 	if (window === "play" && card.name === "sha") return storeAttack(p, card);
+	if (card.name === "jiu" && window !== "discard" || area[card.name] && window !== "play") return;
+	if (card.name === "sha" && !element(card)) return;
+	return withOrderCache(() => pairReserve(p, card, window));
+}
+
+function pairReserve(p, card, window) {
 	const hand = p.getCards("h");
 	if (!hand.includes(card) || card.name !== get.name(card,p)) return;
 	const chain = hand.find(c => c.name === "tiesuo");
 	const strike = hand.find(element);
-	if (card.name === "sha" && (window === "play" || !chain || !element(card))) return;
-	if (card.name === "jiu" && window !== "discard") return;
-	if (area[card.name] && window !== "play") return;
+	if (card.name === "sha" && !chain) return;
 	const enemies = game.players.filter(t => t !== p && !t.isUnseen() && !get.guozhanLikelyAlly(p,t));
 	const limit = p.getHandcardLimit();
 	const risk = !!(chain && strike || area[card.name]) && enemies.some(t => !t.isTurnedOver() && !t.hasJudge("lebu") &&
@@ -27,8 +46,8 @@ export function reserve(p, card, window) {
 	const expired = !!last && !p.actionHistory.slice(p.actionHistory.indexOf(last)+1)
 		.some(h => h.gain.some(event => event.cards?.includes(card)));
 	const waitCost = Number(expired) + Number(hand.length > limit) + Number(risk) + Number(danger || p.isTurnedOver() || p.hasJudge("lebu"));
-	const future = chain && strike && enemies.filter(t => !t.isLinked() && !t.hasSkillTag("noLink")).length >= 2 &&
-		enemies.some(t => p.inRange(t)) && limit >= 2 ? 2 : 0;
+	const future = chain && strike && limit >= 2 && enemies.filter(t => !t.isLinked() && !t.hasSkillTag("noLink")).length >= 2 &&
+		enemies.some(t => p.inRange(t)) ? 2 : 0;
 	const value = future && !risk && !danger && !expired ? 5 : 0;
 	let hold = false, recast = false;
 	if (window === "play" && card === chain && !game.players.some(t => t.isLinked() && get.guozhanLikelyAlly(p,t))) {
@@ -64,10 +83,15 @@ export function adjust(p, item, window, original) {
 // Wait at most through the first turn. No target survives this decision.
 export function storeAttack(p, card) {
 	if (card?.name !== "sha" || card.nature || p.phaseNumber !== 1 || p.hp <= 1 || p.storage.jiu ||
-		!p.getCards("h").includes(card) || get.name(card,p) !== "sha" ||
-		p.countCards("h") !== 1 || !p.hasSkill("gz_paoxiao") || !p.hasSkill("gz_wusheng") ||
-		p.isUnseen() || p.hasJudge("lebu") || p.isTurnedOver() || p.getHandcardLimit() < 1 ||
 		get.guozhanStrategyEnabled?.(p,"AI-17B") === false) return;
+	const hand = p.getCards("h");
+	if (hand.length !== 1 || hand[0] !== card) return;
+	return withOrderCache(() => storePair(p, card));
+}
+
+function storePair(p, card) {
+	if (get.name(card,p) !== "sha" || !p.hasSkill("gz_paoxiao") || !p.hasSkill("gz_wusheng") ||
+		p.isUnseen() || p.hasJudge("lebu") || p.isTurnedOver() || p.getHandcardLimit() < 1) return;
 	const foes = game.players.filter(t => t !== p && !get.guozhanLikelyAlly(p,t));
 	if (new Set(foes.map(t => t.identity)).size < 2 || foes.some(t => t.isUnseen() || t.hp + (t.hujia || 0) <= 1 ||
 		!t.isTurnedOver() && (t.hp > 1 && visibleSkill(p,t,"gz_weikui") || visibleSkill(p,t,"gz_tuxi") ||
