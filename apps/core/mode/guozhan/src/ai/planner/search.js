@@ -1,5 +1,13 @@
 // Pure, one decision only. Actions refer to seats and physical materials by
 // local index. A branch can stop after any cost, including a failed trick.
+export const DEFAULT_MS = 100;
+export const LEGACY_MS = 20;
+export const NODE_LIMIT = 768;
+
+export function deadline({ now = () => performance.now(), ms = DEFAULT_MS, start = now() } = {}) {
+	return () => now() - start >= ms;
+}
+
 const discount = 0.9;
 const stop = Object.freeze({ kind: "stop" });
 
@@ -85,16 +93,17 @@ function resolve(state, action) {
 	return [branch(1 - p, gain, { rows: changed }), branch(p, 0.3, { counter: state.again })];
 }
 
-export function plan(view, legalActions, { now = () => performance.now(), ms = 20, start = now() } = {}) {
+export function plan(view, legalActions, budget) {
 	let nodes = 0;
 	const fallback = reason => ({ first: null, fallback: reason, nodes });
-	const expired = () => now() - start >= ms;
+	const expired = deadline(budget);
 	if (expired()) return fallback("timeout");
 	if (!legalActions.length || legalActions.some(a => !["jiu", "sha", "guohe", "tiesuo", "lebu"].includes(a.kind))) return fallback("unsupported");
 	let best = { first: stop, score: 0, immediate: 0 };
 	const beam = [];
 	for (const action of legalActions) {
 		if (expired()) return fallback("timeout");
+		if (nodes >= NODE_LIMIT) return fallback("node-limit");
 		nodes++;
 		const outcomes = resolve(view, action).filter(o => o.p > 0);
 		if (!outcomes.length) continue;
@@ -119,6 +128,7 @@ export function plan(view, legalActions, { now = () => performance.now(), ms = 2
 			let continuation = 0;
 			for (const action of legalActions) {
 				if (expired()) return fallback("timeout");
+				if (nodes >= NODE_LIMIT) return fallback("node-limit");
 				nodes++;
 				const value = resolve(state, action).reduce((sum, o) => sum + o.p * o.gain, 0);
 				if (!Number.isFinite(value)) return fallback("invalid");
@@ -135,11 +145,12 @@ export function plan(view, legalActions, { now = () => performance.now(), ms = 2
 		const setups = legalActions.filter(a => ["guohe","tiesuo","jiu"].includes(a.kind));
 		const kinds = new Set(setups.map(a => a.kind));
 		if (kinds.size >= 2) {
+			const extensions = [...attacks, ...setups];
 			let exhausted = false;
 			function follow(state, path) {
 				let value = 0;
-				for (const action of [...attacks, ...setups]) {
-					if (expired() || nodes >= 768) { exhausted = true; return 0; }
+				for (const action of extensions) {
+					if (expired() || nodes >= NODE_LIMIT) { exhausted = true; return 0; }
 					if (path.some(a => a.material === action.material || a.kind === action.kind)) continue;
 					if (action.kind !== "sha" && path.at(-1).kind === "jiu") continue;
 					nodes++;

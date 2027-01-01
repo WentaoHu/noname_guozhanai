@@ -40,8 +40,8 @@ export async function serveGuozhan(page, entry, experiment = false, plannerClock
 		const base = test ? testRoot : root;
 		const file = resolve(base, test ? path.slice(7) : path.slice(1) || "index.html");
 		if (!file.startsWith(base + sep)) return route.fulfill({ status: 404 });
-		if (plannerClock === "frozen" && path === "/mode/guozhan/src/ai/planner/index.js") {
-			const body = scopePlannerClock(await readFile(file, "utf8"));
+		if (["frozen", "rank-timeout", "projection-timeout"].includes(plannerClock) && path === "/mode/guozhan/src/ai/planner/index.js") {
+			const body = scopePlannerClock(await readFile(file, "utf8"), plannerClock);
 			return route.fulfill({ contentType: "text/javascript", body });
 		}
 		const opening = experiment && ["/mode/guozhan/src/main.js", "/mode/guozhan/src/patch/content.js"].includes(path);

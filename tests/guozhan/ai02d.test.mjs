@@ -170,10 +170,27 @@ test("AI-02D planner clock isolates decision deadlines without changing timing o
 	const { readFile } = await import("node:fs/promises");
 	const source = await readFile("apps/core/mode/guozhan/src/ai/planner/index.js", "utf8");
 	const scoped = scopePlannerClock(source);
-	assert.match(scoped, /actions, \{ start, now \}/);
+	assert.match(scoped, /const now = \(\) => start;/);
+	assert.match(scoped, /plan\(view, actions, budget\)/);
 	assert.match(scoped, /summary, performance.now\(\) - start/);
 	assert.throws(() => scopePlannerClock(scoped));
 	const { config, fixtures } = await pairedPlan({ mode: "mixed", games: 2, "wall-clock": true }, 5);
 	assert.equal(config.plannerClock, "wall");
 	assert.match(fixtures[0].rerun, /--wall-clock/);
+});
+
+test("PERF-01: freeze the historical 20 ms host and reject partial clock hooks", async () => {
+	const { scopePlannerClock } = await import("./harness/opening-hooks.mjs");
+	const legacy = `function decide(event, cards, start) {
+		const timeout = () => performance.now() - start >= 20;
+		return plan(view, actions, { start });
+	}
+	const result = decide(event, cards, start);
+	if (performance.now() - start >= 20) break;
+	if (performance.now() - start >= 20) result.fallback = "timeout";`;
+	const frozen = scopePlannerClock(legacy);
+	assert.equal(frozen.match(/now\(\) - start >= 20/g).length, 3);
+	assert.match(frozen, /actions, \{ start, now \}/);
+	assert.throws(() => scopePlannerClock(legacy.replace("20", "50")));
+	assert.throws(() => scopePlannerClock(legacy, "rank-timeout"));
 });
