@@ -1,4 +1,4 @@
-import { game, get, lib } from "noname";
+import { game, get, lib, ui } from "noname";
 
 function createNoteList() {
 	const list = document.createElement("div");
@@ -88,10 +88,104 @@ export function createCommanderDetails(names) {
 	return list;
 }
 
-export function visibleGuozhanGenerals(player) {
+function visibleGuozhanSlots(player) {
 	// Other seats and spectators may have internal IDs for hidden generals.
 	const canSeeHidden = player === game.me && !game.observe;
-	return [player.name1, player.name2].filter((name, slot) => name && (canSeeHidden || !player.isUnseen(slot)));
+	return [player.name1, player.name2].flatMap((name, slot) =>
+		name && (canSeeHidden || !player.isUnseen(slot)) ? [{ name, slot }] : []
+	);
+}
+
+export function visibleGuozhanGenerals(player) {
+	return visibleGuozhanSlots(player).map(({ name }) => name);
+}
+
+export function createGuozhanSkillLayout(player, rows) {
+	const panel = document.createElement("section");
+	panel.className = "guozhan-skill-layout";
+	const selector = document.createElement("nav");
+	selector.className = "guozhan-skill-selector";
+	selector.setAttribute("aria-label", "选择武将");
+	const groups = document.createElement("div");
+	groups.className = "guozhan-skill-groups";
+	const generals = visibleGuozhanSlots(player);
+	const sections = generals.map(({ name, slot }) => {
+		const label = get.translation(name);
+		const role = slot === 0 ? "主将" : "副将";
+		const section = document.createElement("section");
+		section.className = "guozhan-skill-group";
+		section.setAttribute("aria-label", role + " · " + label);
+		const portrait = ui.create.div(".guozhan-skill-portrait");
+		portrait.setBackground(name, "character");
+		const heading = document.createElement("h3");
+		heading.textContent = label;
+		const badge = document.createElement("small");
+		badge.textContent = role;
+		heading.append(" ", badge);
+		const list = ui.create.div(".guozhan-skill-list");
+		list.append(heading);
+		section.append(portrait, list);
+		groups.append(section);
+
+		const button = document.createElement("button");
+		button.type = "button";
+		const thumbnail = document.createElement("span");
+		thumbnail.className = "guozhan-skill-thumb";
+		thumbnail.style.backgroundImage = portrait.style.backgroundImage;
+		button.append(thumbnail, label);
+		selector.append(button);
+		return { section, list, button, skills: game.expandSkills((get.character(name, 3) ?? []).slice()) };
+	});
+	const extras = document.createElement("section");
+	extras.className = "guozhan-skill-extras";
+	const other = { list: undefined };
+	const shared = { list: undefined };
+	for (const { id, description, appendix } of rows) {
+		const owners = sections.filter(({ skills }) => skills.includes(id));
+		const target = owners.length === 1 ? owners[0] : owners.length ? shared : other;
+		if (!target.list) {
+			target.list = document.createElement("section");
+			const heading = document.createElement("h3");
+			heading.textContent = target === shared ? "共有技能" : "其他技能";
+			target.list.append(heading);
+			extras.append(target.list);
+		}
+		const entry = ui.create.div(".player-skill-entry");
+		target.list.append(entry);
+		entry.append(description);
+		if (appendix) entry.append(appendix);
+	}
+	for (const { list } of sections) {
+		if (list.childElementCount === 1) {
+			const empty = document.createElement("p");
+			empty.textContent = "暂无可查看的技能";
+			list.append(empty);
+		}
+	}
+
+	function select(index) {
+		sections.forEach(({ section, button }, i) => {
+			section.classList.toggle("guozhan-skill-current", i === index);
+			button.setAttribute("aria-pressed", String(i === index));
+		});
+		panel.scrollTop = 0;
+	}
+	if (sections.length > 1) {
+		sections.forEach(({ button }, index) => button.addEventListener("click", () => select(index)));
+		panel.append(selector);
+	}
+	select(0);
+	if (sections.length) panel.append(groups);
+	if (extras.childElementCount) panel.append(extras);
+	if (!panel.childElementCount) {
+		const empty = document.createElement("p");
+		empty.className = "guozhan-skill-empty";
+		empty.textContent = "暂无可查看的武将技能";
+		panel.append(empty);
+	}
+	const commanders = createCommanderDetails(generals.map(({ name }) => name));
+	if (commanders) panel.append(commanders);
+	return panel;
 }
 
 export function createGuozhanPlayerPanels(player, skillIds) {
@@ -168,7 +262,7 @@ export function createCharacterReaderPanels(ids) {
 	return tips.childElementCount ? [["武将点评", tips]] : [];
 }
 
-export function configureSkillReader(dialog, notes, descriptionLabel = "技能说明", characterPanels = []) {
+export function configureSkillReader(dialog, notes, descriptionLabel = "技能说明", characterPanels = [], description = dialog.contentContainer) {
 	dialog.classList.add("player-skill-reader");
 	dialog.clickintro = true;
 
@@ -199,16 +293,22 @@ export function configureSkillReader(dialog, notes, descriptionLabel = "技能�
 		return;
 	}
 
-	const tabs = [{ button: makeButton(descriptionLabel), panel: dialog.contentContainer }];
+	if (description !== dialog.contentContainer) {
+		description.classList.add("skill-reader-rules");
+		dialog.append(description);
+	}
+	const tabs = [{ label: descriptionLabel, button: makeButton(descriptionLabel), panel: description }];
 	const details = notes ? [...characterPanels, ["规则释疑", notes]] : characterPanels;
 	for (const [label, content] of details) {
-		const panel = document.createElement("div");
-		panel.className = "skill-reader-rules";
+		const panel = content === dialog.contentContainer ? content : document.createElement("div");
+		if (panel !== content) {
+			panel.className = "skill-reader-rules";
+			panel.append(content);
+			dialog.append(panel);
+		}
 		panel.setAttribute("role", "region");
 		panel.setAttribute("aria-label", label);
-		panel.append(content);
-		dialog.append(panel);
-		tabs.push({ button: makeButton(label), panel });
+		tabs.push({ label, button: makeButton(label), panel });
 	}
 	const select = selected => {
 		for (const tab of tabs) {
@@ -217,5 +317,9 @@ export function configureSkillReader(dialog, notes, descriptionLabel = "技能�
 		}
 	};
 	for (const tab of tabs) tab.button.addEventListener("click", () => select(tab));
+	dialog.selectSkillReaderTab = label => {
+		const tab = tabs.find(tab => tab.label === label);
+		if (tab) select(tab);
+	};
 	select(tabs[0]);
 }

@@ -4,17 +4,11 @@
       <h2 id="deck-title">国战牌堆</h2>
       <button type="button" @click="dialog?.close()">关闭</button>
     </header>
-    <nav class="deck-select" aria-label="选择牌堆">
-      <button type="button" :aria-pressed="mode === 'normal'" @click="saveMode('normal')">原版</button>
-      <button type="button" :aria-pressed="mode === 'hanjin_shibei'" @click="saveMode('hanjin_shibei')">汉晋势备</button>
-      <button type="button" :aria-pressed="mode === 'hanjin'" @click="saveMode('hanjin')">汉晋应变</button>
-    </nav>
-    <p v-if="mode !== 'normal' && !isNewDeck" class="note">当前为高级菜单的其他牌堆配置，此处展示原版。点击原版可切换。</p>
-    <section v-if="mode === 'hanjin'" class="deck-options">
-      <label class="adapt"><input type="checkbox" :checked="settings.hanjinAdaptation !== false" @change="changeAdaptation" /> 启用应变</label>
-      <small>关闭应变时移除铜雀及应变效果，保留合纵。势力禁用或关闭君主装备时使用替代牌。</small>
-    </section>
-    <small v-else-if="mode === 'hanjin_shibei'">汉晋势备永久关闭应变，不加入铜雀，保留合纵与君主装备。</small>
+    <div class="deck-tools">
+      <small>当前牌堆 · {{ lib.mode.guozhan.config.guozhan_mode.item[mode] }}</small>
+      <button type="button" @click="dialog?.close(); emit('settings')">牌堆设置</button>
+    </div>
+    <p v-if="mode !== 'normal' && !isNewDeck" class="note">当前为高级菜单的其他牌堆配置，此处展示原版。</p>
     <nav class="view-switch" aria-label="牌堆视图">
       <button type="button" :aria-pressed="view === 'cards'" @click="view = 'cards'">牌面 · {{ pile.length }} 张</button>
       <button v-if="isNewDeck" type="button" :aria-pressed="view === 'lords'" @click="view = 'lords'">君主装备 · {{ activeLords }}/{{ equips.length }}</button>
@@ -43,17 +37,17 @@
       </section>
     </section>
     <section v-else class="deck-scroll">
-      <p class="note">开关保留你的装备偏好；未启用势力的装备在本次预览中自动替换或移出。</p>
-      <section class="lord-grid" aria-label="君主装备开关">
-        <label v-for="([key, card]) in equips" :key="key" class="equip" :class="{ inactive: !lordInPile(key) }">
+      <p class="note">未启用势力的装备在本次预览中自动替换或移出。</p>
+      <section class="lord-grid" aria-label="君主装备牌面">
+        <article v-for="([key, card]) in equips" :key="key" class="equip" :class="{ inactive: !lordInPile(key) }">
           <GuozhanDeckCard :tuple="[card.suit, card.number, key, null, []]" :catalog="catalog" />
           <section class="equip-text">
-            <span class="equip-title"><input type="checkbox" :checked="settings.hanjinLordDisabled?.[key] !== true" @change="changeEquip(key, $event)" /><strong>{{ card.label }}</strong></span>
+            <strong>{{ card.label }}</strong>
             <small>{{ factionNames[card.faction] }} · {{ suitNames[card.suit] }}{{ ranks[card.number] || card.number }}</small>
             <small :class="{ included: lordInPile(key) }">{{ lordInPile(key) ? '预览中启用' : '预览中未加入' }}</small>
             <small>关闭：{{ card.replacementLabel }}</small>
           </section>
-        </label>
+        </article>
       </section>
     </section>
   </dialog>
@@ -61,14 +55,14 @@
 
 <script setup lang="ts">
 import { computed, ref, shallowRef } from "vue";
-import { game, get, lib, _status } from "noname";
+import { get, lib, _status } from "noname";
 import { importCardPack } from "../import.ts";
 import { buildGuozhanHanjinDeck, buildHanjinPile, hanjinLordEquipment, isHanjinDeck } from "../../../mode/guozhan/src/info/hanjinPile.js";
 import { normal } from "../../../mode/guozhan/src/info/pile.js";
-import { guozhanFactionEnabled, guozhanFactions, guozhanPoolConfigKey, readGuozhanPoolSettings } from "../../../mode/guozhan/src/pool.js";
+import { guozhanFactionEnabled, guozhanFactions, readGuozhanPoolSettings, rosterFactionLabels } from "../../../mode/guozhan/src/pool.js";
 import GuozhanDeckCard from "./GuozhanDeckCard.vue";
 
-const emit = defineEmits(["change"]);
+const emit = defineEmits(["settings"]);
 const dialog = ref<HTMLDialogElement>();
 const mode = ref("normal");
 const view = ref("cards");
@@ -78,7 +72,7 @@ const selected = shallowRef<any[]>();
 const catalog = shallowRef<{ cards: Record<string, any>; translations: Record<string, string> }>();
 const loading = ref(false);
 const isNewDeck = computed(() => isHanjinDeck(mode.value));
-const factionNames: Record<string,string> = { han:"汉",wei:"魏",shu:"蜀",wu:"吴",qun:"群",jin:"晋",wild:"野心家" };
+const factionNames: Record<string,string> = { ...rosterFactionLabels, wild: "野心家" };
 const suitNames: Record<string,string> = { spade:"♠",heart:"♥",club:"♣",diamond:"♦" };
 const ranks: Record<number,string> = {1:"A",11:"J",12:"Q",13:"K"};
 const equips = Object.entries(hanjinLordEquipment);
@@ -158,44 +152,18 @@ function open() {
   void loadCatalog();
 }
 defineExpose({open});
-function saveMode(value:string) {
-  if (mode.value === value) return;
-  mode.value = value;
-  view.value = "cards";
-  category.value = "all";
-  selected.value = undefined;
-  game.saveConfig("guozhan_mode",value,"guozhan");
-  game.saveConfig("connect_guozhan_mode",value,"guozhan");
-  emit("change");
-}
-function saveSettings(patch:any) {
-  for(const online of [false,true]) {
-    const current = readGuozhanPoolSettings(online);
-    const next = {...current,...patch};
-    if(patch.hanjinLordDisabled) next.hanjinLordDisabled = {...current.hanjinLordDisabled,...patch.hanjinLordDisabled};
-    game.saveConfig(guozhanPoolConfigKey(online),next);
-    if(!online) settings.value = next;
-  }
-  selected.value = undefined;
-  emit("change");
-}
-function changeAdaptation(event:Event) { saveSettings({hanjinAdaptation:(event.target as HTMLInputElement).checked}); }
-function changeEquip(key:string,event:Event) { saveSettings({hanjinLordDisabled:{[key]:!(event.target as HTMLInputElement).checked}}); }
 </script>
 
 <style scoped>
 .deck-panel { box-sizing:border-box; width:min(1120px,96vw); max-height:92dvh; border:1px solid #83735b; border-radius:12px; background:#242523; color:#f5efe3; padding:18px; font:16px/1.45 system-ui,sans-serif; white-space:normal; z-index:1000; overflow:hidden; text-align:left; }
 .deck-panel[open] { display:flex; flex-direction:column; gap:12px; }
 .deck-panel::backdrop { background:#000a; }
-.deck-header { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.deck-header, .deck-tools { display:flex; align-items:center; justify-content:space-between; gap:10px; }
 h2 { margin:0; font-size:22px; }
 button { border:1px solid #665e50; border-radius:7px; background:#39372e; color:inherit; min-height:34px; padding:6px 12px; cursor:pointer; font:inherit; }
 button[aria-pressed="true"] { border-color:#b99b62; background:#665232; color:#fff5dd; }
-button:focus-visible,input:focus-visible { outline:2px solid #d5bd86; outline-offset:2px; }
-.deck-select,.view-switch,.deck-filters { display:flex; flex-wrap:wrap; gap:7px; }
-.deck-options { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
-.adapt,.equip-title { display:flex; align-items:center; gap:8px; }
-input { accent-color:#ba9857; width:18px; height:18px; flex:none; margin:0; }
+button:focus-visible { outline:2px solid #d5bd86; outline-offset:2px; }
+.view-switch,.deck-filters { display:flex; flex-wrap:wrap; gap:7px; }
 .note,small { color:#cec3aa; font-size:13px; }
 .note { margin:0 0 10px; }
 .deck-scroll { overflow-y:auto; min-height:0; overscroll-behavior:contain; padding:2px 3px; touch-action:pan-y; }
@@ -212,12 +180,9 @@ input { accent-color:#ba9857; width:18px; height:18px; flex:none; margin:0; }
 .equip { cursor:pointer; display:flex; align-items:center; gap:10px; padding:10px; border:1px solid #655c4c; border-radius:8px; min-width:0; background:#2d2c27; }
 .equip.inactive { border-color:#4b473e; }
 .equip-text { display:flex; flex-direction:column; flex:1; min-width:0; gap:3px; }
-.equip-title { flex-wrap:wrap; }
 .included { color:#c9d4a0; }
 @media(max-width:560px) {
   .deck-panel { padding:10px; width:97vw; max-height:94dvh; gap:8px; }
   .card-gallery { grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:5px 2px; }
-  .deck-select button { flex:1; }
-  .deck-options small { flex-basis:100%; }
 }
 </style>

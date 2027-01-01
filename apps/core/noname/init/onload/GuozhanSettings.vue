@@ -40,14 +40,10 @@
         </label>
       </template>
       <template v-else-if="page === 'home'">
-        <button class="link" @click="page = 'rules'">对局规则</button>
+        <button class="link" @click="close(); emit('match-settings')">对局规则</button>
         <SettingRows :fields="volume" />
         <button class="link" @click="page = 'display'">显示与操作</button>
         <button class="link" @click="page = 'advanced'">高级设置</button>
-      </template>
-      <template v-else-if="page === 'rules'">
-        <button class="link" @click="emit('pool-settings')">将池配置</button>
-        <SettingRows :fields="rules" />
       </template>
       <template v-else-if="page === 'display'">
         <section v-if="category === '主页'" class="styles" aria-label="主页样式">
@@ -89,9 +85,9 @@ import DisplayPreview from "./DisplayPreview.vue";
 import SettingRows from "./SettingRows.vue";
 
 const props = defineProps<{ playing?: boolean; online?: boolean; waiting?: boolean }>();
-const emit = defineEmits(["close", "legacy", "style-change", "pool-settings"]);
+const emit = defineEmits(["close", "legacy", "style-change", "match-settings"]);
 const panel = ref<HTMLDialogElement>();
-const titles = { home: "设置", rules: "对局规则", quick: "快捷菜单", controls: "操作设置", network: "联机资料与网络", display: "显示与操作", advanced: "高级设置", help: "国战规则" };
+const titles = { home: "设置", quick: "快捷菜单", controls: "操作设置", network: "联机资料与网络", display: "显示与操作", advanced: "高级设置", help: "国战规则" };
 const categories = { 手牌: cards, 武将: generals, 背景: table, 操作: display };
 type Category = keyof typeof categories | "主页";
 const categoryNames = Object.keys(categories) as Category[];
@@ -106,7 +102,6 @@ function selectStyle(id: keyof typeof styles) {
 }
 const root = props.playing ? "quick" : "home";
 const page = ref<keyof typeof titles>(root);
-const rules = ["player_number", "choice_num", "change_card"];
 const zoom = ref(lib.config.ui_zoom || "100%");
 const sizes = [...new Set(["75%", "85%", "90%", "100%", "110%", "125%", "150%", zoom.value])]
   .sort((a,b) => parseInt(a) - parseInt(b));
@@ -134,7 +129,7 @@ function changeZoom(event: Event) {
   lib.configMenu.appearence.config.ui_zoom.onblur({ target: { innerText: select.value } });
   zoom.value = select.value = lib.config.ui_zoom || "100%";
 }
-function open(initial: "home" | "rules" | "quick" | "display" = root) {
+function open(initial: "home" | "quick" | "display" = root) {
   page.value = initial;
   category.value = initial === "display" ? "主页" : "操作";
   zoom.value = lib.config.ui_zoom || "100%";
