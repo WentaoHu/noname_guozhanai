@@ -373,8 +373,8 @@ tasks:
     depends_on: [EVAL-01]
     migration: tooling
     optional: false
-    status: planned
-    pr: null
+    status: in_progress
+    pr: 327
   - id: LOOP-01
     title: "限定技回调兼容与历史复算"
     type: evaluation
