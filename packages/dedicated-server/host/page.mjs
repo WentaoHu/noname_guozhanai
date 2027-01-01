@@ -60,6 +60,28 @@ export async function installHost({ humans, generation, roomId, lobby, config, r
 		return seats;
 	}
 
+	// Only the owner can read this queue. Guests supply a command, never its sender.
+	let messages;
+	const inbox = new ReadableStream({ start(controller) { messages = controller; } }).getReader();
+	let connected = false;
+	let previousMembers;
+	const announced = new WeakSet();
+	const receipts = new Map();
+	function online() {
+		return frozen
+			? frozen.filter(({ client }) => client.inited && !client.closed && lib.node.clients.includes(client) &&
+				!lib.node.observing.includes(client) && client.id === client.ws.wsid)
+			: roster();
+	}
+	function refreshSettings() {
+		if (!connected) return;
+		const players = online();
+		const key = JSON.stringify([mapped, over, players.map(p => p.seatId)]);
+		if (previousMembers === key) return;
+		previousMembers = key;
+		messages.enqueue({ seats: players.map(p => p.seatId) });
+	}
+
 	function publish() {
 		if (failure || (frozen && !mapped) || (controlled && !startControl.epoch)) return;
 		if (mapped && frozen.some(s => lib.playerOL[s.id] !== s.player || s.player.ws !== s.client)) {
@@ -77,6 +99,7 @@ export async function installHost({ humans, generation, roomId, lobby, config, r
 		if (key !== last) {
 			last = key;
 			stream.enqueue(state);
+			refreshSettings();
 		}
 	}
 
@@ -88,6 +111,25 @@ export async function installHost({ humans, generation, roomId, lobby, config, r
 	for (const action of ["startGame", "restartRoom", "changeRoomConfig", "changeNumConfig"]) {
 		server[action] = function () {};
 	}
+	server.dsSettings = function (payload) {
+		if (!connected || typeof payload !== "string") return;
+		const sender = online().find(({ client }) => client === this);
+		if (!sender) return;
+		let command;
+		try {
+			command = JSON.parse(payload);
+		} catch {
+			return;
+		}
+		if (!command || typeof command !== "object" || Array.isArray(command)) return;
+		messages.enqueue({ seatId: sender.seatId, command });
+	};
+	server.dsSettingsSeen = function (nonce) {
+		const receipt = receipts.get(this);
+		if (!receipt || receipt.nonce !== nonce) return;
+		receipt.resolve();
+		receipts.delete(this);
+	};
 	const init = server.init;
 	server.init = function (version, config, ...rest) {
 		if (this.onlineKey || this.closed) return;
@@ -201,12 +243,36 @@ export async function installHost({ humans, generation, roomId, lobby, config, r
 		},
 		configMismatch,
 		canApply,
+		connectSettings() {
+			connected = true;
+			refreshSettings();
+		},
+		async nextSettings() {
+			return (await inbox.read()).value;
+		},
+		sendSettings({ seatId, packet, projection }) {
+			const client = online().find(p => p.seatId === seatId)?.client;
+			if (!client) return;
+			if (!announced.has(client)) {
+				announced.add(client);
+				packet.projection = projection;
+			}
+			if (packet.snapshot?.rejoinRequired) {
+				const receipt = Promise.withResolvers();
+				packet.nonce = crypto.randomUUID();
+				receipts.set(client, { ...receipt, nonce: packet.nonce });
+			}
+			client.send("dsSettings", JSON.stringify(packet));
+		},
+		async flushSettings() {
+			await Promise.race([
+				Promise.all(Array.from(receipts.values(), r => r.promise)),
+				new Promise(resolve => setTimeout(resolve, 3000)),
+			]);
+		},
 		controlMembers() {
 			if (failure) throw failure;
-			const list = frozen
-				? frozen.filter(({ client }) => client.inited && !client.closed && lib.node.clients.includes(client) &&
-					!lib.node.observing.includes(client) && client.id === client.ws.wsid)
-				: roster();
+			const list = online();
 			return {
 				phase: over ? "over" : mapped ? "playing" : frozen ? "starting" : "waiting",
 				// Waiting slots can be reused after a leave. Aliases retain join order.

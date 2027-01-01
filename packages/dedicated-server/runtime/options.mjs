@@ -8,7 +8,7 @@ const integers = {
 };
 const parameters = {
 	...Object.fromEntries(Object.entries(integers).map(([key, [, , fallback]]) => [key, { type: "string", default: String(fallback) }])),
-	deck: { type: "string" }, packs: { type: "string" }, jin: { type: "boolean" }, "no-jin": { type: "boolean" },
+	"start-policy": { type: "string" }, deck: { type: "string" }, packs: { type: "string" }, jin: { type: "boolean" }, "no-jin": { type: "boolean" },
 	banned: { type: "string" }, choice: { type: "string" }, config: { type: "string" },
 	"save-config": { type: "boolean" }, help: { type: "boolean" },
 };
@@ -60,6 +60,7 @@ export function parseOptions(argv) {
 	if (values.jin && values["no-jin"]) throw configError("CONFLICT", "--jin / --no-jin", "请只传入其中一个开关");
 
 	const options = { humans, maxAI, webPort, lobbyPort };
+	if (seen.has("start-policy")) options.startPolicy = oneOf("--start-policy", values["start-policy"], ["auto", "confirm-first"]);
 	const patch = {};
 	const pool = {};
 	if (seen.has("deck")) patch.guozhan_mode = oneOf("--deck", values.deck, catalog.decks);
@@ -91,6 +92,7 @@ export function formatHelp() {
 		"  --max-ai <1-6>        AI 上限，默认 6",
 		"  --web-port <端口>     网页端口，默认 8090",
 		"  --lobby-port <端口>   大厅端口，默认 8083",
+		"  --start-policy <策略>  auto 满员即开（默认），confirm-first 首局由管理员确认",
 		"  --deck <ID>           牌堆，" + catalog.decks.join(", "),
 		"  --packs <ID,ID,...>   在当前将池上增量开启分包，保留其他包的开关",
 		"  --jin / --no-jin      晋势力偏好，须同时满足汉晋应变和所属分包规则",

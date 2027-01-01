@@ -49,7 +49,7 @@ export function createRoomControl({ host, profile, initial, scope, lifecycle, si
 	function view(seatId) {
 		const canManage = seatId === admin;
 		return globalThis.structuredClone({
-			...scope, phase: members.phase, adminSeatId: admin ?? null,
+			...scope, phase: members.phase, adminSeatId: admin ?? null, seatIds: members.seatIds, seatId,
 			canManage, canEdit: canManage && members.phase === "waiting" && !rejoinRequired,
 			editId: canManage ? edit : undefined, holdGeneration: lifecycle.holdGeneration,
 			...currentGate(), settings: committed.settings, effective: committed.effective,

@@ -8,6 +8,7 @@ const controller = new AbortController();
 async function startProfile(runtime, options) {
 	let probe = await openConfigProbe(runtime);
 	const checked = new Map();
+	const { fields, catalogs } = probe.projection;
 	const profile = createRoomConfig({
 		projection: probe.projection,
 		async preflight(settings) {
@@ -33,6 +34,7 @@ async function startProfile(runtime, options) {
 	// Read before the session starts so profile errors have their own stage.
 	let first = await withProbe(profile.read);
 	return {
+		projection: { fields, catalogs },
 		read() {
 			if (!first) return withProbe(profile.read);
 			const snapshot = first;
@@ -81,7 +83,10 @@ try {
 			stage = "config";
 			const profile = await startProfile(runtime, options);
 			stage = "session";
-			await runSessions({ runtime, options, createHost, signal: runtime.signal, emit, profile });
+			await runSessions({
+				runtime, options, createHost, signal: runtime.signal, emit, profile,
+				onControl: (adapter, _scope, host) => host.connectSettings(adapter, profile.projection),
+			});
 			runtime.signal.throwIfAborted();
 		} finally {
 			await runtime.stop().catch(error => {

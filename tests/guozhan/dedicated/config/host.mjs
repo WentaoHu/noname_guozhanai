@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join as pathJoin } from "node:path";
-import { test } from "node:test";
+import { test as register } from "node:test";
 import { parseOptions, formatHelp } from "../../../../packages/dedicated-server/runtime/options.mjs";
 import { openConfigProbe } from "../../../../packages/dedicated-server/config/probe.mjs";
 import { createHost } from "../../../../packages/dedicated-server/host/index.mjs";
@@ -17,6 +17,8 @@ import { parseEvent } from "../fixtures/trace.mjs";
 import { aliases, cliCases, defaults, help, invalidSettings, mergeCases, packIds } from "./samples.mjs";
 
 const preload = new URL("./observe-host.mjs", import.meta.url).href;
+// The integration entry shares isolated matches without registering the CLI suites.
+const test = import.meta.main ? register : () => {};
 const suite = process.argv[2];
 const version = (settings = {}, revision = 0, schemaVersion = 1) => ({ schemaVersion, profileId: "default", revision, settings });
 const always = () => {};
@@ -82,7 +84,7 @@ function evidence(match, kind, roomId, count = 1) {
 	}, kind, 45000);
 }
 
-async function enter(match, returning = []) {
+async function enter(match, returning = [], beforeStart) {
 	const { scope, service } = match;
 	const { roomId } = service.trace.current;
 	const [armed] = await evidence(match, "armed", roomId);
@@ -99,6 +101,7 @@ async function enter(match, returning = []) {
 			assert.equal(service.trace.phase, "waiting");
 		}
 	}
+	if (beforeStart) await beforeStart(clients);
 	await scope.wait(() => service.trace.phase === "playing", "两真人自动开局");
 	const [roster] = await evidence(match, "roster", roomId);
 	const [pile] = await evidence(match, "pile", roomId);
@@ -107,14 +110,14 @@ async function enter(match, returning = []) {
 	assert.equal(started.length, 1);
 	assert.deepEqual([started[0].humans, started[0].ai], [2, 6]);
 	assert.equal(pile.exact, true, "实际成牌与对应原堆、牌堆规则不一致");
-	assert.equal(pile.mode, armed.settings.guozhan_mode);
+	if (!beforeStart) assert.equal(pile.mode, armed.settings.guozhan_mode);
 	assert.ok(pile.size > 100);
 	assert.equal(choices.length, 8);
 	const offered = choices.flatMap(choice => choice.candidates);
 	assert.equal(new Set(offered).size, offered.length);
 	for (const choice of choices) {
 		assert.ok(choice.pairs > 0, "每席候选须有合法搭配");
-		assert.equal(choice.count, Number(armed.settings.choice_num));
+		if (!beforeStart) assert.equal(choice.count, Number(armed.settings.choice_num));
 		assert.equal(choice.candidates.length, Math.min(choice.count, Math.max(2, Math.floor(choice.available / choice.seats))));
 		assert.ok(choice.candidates.every(id => roster.prepared.includes(id)));
 	}
@@ -201,6 +204,8 @@ async function rejected(box, args, code, options) {
 	return error;
 }
 
+export { sandbox, start, shutdown, evidence, enter, draw, leaveDead, respondWhilePlaying, filterJin, file };
+
 test("T23 离线解析复用 F1 的有效值、别名和正反例", () => {
 	for (const { argv, patch, controls, error } of cliCases) {
 		if (error) assert.throws(() => parseOptions(argv), { code: error }, argv.join(" "));
@@ -255,7 +260,9 @@ test("生产投影、传统缺省、合并样例与受控等待期应用", { ski
 	await writeFile(configPath, JSON.stringify(version({})));
 	const profile = patch => createRoomConfig({ ...probe, configPath, patch }).read();
 	const base = await profile({});
-	includes(base.settings, { ...defaults, characterPack: base.settings.characterPack, cardPack: ["extra", "standard"] });
+	// Browser builds can enumerate the same default packs in a different order.
+	assert.deepEqual(base.settings.cardPack.toSorted(), ["extra", "standard"]);
+	includes(base.settings, { ...defaults, characterPack: base.settings.characterPack, cardPack: base.settings.cardPack });
 	const next = await profile({ choice_num: "8", viewnext: true, initshow_draw: "off", aozhan: false, zhulian: false,
 		change_card: true, choose_timeout: "10", zhinang_tricks: ["guohe"] });
 	const recreation = await profile({ banned: ["gz_caocao"], mount_combine: true });

@@ -12398,6 +12398,9 @@ export class Library {
 			},
 		},
 		client: {
+			dsSettings(payload) {
+				if (game.online && !game.observe) ui.create.receiveRoomSettings(JSON.parse(payload));
+			},
 			...matchDiagnosticsMessages,
 			log: function (arr) {
 				if (Array.isArray(arr)) {

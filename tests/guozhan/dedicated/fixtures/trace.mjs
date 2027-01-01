@@ -71,7 +71,15 @@ export class Trace {
 		} else {
 			assert.ok(!this.stopping, "中断后仍推进");
 			assert.ok(Number.isSafeInteger(generation) && generation >= 0 && typeof roomId === "string" && roomId);
-			const next = type === "waiting" && (phase === "ready" || phase === "ended");
+			if (type === "settings") {
+				assert.equal(generation, current?.generation);
+				assert.equal(roomId, current.roomId);
+				assert.equal(phase, "waiting");
+				if (event.status === "rejoinRequired") this.phase = "rebuilding";
+				this.events.push(event);
+				return;
+			}
+			const next = type === "waiting" && (phase === "ready" || phase === "ended" || phase === "rebuilding");
 			if (next) {
 				if (current) assert.equal(generation, current.generation + 1, "重复建房或跳代");
 				assert.equal(event.joined, 0, "新局沿用旧席");
