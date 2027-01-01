@@ -55,14 +55,33 @@ export async function runScenario(event) {
 		saved.directgain([createCard("tao:heart:6")]);
 		_status.currentPhase = saved;
 		await play("phase", () => saved.phaseUse());
-		await ally.link(true);
-		await game.players[5].link(true);
-		const fire = createCard("sha:heart:4:fire");
-		other.directgain([fire]);
-		_status.currentPhase = other;
-		await play("chain", () => other.useCard(fire, ally));
+		// Use real trick cards, responses and chain damage. A third linked seat
+		// makes sure the second propagated hit does not replace the first.
+		const outcomes = {};
+		const hp = () => game.players.map(p => p.hp);
+		async function use(name, spec, from, targets) {
+			const card = createCard(spec);
+			from.directgain([card]);
+			_status.currentPhase = from;
+			const before = hp();
+			await play(name, () => from.useCard(card, targets));
+			outcomes[name] = {
+				delta: hp().map((n, i) => n - before[i]),
+				linked: game.players.filter(p => p.isLinked()).map(p => p.getSeatNum()),
+			};
+		}
+		const [sunJian, , , , , sunQuan, , caoPi] = game.players;
+		await caoPi.link(true);
+		await use("linkFire", "tiesuo:club:12", other, [ally, sunQuan]);
+		await use("fire", "sha:heart:4:fire", other, [ally]);
+		await use("taoyuan", "taoyuan:heart:1", actor, game.players.slice());
+		first.directgain([createCard("sha:spade:9")]);
+		await use("nanman", "nanman:spade:7", actor, game.players.filter(p => p !== actor));
+		await sunJian.link(true);
+		await use("linkThunder", "tiesuo:club:11", other, [ally, first]);
+		await use("thunder", "sha:spade:6:thunder", other, [ally]);
 		window.report = {
-			timing, updates, pauses, instant: window.__guozhanInstant, setting: lib.config.ai_play_delay,
+			timing, outcomes, updates, pauses, instant: window.__guozhanInstant, setting: lib.config.ai_play_delay,
 			hp: game.players.map(p => p.hp), uses: game.players.map(p => p.getHistory("useCard").map(e => e.card.name)),
 			saved: saved.hp, board: ui.window.className,
 		};

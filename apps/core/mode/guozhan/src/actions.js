@@ -25,8 +25,18 @@ function update(action, detail, target, help = action?.help, outcome) {
 	if (action?.id !== sequence) return;
 	action.updated = true;
 	const packet = { id: action.id, detail, help };
-	if (action.grouped && target && outcome !== undefined) {
-		packet.row = { name: label(target), outcome };
+	if (action.recipients && target && outcome !== undefined) {
+		const row = { name: label(target), outcome };
+		action.recipients.add(target);
+		// A single-target card can reach more seats during settlement. Include
+		// the first public result when expanding, even if its hint has expired.
+		if (!action.grouped && action.recipients.size > 1) {
+			action.grouped = true;
+			packet.previous = action.first;
+		}
+		if (action.grouped) packet.row = row;
+		else action.first = { key: target.playerid ?? target.getSeatNum(), row, help };
+		if (action.recipients.size >= 4 && !_status.connectMode) action.kind = "group";
 	}
 	send(packet, action.source, target);
 }
@@ -58,6 +68,7 @@ function begin(event) {
 	let kind = count > 1 ? "repeat" : rescue || reveal || skillName ? "key" : "normal";
 	if (grouped && targets.length >= 4 && !_status.connectMode) kind = "group";
 	const action = { id: ++sequence, source: player, target, help, grouped, links: 0, start: performance.now(), kind };
+	if (card && !event.hideTargets) action.recipients = new Set();
 	actions.set(event, action);
 	// A phase choice settles at the existing phaseUse boundary, after triggers.
 	// A response never owns another delay. Rescue waits only after safety.
@@ -90,11 +101,11 @@ function result(event) {
 	const action = parentAction(event);
 	if (!action || event.unreal || event.num <= 0) return;
 	const heal = event.name === "recover";
-	if (!heal && !event.notLink()) {
-		update(action, "连环 ×" + ++action.links + " · " + label(event.player) + "受伤" + event.num + "点", event.player, false, "连环受伤" + event.num + "点");
-		return;
-	}
-	const outcome = heal ? "回复" + event.num + "点体力" : "受到" + event.num + "点伤害";
+	const nature = heal ? "" : event.hasNature("fire") ? "火焰" : event.hasNature("thunder") ? "雷电" : "";
+	const linked = !heal && !event.notLink();
+	const outcome = heal ? "回复" + event.num + "点体力"
+		: linked ? "连环 ×" + ++action.links + " · " + event.num + "点" + nature.slice(0, 1) + "伤"
+		: "受到" + event.num + "点" + nature + "伤害";
 	update(action, label(event.player) + outcome, event.player, heal, outcome);
 }
 

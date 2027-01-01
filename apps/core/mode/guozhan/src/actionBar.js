@@ -21,6 +21,12 @@ function placeGroup(boxes, left, right) {
 	for (const [from, to] of gaps) {
 		const rows = Math.min(maxRows, Math.floor((to - from - header) / rowHeight));
 		if (rows < 1) continue;
+		// A card that started with one target can expand in its original slot.
+		const anchor = current.anchor;
+		if (anchor >= from && current.lines.size <= rows && anchor + header + current.lines.size * rowHeight <= to) {
+			best = { top: anchor, rows: current.lines.size };
+			break;
+		}
 		const height = header + rows * rowHeight;
 		// Most thrown cards travel down from the upper seats to the centre.
 		const preferred = innerHeight * 0.60;
@@ -86,15 +92,15 @@ function finishRow() {
 	current.pending = null;
 }
 
-function showRow(target, row, help) {
+function showRow(key, row, help) {
 	if (!row.outcome) finishRow();
-	let line = current.lines.get(target);
+	let line = current.lines.get(key);
 	if (!line) {
 		line = document.createElement("span");
 		line.append(document.createElement("span"), document.createElement("span"));
 		if (!current.lines.size) bar.lastChild.replaceChildren();
 		bar.lastChild.append(line);
-		current.lines.set(target, line);
+		current.lines.set(key, line);
 	}
 	line.firstChild.textContent = row.name;
 	line.lastChild.textContent = row.outcome || "结算中";
@@ -105,7 +111,7 @@ function showRow(target, row, help) {
 
 // Packets contain public labels only. A result may update a line that expired
 // during a long prompt, but never one dismissed locally or superseded.
-export function receive({ id, title, detail, help, grouped, row, done }, source, target) {
+export function receive({ id, title, detail, help, grouped, row, previous, done }, source, target) {
 	if (title) {
 		if (current && id <= current.id) return;
 		clear();
@@ -121,24 +127,26 @@ export function receive({ id, title, detail, help, grouped, row, done }, source,
 	current.target = target;
 	current.source?.classList.add("gz-action-source");
 	target?.classList.add(help ? "gz-action-help" : "gz-action-hit");
+	if (previous) current.grouped = true;
 	// Hold the list across a human response. Settlement restarts normal expiry.
 	expiry = setTimeout(clear, current.grouped ? 60000 : 1100);
 	if (current.muted || !ui.arena?.isConnected) return;
 	if (!bar) {
 		bar = document.createElement("aside");
 		bar.id = "gz-action-bar";
-		if (current.grouped) {
-			bar.className = "grouped";
-			bar.style.setProperty("--row-height", rowHeight + "px");
-			current.lines = new Map();
-			current.pending = null;
-		}
 		bar.setAttribute("role", "status");
 		bar.append(document.createElement("strong"), document.createElement("span"));
 		bar.firstChild.textContent = current.title;
 		document.body.append(bar);
 		frame = requestAnimationFrame(place);
 	}
-	if (current.grouped && row) showRow(target, row, help);
+	if (current.grouped && !current.lines) {
+		if (previous) current.anchor = parseFloat(bar.style.getPropertyValue("--action-top"));
+		bar.className = "grouped";
+		bar.style.setProperty("--row-height", rowHeight + "px");
+		current.lines = new Map();
+		if (previous) showRow(previous.key, previous.row, previous.help);
+	}
+	if (current.grouped && row) showRow(target.playerid ?? target.getSeatNum(), row, help);
 	else if (!current.lines?.size) bar.lastChild.textContent = detail;
 }
