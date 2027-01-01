@@ -86,7 +86,7 @@ async function play(browser, fixture, config, modules) {
 export async function runPaired(values, parallel) {
 	const { config, fixtures } = await pairedPlan(values, parallel);
 	if (config.stage === "play") config.diagnostics = 4;
-	const modules = config.common ? commonSources(config.policies) : focusModules(config);
+	const modules = config.common ? commonSources(config.policies, config.plannerClock) : focusModules(config);
 	const build = await experimentBuild();
 	if (!build.commit || build.commit !== build.buildCommit) throw Error("Run pnpm test:guozhan:prepare in this checkout");
 	const output = join("test-results", "guozhan", "paired-" + new Date().toISOString().replaceAll(":", "-"));

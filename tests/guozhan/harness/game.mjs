@@ -86,9 +86,10 @@ export async function runScenario(event) {
 		let router;
 		if (scenario.commonProbe) {
 			const { commonRouter } = await import("./common-router.mjs");
-			router = commonRouter(scenario.commonProbe);
+			router = commonRouter(scenario.commonProbe, undefined, scenario.b2Host ? get : undefined);
 			router.start(game.players);
 			if (scenario.disabled) get.guozhanStrategyEnabled = () => false;
+			if (scenario.nativeOff) get.guozhanStrategyEnabled = (_, key) => ["AI-14", "AI-14B", "AI-15"].includes(key);
 		}
 		let registry;
 		if (scenario.shadowProbe) {

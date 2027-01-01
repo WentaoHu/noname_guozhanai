@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { design, freeze } from "./common-pilot.mjs";
+import { design, integratedDesign, freeze } from "./common-pilot.mjs";
 import { replayBatch } from "./paired-replay.mjs";
 import { createRandomStreams } from "./harness/ai-experiment.mjs";
 import { compact } from "./paired-report.mjs";
@@ -42,6 +42,16 @@ function tallySeat(bucket, audit, metric, seat, small) {
 		if (!stats.calls) m.noCallSeats++;
 	}
 	for (const key of ["field", "stance", "doubleStrike", "delay", "crossView"]) count(bucket, key, audit[key]);
+	if (audit.switches) {
+		const switches = bucket.switches ??= {};
+		for (const [key, gate] of Object.entries(audit.switches)) {
+			const m = switches[key] ??= { calls: 0, enabled: 0, noCallSeats: 0 };
+			m.calls += gate.calls;
+			m.enabled += gate.enabled;
+			if (!gate.calls) m.noCallSeats++;
+		}
+		for (const [key, n] of Object.entries(audit.outputs)) count(bucket.outputs ??= {}, key, n);
+	}
 	if (small) {
 		bucket.small.seats++;
 		bucket.small.alive += Number(metric.alive);
@@ -88,7 +98,9 @@ export function factionRates(seats, groups) {
 }
 
 async function analyse(dir, expected, jin) {
-	const { manifest, summary: original, deckAudit: summary, exploratory } = await replayBatch(dir, expected, { auditDeck: true });
+	const historical = expected.config.diagnostics === 2;
+	const { manifest, summary: original, deckAudit: summary = original, exploratory = original } =
+		await replayBatch(dir, expected, { auditDeck: historical });
 	const { config, fixtures } = manifest;
 	const report = await json(join(dir, "benchmark.json"));
 	assert.deepEqual(JSON.parse(JSON.stringify(original)), report.summary, "offline replay mismatch: " + dir);
@@ -162,6 +174,8 @@ async function analyse(dir, expected, jin) {
 			}
 		}
 		groups.push({
+			...(!historical && { seat: d.firstAction?.seat, event: d.firstAction?.eventIndex,
+				round: d.firstAction?.round, leg0Status: legs[0].status, leg1Status: legs[1].status }),
 			group, seed, consumers: [...differences].sort().join("|"), leg0: fixtures[i * 2].sides.join(""),
 			exploratoryIssue: extra.diagnosis.issue, exploratoryStatus: extra.diagnosis.status,
 			originalIssue: initial.diagnosis.issue, originalReason: initial.reason, originalStatus: initial.diagnosis.status, originalDelta: initial.delta,
@@ -202,14 +216,24 @@ async function analyse(dir, expected, jin) {
 
 export async function summarizePilot(root) {
 	const plan = await json(join(root, "plan.json"));
-	const { build, browser } = plan.batches["normal-A0"];
+	const current = plan.design.id === integratedDesign.id;
+	const study = current ? integratedDesign : design;
+	const { build, browser } = Object.values(plan.batches)[0];
 	assert.ok(!build.dirty && build.commit === build.buildCommit && build.fingerprint);
-	assert.deepEqual(plan, await freeze(build, browser));
+	assert.deepEqual(plan, await freeze(build, browser, study));
 	const roster = await loadPublicRoster();
 	const jin = new Set(roster.filter(r => [r.group, ...r.doubleGroup].includes("jin")).map(r => r.id));
 	const batches = {};
 	for (const [key, manifest] of Object.entries(plan.batches)) {
 		batches[key] = await analyse(join(root, key), manifest, jin);
+	}
+	if (current) {
+		const aaPass = {};
+		for (const clock of ["frozen", "wall"]) {
+			aaPass[clock] = Object.entries(batches).filter(([key, b]) => b.config.aa && key.endsWith(clock))
+				.every(([, b]) => b.audit.diagnoses.identical === b.config.games / 2 && b.validPairs === b.config.games / 2);
+		}
+		return { design: study, build, browser, protocol, aaPass, batches };
 	}
 	const originalAAPass = Object.values(batches).filter(b => b.config.aa).every(b => b.primary.validPairs === design.aaMinimum);
 	const aaPass = Object.values(batches).filter(b => b.config.aa).every(b =>
@@ -231,6 +255,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
 export function ledger(report) {
 	const fields = ["group", "seed", "leg0", "originalReason", "originalIssue", "originalStatus", "originalDelta", "reason", "status", "issue", "firstModule", "firstScore",
 		"firstAction", "consumers", "changed", "assignedA", "assignedB", "delta", "assignedDelta", "exploratoryStatus", "exploratoryIssue"];
+	if (report.design?.id === integratedDesign.id) {
+		fields.splice(2, fields.length, "leg0", "leg0Status", "leg1Status", "reason", "status", "issue",
+			"firstModule", "firstScore", "firstAction", "seat", "round", "event", "consumers",
+			"changed", "assignedA", "assignedB", "delta", "assignedDelta");
+	}
 	const rows = [["batch", ...fields].join(",")];
 	for (const [batch, { groups }] of Object.entries(report.batches)) {
 		for (const group of groups) {
@@ -246,7 +275,7 @@ export function factions(report) {
 	for (const [batch, result] of Object.entries(report.batches)) {
 		for (const [name, sides] of Object.entries(result.byFaction ?? {})) {
 			for (const [key, s] of Object.entries(sides)) {
-				rows.push([batch, name, key === "A" ? "A0" : "B1", s.groups, s.n, s.wins, s.rate,
+				rows.push([batch, name, report.design.id === integratedDesign.id ? (key === "A" ? "B1" : "B2") : (key === "A" ? "A0" : "B1"), s.groups, s.n, s.wins, s.rate,
 					s.interval?.[0], s.interval?.[1]].join(","));
 			}
 		}

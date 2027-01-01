@@ -19,22 +19,37 @@ export const design = {
 	],
 };
 
-export async function freeze(build, browser) {
+// EVAL-03. The wall-clock cells intentionally reuse the first frozen
+// assignment. Complete both decks' self checks before either comparison.
+export const integratedDesign = {
+	...design, id: "EVAL-B1-B2/1", maxSeconds: 7200, aaMinimum: 2,
+	plan: [["B1", "B2"], ["mixed", "focal"]].flatMap(arms =>
+		["frozen", "wall"].flatMap(clock => ["normal", "hanjin"].flatMap(deck =>
+			arms.map(arm => {
+				const base = deck === "normal" ? 763011 : 763021;
+				const offset = { mixed: 1, focal: 2 }[arm] ?? 0;
+				return [deck, arm, base + offset, clock === "wall" ? 1 : [2, 4, 8][offset], clock];
+			})))),
+};
+
+export async function freeze(build, browser, study = design) {
+	const current = study === integratedDesign;
 	const batches = {};
-	for (const [deck, arm, seed, pairs] of design.plan) {
-		const aa = ["A0", "B1"].includes(arm);
+	for (const [deck, arm, seed, pairs, clock] of study.plan) {
+		const aa = arm !== "mixed" && arm !== "focal";
 		const { config, fixtures } = await pairedPlan({
-			mode: aa ? "mixed" : arm, aa, strategy: aa ? arm : "A0", compare: aa ? arm : "B1",
-			games: pairs * 2, seed, deck, packs: deck === "hanjin" ? "public-jin" : "public", timeout: design.timeout,
-		}, design.parallel);
-		config.diagnostics = 2;
-		batches[deck + "-" + arm] = { schema: "AI-02D/1", build, browser, config, protocol, fixtures };
+			mode: aa ? "mixed" : arm, aa, strategy: aa ? arm : current ? "B1" : "A0", compare: aa ? arm : current ? "B2" : "B1",
+			"b2-host": current, "wall-clock": clock === "wall",
+			games: pairs * 2, seed, deck, packs: deck === "hanjin" ? "public-jin" : "public", timeout: study.timeout,
+		}, study.parallel);
+		config.diagnostics = current ? 4 : 2;
+		batches[[deck, arm, clock].filter(Boolean).join("-")] = { schema: "AI-02D/1", build, browser, config, protocol, fixtures };
 	}
-	return { design, batches };
+	return { design: study, batches };
 }
 
 async function run() {
-	const { values } = parseArgs({ options: { out: { type: "string" }, parallel: { type: "string" } } });
+	const { values } = parseArgs({ options: { b2: { type: "boolean" }, out: { type: "string" }, parallel: { type: "string" } } });
 	if (Number(values.parallel) !== design.parallel || !values.out) throw Error("Expected --parallel 5 --out <fresh-directory>");
 	const { launchBrowser } = await import("./harness/browser.mjs");
 	const { runBatch } = await import("./paired-run.mjs");
@@ -44,15 +59,15 @@ async function run() {
 	await mkdir(dir);
 	const browser = await launchBrowser();
 	try {
-		const plan = await freeze(build, browser.version());
+		const plan = await freeze(build, browser.version(), values.b2 ? integratedDesign : design);
 		await writeFile(join(dir, "plan.json"), JSON.stringify(plan, null, 2), { flag: "wx" });
-		const end = Date.now() + design.maxSeconds * 1000;
+		const end = Date.now() + plan.design.maxSeconds * 1000;
 		for (const [key, manifest] of Object.entries(plan.batches)) {
 			if (Date.now() >= end) throw Error("Budget exhausted, retain all assignments");
 			const path = join(dir, key);
 			await mkdir(path);
 			console.log("START", key, new Date().toISOString());
-			await runBatch(browser, manifest, commonSources(manifest.config.policies), path);
+			await runBatch(browser, manifest, commonSources(manifest.config.policies, manifest.config.plannerClock), path);
 		}
 	} finally { await browser.close(); }
 }

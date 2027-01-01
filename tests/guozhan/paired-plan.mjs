@@ -43,24 +43,29 @@ export async function pairedPlan(values, parallel) {
 	const selected = publicPacks.filter(id => packs === "public-jin" || id !== "guozhan_hanjin_jin");
 	const roster = await loadPublicRoster();
 	const pool = roster.filter(r => packs === "public-jin" || ![r.group, ...r.doubleGroup].includes("jin")).map(r => r.id).sort();
-	const common = [strategy, compare].some(id => ["A0", "B1"].includes(id));
+	const b2Host = values["b2-host"] || compare === "B2";
+	const common = [strategy, compare].some(id => ["A0", "B1", "B2"].includes(id));
+	if (b2Host && (!common || (aa ? !["B1", "B2"].includes(strategy) : strategy !== "B1" || compare !== "B2"))) {
+		throw Error("Integrated host requires B1 vs B2 or same-version checks");
+	}
 	if (common && (stage !== "play" || refs)) throw Error("Common AI requires paired play");
 	const registry = pairedPolicies();
 	const ids = { A: strategy, B: compare };
 	const policies = revisions || Object.fromEntries(Object.entries(ids).map(([side, id]) => {
-		if (common) return [side, commonPolicy(id)];
+		if (common) return [side, commonPolicy(id, b2Host)];
 		const { version, decide } = registry.resolvePolicy(id);
 		if (!(stage === "draft" ? ["baseline", "draft-base"] : stage === "play" ? ["baseline", "low-positive", "low-card"] : []).includes(id)) {
 			throw Error("Unsupported stage or missing strategy adapter for " + stage + ": " + id);
 		}
 		return [side, { id, version, source: createHash("sha256").update(decide.toString()).digest("hex") }];
 	}));
-	if ((policies.A.source === policies.B.source) !== aa || (aa && strategy !== compare)) throw Error("Expected distinct implementations or explicit --aa");
+	const same = b2Host ? strategy === compare : policies.A.source === policies.B.source;
+	if (same !== aa || (aa && strategy !== compare)) throw Error("Expected distinct implementations or explicit --aa");
 	const shadow = !common && !values["no-shadow"];
 	const plannerClock = values["wall-clock"] ? "wall" : "frozen";
-	const config = { ...(common && { common: true }), plannerClock, mode, stage, strategy, compare, aa, shadow, games, offset, seed, deck, adaptation, packs, selected, pool, timeout, parallel, policies };
+	const config = { ...(b2Host && { plannerMs: 20, nodes: 768, speed: "vvfast", aiPlayDelay: "off" }), ...(common && { common: true }), plannerClock, mode, stage, strategy, compare, aa, shadow, games, offset, seed, deck, adaptation, packs, selected, pool, timeout, parallel, policies };
 	const versions = refs ? " --baseline " + policies.A.commit + " --candidate " + policies.B.commit
-		: " --strategy " + strategy + " --compare " + compare;
+		: " --strategy " + strategy + " --compare " + compare + (b2Host ? " --b2-host" : "");
 	const fixtures = [];
 	for (let group = offset + 1; group <= offset + games / 2; group++) {
 		const groupSeed = gameExperiment({ seed }, group).seed;

@@ -36,7 +36,7 @@ export async function verify({ skill, kind }) {
 	const { game, get, lib, _status } = await import("noname");
 	const [giver, next, enemy, last] = game.players;
 	const legacy = kind === "legacy" || kind === "limitLegacy";
-	if (legacy) get.guozhanStrategyEnabled = (_, key) => key !== "AI-SUPPORT";
+	if (legacy && !window.scenario?.commonProbe) get.guozhanStrategyEnabled = (_, key) => key !== "AI-SUPPORT";
 	const limit = ["limit", "limitLegacy", "skip"].includes(kind);
 	if (limit) {
 		lib.skill.support_test_limit = { mod: { maxHandcard: (_p, n) => n - 1 } };
