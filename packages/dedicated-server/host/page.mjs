@@ -1,10 +1,12 @@
 /* global ReadableStream, queueMicrotask, crypto, _status */
 // Serialized by Playwright. Keep the controller in a JSHandle, off the guest protocol.
-export async function installHost({ humans, generation, roomId, lobby, config, recorder }) {
+export async function installHost({ humans, generation, roomId, lobby, config, recorder, controlled }) {
 	const { game, ui, lib, get, _status: status } = await import("/noname.js");
 	const socket = game.ws;
+	const owner = game.connectPlayers?.[0];
 	if (!status.waitingForPlayer || !status.paused || !ui.connectStartButton || game.online ||
-		!game.onlineroom || game.roomId !== roomId || new URL(socket.url).origin !== new URL("ws://" + lobby).origin ||
+		!game.onlineroom || game.roomId !== roomId || !owner?.playerid || owner.playerid !== game.onlinezhu ||
+		new URL(socket.url).origin !== new URL("ws://" + lobby).origin ||
 		socket.readyState !== WebSocket.OPEN || lib.configOL.mode !== "guozhan" || Number(lib.configOL.number) !== 8) {
 		throw Error("独立国战八人房未就绪");
 	}
@@ -12,6 +14,7 @@ export async function installHost({ humans, generation, roomId, lobby, config, r
 	let stream, failure, frozen, mapped = false, over = false;
 	let last, consumed, serial = 0;
 	let expectedConfig = config;
+	let startControl = controlled ? { epoch: 0, confirmed: false } : undefined;
 
 	function configMismatch() {
 		if (!expectedConfig) return;
@@ -20,7 +23,8 @@ export async function installHost({ humans, generation, roomId, lobby, config, r
 		if (get.is.mountCombined() !== expectedConfig.mount_combine) return "mount_combine";
 	}
 	function canApply() {
-		return !frozen && !failure && status.waitingForPlayer && !!ui.connectStartButton;
+		return !frozen && !failure && status.waitingForPlayer && !!ui.connectStartButton &&
+			(!controlled || startControl.saving);
 	}
 	const aliases = new WeakMap();
 	const reader = new ReadableStream({ start(controller) { stream = controller; } }).getReader();
@@ -50,14 +54,14 @@ export async function installHost({ humans, generation, roomId, lobby, config, r
 				!client.onlineKey || keys.has(client.onlineKey) || ids.has(client.id)) continue;
 			keys.add(client.onlineKey);
 			ids.add(client.id);
-			if (!aliases.has(client)) aliases.set(client, "seat-" + ++serial);
-			seats.push({ client, id: client.id, seatId: aliases.get(client) });
+			if (!aliases.has(client)) aliases.set(client, ++serial);
+			seats.push({ client, id: client.id, seatId: "seat-" + aliases.get(client) });
 		}
 		return seats;
 	}
 
 	function publish() {
-		if (failure || (frozen && !mapped)) return;
+		if (failure || (frozen && !mapped) || (controlled && !startControl.epoch)) return;
 		if (mapped && frozen.some(s => lib.playerOL[s.id] !== s.player || s.player.ws !== s.client)) {
 			return fail("对局中真人绑定发生变化");
 		}
@@ -67,6 +71,7 @@ export async function installHost({ humans, generation, roomId, lobby, config, r
 			humans: list.map(({ seatId, player, client }) => ({
 				seatId, dead: mapped && game.dead.includes(player), left: mapped && client.closed,
 			})),
+			...(controlled && { control: startControl }),
 		};
 		const key = JSON.stringify(state);
 		if (key !== last) {
@@ -78,6 +83,11 @@ export async function installHost({ humans, generation, roomId, lobby, config, r
 	// Reject surplus/duplicate admissions, including attempts to rebind an existing
 	// player by id. Reconnection authorization belongs to a later milestone.
 	const server = lib.message.server;
+	// The owner's local click remains available. Guests never use the legacy
+	// room-owner actions, including if a future adapter grants them management.
+	for (const action of ["startGame", "restartRoom", "changeRoomConfig", "changeNumConfig"]) {
+		server[action] = function () {};
+	}
 	const init = server.init;
 	server.init = function (version, config, ...rest) {
 		if (this.onlineKey || this.closed) return;
@@ -191,6 +201,23 @@ export async function installHost({ humans, generation, roomId, lobby, config, r
 		},
 		configMismatch,
 		canApply,
+		controlMembers() {
+			if (failure) throw failure;
+			const list = frozen
+				? frozen.filter(({ client }) => client.inited && !client.closed && lib.node.clients.includes(client) &&
+					!lib.node.observing.includes(client) && client.id === client.ws.wsid)
+				: roster();
+			return {
+				phase: over ? "over" : mapped ? "playing" : frozen ? "starting" : "waiting",
+				// Waiting slots can be reused after a leave. Aliases retain join order.
+				seatIds: list.toSorted((a, b) => aliases.get(a.client) - aliases.get(b.client)).map(({ seatId }) => seatId),
+			};
+		},
+		setStartControl(next) {
+			if (!controlled || next.epoch <= startControl.epoch) return;
+			startControl = next;
+			publish();
+		},
 		applyConfig(config) {
 			if (!canApply()) return { stale: true };
 			expectedConfig = config;
@@ -203,15 +230,22 @@ export async function installHost({ humans, generation, roomId, lobby, config, r
 			game.send("server", "config", lib.configOL);
 			return {};
 		},
-		start() {
+		start(permit) {
 			if (failure) throw failure;
 			if (frozen) return false;
+			if (controlled && (!permit || permit.generation !== generation || permit.roomId !== roomId ||
+				!consumed || consumed.control?.epoch !== permit.epoch ||
+				permit.epoch !== startControl.epoch || permit.revision !== startControl.revision ||
+				permit.appliedRevision !== startControl.appliedRevision || !startControl.confirmed ||
+				startControl.editing || startControl.saving || startControl.rejoinRequired ||
+				startControl.revision !== startControl.appliedRevision)) return false;
 			const mismatch = configMismatch();
 			if (mismatch) return { mismatch };
 			const seats = roster();
 			const changed = consumed && (consumed.humans.length !== seats.length ||
 				consumed.humans.some((s, i) => s.seatId !== seats[i].seatId));
-			if (changed || seats.length !== humans || !status.waitingForPlayer || !ui.connectStartButton) {
+			if (changed || seats.length !== humans || !status.waitingForPlayer || !ui.connectStartButton ||
+				game.connectPlayers[0] !== owner || owner.playerid !== game.onlinezhu) {
 				publish();
 				return false;
 			}

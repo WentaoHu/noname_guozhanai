@@ -1,4 +1,6 @@
 import { applicationError } from "../config/room.mjs";
+import { createRoomControl } from "../roles/index.mjs";
+import { randomUUID } from "node:crypto";
 import { clearImmediate, setImmediate } from "node:timers";
 import timers from "node:timers/promises";
 
@@ -10,7 +12,7 @@ function allHumansDeadAndLeft(seats, humans) {
 		humans.every(p => seats.has(p.seatId) && p.dead === true && p.left === true);
 }
 
-async function play({ host, generation, target, signal, emit, snapshots, roomConfig }) {
+async function play({ host, generation, target, signal, emit, snapshots, roomConfig, control }) {
 	const room = { generation, roomId: host.roomId };
 	const version = roomConfig && {
 		revision: roomConfig.revision, appliedRevision: host.appliedRevision, temporaryPaths: roomConfig.temporaryPaths,
@@ -39,12 +41,19 @@ async function play({ host, generation, target, signal, emit, snapshots, roomCon
 			const { phase, humans } = value;
 			if (!seats) {
 				if (phase !== "waiting") continue;
+				if (value.control?.rejoinRequired) return "rejoinRequired";
 				const present = new Set(humans.filter(p => !p.left && p.seatId != null).map(p => p.seatId));
 				if (joined !== present.size) {
 					joined = present.size;
-					emit({ ...room, ...version, type: "waiting", joined, target });
+					const current = value.control && {
+						revision: value.control.revision, appliedRevision: value.control.appliedRevision,
+						temporaryPaths: value.control.temporaryPaths,
+					};
+					emit({ ...room, ...version, ...current, type: "waiting", joined, target });
 				}
-				if (joined !== target || signal.aborted || !(await host.start())) continue;
+				if (signal.aborted) continue;
+				const started = control ? await control.observe(value, target, present) : joined === target && await host.start();
+				if (!started) continue;
 				signal.throwIfAborted();
 				seats = present;
 				emit({ ...room, type: "started", humans: target, ai: 8 - target });
@@ -77,43 +86,72 @@ async function releaseRound(host, context, snapshots) {
 	}
 }
 
-async function runRound({ runtime, options, createHost, signal, emit, profile }, generation) {
+async function runRound({ runtime, options, createHost, signal, emit, profile, onControl, instanceId, roomKey }, generation, lifecycle) {
 	const { browser, origin, lobby, diagnostics, build } = runtime;
-	let context, host, snapshots, onAbort;
+	let context, host, snapshots, onAbort, control;
+	const hold = generation === lifecycle.holdGeneration;
+	if (hold) lifecycle.needsConfirmation = true;
 	try {
 		const roomConfig = profile ? await profile.read() : undefined;
+		const controlled = !!(roomConfig && profile.commit);
 		signal.throwIfAborted();
 		context = await browser.newContext();
 		signal.throwIfAborted();
-		host = await createHost({ context, origin, lobby, options, generation, signal, ...(roomConfig && { roomConfig }), ...(diagnostics && { diagnostics, build }) });
+		host = await createHost({ context, origin, lobby, options, generation, signal, ...(roomConfig && { roomConfig }),
+			...(controlled && { controlled }), ...(diagnostics && { diagnostics, build }) });
 		signal.throwIfAborted();
 		if (roomConfig && host.appliedRevision !== roomConfig.revision) throw applicationError(roomConfig, "appliedRevision");
+		if (controlled) {
+			if (lifecycle.confirmOnApply !== undefined) {
+				if (!hold && lifecycle.confirmOnApply === host.appliedRevision) lifecycle.needsConfirmation = false;
+				delete lifecycle.confirmOnApply;
+			}
+			const scope = Object.freeze({ instanceId, roomKey, roomId: host.roomId, generation });
+			control = createRoomControl({ host, profile, initial: roomConfig, scope, lifecycle, signal, emit });
+			await control.publish();
+			onControl?.(control.adapter, scope);
+		}
 		snapshots = host.snapshots[Symbol.asyncIterator]();
 		const stopped = new Promise(resolve => {
 			onAbort = () => resolve();
 			signal.addEventListener("abort", onAbort, { once: true });
 		});
 		const reason = await Promise.race([
-			play({ host, generation, target: options.humans ?? 2, signal, emit, snapshots, roomConfig }),
+			play({ host, generation, target: options.humans ?? 2, signal, emit, snapshots, roomConfig, control }),
 			stopped,
+			...(control ? [control.failure] : []),
 		]);
 		if (signal.aborted) return;
+		if (reason === "rejoinRequired") {
+			await control.drain();
+			return;
+		}
 		await Promise.race([host.finish(reason), stopped]);
 		if (!signal.aborted) emit({ type: "ended", generation, roomId: host.roomId, reason });
 	} catch (cause) {
 		if (!signal.aborted) return { cause };
 	} finally {
 		if (onAbort) signal.removeEventListener("abort", onAbort);
+		control?.close();
 		// 清理失败禁止再建房。
-		await releaseRound(host, context, snapshots);
+		try {
+			await releaseRound(host, context, snapshots);
+		} finally {
+			await control?.drain();
+		}
 	}
 }
 
 export async function runSessions(config) {
-	const { signal } = config;
+	const { signal, options, onControl, profile } = config;
+	const policy = options.startPolicy ?? "auto";
+	if (policy !== "auto" && policy !== "confirm-first") throw Error("无效的开局策略");
+	if (policy === "confirm-first" && (!onControl || !profile?.commit)) throw Error("首局确认需要房间管理入口");
+	const session = { instanceId: randomUUID(), roomKey: "default", ...config };
+	const lifecycle = { needsConfirmation: policy === "confirm-first" };
 	let failures = 0;
 	for (let generation = 1; !signal.aborted; generation++) {
-		const failure = await runRound(config, generation);
+		const failure = await runRound(session, generation, lifecycle);
 		if (signal.aborted) return;
 		if (!failure) {
 			failures = 0;

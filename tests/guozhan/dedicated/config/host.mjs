@@ -8,6 +8,7 @@ import { openConfigProbe } from "../../../../packages/dedicated-server/config/pr
 import { createHost } from "../../../../packages/dedicated-server/host/index.mjs";
 import { createRoomConfig } from "../../../../packages/dedicated-server/config/index.mjs";
 import { startRuntime } from "../../../../packages/dedicated-server/runtime/index.mjs";
+import { runSessions } from "../../../../packages/dedicated-server/session/index.mjs";
 import catalog from "../../../../packages/dedicated-server/config/cli-catalog.json" with { type: "json" };
 import { launchBrowser } from "../../harness/browser.mjs";
 import { dedicated, freePair, launch, main, stop, until } from "../fixtures/services.mjs";
@@ -274,6 +275,91 @@ test("生产投影、传统缺省、合并样例与受控等待期应用", { ski
 		await host.dispose();
 		await context.close();
 		await probe.close();
+	}
+});
+
+test("T29–T32 真实双客：移交、管理员退房后重入、保存生效立即开局", { skip: suite !== "roles", timeout: 180000 }, async t => {
+	const [webPort, lobbyPort] = await freePair();
+	const options = { ...parseOptions([]), webPort, lobbyPort, startPolicy: "confirm-first" };
+	const directory = await mkdtemp("dist/ds-roles-");
+	const stop = new AbortController();
+	const clients = new Set();
+	const events = [];
+	let probe, runtime, session, host, owner, adapter, scope;
+	t.after(async () => {
+		stop.abort();
+		try {
+			await session;
+		} finally {
+			await closeClients([...clients]);
+			await probe?.close();
+			await runtime?.stop();
+			await rm(directory, { recursive: true, force: true });
+		}
+	});
+	const configPath = pathJoin(directory, "default.json");
+	await writeFile(configPath, JSON.stringify(version({})));
+	runtime = await startRuntime({ options, signal: stop.signal, emit: always });
+	probe = await openConfigProbe(runtime);
+	const profile = createRoomConfig({ ...probe, configPath });
+	session = runSessions({
+		runtime, options, profile, signal: runtime.signal, emit: event => events.push(event),
+		async createHost(args) {
+			host = await createHost(args);
+			[owner] = args.context.pages();
+			return host;
+		},
+		onControl(control, identity) {
+			adapter = control;
+			scope = identity;
+		},
+	});
+	void session.catch(error => stop.abort(error));
+	const wait = (read, label) => until(read, label, 45000, runtime.signal);
+	const firstRoom = await wait(() => events.find(event => event.type === "waiting"), "首局等待");
+	const endpoint = { origin: runtime.origin, lobby: runtime.lobby };
+	const clientScope = { browser: runtime.browser, signal: runtime.signal, clients };
+	const first = await connect(clientScope, endpoint, "首名真人");
+	const second = await connect(clientScope, endpoint, "第二名真人");
+	await join(first, firstRoom.roomId);
+	await join(second, firstRoom.roomId);
+	await wait(() => events.some(event => event.type === "waiting" && event.joined === 2), "两名真人入座");
+	const { seatIds: [firstSeat, secondSeat] } = await host.controlMembers();
+	let id = 0;
+	const request = (seatId, command) => adapter.request(seatId,
+		{ ...scope, requestId: "browser-" + ++id, baseRevision: 0, ...command });
+	assert.equal((await adapter.read(firstSeat)).value.canManage, true);
+	assert.equal((await request(secondSeat, { action: "confirm" })).error.code, "FORBIDDEN");
+	assert.equal((await request(firstSeat, { action: "transfer", targetSeatId: secondSeat })).ok, true);
+	const { editId } = (await request(secondSeat, { action: "beginEdit" })).value.snapshot;
+	await second.page.evaluate(() => {
+		ds.game.send("startGame");
+		ds.game.send("restartRoom");
+		ds.game.send("changeRoomConfig", { choice_num: "5" });
+		ds.game.send("changeNumConfig", 4, 1, true);
+	});
+	assert.deepEqual(await owner.evaluate(async () => {
+		const { game, lib, _status } = await import("/noname.js");
+		return [game.connectPlayers[0].playerid === game.onlinezhu, lib.configOL.choice_num, lib.configOL.number, _status.waitingForPlayer];
+	}), [true, "7", 8, true]);
+	await second.page.close();
+	await wait(async () => (await adapter.read(firstSeat)).value?.canManage, "管理员退房和自动移交");
+	assert.equal((await request(secondSeat, { action: "commit", editId, changes: { choice_num: "8" } })).error.code, "FORBIDDEN");
+	assert.equal((await adapter.read(firstSeat)).value.editing, false);
+	const rejoined = await connect(clientScope, endpoint, "第二名真人");
+	await join(rejoined, firstRoom.roomId);
+	const { editId: nextEdit } = (await request(firstSeat, { action: "beginEdit" })).value.snapshot;
+	const saved = await request(firstSeat, { action: "commit", editId: nextEdit, changes: { choice_num: "8" } });
+	assert.equal(saved.value.status, "applied");
+	assert.equal(saved.value.snapshot.appliedRevision, 1);
+	assert.equal(JSON.parse(await readFile(configPath, "utf8")).settings.choice_num, "8");
+	await wait(() => events.some(event => event.type === "started"), "人数不变化时从保存直接开局");
+	const expected = [firstRoom.roomId, 2, 6];
+	assert.deepEqual(events.filter(event => event.type === "started").map(event => [event.roomId, event.humans, event.ai]), [expected]);
+	await Promise.all([first, rejoined].map(({ page }) => page.waitForFunction(() =>
+		ds._status.imchoosing && ds.ui.arena.classList.contains("choose-character"))));
+	for (const { page } of [first, rejoined]) {
+		assert.deepEqual(await page.evaluate(() => [ds.lib.configOL.choice_num, !!ds.game.onlinezhu]), ["8", false]);
 	}
 });
 

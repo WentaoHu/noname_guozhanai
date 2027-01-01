@@ -72,6 +72,24 @@ export function normalize(projection, file = {}, patch = {}) {
 	return { settings, temporaryPaths: [...temporaryPaths] };
 }
 
+// The settings transport names only explicitly edited leaves.
+export function settingsPatch(projection, changes) {
+	if (!isRecord(changes)) throw configError("TYPE", "changes");
+	const patch = {};
+	for (const path of Reflect.ownKeys(changes)) {
+		if (typeof path !== "string" || !Object.hasOwn(projection.fields, path)) {
+			throw configError("UNKNOWN_KEY", String(path));
+		}
+		const property = Object.getOwnPropertyDescriptor(changes, path);
+		if (!property.enumerable || !Object.hasOwn(property, "value")) throw configError("TYPE", path);
+		const keys = path.split(".");
+		const leaf = keys.pop();
+		const parent = keys.reduce((target, key) => target[key] ??= {}, patch);
+		parent[leaf] = checkField(projection, path, projection.fields[path], property.value);
+	}
+	return patch;
+}
+
 // F3 handles argv and CSV parsing. This helper only expands already split pack names.
 export function expandPacks(projection, names) {
 	if (!Array.isArray(names)) throw configError("TYPE", "--packs");

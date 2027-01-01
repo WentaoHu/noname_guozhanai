@@ -61,7 +61,7 @@ async function openRoom(page, origin, lobby, roomId, config) {
 	await page.waitForSelector(".connectbutton1", { state: "attached" });
 }
 
-export async function createHost({ context, origin, lobby, options, generation, signal, roomConfig, diagnostics, build }) {
+export async function createHost({ context, origin, lobby, options, generation, signal, roomConfig, controlled, diagnostics, build }) {
 	signal.throwIfAborted();
 	const { humans, maxAI } = options;
 	if (!Number.isInteger(humans) || humans < 2 || humans > 7 || !Number.isInteger(maxAI) || maxAI > 6 || 8 - humans > maxAI) {
@@ -123,7 +123,7 @@ export async function createHost({ context, origin, lobby, options, generation, 
 			});
 			recorder = await page.evaluateHandle(installMatchDiagnostics, { roomId, build });
 		}
-		control = await page.evaluateHandle(installHost, { humans, generation, roomId, lobby, config: roomConfig?.config, recorder });
+		control = await page.evaluateHandle(installHost, { humans, generation, roomId, lobby, config: roomConfig?.config, controlled, recorder });
 		const mismatch = roomConfig && await control.evaluate(host => host.configMismatch());
 		if (mismatch) throw applicationError(roomConfig, mismatch);
 		applied = roomConfig;
@@ -161,9 +161,10 @@ export async function createHost({ context, origin, lobby, options, generation, 
 			if (reason !== "normal") await dispose();
 		})();
 	}
-	async function start() {
+	async function start(permit) {
+		if (controlled && (!permit || permit.revision !== applied?.revision)) return false;
 		if (unapplied) throw applicationError(unapplied, "appliedRevision");
-		const result = await call("start");
+		const result = await call("start", permit);
 		if (result?.mismatch) throw applicationError(applied, result.mismatch);
 		return result;
 	}
@@ -187,5 +188,10 @@ export async function createHost({ context, origin, lobby, options, generation, 
 			return { ok: false, error: { code, path, message, revision } };
 		}
 	}
-	return { roomId, snapshots: snapshots(), start, finish, dispose, applyConfig, get appliedRevision() { return applied?.revision; } };
+	return {
+		roomId, snapshots: snapshots(), start, finish, dispose, applyConfig,
+		controlMembers: () => call("controlMembers"),
+		setStartControl: state => call("setStartControl", state),
+		get appliedRevision() { return applied?.revision; },
+	};
 }
