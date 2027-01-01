@@ -1,7 +1,15 @@
 import { readdir, writeFile } from "node:fs/promises";
 import { resolve, join, relative } from "node:path";
 import { digest, read } from "./tuning-plan.mjs";
-import { rawPath } from "./nightly.mjs";
+import { existsSync, readFileSync } from "node:fs";
+import { replayBatch } from "./paired-replay.mjs";
+import { isDeepStrictEqual } from "node:util";
+export function rawPath(log) {
+	if (!existsSync(log)) return;
+	return readFileSync(log, "utf8")
+		.split(/\r?\n/)
+		.find(line => /^test-results[\\/]guozhan[\\/](tuning-)?\d{4}-[\dTZ.-]+$/.test(line));
+}
 
 const optional = async file => read(file).catch(() => null);
 const display = x => (x == null ? "未知" : JSON.stringify(x));
@@ -47,25 +55,42 @@ async function daily(dir) {
 			}
 			for (const name of files.filter(x => /^game-\d+\.json$/.test(x)).sort()) {
 				const game = await optional(join(path, name));
-				const ok = game?.status === "finished" && !game.errors?.length && !game.exceptionCount;
+				const ok = game?.status === "finished" && !game.errors?.length && !game.exceptionCount && !game.resourceErrors;
 				if (ok) clean = (clean ?? 0) + 1;
 				else
 					errors.push({
-						type: game?.status ?? "损坏",
+						type: game?.resourceErrors ? "资源失败" : (game?.status ?? "损坏"),
 						file: link(name),
 						index: game?.index,
-						command: "node tests/guozhan/shared-report.mjs " + path,
+						command: 'node tests/guozhan/shared-report.mjs "' + relative(process.cwd(), path) + '" stability',
 					});
 			}
 			bad = errors.length;
+			if (summary && clean == null) clean = 0;
+			if ((clean ?? 0) + bad !== m.games)
+				errors.push({ type: "托管未齐", file: s.log, command: "核对 manifest.json 与原始 game 文件" });
 			if (bad) clean ??= 0;
 		} else {
-			const command = "node tests/guozhan/tune.mjs --replay " + path;
+			const command = 'node tests/guozhan/tune.mjs --replay "' + relative(process.cwd(), path) + '"';
 			const report = await optional(join(path, "release.json"));
-			if (report && s.status === "complete") release = report;
+			let complete = !!report && s.status === "complete";
+			const experiment = await optional(join(path, "experiment.json"));
+			if (!experiment || report?.frozen.manifest !== digest(experiment) || experiment.build.fingerprint !== m.build?.fingerprint)
+				complete = false;
+			if (report?.holdout && !files.includes("holdout-" + report.frozen.candidate.id)) complete = false;
 			for (const batch of files.filter(x => /^(train|validation|holdout)-/.test(x)).sort()) {
 				const data = await optional(join(path, batch, "benchmark.json"));
-				if (!data) errors.push({ type: "残缺批次", file: link(batch), command });
+				const verified = data && (await replayBatch(join(path, batch)).catch(() => null));
+				if (
+					!experiment ||
+					!verified ||
+					verified.manifest.config.experiment !== digest(experiment) ||
+					!isDeepStrictEqual(data.summary, verified.summary) ||
+					data.summary.complete !== 1
+				) {
+					complete = false;
+					errors.push({ type: "残缺或不一致批次", file: link(batch), command });
+				}
 				for (const g of data?.summary.groups ?? []) {
 					if (g.reason) errors.push({ type: g.reason, file: link(join(batch, "benchmark.json")), group: g.group, command });
 					else if (g.divergence)
@@ -81,6 +106,7 @@ async function daily(dir) {
 							});
 				}
 			}
+			if (complete) release = report;
 			if (files.includes("failure.json")) errors.push({ type: "实验失败", file: link("failure.json"), command });
 		}
 	}
@@ -114,7 +140,18 @@ async function daily(dir) {
 		"",
 		"AI-12 " + display(release?.conclusion) + " " + display(release?.reasons) + "。待审伤害未定性，未验人工安全标签和移动端。",
 		"",
-		...m.stages.map(s => "- [" + s.name + "](" + s.log + ") " + s.status + " " + (s.reason ?? "")),
+		...m.stages.map(
+			s =>
+				"- [" +
+				s.name +
+				"](" +
+				s.log +
+				") " +
+				s.status +
+				" " +
+				(s.reason ?? "") +
+				(s.raw ? " [原始记录](" + s.raw.replaceAll("\\", "/") + "/)" : "")
+		),
 		"",
 		"## 异常、卡局优先，其次按原始批次与组号取首处分歧",
 		"",
@@ -122,7 +159,15 @@ async function daily(dir) {
 	const unique = new Map([...errors, ...samples].map(x => [x.file + "#" + (x.group ?? x.index), x]));
 	for (const x of [...unique.values()].slice(0, 10))
 		lines.push(
-			"- [" + x.type + " " + [x.group, x.leg, x.seat, x.index].map(n => n ?? "-").join("/") + "](" + x.file + ") `" + x.command + "`"
+			"- [" +
+				x.type +
+				" " +
+				[x.group, x.leg, x.seat, x.index].map(n => n ?? "-").join("/") +
+				"](" +
+				x.file +
+				") `" +
+				x.command +
+				"`"
 		);
 	await writeFile(join(dir, "exceptions.json"), JSON.stringify(errors, null, 2));
 	await writeFile(join(dir, "daily-report.md"), lines.join("\n") + "\n");

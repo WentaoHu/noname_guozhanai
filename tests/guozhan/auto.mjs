@@ -103,6 +103,10 @@ async function play(browser, index, adaptation, deck) {
 	try {
 		await session.send("Debugger.enable");
 		await serveGuozhan(page, undefined, Boolean(experimentOptions));
+		// The splash checks Pages on startup. Keep observed games offline and
+		// pin that UI-only request to the same build as the game under test.
+		if (values.observe) await page.route("https://wentaohu.github.io/noname_guozhanai/build-version.json", route =>
+			route.fulfill({ path: "dist/web/build-version.json", headers: { "access-control-allow-origin": origin } }));
 		await page.exposeFunction("savePlay", (key, entry) => {
 			if (key === "gameLog" || key === "cardHistory") report[key].push(entry);
 		});

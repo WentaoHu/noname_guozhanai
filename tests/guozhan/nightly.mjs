@@ -1,13 +1,13 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
-import { closeSync, openSync, readFileSync, existsSync } from "node:fs";
+import { closeSync, openSync, existsSync } from "node:fs";
 import { mkdir, rename, statfs, unlink, writeFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { experimentBuild, gameExperiment } from "./ai-report.mjs";
 import { plan, save } from "./tuning-plan.mjs";
-import { rebuild } from "./nightly-report.mjs";
+import { rebuild, rawPath } from "./nightly-report.mjs";
 
 const root = join("test-results", "guozhan");
 const archive = join(root, "nightly");
@@ -68,7 +68,9 @@ export async function schedule(args, start = Date.now()) {
 	const autoSeed = gameExperiment({ seed }, options.groups + 1).seed;
 	const seeds = {
 		...(v.only === "auto" ? {} : split),
-		...(v.only === "tune" ? {} : { auto: Array.from({ length: games }, (_, i) => gameExperiment({ seed: autoSeed }, i + 1).seed) }),
+		...(v.only === "tune"
+			? {}
+			: { auto: Array.from({ length: games }, (_, i) => gameExperiment({ seed: autoSeed }, i + 1).seed) }),
 	};
 	const common = [
 		"--parallel",
@@ -81,7 +83,17 @@ export async function schedule(args, start = Date.now()) {
 	];
 	const commands = {
 		build: ["pnpm", "build:web"],
-		auto: [process.execPath, "tests/guozhan/auto.mjs", String(games), "--observe", "--seed", String(autoSeed), ...common],
+		auto: [
+			process.execPath,
+			"tests/guozhan/auto.mjs",
+			String(games),
+			"--observe",
+			"--fast",
+			"--verbose",
+			"--seed",
+			String(autoSeed),
+			...common,
+		],
 		tune: [
 			process.execPath,
 			"tests/guozhan/tune.mjs",
@@ -162,9 +174,28 @@ export function child(command, log, deadline, grace, signal) {
 			reason = signal.aborted ? "interrupted" : "timeout";
 			try {
 				if (win) execFileSync("taskkill.exe", ["/pid", String(proc.pid), "/t", "/f"]);
-				else process.kill(-proc.pid, "SIGKILL");
+				else {
+					// Chromium may start a separate process group. Close its owning
+					// process too, without signalling unrelated browser sessions.
+					const tree = execFileSync("ps", ["-eo", "pid=,ppid="], { encoding: "utf8" })
+						.trim()
+						.split("\n")
+						.map(line => line.trim().split(/\s+/).map(Number));
+					const descendants = new Set([proc.pid]);
+					for (const parent of descendants) for (const [pid, ppid] of tree) if (ppid === parent) descendants.add(pid);
+					for (const pid of [...descendants].reverse()) {
+						try {
+							process.kill(pid, "SIGKILL");
+						} catch (e) {
+							if (e.code !== "ESRCH") console.error(e.message);
+						}
+					}
+				}
 			} catch (e) {
-				if (e.code !== "ESRCH") console.error(e.message);
+				if (e.code !== "ESRCH") {
+					console.error(e.message);
+					proc.kill("SIGKILL");
+				}
 			}
 		}
 		const timer = setTimeout(stop, Math.max(1, deadline - Date.now()));
@@ -197,7 +228,7 @@ export async function execute(m, signal, dispatch = child, preflight = check, cl
 	let blocked;
 	for (const s of m.stages) {
 		try {
-			if (!blocked) await preflight(m);
+			if (!blocked && !signal.aborted && clock() < m.deadline - m.grace) await preflight(m);
 			if (signal.aborted || clock() >= m.deadline - m.grace) blocked ??= signal.aborted ? "interrupted" : "budget";
 			if (blocked) {
 				Object.assign(s, { status: "skipped", reason: blocked });
@@ -235,13 +266,6 @@ export async function execute(m, signal, dispatch = child, preflight = check, cl
 	await snapshot();
 }
 
-export function rawPath(log) {
-	if (!existsSync(log)) return;
-	return readFileSync(log, "utf8")
-		.split(/\r?\n/)
-		.find(line => /^test-results[\\/]guozhan[\\/](tuning-)?\d{4}-[\dTZ.-]+$/.test(line));
-}
-
 async function main(args) {
 	if (args[0] === "--report" && args.length > 1) return rebuild(args.slice(1));
 	const m = await schedule(args);
@@ -257,6 +281,7 @@ async function main(args) {
 		await execute(m, controller.signal, child, async manifest => {
 			await check(manifest);
 			if (ready) return;
+			if (Number(process.versions.node.split(".")[0]) < 22) throw Error("Use Node 24");
 			if (!existsSync("node_modules/tsx")) throw Error("Install dependencies first");
 			const { chromium } = await import("playwright-core");
 			const browser = await chromium.launch({
@@ -274,4 +299,4 @@ async function main(args) {
 		await unlock();
 	}
 }
-if (import.meta.url === pathToFileURL(process.argv[1]).href) await main(process.argv.slice(2));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main(process.argv.slice(2));
