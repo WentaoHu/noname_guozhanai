@@ -33,6 +33,7 @@ jobs:
         run: |
           node tests/guozhan/online-piganlidan.mjs
           node tests/guozhan/online-skill-callbacks.mjs
+          node tests/guozhan/online-ai-decisions.mjs
           node tests/guozhan/dedicated/online-tianxiang.mjs
       - name: 并行验证联机界面与一局八人托管
         run: pnpm exec concurrently "node tests/guozhan/online.mjs --ui" "node tests/guozhan/online.mjs"

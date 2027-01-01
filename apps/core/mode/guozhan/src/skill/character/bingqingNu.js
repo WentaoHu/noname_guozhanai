@@ -80,6 +80,10 @@ const skills = {
 		},
 	},
 	zhouyou: {
+		scoreTarget(target) {
+			const player = get.player();
+			return attitudeOf(player, target) + aidNeed(player, target) * (ui.selected.cards.some(card => ["tao", "wuzhong"].includes(get.name(card))) ? 2 : 1);
+		},
 		trigger: { player: "dying" },
 		forced: true,
 		filter: (e, p) => p.countCards("he") && game.hasPlayer(t => t !== p),
@@ -88,7 +92,7 @@ const skills = {
 				prompt: "州忧：交给其他角色三张牌（不足则全给）", position: "he", forced: true,
 				selectCard: Math.min(3, player.countCards("he")), filterCard: () => true,
 				filterTarget: lib.filter.notMe, ai1: c => 7 - get.value(c),
-				ai2: t => attitudeOf(player, t) + aidNeed(player, t) * (ui.selected.cards.some(c => ["tao", "shan"].includes(get.name(c))) ? 2 : 1),
+				ai2: target => lib.skill.gz_bq_zhouyou.scoreTarget(target),
 			}).forResult();
 			if (!targets?.length) return;
 			await player.give(cards, targets[0]);

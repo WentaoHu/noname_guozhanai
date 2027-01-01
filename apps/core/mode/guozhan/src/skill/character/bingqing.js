@@ -187,7 +187,7 @@ const skills = {
 						filterCard: (card, owner) => lib.skill.gz_bq_pindi.filterCard(card, owner),
 						filterTarget: lib.skill.gz_bq_pindi.filterTarget,
 						ai1: card => 7 - get.value(card),
-						ai2: target => attitudeOf(get.player(), target) < 0 && !target.countCards("he") ? 0 : Math.abs(attitudeOf(get.player(), target)),
+						ai2: target => get.guozhanAttitudeOf(get.player(), target) < 0 && !target.countCards("he") ? 0 : Math.abs(get.guozhanAttitudeOf(get.player(), target)),
 					}).forResult();
 				},
 				async content(event, trigger, player) {

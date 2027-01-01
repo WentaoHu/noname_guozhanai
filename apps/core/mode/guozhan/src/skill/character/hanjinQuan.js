@@ -128,6 +128,13 @@ export default {
 		},
 	},
 	gz_hj_dingjun: {
+		cardScore(card) {
+			return 9 - keepCost(card, get.player());
+		},
+		targetScore(target) {
+			const [recipient] = ui.selected.targets;
+			return recipient ? dingjunVictim(get.player(), recipient, target) : dingjunRecipient(get.player(), target);
+		},
 		audio: "xinxuanhuo",
 		trigger: { player: "phaseDrawEnd" },
 		filter: (_event, player) => player.countCards("h") >= 2 && game.hasPlayer(recipient => recipient !== player
@@ -140,11 +147,8 @@ export default {
 				complexTarget: true,
 				complexSelect: true,
 				manualConfirm: true,
-				ai1: card => 9 - keepCost(card, get.player()),
-				ai2: target => {
-					const [recipient] = ui.selected.targets;
-					return recipient ? dingjunVictim(get.player(), recipient, target) : dingjunRecipient(get.player(), target);
-				},
+				ai1: card => lib.skill.gz_hj_dingjun.cardScore(card),
+				ai2: target => lib.skill.gz_hj_dingjun.targetScore(target),
 				position: "h",
 				filterTarget: (_card, source, target) => {
 					const [recipient] = ui.selected.targets;

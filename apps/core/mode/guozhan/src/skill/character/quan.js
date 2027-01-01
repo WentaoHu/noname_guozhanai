@@ -243,6 +243,8 @@ export default {
 	},
 
 	gz_jieyue: {
+		cardScore: jieyueCost,
+		targetScore: jieyueTarget,
 		audio: ["jieyue", 2],
 		audioname2: {
 			gz_jun_caocao: "jianan_jieyue",
@@ -268,8 +270,8 @@ export default {
 					filterTarget(card, player, target) {
 						return target.identity != "wei" && target != player;
 					},
-					ai1: jieyueCost,
-					ai2: target => jieyueTarget(target),
+					ai1: card => lib.skill.gz_jieyue.cardScore(card),
+					ai2: target => lib.skill.gz_jieyue.targetScore(target),
 				})
 				.setHiddenSkill("gz_jieyue")
 				.forResult();

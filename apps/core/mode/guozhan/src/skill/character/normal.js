@@ -147,7 +147,7 @@ export default {
 				filterTarget: lib.filter.notMe,
 				prompt: `持重：你可以将${excess}张手牌交给一名其他角色`,
 				ai1: card => 8 - get.value(card),
-				ai2: target => attitudeOf(get.player(), target),
+				ai2: target => get.guozhanAttitudeOf(get.player(), target),
 			}).setHiddenSkill("gz_chizhong").forResult();
 		},
 		async content(event, _trigger, player) {
@@ -188,7 +188,7 @@ export default {
 				[1, num],
 				(_card, player, target) => target.countCards("h") > 0 && player != target,
 				target => {
-					const att = attitudeOf(_status.event?.player, target);
+					const att = get.guozhanAttitudeOf(_status.event?.player, target);
 					if (target.hasSkill("tuntian")) {
 						return att / 10;
 					}
@@ -213,7 +213,9 @@ export default {
 			trigger.num -= targets.length;
 			const gained = player.getCards("h").filter(card => !before.includes(card));
 			if (gained.length) {
-				const show = await player.chooseBool("突袭：是否展示获得的牌？展示后，这些牌本回合只能当【杀】使用或打出").set("ai", () => !gained.some(card => ["tao", "wuzhong"].includes(get.name(card, player)))).forResult();
+				const show = await player.chooseBool("突袭：是否展示获得的牌？展示后，这些牌本回合只能当【杀】使用或打出")
+					.set("showGained", !gained.some(card => ["tao", "wuzhong"].includes(get.name(card, player))))
+					.set("ai", () => get.event().showGained).forResult();
 				if (show.bool) {
 					await player.showCards(gained, `${get.translation(player)}发动了【突袭】`);
 					player.addGaintag(gained, "gz_tuxi_sha");
@@ -720,7 +722,7 @@ export default {
 					return event.player !== player && event.player.isIn();
 				},
 				async cost(event, _trigger, player) {
-					event.result = await player.chooseTarget("断粮：是否选择一名角色摸一张牌？").set("manualConfirm", true).set("ai", target => attitudeOf(get.player(), target)).forResult();
+					event.result = await player.chooseTarget("断粮：是否选择一名角色摸一张牌？").set("manualConfirm", true).set("ai", target => get.guozhanAttitudeOf(get.player(), target)).forResult();
 				},
 				async content(event) {
 					await event.targets[0].draw();
@@ -981,7 +983,7 @@ export default {
 			 */
 			function check(target) {
 				const player = get.player();
-				const att = attitudeOf(player, target);
+				const att = get.guozhanAttitudeOf(player, target);
 				if (att > 2) {
 					return Math.max(0, Math.min(5, target.maxHp) - target.countCards("h"));
 				}
@@ -1076,7 +1078,7 @@ export default {
 				}
 
 				const player = get.player();
-				const att = attitudeOf(player, target);
+				const att = get.guozhanAttitudeOf(player, target);
 
 				if (att == 0) {
 					return 0;
@@ -2481,7 +2483,7 @@ export default {
 		async cost(event, _trigger, player) {
 			const limit = get.discarded().filter(card => get.color(card) === "red").length;
 			event.result = await player.chooseTarget([1, limit], "再起：选择至多" + get.cnNumber(limit) + "名角色，各自选择摸一张牌或令你回复1点体力")
-				.set("manualConfirm", true).set("ai", target => attitudeOf(get.player(), target)).forResult();
+				.set("manualConfirm", true).set("ai", target => get.guozhanAttitudeOf(get.player(), target)).forResult();
 		},
 		async content(event, _trigger, player) {
 			const targets = event.targets.slice().sortBySeat();
@@ -2610,7 +2612,7 @@ export default {
 				filterTarget: (card, player, target) => target !== player,
 				prompt: "苦肉：你可以将一张牌交给一名其他角色",
 				ai1: card => 4 - get.value(card),
-				ai2: target => attitudeOf(get.player(), target),
+				ai2: target => get.guozhanAttitudeOf(get.player(), target),
 			}).forResult();
 			if (result.bool) await player.give(result.cards, result.targets[0]);
 		},
@@ -3136,7 +3138,7 @@ export default {
 			return game.hasPlayer(current => current.storage.gz_fenji_empty);
 		},
 		async cost(event, _trigger, player) {
-			event.result = await player.chooseTarget(get.prompt("gz_fenji"), "令一名本回合曾失去全部手牌的角色摸两张牌，然后你失去1点体力", (_card, _player, target) => target.storage.gz_fenji_empty).set("ai", target => attitudeOf(get.player(), target) > 1 && get.player().hp > 1 ? 1 : 0).forResult();
+			event.result = await player.chooseTarget(get.prompt("gz_fenji"), "令一名本回合曾失去全部手牌的角色摸两张牌，然后你失去1点体力", (_card, _player, target) => target.storage.gz_fenji_empty).set("ai", target => get.guozhanAttitudeOf(get.player(), target) > 1 && get.player().hp > 1 ? 1 : 0).forResult();
 		},
 		async content(event, _trigger, player) {
 			await event.targets[0].draw(2);

@@ -1,6 +1,7 @@
 // @ts-nocheck
 
 import { lib, game, ui, get, Get, ai, _status } from "noname";
+import { attitudeOf } from "../ai/queries.js";
 import { plannedOrder, plannedTarget } from "../ai/planner/index.js";
 import { reveal, control } from "../ai/strategy/revealBoard.js";
 import { doublePressure } from "../ai/knowledge/index.js";
@@ -20,6 +21,11 @@ import {
 let assessing = false;
 
 export class GetGuozhan extends Get {
+	// 联机选择只传函数源码。由执行选择的一端使用本地查询与原观察者。
+	guozhanAttitudeOf(observer, target) {
+		return attitudeOf(observer, target);
+	}
+
 	guozhanLogPlayerName(player) {
 		if (!player.name1 || !player.name2 || player.isUnseen(2)) return this.translation(player);
 		return `${this.translation(player.name1)}／${this.translation(player.name2)}`;

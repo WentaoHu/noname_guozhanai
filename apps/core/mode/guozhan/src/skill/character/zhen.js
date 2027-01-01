@@ -83,7 +83,7 @@ export default {
 						return 6 - get.value(card);
 					},
 					ai2(target) {
-						return attitudeOf(get.player(), target) - 3;
+						return get.guozhanAttitudeOf(get.player(), target) - 3;
 					},
 				})
 				.setHiddenSkill("fake_huyuan")

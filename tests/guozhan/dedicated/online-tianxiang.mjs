@@ -10,7 +10,7 @@ import { closeClients, connect, join, select } from "./fixtures/clients.mjs";
 
 // PR #292, f5c9a8d8, sequences 43, 605, 1146-1152. Set up the draft and the
 // opening action only. Damage, the skill, its wire callback and AI are live.
-async function setupTable(id) {
+async function setupTable({ id, pair }) {
 	const { game, lib } = await import("/noname.js");
 	lib.config.game_speed = "vvfast";
 	lib.configOL.guozhanPool = { factions: { han: false } };
@@ -20,10 +20,11 @@ async function setupTable(id) {
 		// Rotate the fixture so the first guest always controls the fifth pair.
 		const order = Array.from({ length: 8 }, (_, i) => game.players[(seat + 4 + i) % 8]);
 		const pairs = [
-			["gz_guanyu", "gz_zhangfei"], ["gz_caocao", "gz_zhangliao"],
+			["gz_guanyu", "gz_zhangfei"], ["gz_caocao", "gz_zhenji"],
 			["gz_lvbu", "gz_diaochan"], ["gz_liubei", "gz_ganfuren"],
-			["gz_huanggai", "gz_xiaoqiao"], ["gz_sunquan", "gz_ganning"],
-			["gz_zhaoyun", "gz_zhurong"], ["gz_simayi", "gz_xiahoudun"],
+			pair, ["gz_sunquan", "gz_ganning"],
+			pair[0] === "gz_xiahoudun" ? ["gz_xuhuang", "gz_caoren"] : ["gz_zhaoyun", "gz_zhurong"],
+			["gz_simayi", "gz_dianwei"],
 		];
 		const draw = game.getCharacterChoice;
 		game.getCharacterChoice = function (pool, count, remaining) {
@@ -32,12 +33,32 @@ async function setupTable(id) {
 			return pair;
 		};
 		game.phaseLoop = function () {
-			const event = game.createEvent("tianxiangOpening", false);
+			const event = game.createEvent("guestOpening", false);
 			event.setContent(async () => {
 				const victim = order[4];
 				const source = order[6];
 				await victim.showCharacter(2, false);
 				await source.showCharacter(2, false);
+				if (victim.name1 === "gz_xiahoudun") {
+					await victim.loseToDiscardpile(victim.getCards("he"));
+					const cards = Array.from({ length: victim.hp + 1 }, () => game.createCard("sha", "club", 5));
+					await victim.gain(cards, "gain2");
+					window.settlement = {
+						hand: victim.countCards("h") - victim.hp,
+						moved: game.players.filter(p => p !== victim).flatMap(p => p.getCards("h")).filter(c => cards.includes(c)).length,
+					};
+					return;
+				}
+				if (victim.name1 === "gz_xuhuang") {
+					const hands = game.players.map(p => p.countCards("h"));
+					source.skip("phaseDraw");
+					await source.phaseDraw();
+					window.settlement = {
+						draw: game.players.reduce((sum, p, i) => sum + p.countCards("h") - hands[i], 0),
+						uses: victim.getHistory("useSkill").filter(u => u.skill === "gz_duanliang_draw").length,
+					};
+					return;
+				}
 				await victim.loseToDiscardpile(victim.getCards("he"));
 				const heart = game.createCard("huogong", "heart", 2);
 				await victim.gain(heart, "gain2");
@@ -45,7 +66,7 @@ async function setupTable(id) {
 				await source.gain(attack, "gain2");
 				const hp = victim.hp;
 				await source.useCard(attack, [victim], "nowuxie");
-				window.afterTianxiang = {
+				window.settlement = {
 					source: [source.name1, source.name2],
 					prevented: victim.hp === hp,
 					used: victim.storage.gz_tianxiang_used ?? [],
@@ -59,7 +80,33 @@ async function setupTable(id) {
 	};
 }
 
-test("南蛮入侵触发副将小乔天香，联机客机在选牌选目标时切托管", { timeout: 120000 }, async t => {
+const scenarios = [
+	{
+		title: "南蛮入侵触发副将小乔天香",
+		pair: ["gz_huanggai", "gz_xiaoqiao"],
+		parent: "gz_tianxiang_cost",
+		card: "nanman",
+		settlement: { source: ["gz_zhaoyun", "gz_zhurong"], prevented: true, used: [0], hasCard: false, targets: [1] },
+	},
+	{
+		title: "夏侯惇摸牌阶段外得牌触发持重",
+		pair: ["gz_xiahoudun", "gz_zhangliao"],
+		parent: "gz_chizhong_cost",
+		settlement: { hand: 0, moved: 1 },
+	},
+	{
+		title: "另一角色跳过摸牌触发徐晃断粮",
+		pair: ["gz_xuhuang", "gz_zhangliao"],
+		parent: "gz_duanliang_draw_cost",
+		settlement: { draw: 1, uses: 1 },
+	},
+];
+
+for (const scenario of scenarios) {
+	test(scenario.title + "，联机客机收到选择后切托管", { timeout: 120000 }, t => play(t, scenario));
+}
+
+async function play(t, scenario) {
 	const [webPort, lobbyPort] = await freePair();
 	const options = { ...parseOptions([]), webPort, lobbyPort };
 	const controller = new AbortController();
@@ -92,10 +139,11 @@ test("南蛮入侵触发副将小乔天香，联机客机在选牌选目标时�
 	});
 	const wait = (read, label) => until(read, label, 25000, controller.signal);
 	await wait(() => room, "等待国战房");
-	const guest = await connect(scope, endpoint, "天香客机");
+	console.log(scenario.title, room.roomId);
+	const guest = await connect(scope, endpoint, "托管客机");
 	const other = await connect(scope, endpoint, "第二客机");
 	const id = await join(guest, room.roomId);
-	await owner.evaluate(setupTable, id);
+	await owner.evaluate(setupTable, { id, pair: scenario.pair });
 	const { page } = guest;
 	owner.on("pageerror", error => controller.abort(error));
 
@@ -114,10 +162,10 @@ test("南蛮入侵触发副将小乔天香，联机客机在选牌选目标时�
 	await waitFor(() => page.evaluate(() => {
 		const { _status, ui } = ds;
 		if (!_status.imchoosing) return false;
-		if (_status.event.name === "chooseCardTarget") return true;
+		if (["chooseCardTarget", "chooseTarget"].includes(_status.event.name)) return true;
 		if (_status.event.name === "chooseToRespond" || _status.event.type === "wuxie") ui.click.cancel();
 		return false;
-	}), "客机收到天香请求");
+	}), "客机收到技能选择");
 	// Switching before the request would let the host AI make the choice.
 	const input = await page.evaluate(() => {
 		const { ui, game, _status } = ds;
@@ -135,21 +183,16 @@ test("南蛮入侵触发副将小乔天香，联机客机在选牌选目标时�
 		return state;
 	});
 	const { sent, ...request } = input;
+	console.log("客机选择", request);
 	assert.deepEqual(request, {
 		online: true,
-		pair: ["gz_huanggai", "gz_xiaoqiao"],
-		parent: "gz_tianxiang_cost",
-		card: "nanman",
+		pair: scenario.pair,
+		parent: scenario.parent,
+		card: scenario.card,
 		auto: false,
 	});
-	const result = await waitFor(() => owner.evaluate(() => window.afterTianxiang), "房主收到客机选择并结算");
-	assert.deepEqual(result, {
-		source: ["gz_zhaoyun", "gz_zhurong"],
-		prevented: true,
-		used: [0],
-		hasCard: false,
-		targets: [1],
-	});
+	const result = await waitFor(() => owner.evaluate(() => window.settlement), "房主收到客机选择并结算");
+	assert.deepEqual(result, scenario.settlement);
 	assert.ok(await page.evaluate(before => ds._status.auto && window.testSockets.get(ds.game.ws).sent.result > before, sent));
 	checkClients();
-});
+}
