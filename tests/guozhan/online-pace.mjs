@@ -34,6 +34,13 @@ async function installPace() {
 			window.responseStart = performance.now();
 			await actor.useCard(card, guest);
 			window.finished = { health: guest.hp, hand: guest.countCards("h") };
+			await new Promise(resolve => { window.volley = resolve; });
+			const targets = game.players.filter(p => p !== game.me && ["gz_zhanghe", "gz_sunjian", "gz_zhouyu", "gz_sunquan"].includes(p.name1)).slice(0, 2);
+			targets[1].directgain([game.createCard2("shan", "diamond", 2)]);
+			const volley = game.createCard2("wanjian", "heart", 1);
+			actor.directgain([volley]);
+			await actor.useCard(volley, targets);
+			window.volleyHp = targets.map(p => p.hp);
 		});
 		return next;
 	};
@@ -91,6 +98,22 @@ export async function verifyPace([host, guest], reports, observe, lobby) {
 	await guest.evaluate(() => { if (match.ui.confirm && match._status.imchoosing) match.ui.click.ok(); });
 	await host.waitForFunction(() => window.finished);
 	assert.deepEqual(await host.evaluate(() => window.finished), { health: 1, hand: 0 });
+	await host.evaluate(() => {
+		match.game.saveConfig("show_ai_action_bar", true);
+		window.volley();
+	});
+	await host.waitForFunction(() => window.volleyHp);
+	assert.deepEqual(await host.evaluate(() => window.volleyHp), [2, 3]);
+	const results = [];
+	for (const page of [host, guest]) {
+		const rows = page.locator("#gz-action-bar.grouped > span > span");
+		await rows.nth(1).waitFor({ state: "attached" });
+		results.push(await rows.allTextContents());
+	}
+	assert.deepEqual(results[0], results[1]);
+	assert.ok(results[0].some(row => row.endsWith("出【闪】")));
+	assert.ok(results[0].some(row => row.endsWith("受到1点伤害")));
+	console.log("主客机万箭结果", results);
 	const durations = await host.evaluate(() => window.durations);
 	console.log("主机用牌耗时 ms", durations);
 	assert.ok(durations[0] >= 790 && durations[1] >= 590);

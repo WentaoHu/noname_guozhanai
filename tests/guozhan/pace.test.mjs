@@ -4,9 +4,9 @@ import { nextStrike, pauseForAction, remainingDelay } from "../../apps/core/mode
 
 test("国战间隔扣除动画，保留结算后旧档位", () => {
 	for (const [setting, scale] of [[undefined, 1], ["standard", 1], ["fast", 0.5], ["slow", 1.5], ["instant", 0], ["off", 0]]) {
-		for (const [kind, ms] of [["normal", 800], ["key", 1200], ["repeat", 600]]) {
+		for (const [kind, ms] of [["normal", 800], ["key", 1200], ["repeat", 600], ["group", 1800]]) {
 			assert.equal(remainingDelay(setting, kind, 125, 0), Math.max(0, ms * scale - 125));
-			assert.equal(remainingDelay(setting, kind, 2200), 0);
+			assert.equal(remainingDelay(setting, kind, 3000), 0);
 		}
 	}
 	for (const [setting, ms] of [["short", 500], ["medium", 1000], ["long", 2000]]) {

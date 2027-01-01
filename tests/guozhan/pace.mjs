@@ -44,6 +44,13 @@ async function play(show) {
 				const { x, y, width, height } = bar.getBoundingClientRect();
 				const info = frames[bar.innerText] ??= { count: 0, x, y, width, height };
 				info.count++;
+				if (bar.classList.contains("grouped")) {
+					const list = bar.lastChild;
+					info.rows = [...list.children].map(line => line.textContent);
+					info.capacity = list.clientHeight / parseFloat(getComputedStyle(list).lineHeight);
+					if (list.scrollHeight - list.scrollTop > list.clientHeight + 1) info.clipped = true;
+					if ([...list.querySelectorAll("span")].some(node => node.scrollWidth > node.clientWidth)) info.clipped = true;
+				}
 				if ([...bar.children].some(node => node.scrollWidth > node.clientWidth)) info.clipped = true;
 				if (bar.contains(document.elementFromPoint(x + 5, y + 5))) info.blocked = true;
 				for (const node of document.querySelectorAll("#arena > .player, #arena > .card, #arena > .dialog, #control > .control, #roundmenu, #me")) {
@@ -76,19 +83,30 @@ async function play(show) {
 		await history.tap();
 		await history.waitFor({ state: "hidden" });
 		assert.equal(await page.locator("#arenalog > div").count(), 0, "完整记录不应叠在牌桌上");
-		await page.locator("#roundmenu").tap();
-		await panel.getByText("操作设置", { exact: true }).tap();
-		const bar = panel.getByRole("switch", { name: "显示中央文字条" });
-		await page.evaluate(async () => {
+		// One more result than the display limit. Keep the last row in view,
+		// then dismiss the entire group through the normal settings menu.
+		const overflow = await page.evaluate(async () => {
 			const { game } = await import("/noname.js");
 			const [, defender, actor, , ally, , saved] = game.players;
 			window.sendHint = data => game.guozhanPace().receive(data, data.help ? ally : actor, data.help ? saved : defender);
-			window.sendHint({ id: 101, title: "张飞对张辽使用【杀】", detail: "结算中" });
+			const { receive } = game.guozhanPace();
+			receive({ id: 101, title: "张飞对8人用【桃园结义】", grouped: true }, actor);
+			for (const [i, player] of game.players.entries()) {
+				receive({ id: 101, row: { name: (i + 1) + "号位", outcome: "回复1点体力" }, help: true }, actor, player);
+			}
+			await new Promise(resolve => requestAnimationFrame(resolve));
+			const list = document.querySelector("#gz-action-bar.grouped > span");
+			return [list.childElementCount, list.scrollTop, list.clientHeight, list.scrollHeight];
 		});
+		assert.equal(overflow[0], 8);
+		assert.ok(overflow[1] > 0 && overflow[2] <= 126 && overflow[1] + overflow[2] === overflow[3], String(overflow));
+		await page.locator("#roundmenu").tap();
+		await panel.getByText("操作设置", { exact: true }).tap();
+		const bar = panel.getByRole("switch", { name: "显示中央文字条" });
 		await bar.tap();
 		assert.equal(await page.locator("#gz-action-bar").count(), 0);
 		assert.equal(await page.locator(".gz-action-source").count(), 1);
-		assert.equal(await page.locator(".gz-action-hit").count(), 1);
+		assert.equal(await page.locator(".gz-action-help").count(), 1);
 		if (video) await page.waitForTimeout(650);
 		await panel.getByText("继续游戏", { exact: true }).tap();
 		await page.evaluate(() => window.sendHint({ id: 102, title: "张飞对张辽使用【杀】", detail: "结算中" }));
@@ -132,9 +150,17 @@ try {
 	assert.equal(titles.length, 9);
 	assert.match(titles[1].title, /杀】 ×2$/);
 	assert.match(titles[2].title, /张郃使用【杀】$/);
-	assert.deepEqual(visible.updates.filter(row => row.detail.startsWith("正在结算")).map(row => row.target), [4, 5, 6, 7, 8, 1, 2]);
+	assert.deepEqual(visible.updates.filter(row => row.detail?.startsWith("正在结算")).map(row => row.target), [4, 5, 6, 7, 8, 1, 2]);
+	const group = Object.values(visible.frames).find(frame => frame.rows?.at(-1) === "张辽受到1点伤害");
+	assert.deepEqual(group?.rows, [
+		"张郃受到1点伤害", "刘备出【闪】", "孙权受到1点伤害", "王平受到1点伤害",
+		"曹丕受到1点伤害", "孙坚出【闪】", "张辽受到1点伤害",
+	]);
+	assert.equal(group.capacity, 7);
+	assert.ok(group.height <= 171);
+	assert.ok(visible.updates.some(row => row.id === titles[3].id && row.done));
 	assert.equal(visible.updates.find(row => row.detail === "张辽响应【闪】").id, titles[0].id);
-	for (const [i, min] of [[0, 800], [1, 600], [2, 800], [4, 1200], [5, 1200], [6, 1200], [7, 800]]) {
+	for (const [i, min] of [[0, 800], [1, 600], [2, 800], [3, 1800], [4, 1200], [5, 1200], [6, 1200], [7, 800]]) {
 		assert.ok(titles[i + 1].at - titles[i].at >= min - 3, titles[i].title);
 	}
 	for (const key of ["张辽响应【闪】", "×2", "万箭齐发", "明置", "仁德", "王平回复", "连环 ×1"]) {

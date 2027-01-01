@@ -981,6 +981,23 @@
 	font-size: 0.95em;
 	min-height: 20px;
 }
+#gz-action-bar.grouped > span {
+	line-height: var(--row-height);
+	overflow: hidden;
+}
+#gz-action-bar.grouped > span > span {
+	display: flex;
+	justify-content: space-between;
+	gap: 4px;
+	padding: 0 5px;
+}
+#gz-action-bar.grouped > span > span > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+#gz-action-bar [data-tone="hit"] > :last-child { color: #ffb6a5; }
+#gz-action-bar [data-tone="help"] > :last-child { color: #9ceacf; }
+#gz-action-bar [data-tone="pending"] > :last-child { color: #c9c7c2; }
 #arena > .player.gz-action-source { outline: 4px solid #ffda78; }
 #arena > .player.gz-action-hit > :is(.avatar, .avatar2) { outline: 4px solid #ff765d; }
 #arena > .player.gz-action-help > :is(.avatar, .avatar2) { outline: 4px solid #68eac0; }

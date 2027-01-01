@@ -1,7 +1,7 @@
 // Only the authority schedules a pause. Old choices measure from settlement.
 const extra = { short: 500, medium: 1000, long: 2000 };
 const scale = { slow: 1.5, standard: 1, fast: 0.5 };
-const duration = { normal: 800, key: 1200, repeat: 600 };
+const duration = { normal: 800, key: 1200, repeat: 600, group: 1800 };
 
 export function remainingDelay(setting = "standard", action, elapsed, sinceSettlement) {
 	if (extra[setting]) return sinceSettlement == null ? 0 : Math.max(0, extra[setting] - sinceSettlement);

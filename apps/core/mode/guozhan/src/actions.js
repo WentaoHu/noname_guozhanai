@@ -21,10 +21,14 @@ function parentAction(event) {
 	return actions.get(event.getParent(e => actions.has(e), true));
 }
 
-function update(action, detail, target, help = action?.help) {
+function update(action, detail, target, help = action?.help, outcome) {
 	if (action?.id !== sequence) return;
 	action.updated = true;
-	send({ id: action.id, detail, help }, action.source, target);
+	const packet = { id: action.id, detail, help };
+	if (action.grouped && target && outcome !== undefined) {
+		packet.row = { name: label(target), outcome };
+	}
+	send(packet, action.source, target);
 }
 
 function begin(event) {
@@ -49,8 +53,11 @@ function begin(event) {
 	const count = card?.name === "sha" ? nextStrike(strike, player, target, phase) : 1;
 	strike = card?.name === "sha" && target ? { source: player, target, phase, count } : null;
 	const help = rescue || ["tao", "wugu", "taoyuan", "wuzhong"].includes(card?.name) || skill === "gz_rende";
-	const kind = count > 1 ? "repeat" : rescue || reveal || skillName ? "key" : "normal";
-	const action = { id: ++sequence, source: player, target, help, links: 0, start: performance.now(), kind };
+	const grouped = Boolean(card && targets.length > 1);
+	// One display interval for the whole card. Online keeps its existing pace.
+	let kind = count > 1 ? "repeat" : rescue || reveal || skillName ? "key" : "normal";
+	if (grouped && targets.length >= 4 && !_status.connectMode) kind = "group";
+	const action = { id: ++sequence, source: player, target, help, grouped, links: 0, start: performance.now(), kind };
 	actions.set(event, action);
 	// A phase choice settles at the existing phaseUse boundary, after triggers.
 	// A response never owns another delay. Rescue waits only after safety.
@@ -63,17 +70,19 @@ function begin(event) {
 	const title = reveal ? who + "明置了" + event.toShow.map(id => get.translation(id)).join("、")
 		: who + to + verb + "【" + (cardName || skillName) + "】" + (count > 1 ? " ×" + count : "");
 	const detail = card && skillName ? "发动【" + skillName + "】" : rescue ? "救援" : reveal ? "武将明置" : "结算中";
-	send({ id: action.id, title, detail, help }, player, target);
+	send({ id: action.id, title, detail, help, grouped }, player, target);
 }
 
 function respond(event) {
 	const action = parentAction(event);
-	if (action && event.card) update(action, label(event.player) + "响应【" + get.translation(event.card.name) + "】", event.player, true);
+	if (!action || !event.card) return;
+	const card = "【" + get.translation(event.card.name) + "】";
+	update(action, label(event.player) + "响应" + card, event.player, true, "出" + card);
 }
 
 function aim(event, target) {
 	if (target && event.targets.length > 1 && !event.hideTargets) {
-		update(actions.get(event), "正在结算 · " + label(target), target);
+		update(actions.get(event), "正在结算 · " + label(target), target, undefined, "");
 	}
 }
 
@@ -82,10 +91,11 @@ function result(event) {
 	if (!action || event.unreal || event.num <= 0) return;
 	const heal = event.name === "recover";
 	if (!heal && !event.notLink()) {
-		update(action, "连环 ×" + ++action.links + " · " + label(event.player) + "受伤" + event.num + "点", event.player, false);
+		update(action, "连环 ×" + ++action.links + " · " + label(event.player) + "受伤" + event.num + "点", event.player, false, "连环受伤" + event.num + "点");
 		return;
 	}
-	update(action, label(event.player) + (heal ? "回复" + event.num + "点体力" : "受到" + event.num + "点伤害"), event.player, heal);
+	const outcome = heal ? "回复" + event.num + "点体力" : "受到" + event.num + "点伤害";
+	update(action, label(event.player) + outcome, event.player, heal, outcome);
 }
 
 function remove(event, player, slot) {
@@ -106,6 +116,7 @@ function settle(event) {
 	if (visible && !visible.updated && event.name !== "showCharacter") {
 		update(visible, event.all_excluded || event.cancelled ? "已取消" : "结算完成", visible.target);
 	}
+	if (visible?.grouped && visible.id === sequence) send({ id: visible.id, done: true }, visible.source);
 	if (!phase && !action) return;
 	const settled = performance.now();
 	const player = action?.source || event.player;
