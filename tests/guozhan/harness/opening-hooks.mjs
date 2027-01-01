@@ -9,8 +9,8 @@ const exact = (source, old, replacement, label) => {
 export function scopeOpeningSource(path, source) {
 	if (path === "/mode/guozhan/src/main.js") {
 		source = exact(source,
-			"active = candidates.filter(canReuse).randomGet() || candidates.randomGet();",
-			'active = window.ai02OpeningScope("factions", () => candidates.filter(canReuse).randomGet() || candidates.randomGet());',
+			"? candidates.filter(canReuse).randomGet() || candidates.randomGet()",
+			'? window.ai02OpeningScope("factions", () => candidates.filter(canReuse).randomGet() || candidates.randomGet())',
 			"active factions");
 		const firstSeat = 'window.ai02OpeningScope("first-seat", () => game.players.randomGet())';
 		source = exact(source,
