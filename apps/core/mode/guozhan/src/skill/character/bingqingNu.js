@@ -294,18 +294,18 @@ const skills = {
 	kangrui: {
 		scoreControl() {
 			const event = get.event();
-			return kangruiChoice(get.player(), event.scoreTarget, { name: event.phaseName, num: event.phaseCount });
+			return kangruiChoice(get.player(), event.scoreTarget, event.scorePhase);
 		},
 		trigger: { global: "changeHp" },
 		filter: e => e.num < 0 && e.player === _status.currentPhase && game.getGlobalHistory("changeHp", h => h.player === e.player && h.num < 0)[0] === e,
 		direct: true,
 		async content(event, trigger, player) {
 			const target = trigger.player;
+			const phase = stage(trigger);
 			const { index } = await player.chooseControl("回复体力", "增伤并清空手牌上限", "cancel2")
 				.set("prompt", get.prompt2("gz_bq_kangrui", target))
 				.set("scoreTarget", target)
-				.set("phaseName", stage(trigger)?.name)
-				.set("phaseCount", stage(trigger)?.num)
+				.set("scorePhase", phase ? { name: phase.name, num: phase.num } : null)
 				.set("ai", () => lib.skill.gz_bq_kangrui.scoreControl()).forResult();
 			if (index !== 0 && index !== 1) return;
 			player.logSkill("gz_bq_kangrui", target);

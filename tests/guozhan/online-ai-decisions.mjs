@@ -199,6 +199,16 @@ test("国战选择经 GameEvent.send 后仍以同一观察者对合法候选评�
 				});
 				await chooseJunlingControl(order, undefined, player);
 			});
+			// 回合中的首次失血可以发生在两个阶段之间。弃牌数为 0 也表示已经算过。
+			player.sameIdentityAs = () => false;
+			third.skipList = [];
+			third.getHandcardLimit = () => 3;
+			third.countCards = () => 4;
+			third.hp = 3;
+			for (const phase of [undefined, { name: "phaseDiscard" }, { name: "phaseDiscard", num: 0 }]) {
+				const loss = { player: third, getParent: matches => (phase && matches(phase) ? phase : undefined) };
+				await trx("gz_bq_kangrui", "content", "chooseControl", "ai", f => f({}, loss, player));
+			}
 			const trigger = { target, card, getParent: () => ({}) };
 			player.sameIdentityAs = () => true;
 			target.isDamaged = () => false;
@@ -216,7 +226,7 @@ test("国战选择经 GameEvent.send 后仍以同一观察者对合法候选评�
 		},
 		{ methods, list }
 	);
-	assert.equal(out.length, 24);
+	assert.equal(out.length, 27);
 	for (const row of out) {
 		assert.ok(!row.error, JSON.stringify(row));
 		assert.ok(row.value && row.original, row.id);
@@ -231,6 +241,11 @@ test("国战选择经 GameEvent.send 后仍以同一观察者对合法候选评�
 	assert.deepEqual(scores("gz_jieyue", "ai2"), [[8, 5]]);
 	assert.deepEqual(scores("gz_tuxi", "ai"), [[true], [false], [-2, 3]]);
 	assert.deepEqual(scores("gzduwu", "ai"), [[0]]);
+	assert.deepEqual(scores("gz_bq_kangrui", "ai"), [
+		[2], // 不在任何阶段中，取消。
+		[1], // 正在进入弃牌阶段，清零仍能多弃牌。
+		[2], // 弃牌数已确定为零，取消。
+	]);
 	assert.deepEqual(scores("gz_bq_yuexian", "ai"), [[0]]);
 	assert.deepEqual(scores("gz_hj_xunxun", "processAI"), [
 		[43, 21],

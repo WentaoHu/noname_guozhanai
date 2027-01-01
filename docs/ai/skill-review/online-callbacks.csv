@@ -57,7 +57,7 @@
 56,回调单测,技能目录,杨奉&韩暹,拔驾,gz_bq_bajia,chooseTarget,ai,ReferenceError,filter / carriageScore / player,src/skill/character/bingqingNu.js,41,42,ReferenceError,本次修复,技能本地方法,浏览器还原 / number,equipFromField.result.forResult
 57,回调单测,技能目录,杨奉&韩暹,拔驾,gz_bq_bajia,chooseButton,ai,ReferenceError,carriageScore / player / from,src/skill/character/bingqingNu.js,48,49,ReferenceError,本次修复,技能本地方法,浏览器还原 / number,equipFromField.card.forResult
 58,回调单测,技能目录,张嶷,越险,gz_bq_yuexian,chooseControl,ai,ReferenceError,trigger / player / amounts / best,src/skill/character/bingqingNu.js,230,242,ReferenceError,本次修复,选择字段或当前执行上下文,浏览器还原 / number,skills.yuexian.cost.index.forResult
-59,回调单测,技能目录,张翼,抗锐,gz_bq_kangrui,chooseControl,ai,ReferenceError,kangruiChoice / player / target / stage / trigger,src/skill/character/bingqingNu.js,287,304,ReferenceError,本次修复,技能本地方法,浏览器还原 / number,skills.kangrui.content.forResult
+59,回调单测,技能目录,张翼,抗锐,gz_bq_kangrui,chooseControl,ai,ReferenceError,kangruiChoice / player / target / stage / trigger,src/skill/character/bingqingNu.js,287,304,ReferenceError,本次修复,技能本地方法，保留无所属阶段和弃牌数量已确定的区别,浏览器还原 / number / 引擎收发 3 组 / 抗锐场景 7 项,skills.kangrui.content.forResult
 60,回调单测,技能目录,贺齐,闪击,gz_bq_shanji,discardPlayerCard,ai,ReferenceError,discardValue / target,src/skill/character/bingqingNu.js,317,340,ReferenceError,本次修复,技能本地方法,浏览器还原 / number,skills.shanji.content.other.forResult
 61,回调单测,技能目录,韩当,弓骑,gz_bq_gongqi,chooseTarget,ai,ReferenceError,discardGain / player / attitudeOf,src/skill/character/bingqingNu.js,344,377,ReferenceError,本次修复,技能本地方法,浏览器还原 / number,skills.gongqi.content.forResult
 62,回调单测,技能目录,韩当,弓骑,gz_bq_gongqi,discardPlayerCard,ai,ReferenceError,discardValue / target,src/skill/character/bingqingNu.js,348,381,ReferenceError,本次修复,技能本地方法,浏览器还原 / number,skills.gongqi.content
