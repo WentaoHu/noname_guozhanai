@@ -22,7 +22,7 @@ node tests/guozhan/benchmark.mjs --mode mixed --games 20 --seed 521 --parallel 5
 
 ### 计时与复现
 
-AI-10 在真实负载下可能触及 20 毫秒时限，导致完全相同的策略和随机输入走不同分支。配对页默认 `plannerClock=frozen`，在每次同步规划的预算判断中固定起始时刻，保留原搜索深度和候选上限。实际决策、规划、Shadow 耗时和整局超时仍用真实时钟。此模式衡量固定搜索条件下的策略。另用 `--wall-clock` 做真实超时回退和负载复测，分开报告。A/A 出现实际动作、终局或余牌摘要漂移时，整对按 `aa-mismatch` 排除。若两腿所有席位都未改分，动作、余牌或终局却不同，程序按 `unexplained-drift` 排除。查 `groups[].drift` 和两腿原始候选，局部按钮编号会随候选改变。生产游戏、托管与普通固定场景仍使用真实时钟。
+AI-10 在真实负载下可能触及规划时限（[PERF-01](../ai/PERF-01-results.md) 后默认 100 ms，历史宿主 20 ms），导致完全相同的策略和随机输入走不同分支。配对页默认 `plannerClock=frozen`，在每次同步规划的预算判断中固定起始时刻，保留原搜索深度和候选上限。实际决策、规划、Shadow 耗时和整局超时仍用真实时钟。此模式衡量固定搜索条件下的策略。另用 `--wall-clock` 做真实超时回退和负载复测，分开报告。A/A 出现实际动作、终局或余牌摘要漂移时，整对按 `aa-mismatch` 排除。若两腿所有席位都未改分，动作、余牌或终局却不同，程序按 `unexplained-drift` 排除。查 `groups[].drift` 和两腿原始候选，局部按钮编号会随候选改变。生产游戏、托管与普通固定场景仍使用真实时钟。
 
 ```sh
 node tests/guozhan/run.mjs AI-02 --verify-ai-repro

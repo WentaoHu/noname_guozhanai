@@ -2,7 +2,7 @@ import { origin, serveGuozhan } from "./browser.mjs";
 import { acceptPageError, installDiagnostics } from "./diagnostics.mjs";
 
 export async function runPage(page, scenario, errors, diagnostics, timeout = 20000, direct = false, freezePlanner = false, overlay) {
-	await serveGuozhan(page, "harness/game.mjs", false, freezePlanner && "frozen");
+	await serveGuozhan(page, "harness/game.mjs", false, freezePlanner ? "frozen" : scenario.plannerClock);
 	if (overlay) await overlay(page, origin);
 	await installDiagnostics(page, diagnostics, message => errors.push(message));
 	await page.addInitScript(({ data, direct, loadTimeout }) => {

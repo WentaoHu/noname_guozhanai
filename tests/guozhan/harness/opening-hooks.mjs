@@ -46,7 +46,21 @@ export function freezeReproPlanner(options) {
 // Only in paired and repro test pages. Freeze AI-10's elapsed-time input during one
 // synchronous projection. Search keeps its original depth and beam limits.
 // The observer and outer game watchdog continue to measure wall time.
-export function scopePlannerClock(source) {
+export function scopePlannerClock(source, mode = "frozen") {
+	const clock = "const now = () => performance.now();";
+	if (source.includes(clock)) {
+		if (mode === "frozen") return exact(source, clock, "const now = () => start;", "planner clock");
+		if (mode === "projection-timeout") return exact(source, clock, "const now = () => start + ms;", "planner clock");
+		if (mode === "rank-timeout") {
+			const call = "const result = decide(event, cards, budget);";
+			source = exact(source, clock, "let elapsed = 0; const now = () => start + elapsed;", "planner clock");
+			return exact(source, call, call + " elapsed = ms;", "planner ranking");
+		}
+		throw Error("Unexpected planner clock");
+	}
+	// A0/B1 and pre-PERF-01 hosts have three independent checks. Require
+	// their exact signatures so an unknown version cannot silently run live.
+	if (mode !== "frozen") throw Error("Unsupported historical planner clock");
 	const check = "performance.now() - start >= 20";
 	if (source.split(check).length !== 4) throw Error("AI-10 deadline hook mismatch");
 	source = source.replaceAll(check, "now() - start >= 20");

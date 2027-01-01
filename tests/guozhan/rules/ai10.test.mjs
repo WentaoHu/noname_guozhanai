@@ -27,6 +27,7 @@ export const scenarios = [
 ];
 
 export async function probe(player) {
+	if (window.scenario.perf) return (await import("../perf01-turns.mjs")).turns(player, window.scenario.perf);
 	const { game, get, ai, _status } = await import("noname");
 	const { links, legacy, expected, noPlan, compare } = window.scenario;
 	const seats = game.players.slice();
@@ -59,8 +60,16 @@ export async function probe(player) {
 		equip: seats.map(p => p.countCards("e")), hp: seats.map(p => p.hp), hand: player.countCards("h"),
 	};
 	if (compare) return;
+	window.trace.unshift("PLAN " + JSON.stringify(window.comparison));
+	const { plannerClock, reason } = window.scenario;
+	if (plannerClock) {
+		const first = plans[0];
+		if (legacy ? plans.length : first?.fallback !== "timeout" || reason && first.reason !== reason) {
+			throw Error(JSON.stringify(window.comparison));
+		}
+	}
 	const accepted = [expected];
 	if (expected[0]?.[0] === "tiesuo") accepted.push([expected[0], ["sha", 3]]);
-	if ((links && nature.includes("fire")) || plans.some(p => p.error) || (!noPlan && !plans.some(p => !p.fallback)) ||
+	if ((links && nature.includes("fire")) || plans.some(p => p.error) || (!plannerClock && !noPlan && !plans.some(p => !p.fallback)) ||
 		!accepted.some(line => JSON.stringify(line) === JSON.stringify(actual))) throw Error(JSON.stringify(window.comparison));
 }

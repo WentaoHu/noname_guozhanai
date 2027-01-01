@@ -507,6 +507,7 @@ onBeforeUnmount(detachChat);
 }
 .ds-room .panel main {
 	padding: 0 4px 16px;
+	overscroll-behavior: contain;
 }
 .ds-room h3 {
 	font-size: 17px;
@@ -517,6 +518,9 @@ onBeforeUnmount(detachChat);
 	display: grid;
 	gap: 8px;
 	grid-template-columns: repeat(6, 1fr);
+}
+.ds-room .local-special-choices {
+	grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
 }
 .ds-room .choices button {
 	padding: 0 2px;
@@ -530,6 +534,7 @@ onBeforeUnmount(detachChat);
 }
 .ds-room .choices button[aria-checked="true"]:before {
 	content: "✓ ";
+	content: "✓ " / "";
 	font-size: 12px;
 }
 .ds-room .line {

@@ -10,7 +10,7 @@ import { security, CodeSnippet, ErrorManager } from "@/util/sandbox.js";
 import JSZip from "jszip";
 import { HTMLPoptipElement } from "@/library/poptip.js";
 import { CacheContext } from "@/library/cache/cacheContext.js";
-import { configureSkillReader, createCharacterReaderPanels, createCommanderDetails, createGuozhanPlayerPanels, createRuleNotes, visibleGuozhanGenerals } from "@/ui/ruleNotes.js";
+import { configureSkillReader, createCharacterReaderPanels, createCommanderDetails, createGuozhanPlayerPanels, createGuozhanSkillLayout, createRuleNotes, visibleGuozhanGenerals } from "@/ui/ruleNotes.js";
 
 // 用于标识Map、Set等对象在序列化中的类型
 // 使用了md5("__noname_type")的值作为键
@@ -5059,6 +5059,7 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 			if (node.linkplayer) {
 				node = node.link;
 			}
+			const guozhanReader = !simple && get.mode() === "guozhan";
 			let capt = get.translation(node.name);
 			const characterInfo = get.character(node.name),
 				sex = node.sex || characterInfo[0];
@@ -5124,7 +5125,7 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 				}
 			}
 
-			if (!node.noclick) {
+			if (!guozhanReader && !node.noclick) {
 				const allShown = node.isUnderControl() || (!game.observe && game.me && game.me.hasSkillTag("viewHandcard", null, node, true));
 				const shownHs = node.getShownCards();
 				if (shownHs.length) {
@@ -5149,7 +5150,7 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 
 			var skills = node.getSkills(null, false, false).slice(0);
 			var skills2 = game.filterSkills(skills, node);
-			if (node == game.me && node.hiddenSkills.length) {
+			if (node == game.me && (!guozhanReader || !game.observe) && node.hiddenSkills.length) {
 				skills.addArray(node.hiddenSkills);
 			}
 			for (var i in node.disabledSkills) {
@@ -5163,7 +5164,9 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 					continue;
 				}
 				if (lib.translate[skills[i] + "_info"]) {
-					if (lib.translate[skills[i] + "_ab"]) {
+					if (guozhanReader) {
+						translation = get.translation(skills[i]);
+					} else if (lib.translate[skills[i] + "_ab"]) {
 						translation = lib.translate[skills[i] + "_ab"];
 					} else {
 						translation = get.translation(skills[i]);
@@ -5261,23 +5264,6 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 					skillRows.push({ id: skills[i], description, appendix });
 				}
 			}
-			if (!simple && get.mode() === "guozhan") {
-				if (skillRows.length) {
-					const grid = ui.create.div(".player-skill-grid");
-					skillRows[0].description.before(grid);
-					for (const { description, appendix } of skillRows) {
-						const row = ui.create.div(".player-skill-entry", grid);
-						row.appendChild(description);
-						if (appendix) row.appendChild(appendix);
-					}
-					if (skillRows.length >= 4) grid.classList.add("many-skills");
-				}
-				const commanders = createCommanderDetails(visibleGuozhanGenerals(node));
-				if (commanders) uiintro.add(commanders);
-				const panels = createGuozhanPlayerPanels(node, skillRows.map(row => row.id));
-				configureSkillReader(uiintro, undefined, "技能说明", panels);
-			}
-
 			// if(get.is.phoneLayout()){
 			// 	var storage=node.storage;
 			// 	for(i in storage){
@@ -5359,39 +5345,46 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 					table.style.paddingBottom = "5px";
 				}
 			}
+			const equipment = guozhanReader ? ui.create.div(".player-skill-grid.guozhan-equipment-list") : null;
 			if (!simple || get.is.phoneLayout()) {
 				var es = node.getCards("e");
 				for (var i = 0; i < es.length; i++) {
 					const special = [es[i]].concat(es[i].cards || []).find(j => j.name == es[i].name && lib.card[j.name]?.cardPrompt);
 					var str = special ? lib.card[special.name].cardPrompt(special, node) : lib.translate[es[i].name + "_info"];
 					uiintro.add('<div><div class="skill">' + es[i].outerHTML + "</div><div>" + str + "</div></div>");
-					uiintro.content.lastChild.querySelector(".skill>.card").style.transform = "";
+					const card = uiintro.content.lastElementChild;
+					card.querySelector(".skill>.card").style.transform = "";
+					const target = equipment ? ui.create.div(".player-skill-entry", equipment) : null;
+					target?.append(card);
 
 					if (lib.translate[es[i].name + "_append"]) {
-						uiintro.add('<div class="text">' + lib.translate[es[i].name + "_append"] + "</div>");
+						const appendix = uiintro.add('<div class="text">' + lib.translate[es[i].name + "_append"] + "</div>");
+						target?.append(appendix);
 					}
 				}
-				var js = node.getCards("j");
-				for (var i = 0; i < js.length; i++) {
-					const Vcard = js[i][js[i].cardSymbol];
-					if (js[i].viewAs && Vcard.cards.length == 1 && js[i].viewAs != Vcard.cards[0].name) {
-						let html = Vcard.cards[0].outerHTML;
-						let cardInfo = lib.card[js[i].viewAs],
-							showCardIntro = true;
-						if (cardInfo.blankCard) {
-							var cardOwner = get.owner(js[i]);
-							if (cardOwner && !cardOwner.isUnderControl(true)) {
-								showCardIntro = false;
+				if (!guozhanReader) {
+					var js = node.getCards("j");
+					for (var i = 0; i < js.length; i++) {
+						const Vcard = js[i][js[i].cardSymbol];
+						if (js[i].viewAs && Vcard.cards.length == 1 && js[i].viewAs != Vcard.cards[0].name) {
+							let html = Vcard.cards[0].outerHTML;
+							let cardInfo = lib.card[js[i].viewAs],
+								showCardIntro = true;
+							if (cardInfo.blankCard) {
+								var cardOwner = get.owner(js[i]);
+								if (cardOwner && !cardOwner.isUnderControl(true)) {
+									showCardIntro = false;
+								}
 							}
+							if (!showCardIntro) {
+								html = ui.create.button(js[i], "blank").outerHTML;
+							}
+							uiintro.add(`<div><div class="skill">${html}</div><div>${lib.translate[js[i].viewAs]}：${lib.card[js[i].viewAs]?.cardPrompt?.(js[i], node) || lib.translate[`${js[i].viewAs}_info`]}</div></div>`);
+						} else {
+							uiintro.add(`<div><div class="skill">${js[i].outerHTML}</div><div>${lib.translate[js[i].name]}：${lib.card[js[i].name]?.cardPrompt?.(js[i], node) || lib.translate[`${js[i].name}_info`]}</div></div>`);
 						}
-						if (!showCardIntro) {
-							html = ui.create.button(js[i], "blank").outerHTML;
-						}
-						uiintro.add(`<div><div class="skill">${html}</div><div>${lib.translate[js[i].viewAs]}：${lib.card[js[i].viewAs]?.cardPrompt?.(js[i], node) || lib.translate[`${js[i].viewAs}_info`]}</div></div>`);
-					} else {
-						uiintro.add(`<div><div class="skill">${js[i].outerHTML}</div><div>${lib.translate[js[i].name]}：${lib.card[js[i].name]?.cardPrompt?.(js[i], node) || lib.translate[`${js[i].name}_info`]}</div></div>`);
+						uiintro.content.lastChild.querySelector(".skill>.card").style.transform = "";
 					}
-					uiintro.content.lastChild.querySelector(".skill>.card").style.transform = "";
 				}
 				if (get.is.phoneLayout()) {
 					var markCoutainer = ui.create.div(".mark-container.marks");
@@ -5527,6 +5520,15 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 						});
 					}
 				});
+			}
+			if (guozhanReader) {
+				if (!equipment.childElementCount) equipment.textContent = "暂无装备";
+				const panels = [
+					...createGuozhanPlayerPanels(node, skillRows.map(row => row.id)),
+					["角色资料", uiintro.contentContainer],
+					["装备区", equipment],
+				];
+				configureSkillReader(uiintro, undefined, "技能说明", panels, createGuozhanSkillLayout(node, skillRows));
 			}
 			uiintro.add(ui.create.div(".placeholder.slim"));
 		} else if (node.classList.contains("mark") && node.info && node.parentNode && node.parentNode.parentNode && node.parentNode.parentNode.classList.contains("player")) {
