@@ -16,7 +16,7 @@ export async function verify(q) {
 	const { get, game } = engine;
 	// Roll back to the parent, including when later batches are installed.
 	const batches = ["AI-16A","AI-16B","AI-17A","AI-17B","AI-18A","AI-18B"];
-	if (q.legacy) get.guozhanStrategyEnabled = (_, key) => batches.indexOf(key) < batches.indexOf(q.batch);
+	if (q.legacy && !window.scenario?.commonProbe) get.guozhanStrategyEnabled = (_, key) => batches.indexOf(key) < batches.indexOf(q.batch);
 	const plans = [], times = [], trace = [];
 	get.guozhanRecordPlan = (_, result, ms) => plans.push([result.first?.kind, result.fallback, ms]);
 	get.guozhanRecordFocus = (p, t, r) => {

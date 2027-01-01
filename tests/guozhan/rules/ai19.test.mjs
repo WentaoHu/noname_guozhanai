@@ -27,7 +27,7 @@ export async function verify({ kind, result, batch }) {
 	const { game, get, lib } = await import("noname");
 	const [source, actor, ally] = game.players;
 	const check = (ok, data) => { if (!ok) throw Error(JSON.stringify({ kind, ...data })); };
-	if (kind === "legacy") get.guozhanStrategyEnabled = (_, key) => key !== "AI-19A";
+	if (kind === "legacy" && !window.scenario?.commonProbe) get.guozhanStrategyEnabled = (_, key) => key !== "AI-19A";
 	ally.guozhanSeatOwner = kind === "human" ? "human" : "bot";
 	if (kind !== "core") ally.awakenSkill("gz_hj_jianglue");
 	const original = actor.name2;

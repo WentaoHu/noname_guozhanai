@@ -10,7 +10,7 @@ export async function installPaired({ game, get, lib, _status, ui }, options) {
 		for (const { id, version } of Object.values(options.policies)) {
 			if (!registry.versions()[id]) registry.registerPolicy(id, version, (_kind, total) => total);
 		}
-		registry.router = commonRouter(options.assignments, () => registry.active);
+		registry.router = commonRouter(options.assignments, () => registry.active, options.policies.A.disabled ? get : undefined);
 	}
 	if (options.policies.B.weights) {
 		const { registerCandidate } = await import("./tuning-policy.mjs");

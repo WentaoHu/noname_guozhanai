@@ -1,7 +1,7 @@
 # 编号只标识任务。depends_on 是直接合并依赖，phase 仅用于排期。
 # 状态为人工快照。启动或交接前核实 main、PR、分支和进行中的线程。
 schema_version: 1
-# 保留初始项目基线。V2.3 收官基于 main 256b3560e。phase 5 为 V2.3，phase 6 为 V2.4。
+# 保留初始项目基线。V2.3 状态随 #337 合入生效。phase 5 为 V2.3，phase 6 为 V2.4。
 baseline: "ee66cfcdd3062db3b8fb6e808d6e74db7be3d70c"
 tasks:
   - id: AI-01
@@ -514,8 +514,8 @@ tasks:
     depends_on: [AI-18, AI-19]
     migration: capability
     optional: false
-    status: planned
-    pr: null
+    status: merged
+    pr: 338
   - id: PACE-01
     title: "电脑出牌节奏、中央文字条与自动化极速"
     type: ai
@@ -524,7 +524,7 @@ tasks:
     depends_on: []
     migration: entrypoints
     optional: false
-    status: in_progress
+    status: merged
     pr: 336
   - id: EVAL-03
     title: "B2 策略登记与先导复核"
@@ -534,8 +534,8 @@ tasks:
     depends_on: [EVAL-02, AI-18, AI-19]
     migration: tooling
     optional: false
-    status: planned
-    pr: null
+    status: merged
+    pr: 337
   # V2.4 才启动。前置合入不代表本轮可领。
   - id: BANK-01
     title: "多方局势与救援题"
