@@ -1,13 +1,7 @@
 import { isEnemy, attitudeOf, ownCount } from "../../ai/queries.js";
 import { game, get } from "noname";
-
-// 只用自己的牌、公开装备和其他角色的手牌数。濒危队友拿到防御牌的收益优先于座次。
-export function aidNeed(player, target) {
-	if (player !== target && attitudeOf(player, target) <= 0) return 0;
-	const hand = target.countCards("h");
-	const danger = target.hp <= 1 ? 5 : target.hp === 2 ? 2 : 0;
-	return 1 + danger + Math.max(0, 3 - hand);
-}
+import { aidNeed, cardSupport, supportEnabled } from "../../ai/support.js";
+export { aidNeed };
 
 function lionHeal(target, card) {
 	return card.name === "baiyin" && target.isDamaged() && target.getEquip(2) === card && !target.hasSkillTag("unequip2");
@@ -120,6 +114,7 @@ export function reliefScore(player, target) {
 		return sum + (mightPay ? 0.65 : 1);
 	}, 0);
 	if (!draws || (draws < 1.5 && target.hp > 2)) return 0;
+	if (supportEnabled(player)) return cardSupport(player, target, draws, need);
 	const overflow = target === player ? Math.max(0, player.needsToDiscard(Math.ceil(draws), undefined, true)) : 0;
 	return need * draws / (1 + 0.25 * overflow);
 }

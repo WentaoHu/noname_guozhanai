@@ -1,4 +1,5 @@
-import { game, get, lib, _status } from "noname";
+import { savablePeach } from "../queries.js";
+import { game, get, _status } from "noname";
 import { response, visibleSkill } from "../knowledge/index.js";
 import { forces, forecast } from "./field.js";
 
@@ -12,7 +13,7 @@ export function crossPeach(player, target, rows) {
 	if (!source || source !== _status.currentPhase || source.isUnseen() ||
 		[source, player, target].some(p => ["unknown", "ye"].includes(p.identity)) ||
 		new Set([source.identity, player.identity, target.identity]).size !== 3) return;
-	const peaches = player.countCards("hs", c => get.name(c, player) === "tao" && lib.filter.cardSavable(c, player, target));
+	const peaches = player.countCards("hs", c => savablePeach(player, target, c));
 	if (peaches < 2) return;
 	const units = forces(player, rows);
 	const at = p => units[game.players.indexOf(p)];

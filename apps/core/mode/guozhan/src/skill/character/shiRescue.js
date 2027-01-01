@@ -1,5 +1,4 @@
-import { isAlly } from "../../ai/queries.js";
-import { game, _status } from "noname";
+import { isAlly, rescueOrder } from "../../ai/queries.js";
 import { responseView, visibleSkill } from "../../ai/knowledge/index.js";
 export { visibleSkill };
 
@@ -10,14 +9,12 @@ export function publicRevival(viewer, target) {
 
 // 求桃从当前回合角色开始，成功使用后同一人仍可继续救援。跨到回合末时重算整圈。
 export function rescueEstimate(viewer, target, save) {
+	if (save && !save.player) return 0;
 	const view = responseView(viewer);
 	let total = 0;
-	let passed = !!save;
-	const order = game.filterPlayer().sortBySeat(_status.currentPhase || save?._trigger?.source || target);
+	const order = rescueOrder(target, save?._trigger?.source, save?.player);
 	for (const helper of order) {
-		if (helper === save?.player) passed = false;
 		if (helper !== target && (helper.isUnseen() || helper.identity === "unknown" || !isAlly(helper, target))) continue;
-		if (passed) continue;
 		const estimate = view.estimate(helper, "tao", { dying: target });
 		if (!estimate) continue;
 		total += estimate.expected;

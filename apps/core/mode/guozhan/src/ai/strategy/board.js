@@ -3,6 +3,7 @@ import { stance } from "./balance.js";
 import { responseView } from "../knowledge/index.js";
 import { game, get, _status, lib } from "noname";
 import { publicRevival, visibleSkill } from "../../skill/character/shiRescue.js";
+import { hasActionWindow } from "../queries.js";
 import { forces, forecast } from "./field.js";
 import { assessCamp, objective, scoreDelay, scoreTarget } from "./focus.js";
 
@@ -15,7 +16,7 @@ export function board(viewer, target) {
 	for (const [i, p] of players.entries()) {
 		const group = get.guozhanPublicGroup(viewer, p);
 		const offset = (i - start + players.length) % players.length;
-		const ready = !p.isTurnedOver() && !p.skipList?.includes("phaseUse") && !p.hasJudge("lebu");
+		const ready = hasActionWindow(p);
 		const ally = group === "ye" && players.find(other => other !== p && !other.isUnseen() && p.isFriendOf(other));
 		const side = ally ? (ally.identity === "ye" ? players.find(other => other === p || other === ally) : ally.identity) : p;
 		const row = {
