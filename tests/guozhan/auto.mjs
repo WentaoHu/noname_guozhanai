@@ -57,6 +57,7 @@ if (values.observe && (!selected || !experiment || values.seed === undefined || 
 	throw Error("--observe 需要显式分包、固定种子、单牌堆和单策略");
 }
 const output = join("test-results", "guozhan", new Date().toISOString().replaceAll(":", "-"));
+console.log(output);
 await mkdir(output, { recursive: true });
 const build = experiment ? await experimentBuild() : null;
 if (experiment) console.log("[AI experiment] seed=" + experiment.seed + " / " + experiment.strategy + (experiment.compare ? " vs " + experiment.compare : ""));

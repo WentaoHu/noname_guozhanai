@@ -14,6 +14,7 @@ export async function runInSlots(count, concurrency, run) {
 
 	async function worker() {
 		while (!stopped && next < count) {
+			if (typeof process !== "undefined" && Date.now() >= Number(process.env?.GUOZHAN_DISPATCH_UNTIL)) throw Error("Nightly dispatch deadline");
 			const index = next++;
 			try {
 				results[index] = await run(index);
