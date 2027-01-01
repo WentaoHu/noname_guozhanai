@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { isDeepStrictEqual as equal } from "node:util";
 import { ratio, openingValue } from "./benchmark-common.mjs";
 import { firstDivergence } from "./ai-report.mjs";
@@ -18,6 +19,7 @@ function validate(row, fixture, config) {
 	if (!row) return "missing";
 	if (row.status !== "ok") return row.status ?? "exception";
 	if (row.errors?.length || row.omitted || !row.actionSequence?.count || !row.engineVersion || !Array.isArray(row.decisions)) return "incomplete";
+	if (config.difficulty != null && row.difficulty !== config.difficulty) return "difficulty";
 	if (row.seed !== fixture.seed || !equal(row.assignments, fixture.assignments) || !equal(row.sides, fixture.sides)) return "assignment";
 	const { opening, deck, ending } = row;
 	if (!deck?.exact || deck.mode !== config.deck || deck.adaptation !== config.adaptation ||
@@ -50,14 +52,15 @@ function validate(row, fixture, config) {
 	return null;
 }
 
+function openingKey(row, config) {
+	if (config.stage === "play" || config.aa) return openingValue(row);
+	const { firstSeat, activeFactions, seats, pile } = row.opening;
+	return JSON.stringify([firstSeat, activeFactions, pile, seats.map(s => [s.seat, s.candidates])]);
+}
+
 function compare(left, right, config) {
 	if (left.engineVersion !== right.engineVersion || !equal(left.deck, right.deck)) return "deck";
-	const key = row => {
-		if (config.stage === "play" || config.aa) return openingValue(row);
-		const { firstSeat, activeFactions, seats, pile } = row.opening;
-		return JSON.stringify([firstSeat, activeFactions, pile, seats.map(s => [s.seat, s.candidates])]);
-	};
-	if (key(left) !== key(right)) return "opening-mismatch";
+	if (openingKey(left, config) !== openingKey(right, config)) return "opening-mismatch";
 	const drift = !equal(left.actionSequence, right.actionSequence) || !equal(left.ending, right.ending) ||
 		!equal(left.remaining, right.remaining);
 	if (config.aa && (left.shadow?.differences || right.shadow?.differences || drift)) return "aa-mismatch";
@@ -78,7 +81,7 @@ function difference(left, right, config) {
 	return diff.status === "decision" ? [diff.a, diff.b].map((d, leg) => d && ({ leg, ...d })) : null;
 }
 
-export function compact(row, stage) {
+export function compact(row, stage, tuning = false) {
 	if (row.status !== "ok" || !row.decisions) return row;
 	const shadow = { calls: 0, ms: 0, errors: [], passes: 0, differences: 0, examples: [] };
 	for (const d of row.decisions) {
@@ -103,6 +106,16 @@ export function compact(row, stage) {
 		const decisions = row.decisions.filter(d => d.seat === m.seat && (stage === "draft" ? d.scores : basic.includes(d.kind)));
 		m.projections = decisions.reduce((n, d) => n + (d.projections ?? 0), 0);
 		m.timings = decisions.map(d => d.primaryMs);
+		if (tuning) {
+			m.plans = decisions.filter(d => d.plan).map(d => ({ ms: d.plan.ms, fallback: d.plan.fallback }));
+			const candidates = decisions.flatMap(d => d.scores ?? d.candidates);
+			const projected = candidates.filter(c => c.components?.focus?.action &&
+				c.components.focus.score === c.components.engineTotal).map(c => c.components.focus);
+			m.uses = stage === "draft" ? { synergy: candidates.filter(c => c.synergy).length } : {
+				slashScale: projected.filter(f => f.action.slash && f.action.engine > 0).length,
+				elimination: projected.filter(f => f.parts.elimination).length,
+			};
+		}
 		m.changed = decisions.flatMap(d => d.scores ?? d.candidates).filter(c => c.components ?
 			c.components.engineTotal !== c.components.policyTotal : c.total !== c.engine).length;
 		m.calls = callsFor(row, m.seat, stage).reduce((n, c) => n + c.effectiveCalls, 0);
@@ -131,7 +144,7 @@ export function pairedReport({ fixtures, config, protocol: p }, rows) {
 			if (!row) return null;
 			const { status, file, ms, engineVersion, deck, actionSequence, ending, calls, shadow: stats } = row;
 			if (stats) for (const key in shadow) shadow[key] += key === "errors" ? stats.errors.length : stats[key];
-			return { status, file, ms, engineVersion, deck, actionSequence, ending, calls, shadow: stats, calibration: row.calibration };
+			return { status, file, ms, engineVersion, deck, actionSequence, ending, calls, shadow: stats, calibration: row.calibration, difficulty: row.difficulty };
 		});
 		const entry = { group, seed, rerun, reason, failures, legs };
 		groups.push(entry);
@@ -140,6 +153,7 @@ export function pairedReport({ fixtures, config, protocol: p }, rows) {
 			reasons[reason] = (reasons[reason] ?? 0) + 1;
 			continue;
 		}
+		if (config.experiment) entry.opening = createHash("sha256").update(openingKey(pair[0], config)).digest("hex");
 		entry.divergence = difference(...pair, config);
 		const samples = { A: [], B: [] };
 		for (const row of pair) {
@@ -160,9 +174,20 @@ export function pairedReport({ fixtures, config, protocol: p }, rows) {
 	const intervals = bootstrap(valid, p);
 	const complete = ratio(n, groups.length);
 	const biased = (groups.length - n) / groups.length > p.maxMissing || Math.abs(missing[0] - missing[1]) / groups.length > p.maxImbalance;
-	const verified = sides.every(side => !config.policies[side].commit || totals[side].projections > 0) && !["policy", "assignment", "aa-mismatch", "unexplained-drift", "pool", "deck", "opening-mismatch"].some(k => reasons[k]);
+	const verified = sides.every(side => !config.policies[side].commit || totals[side].projections > 0) && !["policy", "assignment", "aa-mismatch", "unexplained-drift", "pool", "deck", "difficulty", "opening-mismatch"].some(k => reasons[k]);
 	const conclusion = classify({ interval: intervals?.points.interval, n, biased, verified, aa: config.aa,
 		p95: totals.B.decisionMs.p95, guards: !config.shadow || (shadow.calls > 0 && !shadow.errors && (!config.aa || !shadow.differences)) }, p);
+	if (config.experiment) {
+		for (const side of sides) {
+			const plans = all[side].flatMap(m => m.plans);
+			const times = plans.map(plan => plan.ms).sort((a, b) => a - b);
+			totals[side].planner = { n: plans.length, fallbacks: plans.filter(p => p.fallback).length,
+				p50: times[Math.ceil(.5 * times.length) - 1] ?? null, p95: times[Math.ceil(.95 * times.length) - 1] ?? null,
+				max: times.at(-1) ?? null };
+			totals[side].uses = Object.fromEntries(Object.keys(config.policies.B.weights).map(key =>
+				[key, all[side].reduce((sum, m) => sum + m.uses[key], 0)]));
+		}
+	}
 	return { validPairs: n, complete, missing, biased, verified, reasons, totals, bySeat: by("seat"), byFirst: by("first"), byFaction: by("identity"),
 		delta: n ? totals.B.points - totals.A.points : null, intervals, shadow, conclusion, groups };
 }

@@ -91,24 +91,31 @@ export async function runPaired(values, parallel) {
 	const start = performance.now(), browser = await launchBrowser();
 	try {
 		const manifest = { schema: "AI-02D/1", build, browser: browser.version(), config, protocol, fixtures };
-		const json = JSON.stringify(manifest, null, 2);
-		const batch = createHash("sha256").update(json).digest("hex");
-		await writeFile(join(output, "manifest.json"), json);
-		const rows = await runInSlots(fixtures.length, parallel, async index => {
-			const job = fixtures[index];
-			const row = await play(browser, job, config, modules).catch(error => ({ ...job, status: "exception", errors: [error.message] }));
-			row.batch = batch;
-			row.file = "leg-" + job.group + "-" + job.leg + ".json";
-			await writeFile(join(output, row.file), JSON.stringify(row));
-			console.log(job.group, job.leg, row.status, row.ms, row.deck, row.ending?.winnerSeat, row.errors[0] ?? "");
-			return compact(row, config.stage);
-		});
-		const summary = pairedReport(manifest, rows);
-		const report = { ...manifest, summary, elapsedMs: Math.round(performance.now() - start) };
-		await writeFile(join(output, "benchmark.json"), JSON.stringify(report, null, 2));
-		console.log(output, summary.validPairs, "/", fixtures.length / 2, summary.conclusion, summary.reasons);
+		const summary = await runBatch(browser, manifest, modules, output, start);
 		if (summary.validPairs !== fixtures.length / 2) process.exitCode = 1;
 	} finally {
 		await browser.close();
 	}
+}
+
+export async function runBatch(browser, manifest, modules, output, start = performance.now()) {
+	const { config, fixtures } = manifest;
+	const { parallel } = config;
+	const json = JSON.stringify(manifest, null, 2);
+	const batch = createHash("sha256").update(json).digest("hex");
+	await writeFile(join(output, "manifest.json"), json);
+	const rows = await runInSlots(fixtures.length, parallel, async index => {
+		const job = fixtures[index];
+		const row = await play(browser, job, config, modules).catch(error => ({ ...job, status: "exception", errors: [error.message] }));
+		row.batch = batch;
+		row.file = "leg-" + job.group + "-" + job.leg + ".json";
+		await writeFile(join(output, row.file), JSON.stringify(row));
+		console.log(job.group, job.leg, row.status, row.ms, row.deck, row.ending?.winnerSeat, row.errors[0] ?? "");
+		return compact(row, config.stage, config.experiment);
+	});
+	const summary = pairedReport(manifest, rows);
+	const report = { ...manifest, summary, elapsedMs: Math.round(performance.now() - start) };
+	await writeFile(join(output, "benchmark.json"), JSON.stringify(report, null, 2));
+	console.log(output, summary.validPairs, "/", fixtures.length / 2, summary.conclusion, summary.reasons);
+	return summary;
 }
