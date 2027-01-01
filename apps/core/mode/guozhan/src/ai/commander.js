@@ -53,13 +53,16 @@ export function evaluateFollower(viewer, recipient, remaining, entry, mode) {
 }
 
 // Preserve AI-04's unknown-slot prior. Do not fetch an unseen general by ID.
-export function generalLoss(viewer, recipient, slot, general = get.guozhanView(recipient, viewer)[slot]) {
+export function generalLoss(viewer, recipient, slot, general = get.guozhanView(recipient, viewer)[slot], printing = false) {
 	let loss = get.guozhanRemovalCost(recipient, slot, viewer);
 	if (!general) return loss;
 	const { active } = general;
-	if (active.some(skill => lib.skill[skill]?.limited || lib.skill[skill]?.zhenfa)) loss += 2;
+	// AI-04 already includes the pair term. For printing, a survival
+	// skill gets one premium, even if also labelled "limited".
+	const survival = key => (key === "gz_niepan" && !recipient.storage.gz_niepan) ||
+		key === "gz_buqu" || (key === "gz_han_xinji" && recipient.maxHp > 1);
+	if (active.some(skill => (!printing || !survival(skill)) && (lib.skill[skill]?.limited || lib.skill[skill]?.zhenfa))) loss += 2;
 	if (active.includes("gz_yiji") && recipient.hp > 2) loss++;
-	if (active.some(key => (key === "gz_niepan" && !recipient.storage.gz_niepan) ||
-		key === "gz_buqu" || (key === "gz_han_xinji" && recipient.maxHp > 1))) loss += 10;
+	if (active.some(survival)) loss += 10;
 	return loss;
 }
