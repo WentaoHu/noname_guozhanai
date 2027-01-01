@@ -135,7 +135,7 @@ async function observe({ name, lobby }) {
 		id: game.me?.playerid, round: game.roundNumber, phase: game.phaseNumber,
 		connected: !!_status.connectMode && game.ws?.readyState === WebSocket.OPEN, online: !!game.online, mode: lib.configOL?.mode,
 		seats: [...game.players, ...game.dead].map(p => ({
-			id: p.playerid, main: p.name1, deputy: p.name2, hp: p.hp, auto: !!p.isAuto,
+			id: p.playerid, owner: p.guozhanSeatOwner, main: p.name1, deputy: p.name2, hp: p.hp, auto: !!p.isAuto,
 		})),
 	});
 }
@@ -215,6 +215,10 @@ async function play(origin) {
 		assert.ok(report.autoId && report.autoId === report.state.id, report.name + "未成功托管");
 		assert.equal(report.state.mode, "guozhan");
 		assert.equal(report.state.seats.length, 8);
+		for (const seat of report.state.seats) {
+			const human = reports.some(r => r.autoId === seat.id);
+			assert.equal(seat.owner, human ? "human" : "bot", report.name + "托管后席位归属漂移");
+		}
 		assert.ok(report.state.connected, report.name + "未保持联机");
 	}
 	assert.notEqual(reports[0].autoId, reports[1].autoId);

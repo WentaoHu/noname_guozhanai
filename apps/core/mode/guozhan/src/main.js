@@ -107,6 +107,10 @@ export const start = async (event, trigger, player) => {
 		if (!await prepareGuozhanPool(Number(lib.configOL.number))) return;
 
 		await game.randomMapOL();
+		const owners = game.players.map(p => [p.playerid, p.guozhanSeatOwner ?? (p === game.me || p.ws ? "human" : "bot")]);
+		broadcastAll(list => {
+			for (const [id, owner] of list) lib.playerOL[id].guozhanSeatOwner = owner;
+		}, owners);
 	} else {
 		// 获取当前模式的配置
 		let mode = get.config("guozhan_mode");
@@ -157,6 +161,7 @@ export const start = async (event, trigger, player) => {
 		}
 
 		game.prepareArena(undefined, isHanjinDeck(mode));
+		for (const p of game.players) p.guozhanSeatOwner = p === game.me ? "human" : "bot";
 		// game.delay();
 		game.showChangeLog();
 

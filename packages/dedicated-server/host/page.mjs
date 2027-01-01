@@ -198,6 +198,7 @@ export async function installHost({ humans, generation, roomId, lobby, config, r
 			seat.player = lib.playerOL[seat.id];
 			if (seat.player?.ws !== seat.client || seat.client.id !== seat.id) return fail("真人分座丢失");
 		}
+		game.me.guozhanSeatOwner = "bot";
 		mapped = true;
 		auto();
 		if (!status.auto) return fail("主机托管失败");
