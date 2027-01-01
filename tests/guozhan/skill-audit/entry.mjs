@@ -4,7 +4,7 @@ import { sort, pack } from "/mode/guozhan/src/character/index.js";
 import { guozhanCharacterEnabled as enabled, guozhanCharacterFactions as groups } from "/mode/guozhan/src/pool.js";
 import { record } from "./observe.mjs";
 
-function inventory(packs) {
+function inventory(packs, includeScores) {
 	game.finishCards();
 	const settings = { packs: Object.fromEntries(packs.map(id => [id, true])), factions: { jin: true }, hanjinAdaptation: true };
 	const generals = [], skills = {};
@@ -32,6 +32,18 @@ function inventory(packs) {
 		}
 		skills[id] = { id, name: lib.translate[id] || id, actions: [...actions], children: [...children],
 			...(derived.length && { derived }), ...(s.inherit && { inherit: s.inherit }) };
+		if (includeScores) {
+			const result = s.ai?.result;
+			skills[id].scores = {
+				enable: typeof s.enable === "function" ? String(s.enable) : s.enable ?? null,
+				dynamicBackup: typeof s.chooseButton?.backup === "function",
+				dynamicResult: typeof result === "function" ? String(result) : null,
+				player: result?.player == null ? null : String(result.player),
+				target: result?.target == null ? null : String(result.target),
+				playerType: typeof result?.player,
+				targetType: typeof result?.target,
+			};
+		}
 		for (const child of [...children, ...derived]) inspect(child);
 		if (s.inherit) inspect(s.inherit);
 	}
@@ -57,7 +69,7 @@ function inventory(packs) {
 export async function runScenario(event) {
 	try {
 		if (window.packs) {
-			window.audit = inventory(window.packs);
+			window.audit = inventory(window.packs, window.includeScores);
 			return;
 		}
 		// Particle frames otherwise consume a timing-dependent number of random draws.

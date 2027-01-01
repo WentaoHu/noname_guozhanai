@@ -20,7 +20,10 @@ export async function checkJinAI() {
 		if (!Number.isFinite(score) || (positive ? score <= 0 : score >= 0)) throw Error(label + " 评分 " + score);
 	}
 	const skill = id => lib.skill[jin(id)];
-	const targets = id => skill(id).ai.result.target;
+	const targets = id => {
+		const result = skill(id).ai.result;
+		return result.player ?? result.target;
+	};
 	for (const id of ["shiduo", "guoyi"]) {
 		sign(targets(id)(self, ally), false, id + " 友方");
 		sign(targets(id)(self, enemy), true, id + " 敌方");

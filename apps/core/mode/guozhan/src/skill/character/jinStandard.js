@@ -11,7 +11,7 @@ const shown = p => [p.name1, p.name2].filter((id, i) =>
 const prefix = "gz_hanjin_jin_";
 const limited = { limited: true, skillAnimation: true, animationColor: "thunder" };
 const active = { enable: "phaseUse", usable: 1, ai: { order: 7, result: { player: 1 } } };
-const targeted = target => ({ ...active, ai: { order: active.ai.order, result: { target } } });
+const targeted = (score, perspective = "target") => ({ ...active, ai: { order: active.ai.order, result: { [perspective]: score } } });
 const record = { charlotte: true, onremove: true };
 function damageBy(use) {
 	// changeHp 中是体力变动事件。按本次使用查找实际受伤者，包含死亡者并排除嵌套用牌。
@@ -225,7 +225,7 @@ const skills = {
 				await give(p, actor, actor.hp);
 			}
 		},
-		ai: { order: 8, result: { target: conscriptionTarget } },
+		ai: { order: 8, result: { player: conscriptionTarget } },
 	},
 	tongfa: {
 		trigger: { global: "useCard1" }, direct: true,
@@ -371,7 +371,7 @@ const skills = {
 		},
 	},
 	shiduo: {
-		...targeted(contestTarget),
+		...targeted(contestTarget, "player"),
 		filterTarget: (_, p, x) => p.canCompare(x),
 		async content(e, t, p) {
 			const x = e.target;
@@ -464,7 +464,7 @@ const skills = {
 		},
 	},
 	guoyi: {
-		...targeted(levyTarget),
+		...targeted(levyTarget, "player"),
 		position: "he", filterCard: c => get.type(c) === "basic",
 		selectCard: [1, Infinity], selectTarget: () => ui.selected.cards.length,
 		filterTarget: (c, p, x) => x !== p && x.countCards("he"), multitarget: true, multiline: true,
@@ -640,7 +640,7 @@ const skills = {
 		},
 	},
 	fengwu: {
-		...targeted(extraUseTarget),
+		...targeted(extraUseTarget, "player"),
 		selectTarget: [1, 3], filterTarget: true, multitarget: true, multiline: true,
 		async content(e, t, p) {
 			for (const x of e.targets.sortBySeat()) {
