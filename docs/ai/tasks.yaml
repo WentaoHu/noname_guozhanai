@@ -404,8 +404,8 @@ tasks:
     depends_on: [AI-16A]
     migration: capability
     optional: false
-    status: planned
-    pr: null
+    status: in_progress
+    pr: 316
   - id: AI-16
     title: "战略意图与切换"
     type: ai
@@ -414,8 +414,8 @@ tasks:
     depends_on: [AI-16B]
     migration: capability
     optional: false
-    status: planned
-    pr: null
+    status: in_progress
+    pr: 316
   - id: AI-17A
     title: "使用、响应与弃牌的保留成本"
     type: ai
