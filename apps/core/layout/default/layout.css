@@ -5414,6 +5414,12 @@ div[data-decoration="bronze"]::after {
 .greentext {
 	color: rgb(104, 221, 127);
 }
+.logphasetext {
+	color: #e4c5ff;
+}
+.logdetailtext {
+	color: #ffc39c;
+}
 .icetext {
 	color: rgb(59, 98, 115);
 }

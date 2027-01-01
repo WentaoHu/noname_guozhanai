@@ -172,6 +172,7 @@ async function yinghunEffect(player) {
 		const control = await player.chooseControl(drawThenDiscard, discardMany).set("prompt", "英魂：选择一项").set("scoreTarget", target).set("scoreDrawThenDiscard", drawThenDiscard).set("scoreDiscardMany", discardMany).set("ai", () => lib.skill.gz_hj_yinghun.scoreControl()).forResult("control");
 		drawMany = control === drawThenDiscard;
 	}
+	player.logSkillText("gz_hj_yinghun", target, drawMany ? `摸${num}弃1` : `摸1弃${num}`);
 	if (drawMany) {
 		if (num > 0) await target.draw(num);
 		await target.chooseToDiscard("he", true);
@@ -306,6 +307,7 @@ export default {
 		intro: { name: "珠联璧合", content: "mark" },
 	},
 	gz_hj_yinghun: {
+		logSkillText: false,
 		scoreTarget(target) {
 			const attitude = get.guozhanAttitudeOf(get.player(), target);
 			if (isAlly(get.player(), target)) return 5 * get.event().scoreNum;

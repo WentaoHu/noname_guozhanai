@@ -5962,6 +5962,7 @@ const skills = {
 			},
 		},
 		locked: false,
+		logSkillText: false,
 		trigger: { player: "phaseZhunbeiBegin" },
 		preHidden: true,
 		async cost(event, trigger, player) {
@@ -6006,6 +6007,7 @@ const skills = {
 							.forResult()
 					).control;
 			}
+			player.logSkillText(event.name, target, directcontrol ? `摸${num}弃1` : `摸1弃${num}`);
 			if (directcontrol) {
 				if (num > 0) {
 					await target.draw(num);
@@ -6059,6 +6061,7 @@ const skills = {
 			},
 		},
 		locked: false,
+		logSkillText: false,
 		trigger: { player: "phaseZhunbeiBegin" },
 		filter(event, player) {
 			return player.getDamagedHp() > 0;
@@ -6103,6 +6106,7 @@ const skills = {
 							.forResult()
 					).control;
 			}
+			player.logSkillText(event.name, target, directcontrol ? `摸${num}弃1` : `摸1弃${num}`);
 			if (directcontrol) {
 				await target.draw(num);
 				await target.chooseToDiscard(true, "he");

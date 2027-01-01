@@ -103,8 +103,14 @@ export const scenarios = [
 	}),
 	check(scene("奋命 只会损失己方牌时跳过", { ...chendong, hp: 1, hand: ["shan:heart"] }, [wei, wuAlly, qun], seq(link(2), link(4), phaseUse)), 2, { linked: true, handNames: ["shan"] }),
 
-	check(scene("英魂 无友方时压制有牌敌人", sunce, [weiEnemy, qun, shu], prepare, { ...weiOfficer, hand: [] }, 109), 3, { handNames: ["shan", "tao"] }),
-	check(scene("英魂 有友军时摸多弃一", sunce, [weiEnemy, wuAlly, shu], prepare, { ...weiOfficer, hand: [] }, 109), 4, { handNames: ["sha", "shan", "tao", "tao"] }),
+	check({
+		...scene("英魂 无友方时压制有牌敌人", sunce, [weiEnemy, qun, shu], prepare, { ...weiOfficer, hand: [] }, 109),
+		expectLogs: ["甘宁／孙策对许褚／典韦发动了【英魂】（摸1弃2）"],
+	}, 3, { handNames: ["shan", "tao"] }),
+	check({
+		...scene("英魂 有友军时摸多弃一", sunce, [weiEnemy, wuAlly, shu], prepare, { ...weiOfficer, hand: [] }, 109),
+		expectLogs: ["甘宁／孙策对孙权／周瑜发动了【英魂】（摸2弃1）"],
+	}, 4, { handNames: ["sha", "shan", "tao", "tao"] }),
 
 	check(scene("横江 队友空手时发动并补至上限", weiAttacker, [{ ...zangba, hp: 2 }, shu, qun], seq(damage(3), { type: "phaseDiscard" }), observers.wei), 3, {
 		handNames: ["sha", "sha", "sha", "tao"],

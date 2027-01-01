@@ -3379,7 +3379,7 @@ export const Content = {
 			}
 		}
 		game.log();
-		game.log(player, "的回合开始");
+		game.log(player, "的", "#p回合开始");
 		player._noVibrate = true;
 		if (get.config("identity_mode") != "zhong" && get.config("identity_mode") != "purple" && !_status.connectMode) {
 			let num;
@@ -4780,7 +4780,7 @@ export const Content = {
 			}
 			game.log();
 			const skill = event.skill && get.sourceSkillFor(event.skill);
-			game.log(player, "的", skill ? `#y【${get.translation(skill)}】` : "", "回合开始");
+			game.log(player, "的", skill ? `#y【${get.translation(skill)}】` : "", "#p回合开始");
 			player._noVibrate = true;
 			if (get.config("identity_mode") != "zhong" && get.config("identity_mode") != "purple" && !_status.connectMode) {
 				let num;
@@ -4909,12 +4909,12 @@ export const Content = {
 		},
 	],
 	async phaseZhunbei(event, trigger, player) {
-		game.log(player, "进入了准备阶段");
+		game.log(player, "进入了", "#p准备阶段");
 		await event.trigger(event.name);
 	},
 	phaseJudge: [
 		async (event, trigger, player) => {
-			game.log(player, "进入了判定阶段");
+			game.log(player, "进入了", "#p判定阶段");
 			event.cards = player.getCards("j");
 		},
 		async (event, trigger, player) => {
@@ -4981,7 +4981,7 @@ export const Content = {
 	],
 	phaseDraw: [
 		async event => {
-			game.log(event.player, "进入了摸牌阶段");
+			game.log(event.player, "进入了", "#p摸牌阶段");
 			await event.trigger("phaseDrawBegin1");
 		},
 		async event => {
@@ -5054,7 +5054,7 @@ export const Content = {
 		},
 		async (event, trigger, player) => {
 			if (!event.logged) {
-				game.log(player, "进入了出牌阶段");
+				game.log(player, "进入了", "#p出牌阶段");
 				event.logged = true;
 			}
 			const next = player.chooseToUse();
@@ -5093,7 +5093,7 @@ export const Content = {
 	],
 	phaseDiscard: [
 		async (event, trigger, player) => {
-			game.log(player, "进入了弃牌阶段");
+			game.log(player, "进入了", "#p弃牌阶段");
 			event.num = player.needsToDiscard();
 			if (event.num <= 0) {
 				event.finish();
@@ -5116,7 +5116,7 @@ export const Content = {
 		},
 	],
 	async phaseJieshu(event, trigger, player) {
-		game.log(player, "进入了结束阶段");
+		game.log(player, "进入了", "#p结束阶段");
 		await event.trigger(event.name);
 	},
 	chooseToUse: [

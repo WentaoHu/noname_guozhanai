@@ -9253,6 +9253,8 @@ ${e instanceof Error ? e.stack : String(e)}`);
 			["y", "yellow"],
 			["g", "green"],
 			["b", "blue"],
+			["p", "logphase"],
+			["d", "logdetail"],
 		]);
 		Array.from(arguments).forEach(value => {
 			const itemtype = get.itemtype(value);
