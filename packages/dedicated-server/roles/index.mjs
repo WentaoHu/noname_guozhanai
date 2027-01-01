@@ -62,13 +62,21 @@ export function createRoomControl({ host, profile, initial, scope, lifecycle, si
 		if (live()) await host.setStartControl(currentGate());
 	}
 
+	function setAdmin(seatId, reason) {
+		if (admin === seatId) return;
+		const previousAdminSeatId = admin ?? null;
+		admin = seatId;
+		emit({ type: "adminChanged", generation: scope.generation, roomId: scope.roomId,
+			reason, previousAdminSeatId, adminSeatId: admin ?? null });
+	}
+
 	async function refresh() {
 		members = await host.controlMembers();
 		for (const seatId of receipts.keys()) {
 			if (!members.seatIds.includes(seatId)) receipts.delete(seatId);
 		}
 		if (!members.seatIds.includes(admin)) {
-			admin = members.seatIds[0];
+			setAdmin(members.seatIds[0], admin ? "departure" : "assigned");
 			if (edit) {
 				edit = undefined;
 				await publish();
@@ -161,7 +169,7 @@ export function createRoomControl({ host, profile, initial, scope, lifecycle, si
 			if (command.targetSeatId === admin || !members.seatIds.includes(command.targetSeatId)) {
 				return reject("FORBIDDEN", "targetSeatId", seatId);
 			}
-			admin = command.targetSeatId;
+			setAdmin(command.targetSeatId, "transfer");
 			edit = undefined;
 			await publish();
 			return { ok: true, value: { snapshot: view(seatId) } };
@@ -235,7 +243,7 @@ export function createRoomControl({ host, profile, initial, scope, lifecycle, si
 			// the owner can fail while a durable write is still pending.
 			if (!live() || saving || snapshot.control?.epoch !== epoch) return false;
 			if (!mayStart(snapshot.control) || present.size !== target) {
-				if (admin && !present.has(admin)) {
+				if ((admin || present.size) && !present.has(admin)) {
 					void queue(async () => { if (live()) await refresh(); }).catch(background.reject);
 				}
 				return false;
