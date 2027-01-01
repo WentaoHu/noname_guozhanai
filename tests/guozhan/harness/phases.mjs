@@ -54,6 +54,9 @@ export async function execute({ type, player: seat, probeIndex, turn = seat, pha
 	} else if (type === "skill02Taoluan") {
 		const { finishTaoluan } = await import("../skills/skill02Slots.test.mjs");
 		await finishTaoluan();
+	} else if (type === "xiaoniEndgame") {
+		const { verifyEndgame } = await import("../skills/xiaoni.test.mjs");
+		await verifyEndgame(actor);
 	} else if (type === "tuningProbe") {
 		const { probe } = await import("../rules/ai12.test.mjs");
 		await probe(card);

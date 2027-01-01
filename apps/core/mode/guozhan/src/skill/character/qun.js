@@ -1,10 +1,30 @@
 import { attitudeOf, isAlly } from "../../ai/queries.js";
 import { game, get, lib, _status } from "noname";
+import { discardGain } from "./nuAI.js";
 
 const sha = { name: "sha", isCard: true };
 
 function damagedBy(target, use) {
 	return target.hasHistory("damage", event => event.getParent("useCard") === use);
+}
+
+function xiaoniCanTarget(player, target) {
+	return !!target && target !== player && target.identity !== "unknown" && !target.isFriendOf(player) && player.canUse(sha, target, false);
+}
+
+function xiaoniOrder(_skill, player) {
+	const attacks = game.filterPlayer(target => xiaoniCanTarget(player, target) && get.guozhanAttackScore(player, target, sha) > 0);
+	if (attacks.length > 1) return 5;
+	const [target] = attacks;
+	// 只有一刀时把限定技留给可确认的击杀。拆牌是发动后的单次收益，不计成额外的一刀。
+	return target && get.guozhanFocus(player, target, { card: sha })?.certain ? 5 : 0;
+}
+
+function xiaoniTargetScore(player, target) {
+	if (!xiaoniCanTarget(player, target)) return 0;
+	const attack = get.guozhanAttackScore(player, target, sha);
+	// 藤甲等会抵消杀，仍可将该角色捎上，争取之后拆牌。
+	return attack || (discardGain(player, target) > 0 ? 0.25 : 0);
 }
 
 function repurposedSha(card, player) {
@@ -301,7 +321,7 @@ export default {
 		limited: true,
 		filter: (_event, player) => !player.awakenedSkills.includes("gz_qun_xiaoni"),
 		selectTarget: [1, Infinity],
-		filterTarget: (_card, player, target) => target !== player && target.identity !== "unknown" && !target.isFriendOf(player) && player.canUse(sha, target, false),
+		filterTarget: (_card, player, target) => xiaoniCanTarget(player, target),
 		async content(event, _trigger, player) {
 			if (player.awakenedSkills.includes("gz_qun_xiaoni")) return;
 			player.awakenSkill("gz_qun_xiaoni");
@@ -318,6 +338,6 @@ export default {
 			if (chosen?.length) await player.discardPlayerCard(chosen[0], "he", 2, true);
 		},
 		multitarget: true,
-		ai: { order: 5, result: { target: (player, target) => get.effect(target, sha, player, target) } },
+		ai: { order: xiaoniOrder, result: { player: xiaoniTargetScore } },
 	},
 };
