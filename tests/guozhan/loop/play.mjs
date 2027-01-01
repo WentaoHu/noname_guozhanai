@@ -7,6 +7,7 @@ export async function play(event, scenario, setup) {
 	_status.auto = lib.config.auto_confirm = true;
 	lib.config.animation = lib.config.background_audio = false;
 	await setup(event, scenario);
+	if (scenario.adaptationWindow) return (await import("../loop3/adaptation.mjs")).observeAdaptation(scenario.adaptationWindow);
 	if (scenario.skill) return timing(scenario.skill, weights, probe);
 	const [actor, ...foes] = game.players;
 	_status.currentPhase = actor;
