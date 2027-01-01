@@ -394,8 +394,8 @@ tasks:
     depends_on: [AI-15]
     migration: capability
     optional: false
-    status: planned
-    pr: null
+    status: in_progress
+    pr: 315
   - id: AI-16B
     title: "出牌、响应与连续转向"
     type: ai
