@@ -23,7 +23,7 @@ export async function play(event, scenario, setup) {
 		const engine = get.effect(p, card, actor, actor);
 		const base = ["sha", "lebu"].includes(card.name) ? get.guozhanFocusScore(actor, p, { card, engine }) : engine;
 		if (!Number.isFinite(base)) throw Error("Invalid Common AI score");
-		return { view, base, f: features(card.name, view) };
+		return { view, base, f: features(get.nature(card) === "fire" ? "fire" : card.name, view) };
 	});
 	// Directed test: the card is fixed. Only the choice between two legal
 	// enemies is graded. No scripted targets or phase-use win assumptions.
