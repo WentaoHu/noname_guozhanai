@@ -60,6 +60,9 @@ export async function execute({ type, player: seat, probeIndex, turn = seat, pha
 	} else if (type === "tuningProbe") {
 		const { probe } = await import("../rules/ai12.test.mjs");
 		await probe(card);
+	} else if (type === "battlefield") {
+		const { verify } = await import("../rules/ai14.test.mjs");
+		await verify(probeIndex);
 	} else if (type === "strategyProbe") {
 		const { assertStrategy } = await import("../rules/ai07.test.mjs");
 		await assertStrategy(card);
