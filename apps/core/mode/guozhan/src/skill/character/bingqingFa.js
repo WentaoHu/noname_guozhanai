@@ -1,6 +1,7 @@
 import { swapPayoff } from "./jinArsenalAI.js";
 import { game, get, lib, ui } from "noname";
 import { generalSlots, offerSwap } from "../../generalSwap.js";
+import { canshiLoop, recordCanshiTransfer } from "./canshiLoop.js";
 import { voices } from "./bingqingVoices.js";
 import {
 	acceptDraw, comparePartner, compareSwap, drawButton, drawReplacement, inverseAttack, inverseCard,
@@ -250,17 +251,21 @@ const skills = {
 		async content(event, trigger, player) {
 			const actor = trigger.player, self = actor === player;
 			let target = player;
+			const looping = candidate => canshiLoop(player, actor, candidate)?.streak >= 4;
 			if (self) {
 				const targets = await actor.chooseTarget("残蚀：放弃本次摸牌，改为获得一名其他角色区域内两张牌", (_, p, t) => canTakeTwo(t, p))
-					.set("ai", t => drawReplacement(actor, t, trigger.num)).forResult("targets");
+					.set("ai", t => looping(t) ? 0 : drawReplacement(actor, t, trigger.num)).forResult("targets");
 				if (!targets?.length) return;
 				target = targets[0];
 			} else if (!(await actor.chooseBool("残蚀：改为获得" + get.translation(player) + "区域内两张牌？")
-				.set("ai", () => acceptDraw(actor, player, trigger.num)).forResultBool())) return;
+				.set("ai", () => !looping(player) && acceptDraw(actor, player, trigger.num)).forResultBool())) return;
+			const attempt = canshiLoop(player, actor, target);
 			player.addTempSkill(self ? "gz_bq_canshi_self" : "gz_bq_canshi_other", "roundStart");
 			player.logSkill("gz_bq_canshi", self ? target : actor);
 			trigger.cancel();
-			await actor.gainPlayerCard(target, "hej", 2, true).set("ai", b => drawButton(actor, target, b.link));
+			const gain = actor.gainPlayerCard(target, "hej", 2, true).set("ai", b => drawButton(actor, target, b.link));
+			await gain;
+			recordCanshiTransfer(player, attempt, gain.done?.cards?.filter(card => actor.getCards("he").includes(card)));
 		},
 		subSkill: { self: { charlotte: true }, other: { charlotte: true } },
 	},
