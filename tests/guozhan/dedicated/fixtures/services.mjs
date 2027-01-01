@@ -76,13 +76,8 @@ async function inventory(ports, root, legacy) {
 		if (legacy) {
 			parents.set(root, 0);
 		} else {
-		const { stdout } = await run("powershell.exe", ["-NoProfile", "-Command",
-				"Get-CimInstance Win32_Process | ForEach-Object { Write-Output (\"$($_.ProcessId) $($_.ParentProcessId)\") }",
-			], { timeout: 60000 });
-			for (const line of stdout.trim().split(/\r?\n/)) {
-				const [pid, parent] = line.split(" ").map(Number);
-				parents.set(pid, parent);
-			}
+			processes = await windowsProcesses();
+			for (const { pid, parent } of processes) parents.set(pid, parent);
 		}
 		const { stdout: sockets } = await run("netstat.exe", ["-ano"], { timeout: 30000 });
 		for (const line of sockets.split(/\r?\n/)) {
@@ -135,6 +130,18 @@ export async function ownership(service) {
 	return { pid: tree[0], tree, owners };
 }
 
+// Windows quickly reuses Chromium child PIDs across a server restart. Check
+// creation time before attributing a still-live PID to this isolated fixture.
+async function windowsProcesses() {
+	const { stdout } = await run("powershell.exe", ["-NoProfile", "-Command",
+		'Get-CimInstance Win32_Process | ForEach-Object { Write-Output "$($_.ProcessId) $($_.ParentProcessId) $($_.CreationDate.Ticks)" }',
+	], { timeout: 60000 });
+	return stdout.trim().split(/\r?\n/).map(line => {
+		const [pid, parent, started] = line.split(" ");
+		return { pid: Number(pid), parent: Number(parent), started };
+	});
+}
+
 function alive(pid) {
 	try {
 		process.kill(pid, 0);
@@ -146,8 +153,13 @@ function alive(pid) {
 }
 
 async function released(service) {
-	await until(async () => linux ? !(await linuxOwned(service)).length : !service.pids.filter(Boolean).some(alive),
-		"残留进程", 5000);
+	await until(async () => {
+		if (linux) return !(await linuxOwned(service)).length;
+		if (!service.pids.filter(Boolean).some(alive)) return true;
+		if (!service.processes) return false;
+		const current = await windowsProcesses();
+		return !service.processes.some(old => current.some(p => p.pid === old.pid && p.started === old.started));
+	}, "残留进程", windows ? 15000 : 5000);
 	if (service.verified) await freePair(service.web, service.lobby);
 }
 
