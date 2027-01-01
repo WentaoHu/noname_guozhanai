@@ -8,7 +8,7 @@ export async function play(event, scenario, setup) {
 	lib.config.animation = lib.config.background_audio = false;
 	await setup(event, scenario);
 	if (scenario.adaptationWindow) return (await import("../loop3/adaptation.mjs")).observeAdaptation(scenario.adaptationWindow);
-	if (scenario.skill) return timing(scenario.skill, weights, probe);
+	if (scenario.skill) return timing(scenario.skill, weights, probe, scenario.loop3);
 	const [actor, ...foes] = game.players;
 	_status.currentPhase = actor;
 	const card = actor.getCards("h")[0];
@@ -30,8 +30,8 @@ export async function play(event, scenario, setup) {
 	});
 	// Directed test: the card is fixed. Only the choice between two legal
 	// enemies is graded. No scripted targets or phase-use win assumptions.
-	async function pick(w) {
-		const values = scores(choices, w);
+	const pick = w => choose(scores(choices,w));
+	async function choose(values) {
 		const seen = new Set();
 		const result = await actor.chooseTarget(true, (_, player, p) => foes.includes(p) && player.canUse(card, p))
 			.set("ai", p => {
@@ -43,14 +43,18 @@ export async function play(event, scenario, setup) {
 		return index;
 	}
 	const probes = {};
-	if (probe) {
+	if (probe && !scenario.loop3) {
 		for (const k of keys) {
 			if (choices[0].f[k] !== choices[1].f[k]) {
 				probes[k] = [await pick({ ...defaults, [k]: -4 }), await pick({ ...defaults, [k]: 4 })];
 			}
 		}
 	}
-	const selected = await pick(weights);
+	const trial = scenario.loop3 && await (await import("../loop3/factors.mjs")).experiment({
+		choices, deck:scenario.loop3, card:get.nature(card) === "fire" ? "fire" : card.name,
+		taggedDodge:foes.map(p => p.getKnownCards(actor).some(c => c.name === "shan" && !!get.cardtag(c,"yingbian_kongchao"))),
+	}, choose, scenario.commonLoop);
+	const selected = trial ? trial.selected : await pick(weights);
 	const target = foes[selected];
 	const state = () => foes.map(p => ({
 		hp: p.hp, dead: p.isDead(), delay: p.hasJudge("lebu"),
@@ -59,5 +63,5 @@ export async function play(event, scenario, setup) {
 	const before = state();
 	await actor.useCard(card, target);
 	if (!actor.getHistory("useCard").some(e => e.card.name === card.name && e.targets.includes(target))) throw Error("Missing settlement");
-	return { choices, probes, selected, before, after: state(), own: actor.getCards("h").map(c => c.name) };
+	return { choices, probes, selected, ...trial, before, after: state(), own: actor.getCards("h").map(c => c.name) };
 }

@@ -1,7 +1,7 @@
 import { game, lib, get, _status } from "noname";
 import { defaults, limitedFeatures, scores } from "./policy.mjs";
 
-export async function timing(skill, weights, probe) {
+export async function timing(skill, weights, probe, deck) {
 	const [actor, left, ally, right] = game.players;
 	const info = lib.skill[skill];
 	const attack = skill === "gz_qun_xiaoni";
@@ -34,19 +34,22 @@ export async function timing(skill, weights, probe) {
 	if (!native.every(Number.isFinite)) throw Error("Invalid target score");
 	const base = native.reduce((a,b) => a+b,0) > 0 ? 0.375 : -0.375;
 	const choices = [{ base:0, f:defaults }, { base, f:limitedFeatures(view) }];
-	async function pick(w) {
-		const [hold, use] = scores(choices,w);
+	const pick = w => choose(scores(choices,w));
+	async function choose([hold,use]) {
 		const value = await actor.chooseBool(get.translation(skill)).set("ai", () => use > hold).forResult("bool");
 		if (value !== (use > hold)) throw Error("Timing selection mismatch");
 		return Number(value);
 	}
 	const probes = {};
-	if (probe) for (const [k,v] of Object.entries(choices[1].f)) {
+	if (probe && !deck) for (const [k,v] of Object.entries(choices[1].f)) {
 		if (v) probes[k] = [await pick({ ...defaults, [k]: -4 }), await pick({ ...defaults, [k]: 4 })];
 	}
-	const selected = await pick(weights);
+	const trial = deck && await (await import("../loop3/factors.mjs")).experiment({
+		choices, view, card:null, deck, taggedDodge:[],
+	}, choose, { weights,probe });
+	const selected = trial ? trial.selected : await pick(weights);
 	if (selected) await actor.useSkill(skill, targets.slice());
 	const spent = actor.awakenedSkills.includes(skill);
 	if (spent !== !!selected) throw Error("Limited mark mismatch " + skill);
-	return { perspective, order, skill, choices, probes, native, view, selected, before, after:state(), spent };
+	return { perspective, order, skill, choices, probes, ...trial, native, view, selected, before, after:state(), spent };
 }
