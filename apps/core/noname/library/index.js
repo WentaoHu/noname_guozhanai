@@ -1082,14 +1082,23 @@ export class Library {
 				},
 				ai_play_delay: {
 					name: "电脑出牌间隔",
-					init: "off",
+					init: "standard",
 					item: {
+						slow: "慢速",
+						standard: "标准",
+						fast: "快速",
+						instant: "极速",
 						off: "跟随游戏速度",
 						short: "额外 0.5 秒",
 						medium: "额外 1 秒",
 						long: "额外 2 秒",
 					},
-					intro: "电脑或托管角色在出牌阶段每次出牌或发动主动技能结算后，额外停留所选时间",
+					intro: "国战电脑和托管动作从展示起计时，含动画与结算。极速不补时。旧版额外停留仍在出牌阶段结算后计时。联机由房主控制。",
+				},
+				show_ai_action_bar: {
+					name: "显示中央文字条",
+					init: true,
+					intro: "只影响本机的国战动作文字，不改变指线、高亮或出牌间隔",
 				},
 				sync_speed: {
 					name: "限制结算速度",
@@ -12803,6 +12812,7 @@ export class Library {
 							game.getIdentityList = mode.game.getIdentityList;
 							game.updateState = mode.game.updateState;
 							game.registerGuozhanCharacter = mode.game.registerGuozhanCharacter;
+							game.guozhanPace = mode.game.guozhanPace;
 							game.getRoomInfo = mode.game.getRoomInfo;
 						}
 						if (mode.element && mode.element.player) {
@@ -12907,6 +12917,7 @@ export class Library {
 						game.getIdentityList2 = mode.game.getIdentityList2;
 						game.updateState = mode.game.updateState;
 						game.registerGuozhanCharacter = mode.game.registerGuozhanCharacter;
+						game.guozhanPace = mode.game.guozhanPace;
 						game.showIdentity = mode.game.showIdentity;
 					}
 					if (mode.element && mode.element.player) {

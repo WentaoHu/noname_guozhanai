@@ -74,6 +74,7 @@ export async function checkOnlineUI(browser, origin, lobby, folder, result) {
 		await dialog.dismiss();
 	});
 	await page.addInitScript(() => localStorage.setItem("gplv3_noname_alerted", "true"));
+	await page.addInitScript(() => { globalThis.__guozhanInstant = true; });
 	await page.goto(origin);
 	await page.waitForSelector(splash);
 	await page.evaluate(async () => {

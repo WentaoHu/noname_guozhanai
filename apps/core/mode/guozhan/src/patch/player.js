@@ -565,6 +565,7 @@ export class PlayerGuozhan extends lib.element.Player {
 			lib.character[to] = [info[0], group, 0, [], [`character:${to.slice(3, 11)}`, "unseen"]];
 			lib.translate[to] = `${get.translation(group)}兵`;
 		}
+		game.guozhanPace?.()?.remove(_status.event, this, num);
 		this.reinit(name, to, false);
 		this.showCharacter(num, false);
 		// @ts-expect-error 类型就是这么写的

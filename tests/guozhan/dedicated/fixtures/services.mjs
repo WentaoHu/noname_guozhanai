@@ -165,7 +165,7 @@ async function released(service) {
 
 export function launch(scope, entry, args, { env: extraEnv, ...options } = {}) {
 	scope.signal.throwIfAborted();
-	const env = { ...process.env };
+	const env = { ...process.env, NONAME_TEST_INSTANT: "1" };
 	delete env.NONAME_TEST_LOBBY_HOST;
 	delete env.LOBBY_PORT;
 	const child = fork(entry, args, {

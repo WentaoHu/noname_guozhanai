@@ -1,7 +1,12 @@
 import { lib, game, Game, ui, get, ai, _status } from "noname";
 import { showYexingsContent, chooseCharacterContent, chooseCharacterOLContent } from "./content.js";
+import { pace } from "../actions.js";
 
 export class GameGuozhan extends Game {
+	guozhanPace() {
+		if (!globalThis.__guozhanInstant && get.mode() === "guozhan") return pace;
+	}
+
 	playCardAudio(card, sex) {
 		// 国战独立库暂无这些牌的男女声。桃的回复音效由体力回复事件播放。
 		const name = typeof card === "string" ? card : card.name;

@@ -16,6 +16,7 @@ const { values } = parseArgs({
 		existing: { type: "boolean" },
 		ui: { type: "boolean" },
 		"commander-payment": { type: "boolean" },
+		pace: { type: "boolean" },
 		timeout: { type: "string", default: "900" },
 	},
 });
@@ -82,6 +83,7 @@ async function connect(origin, report) {
 	});
 	page.on("crash", () => report.errors.push("页面崩溃"));
 	await page.addInitScript(() => {
+		window.__guozhanInstant = true;
 		localStorage.setItem("gplv3_noname_alerted", "true");
 		// 联机事件循环会捕获技能异常并调用 console.error，浏览器不会再触发 pageerror。
 		const log = console.error;
@@ -176,7 +178,7 @@ async function play(origin) {
 	assert.equal(result.room.guozhanPool.hanjinAdaptation, true);
 	// 只进本次创建的房间，即使现有大厅还有其他玩家。
 	const key = await host.evaluate(() => match.game.roomId);
-	if (values["commander-payment"]) result.room.key = key;
+	if (values["commander-payment"] || values.pace) result.room.key = key;
 	assert.ok(key, "缺少房间号");
 	await guest.waitForFunction(key => match.ui.rooms?.some(r => r.key === key), key);
 	await guest.evaluate(key => match.ui.rooms.find(r => r.key === key).click(), key);
@@ -185,6 +187,10 @@ async function play(origin) {
 	await guest.evaluate(observe, { name: "客机", lobby });
 	await host.waitForFunction(() => match.game.connectPlayers.filter(p => p.nickname).length === 2);
 	console.log("两人入座");
+	if (values.pace) {
+		const { verifyPace } = await import("./online-pace.mjs");
+		return verifyPace(pages, reports, observe, lobby);
+	}
 	if (values["commander-payment"]) {
 		const { installPayment, verifyPayment } = await import("./online-commander.mjs");
 		await host.evaluate(installPayment);

@@ -524,8 +524,8 @@ tasks:
     depends_on: []
     migration: entrypoints
     optional: false
-    status: planned
-    pr: null
+    status: in_progress
+    pr: 336
   - id: EVAL-03
     title: "B2 策略登记与先导复核"
     type: evaluation

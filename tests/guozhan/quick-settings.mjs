@@ -106,7 +106,11 @@ try {
 	await tap("显示与操作");
 	await panel.getByRole("combobox", { name: /^游戏速度/ }).selectOption("fast");
 	const interval = panel.getByRole("combobox", { name: /^电脑出牌间隔/ });
-	assert.equal(await interval.inputValue(), "off");
+	assert.equal(await interval.inputValue(), "standard");
+	const bar = panel.getByRole("switch", { name: "显示中央文字条" });
+	assert.equal(await bar.isChecked(), true);
+	assert.equal(await interval.evaluate(el => el.closest("label").nextElementSibling.innerText.trim()), "显示中央文字条");
+	await bar.tap();
 	await interval.selectOption("medium");
 	await tap("背景");
 	const [background] = await panel.locator("select").first().selectOption({ index: 1 });
@@ -178,7 +182,11 @@ try {
 	await page.setViewportSize({ width: 844, height: 390 });
 	await tap("操作设置");
 	assert.equal(await panel.getByRole("combobox", { name: /^游戏速度/ }).inputValue(), "fast");
-	assert.equal(await panel.getByRole("combobox", { name: /^电脑出牌间隔/ }).inputValue(), "medium");
+	assert.equal(await interval.inputValue(), "medium");
+	assert.equal(await bar.isChecked(), false);
+	await bar.tap();
+	assert.equal(await bar.isChecked(), true);
+	assert.equal(await interval.inputValue(), "medium");
 	assert.equal(await panel.getByText("武将", { exact: true }).count(), 0);
 	await tap("返回");
 	await panel.locator('input[type="range"]').first().fill("3");
