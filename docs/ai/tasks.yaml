@@ -221,7 +221,7 @@ tasks:
     depends_on: []
     migration: cleanup
     optional: false
-    status: in_progress
+    status: merged
     pr: 230
   - id: ARCH-03
     title: "全局 AI 架构最终审计"
@@ -241,8 +241,8 @@ tasks:
     depends_on: [AI-02E, AI-07]
     migration: audit
     optional: false
-    status: planned
-    pr: null
+    status: merged
+    pr: 223
   - id: SKILL-02
     title: "按机制分批增强技能 AI"
     type: ai
@@ -251,8 +251,8 @@ tasks:
     depends_on: [SKILL-01, AI-08, AI-09]
     migration: migration
     optional: false
-    status: planned
-    pr: null
+    status: merged
+    pr: 273
   - id: SKILL-03
     title: "全池技能 AI 复核"
     type: evaluation
