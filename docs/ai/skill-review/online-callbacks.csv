@@ -77,12 +77,12 @@
 76,回调单测,技能目录,王基,奇制,gz_bc_qizhi,chooseTarget,ai,ReferenceError,jinAI,src/skill/character/buchen.js,264,276,ReferenceError,本次修复,技能本地方法,浏览器还原 / number,skills.qizhi.cost.forResult
 77,回调单测,技能目录,刘琦,问计,gz_bc_wenji,chooseTarget,ai,ReferenceError,attitudeOf / keepCost,src/skill/character/buchen.js,296,312,ReferenceError,本次修复,技能本地方法,浏览器还原 / number,skills.wenji.cost.forResult
 78,回调单测,技能目录,刘琦,问计,gz_bc_wenji,chooseCard,ai,ReferenceError,keepCost / player,src/skill/character/buchen.js,308,324,ReferenceError,本次修复,技能本地方法,浏览器还原 / number,skills.wenji.content.result.forResult
-79,回调单测,技能目录,吾彦,回澜,gz_bc_huilan,chooseTarget,ai,ReferenceError,jinAI,src/skill/character/buchen.js,416,435,ReferenceError,本次修复,技能本地方法,浏览器还原 / number,skills.huilan.content.result.forResult
-80,回调单测,技能目录,董昭,扶霄,gz_bc_fuxiao,chooseJunlingControl,ai,ReferenceError,isAlly / orderValue,src/skill/character/buchen.js,498,518,ReferenceError,本次修复,军令转发，直接父事件或子选择,浏览器还原 / number,skills.fuxiao.content.forResult.set
-81,回调单测,技能目录,董昭,扶霄,gz_bc_fuxiao,chooseTarget,ai,ReferenceError,attitudeOf,src/skill/character/buchen.js,506,526,ReferenceError,本次修复,国战公共态度查询,浏览器还原 / number,skills.fuxiao.content.result.forResult
-82,回调单测,技能目录,董昭,导运,gz_bc_daoyun,chooseToDiscard,ai,ReferenceError,keepCost / player,src/skill/character/buchen.js,517,540,ReferenceError,本次修复,技能本地方法,浏览器还原 / number,skills.daoyun.content.forResultBool
-83,回调单测,技能目录,严白虎,雉盜,gz_bc_zhidao,chooseTarget,ai,ReferenceError,shangAI,src/skill/character/buchen.js,605,632,ReferenceError,本次修复,技能本地方法,浏览器还原 / number,skills.zhidao.content.forResult
-84,回调单测,技能目录,傅嘏,还朝,gz_bc_huanchao,chooseTarget,ai,ReferenceError,attitudeOf,src/skill/character/buchen.js,661,688,ReferenceError,本次修复,国战公共态度查询,浏览器还原 / number,skills.huanchao.content.forResult
+79,回调单测,技能目录,吾彦,回澜,gz_bc_huilan,chooseTarget,ai,ReferenceError,jinAI,src/skill/character/buchen.js,416,437,ReferenceError,主线 #302 已修复,本地注册评分按当前执行者计算，沿用 #302,浏览器还原 / number,skills.huilan.content.result.forResult
+80,回调单测,技能目录,董昭,扶霄,gz_bc_fuxiao,chooseJunlingControl,ai,ReferenceError,isAlly / orderValue,src/skill/character/buchen.js,498,521,ReferenceError,本次修复,军令转发，直接父事件或子选择,浏览器还原 / number,skills.fuxiao.content.forResult.set
+81,回调单测,技能目录,董昭,扶霄,gz_bc_fuxiao,chooseTarget,ai,ReferenceError,attitudeOf,src/skill/character/buchen.js,506,529,ReferenceError,本次修复,国战公共态度查询,浏览器还原 / number,skills.fuxiao.content.result.forResult
+82,回调单测,技能目录,董昭,导运,gz_bc_daoyun,chooseToDiscard,ai,ReferenceError,keepCost / player,src/skill/character/buchen.js,517,543,ReferenceError,本次修复,技能本地方法,浏览器还原 / number,skills.daoyun.content.forResultBool
+83,回调单测,技能目录,严白虎,雉盜,gz_bc_zhidao,chooseTarget,ai,ReferenceError,shangAI,src/skill/character/buchen.js,605,635,ReferenceError,本次修复,技能本地方法,浏览器还原 / number,skills.zhidao.content.forResult
+84,回调单测,技能目录,傅嘏,还朝,gz_bc_huanchao,chooseTarget,ai,ReferenceError,attitudeOf,src/skill/character/buchen.js,661,691,ReferenceError,本次修复,国战公共态度查询,浏览器还原 / number,skills.huanchao.content.forResult
 85,回调单测,技能目录,马日磾,秉节,gz_bc_bingjie,chooseJunlingControl,ai,ReferenceError,xia / p / o / j / card,src/skill/character/buchenXia.js,86,86,ReferenceError,本次修复,军令转发，直接父事件或子选择,浏览器还原 / number,order.r.forResult.set
 86,回调单测,技能目录,鲍信,血路,gz_bc_xuelu,chooseToDiscard,ai,ReferenceError,xia / p,src/skill/character/buchenXia.js,104,112,ReferenceError,本次修复,技能本地方法,浏览器还原 / number,skills.xuelu.content.c.cards.forResult
 87,回调单测,技能目录,鲍信,血路,gz_bc_xuelu,chooseTarget,ai,ReferenceError,createDecisionContext / p / friend,src/skill/character/buchenXia.js,109,117,ReferenceError,本次修复,辅助函数转交，调用端传入无捕获评分,浏览器还原 / number,skills.xuelu.content.o
@@ -199,8 +199,8 @@
 198,回调单测,技能目录,张春华,伤逝,gz_hanjin_jin_shangshi,chooseCard,ai,ReferenceError,draw,src/skill/character/jinStandard.js,427,433,ReferenceError,本次修复,选择字段或当前执行上下文,浏览器还原 / number,skills.shangshi.content.cards.forResultCards
 199,回调单测,技能目录,张虎&乐綝,果毅,gz_hanjin_jin_guoyi,chooseTarget,ai,ReferenceError,p,src/skill/character/jinStandard.js,480,486,ReferenceError,本次修复,选择字段或当前执行上下文,浏览器还原 / number,skills.guoyi.content.forResultTargets
 200,回调单测,技能目录,羊徽瑜,慈威,gz_hanjin_jin_ciwei,chooseTarget,ai,ReferenceError,t / p,src/skill/character/jinStandard.js,495,502,ReferenceError,本次修复,选择字段或当前执行上下文,浏览器还原 / number,skills.ciwei.content.targets.forResultTargets
-201,回调单测,技能目录,王濬,乘流,gz_hanjin_jin_chengliu,chooseTarget,ai,ReferenceError,p,src/skill/character/jinStandard.js,529,536,ReferenceError,本次修复,选择字段或当前执行上下文,浏览器还原 / number,skills.chengliu.subSkill.link.content.targets.forResultTargets
-202,回调单测,技能目录,,腹心死士,gz_hanjin_jin_fuxin,chooseTarget,ai,ReferenceError,p,src/skill/character/jinStandard.js,660,667,ReferenceError,本次修复,选择字段或当前执行上下文,浏览器还原 / number,skills.fuxin.content.forResultTargets
+201,回调单测,技能目录,王濬,乘流,gz_hanjin_jin_chengliu,chooseTarget,ai,ReferenceError,p,src/skill/character/jinStandard.js,529,538,ReferenceError,主线 #302 已修复,本地注册评分按当前执行者计算，沿用 #302,浏览器还原 / number,skills.chengliu.subSkill.link.content.targets.forResultTargets
+202,回调单测,技能目录,,腹心死士,gz_hanjin_jin_fuxin,chooseTarget,ai,ReferenceError,p,src/skill/character/jinStandard.js,660,670,ReferenceError,本次修复,选择字段或当前执行上下文,浏览器还原 / number,skills.fuxin.content.forResultTargets
 203,回调单测,技能目录,曹操,奸雄,gz_jianxiong,chooseToDiscard,ai,ReferenceError,publicGroup / cards / player,src/skill/character/normal.js,53,53,ReferenceError,本次修复,选择字段或当前执行上下文,浏览器还原 / number,gz_jianxiong.content.discarded.forResult
 204,回调单测,技能目录,郭嘉,遗计,gz_yiji,chooseTarget,ai,ReferenceError,attitudeOf,src/skill/character/normal.js,378,381,ReferenceError,本次修复,国战公共态度查询,浏览器还原 / number,gz_yiji.content.forResult.set
 205,回调单测,技能目录,张郃,巧变,gz_qiaobian,chooseTarget,ai,ReferenceError,attitudeOf,src/skill/character/normal.js,636,639,ReferenceError,本次修复,国战公共态度查询,浏览器还原 / number,gz_qiaobian.content.result.forResult
@@ -248,7 +248,7 @@
 247,回调单测,技能目录,gz_zangba,横江,gz_hengjiang,chooseBool,ai,ReferenceError,source / penalty / player / attitudeOf,src/skill/character/shi.js,22,22,ReferenceError,本次修复,国战公共态度查询,浏览器还原 / boolean,gz_hengjiang.content.yes.forResult
 248,回调单测,技能目录,,宵赂,gz_xiaolu,chooseControl,ai,ReferenceError,player,src/skill/character/wushuang.js,2819,2819,ReferenceError,本次修复,选择字段或当前执行上下文,浏览器还原 / number,gz_xiaolu.content.result.forResult
 249,回调单测,技能目录,,西园军,gz_xiyuanjun,chooseTarget,ai,ReferenceError,attitudeOf,src/skill/character/xiyuan.js,26,26,ReferenceError,本次修复,国战公共态度查询,浏览器还原 / number,gz_xiyuanjun.cost.forResult
-250,需补条件,技能目录,徐庶,诛害,gz_bc_zhuhai,chooseToDiscard,ai,返回 number,keepCost,src/skill/character/buchen.js,552,576,ReferenceError,本次修复,技能本地方法,浏览器还原 / number,skills.zhuhai.subSkill.cost.content.forResultBool
+250,需补条件,技能目录,徐庶,诛害,gz_bc_zhuhai,chooseToDiscard,ai,返回 number,keepCost,src/skill/character/buchen.js,552,579,ReferenceError,本次修复,技能本地方法,浏览器还原 / number,skills.zhuhai.subSkill.cost.content.forResultBool
 251,需补条件,技能目录,黄权,谏疏,gz_bc_jianshu,chooseToMove,processAI,TypeError,p,src/skill/character/buchenZhong.js,329,354,ReferenceError,本次修复,选择字段或当前执行上下文,浏览器还原 / object,skills.jianshu.content
 252,需补条件,技能目录,刘协,密诏,gz_han_mizhao,chooseTarget,ai,TypeError,attitudeOf,src/skill/character/han.js,362,362,ReferenceError,本次修复,国战公共态度查询,浏览器还原 / number,skills.mizhao.content.forResult
 253,需补条件,技能目录,刘宏,鬻爵,gz_han_yujue,chooseJunlingControl,ai,TypeError,orderValue,src/skill/character/hanExpansions.js,411,417,ReferenceError,本次修复,军令转发，直接父事件或子选择,浏览器还原 / number,skills.yujue.content.forResult
@@ -309,8 +309,8 @@
 308,未命中同类异常,技能目录,张鲁,米教,gz_bc_mijiao,chooseBool,ai,返回 undefined,,src/skill/character/buchen.js,235,241,,无缺失绑定,未发现丢失的自由变量,浏览器还原 / number,skills.mijiao.content.forResultBool
 309,未命中同类异常,技能目录,谯周,汇命,gz_bc_huiming,chooseBool,ai,返回 undefined,,src/skill/character/buchen.js,338,354,,无缺失绑定,未发现丢失的自由变量,浏览器还原 / number,skills.huiming.content.forResultBool
 310,未命中同类异常,技能目录,士燮,礼下,gz_bc_lixia,discardPlayerCard,ai,TypeError,,src/skill/character/buchen.js,364,380,,无缺失绑定,未发现丢失的自由变量,浏览器还原 / number,skills.lixia.content.result.forResult
-311,未命中同类异常,技能目录,吾彦,屏江,gz_bc_pingjiang,chooseToDiscard,ai,返回 number,,src/skill/character/buchen.js,392,408,,无缺失绑定,未发现丢失的自由变量,浏览器还原 / number,skills.pingjiang.cost.forResult
-312,未命中同类异常,技能目录,向秀,空吟,gz_bc_kongyin,chooseControl,ai,返回 number,,src/skill/character/buchen.js,431,450,,无缺失绑定,未发现丢失的自由变量,浏览器还原 / number,skills.kongyin.content.choice.forResult
+311,未命中同类异常,技能目录,吾彦,屏江,gz_bc_pingjiang,chooseToDiscard,ai,返回 number,,src/skill/character/buchen.js,392,410,,无缺失绑定,未发现丢失的自由变量,浏览器还原 / number,skills.pingjiang.cost.forResult
+312,未命中同类异常,技能目录,向秀,空吟,gz_bc_kongyin,chooseControl,ai,返回 number,,src/skill/character/buchen.js,431,453,,无缺失绑定,未发现丢失的自由变量,浏览器还原 / number,skills.kongyin.content.choice.forResult
 313,未命中同类异常,技能目录,司马孚,恸君,gz_bc_tongjun,chooseCard,ai,返回 number,,src/skill/character/buchenXia.js,420,448,,无缺失绑定,未发现丢失的自由变量,浏览器还原 / number,skills.tongjun.cost.forResult
 314,未命中同类异常,技能目录,郭槐,遗毒,gz_bc_yidu,chooseTarget,ai,返回 number,,src/skill/character/buchenXia.js,923,1007,,无缺失绑定,未发现丢失的自由变量,浏览器还原 / number,skills.yidu.cost.forResult
 315,未命中同类异常,技能目录,阮籍,离伤,gz_bc_lishang,chooseTarget,ai,TypeError,,src/skill/character/buchenZhong.js,670,719,,无缺失绑定,未发现丢失的自由变量,浏览器还原 / number,skills.lishang.cost.forResult
