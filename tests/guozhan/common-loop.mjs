@@ -1,14 +1,15 @@
 import { parseArgs } from "node:util";
 import { resolve } from "node:path";
-import { mkdirSync, existsSync, writeFileSync, unlinkSync, renameSync } from "node:fs";
+import { readFileSync, mkdirSync, existsSync, writeFileSync, unlinkSync, renameSync } from "node:fs";
 import assert from "node:assert/strict";
 import { parseParallel } from "./harness/slots.mjs";
 import { bank, panels } from "./loop/bank.mjs";
 import { collect, identity, save } from "./loop/collect.mjs";
+import { summarize } from "./loop/summary.mjs";
 import { history, makePlan, applyReplay, finish, folder } from "./loop/history.mjs";
 
 const { values } = parseArgs({ options: {
-	dir: { type: "string", default: "test-results/common-loop" },
+	dir: { type: "string", default: "test-results/common-loop-v21" },
 	parallel: { type: "string", default: "3" },
 	verify: { type: "boolean" }, run: { type: "boolean" },
 } });
@@ -16,7 +17,9 @@ const dir = resolve(values.dir);
 const parallel = parseParallel(values.parallel);
 if (Number(!!values.run) + Number(!!values.verify) !== 1) throw Error("Choose --run or --verify");
 if (values.verify) {
-	console.log("校验通过，完整轮数", history(dir).night);
+	const { night, markdown } = summarize(dir);
+	if (night) assert.equal(readFileSync(dir + "/晨报.md", "utf8"), markdown);
+	console.log("校验通过，完整轮数", night);
 } else {
 	mkdirSync(dir, { recursive: true });
 	const lock = dir + "/RUNNING";
@@ -48,9 +51,9 @@ async function advance() {
 		};
 		const changed = bank.filter(q => plan.replay.includes(q.id));
 		const rows = applyReplay(state, plan, await stage("replay", changed, plan.weights));
-		const panel = changed.length ? state.night : null;
+		const panel = state.night;
 		save(path + "/panel.json", panel);
-		const cases = panels[panel] ?? [];
+		const cases = panels[panel];
 		const a = await stage("control", cases, state.weights);
 		const b = await stage("candidate", cases, plan.weights);
 		const { record, markdown } = finish(state, plan, rows, panel, a, b);
