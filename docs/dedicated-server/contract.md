@@ -38,8 +38,8 @@ try {
 - A 返回的 options 含 humans、maxAI、webPort、lobbyPort。命令行分别为 `--humans`、`--max-ai`、`--web-port`、`--lobby-port`，默认 2、6、8090、8083。只接受整数，真人 2～7，AI 上限 1～6，8 减真人数不得超过上限。测试传两个独立可用端口，端口冲突即退出，禁止借用现有房间。
 - runtime 提供 browser、origin（主机访问的 HTTP 源）、lobby（主机访问的 host:port）、stop()。A 负责浏览器进程与基础服务，启动失败自行回滚。C 每轮用 browser.newContext() 并在 finally 中关闭该上下文。B 在上下文内建页面，禁止再启动浏览器。
 - B 导出异步 createHost({ context, origin, lobby, options, generation, signal })。建房成功后返回 { roomId, snapshots, start, finish, dispose }。snapshots 为异步可迭代对象，首条是当前完整快照，变化时推送，关闭后结束。start() 返回 Promise<boolean>，座位变动则返回 false 并推送更新。finish(reason) 等待结算送达或停止剩余 AI，dispose() 移除页面监听并释放本局页面。重复释放安全。
-- 快照含 generation、roomId、phase（waiting / playing / over）、humans 数组。每项含稳定 seatId、dead、left。等待期只列实际入座真人，开局后名单冻结，离房改标志。断线或托管不得把席位从名单删除。游戏端确认胜负才发 over；异常要抛出。B 核实身份映射，C 不读取 DOM。
-- C 的 runSessions 返回 Promise，直到 signal 终止或不可恢复错误。每次创建新局递增 generation，先处理正常终局，再判非空名单全部 dead 且 left。finish 的原因取 normal 或 allHumansDeadAndLeft。保证每代只执行一次，最后 dispose 并关闭上下文。主动停止或崩溃不可冒充胜负。
+- 快照含 generation、roomId、phase（waiting / playing / over）、humans 数组。每项含稳定 seatId、dead、left，收到主动退房通知的席位另记 exited。等待期只列实际入座真人，开局后名单冻结，离房改标志。断线或托管不得把席位从名单删除。游戏端确认胜负才发 over；异常要抛出。B 核实身份映射，C 不读取 DOM。
+- C 的 runSessions 返回 Promise，直到 signal 终止或不可恢复错误。每次创建新局递增 generation，先处理正常终局，再检查非空名单中每席均已离房，并且已主动退房或已阵亡。finish 的原因取 normal、allHumansDeadAndLeft 或 allHumansLeft。保证每代只执行一次，最后 dispose 并关闭上下文。主动停止或崩溃不可冒充胜负。
 
 ## 观测协议
 
