@@ -1,4 +1,5 @@
 import { game, get, lib, _status } from "noname";
+import { response, visibleSkill } from "../knowledge/index.js";
 import { forces, forecast } from "./field.js";
 
 const enabled = p => get.guozhanStrategyEnabled?.(p, "AI-15") !== false;
@@ -38,7 +39,21 @@ export function stance(viewer, target, field, action) {
 	const self = field.units[game.players.indexOf(viewer)];
 	const victim = field.units[game.players.indexOf(target)];
 	const ours = field.sides.find(c => c.side === self.group);
-	if (!ours || ours.size !== 1) return;
+	if (!ours) return;
+	// No public Sha is not proof of an empty arsenal. Price only pressure
+	// against our own side, not a certain kill or a promise to attack.
+	if (!action.lethal && !action.counter && victim.group === field.primary && victim.unknown
+		&& victim.order != null && victim.reach.includes(self.group) && !victim.burst
+		&& field.sides.some(c => c.side === victim.group && c.hold > ours.hold)) {
+		const risk = response(viewer, target, "sha");
+		if (risk?.pLegal > 0) {
+			const repeat = !!target.getEquip("zhuge") || visibleSkill(viewer, target, "gz_paoxiao");
+			const attacks = repeat ? Math.min(2, risk.expected) : risk.pLegal;
+			action.exposure = Math.min(4, attacks * (repeat ? 3 : 1) * (1.5 - victim.order / 2));
+			if (repeat && victim.unknown >= 2) return "pressure";
+		}
+	}
+	if (ours.size !== 1) return;
 	const rivals = field.sides.filter(c => c !== ours);
 	if (action.lethal && victim.burst && victim.reach.includes(self.group) && self.life <= victim.burst) return "survive";
 	if (action.lethal && victim.burst && victim.reach.includes(field.primary) && field.beneficiary === field.primary

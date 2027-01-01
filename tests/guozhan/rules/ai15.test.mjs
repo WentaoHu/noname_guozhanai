@@ -53,6 +53,19 @@ for (const reverse of [false, true]) {
 		seat("wu","huanggai","luxun"), shu[1], seats[1]], { simplify: true });
 }
 
+
+for (const front of [true, false]) {
+	for (const mode of ["armed", "blocked", "replacement"]) {
+		const actor = { ...wu[0], hand: [sha] };
+		const first = { ...wei[1], hp: 3 }, last = shu[0];
+		const weapon = { equip: ["zhuge:diamond:1"], hand: mode === "replacement" ?
+			["sha:club:8", "sha:club:9", "sha:spade:8", "sha:spade:9"] :
+			["sha:club:3", "sha:club:4", "sha:club:5", "sha:spade:10"] };
+		add("暗手压力 " + front + " " + mode, [actor, { ...first, ...(front && weapon) }, wei[0], wei[2],
+			shu[1], shu[2], { ...last, ...(!front && weapon) }], { pressure: mode, front });
+	}
+}
+
 for (const row of scenarios.slice()) {
 	const q = row.action.probeIndex;
 	if (q.simplify || q.variant === "save" && row.players.length === 8 || q.reveal && !q.harvest
@@ -61,10 +74,29 @@ for (const row of scenarios.slice()) {
 	}
 }
 
-export async function verify({ simplify, legacy, variant, reveal, harvest, shape, danger }) {
+export async function verify({ pressure, front, simplify, legacy, variant, reveal, harvest, shape, danger }) {
 	const { game, get, lib, _status } = await import("noname");
 	if (legacy) get.guozhanStrategyEnabled = (_, key) => key !== "AI-15";
 	const [a,b,c,d] = game.players;
+	if (pressure) {
+		const armed = front ? b : game.players.at(-1);
+		if (pressure === "blocked") await armed.turnOver();
+		if (armed.getKnownCards(a).length) throw Error("初始暗牌泄露");
+		const before = get.guozhanFocus(a, armed, { card: a.getCards("h")[0] });
+		const hidden = armed.getCards("h")[0];
+		const original = hidden.name;
+		try {
+			hidden.name = "shan";
+			const next = get.guozhanFocus(a, armed, { card: a.getCards("h")[0] });
+			if (JSON.stringify(before) !== JSON.stringify(next)) throw Error("未知响应改变评分");
+		} finally { hidden.name = original; }
+		await a.phaseUse();
+		const target = a.getHistory("useCard").find(e => e.card.name === "sha")?.targets[0];
+		if (pressure === "blocked" ? target === armed : target !== armed || armed.hp !== 2) {
+			throw Error(JSON.stringify({ hit: target?.identity, hp: armed.hp, action: before?.action, score: before?.score }));
+		}
+		return;
+	}
 	if (simplify) {
 		const alternatives = [b, game.players.at(-1)];
 		const high = alternatives.find(p => p.identity === "wei");

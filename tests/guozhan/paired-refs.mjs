@@ -7,6 +7,7 @@ const supported = new Set([
 	"33cb8555faba44cdd4ec073f767db89143a58ab6", // AI-07, constant uncertainty
 	"b625799c713d3733c42e62b33c6133b3179cfaf7", // AI-09, probability-weighted
 	"ccabeb9080d0cae723caa12ee0735f367e182984", // AI-15, public pressure and temporary cooperation
+	"7d020dae2f98783fa6ddb2930ae3ae1a219f39bc", // AI-15, bounded AI-09 pressure
 ]);
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 
