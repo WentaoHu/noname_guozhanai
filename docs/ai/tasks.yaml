@@ -334,12 +334,22 @@ tasks:
     optional: false
     status: planned
     pr: null
+  - id: AI-14B
+    title: "团队核心与救援取舍"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-14, AI-05]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
   - id: AI-15
     title: "动态制衡与临时合作"
     type: ai
     phase: 5
     doc: AI-14-strategy.md
-    depends_on: [AI-14]
+    depends_on: [AI-14B]
     migration: capability
     optional: false
     status: planned
@@ -379,7 +389,7 @@ tasks:
     type: ai
     phase: 5
     doc: AI-14-strategy.md
-    depends_on: [AI-14, AI-05]
+    depends_on: [AI-14B]
     migration: capability
     optional: false
     status: planned
