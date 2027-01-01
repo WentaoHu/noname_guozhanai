@@ -312,5 +312,5 @@ tasks:
     depends_on: [SKILL-03]
     migration: migration
     optional: false
-    status: planned
+    status: in_progress
     pr: null

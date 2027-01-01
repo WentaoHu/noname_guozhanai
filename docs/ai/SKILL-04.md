@@ -4,6 +4,8 @@
 
 直接前置为 SKILL-03（[#289](https://github.com/WentaoHu/noname_guozhanai/pull/289)，已合入）。[全池复核](skill-review/final.md)给出拥有者、实际入口、历史场景和未决项。逐将生产增强从本线独立计数。先做下表两人，按批交付，最后汇总。实施方可直接按本文开首批。
 
+[首批吾彦与王濬的实施及验收台账](skill-review/skill04-wuyan-wangjun.md)
+
 ## 首批要验证的打法
 
 以 main `220aa32f2` 为排期依据。[晋标准 #174](jin-standard-review.md) 后，[#206](https://github.com/WentaoHu/noname_guozhanai/pull/206) 又纳入其他包的晋将复核。首批各取一名，复用[不臣复核](jin-defiance-review.md)、[晋标准场景](../../tests/guozhan/skills/jinEvents.test.mjs)和[不臣托管场景](../../tests/guozhan/skills/jinDefianceAI.test.mjs)。以下是待验证取舍，先跑旧策略，不能把推测写成缺陷。
