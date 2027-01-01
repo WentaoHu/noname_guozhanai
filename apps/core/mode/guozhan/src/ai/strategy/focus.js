@@ -39,15 +39,18 @@ export function scoreTarget(goal, action) {
 	const before = goal.ours - Math.max(goal.enemy, goal.rival);
 	const after = goal.ours + 0.55 * reward - Math.max(goal.enemy - (lethal ? goal.personal : 0.65 * (action.damage ?? 1)), goal.rival);
 	const swing = after - before;
+	const cooperate = goal.preserve && action.stance !== "survive";
 	const parts = {
 		// The engine stacks multipliers for low HP, empty hands and skill threat.
 		// Put positive Sha scores on a bounded scale before comparing a draw or kill.
 		immediate: action.slash && engine > 0 ? engine / (1 + engine / 8) : engine ?? goal.hostility,
-		pressure: action.slash && !lethal ? goal.field?.priority ?? 0 : 0,
+		pressure: action.slash && !lethal ? Math.max(goal.field?.priority ?? 0, action.exposure ?? 0, action.doubleStrike ? 4 : 0) : 0,
 		elimination: chance * 5,
 		balance: chance * swing,
 		// Keep a useful third side unless the actual draw opens an urgent continuation.
-		cooperation: goal.preserve ? -8 * chance : 0,
+		cooperation: action.stance === "protect" ? -8 : cooperate ? -8 * chance : 0,
+		reserve: action.stance === "wait" ? -8 : 0,
+		survival: action.stance === "survive" && !defense && !action.fatalCounter ? 3 : 0,
 		continuation: action.urgent && reward > 0 ? chance * 10 : 0,
 		finish: certain && win ? 100 : 0,
 		followUp: defense || certain ? 0 : support,
@@ -56,7 +59,7 @@ export function scoreTarget(goal, action) {
 	};
 	const score = Object.values(parts).reduce((a, b) => a + b, 0);
 	return { score, parts, certain, before, after,
-		reasons: [goal.preserve ? "preserve-third" : "pressure", certain ? "safe-kill" :
+		reasons: [action.stance ?? (cooperate ? "preserve-third" : "pressure"), certain ? "safe-kill" :
 			defense ? "defended" : lethal ? "uncertain" : "attrition",
 			...(counter ? ["retaliation"] : []), ...(support ? ["known-follow-up"] : [])] };
 }

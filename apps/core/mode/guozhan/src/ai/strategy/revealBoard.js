@@ -1,3 +1,4 @@
+import { disclosure } from "./balance.js";
 import { game, get, lib, _status } from "noname";
 import { board } from "./board.js";
 import { chooseReveal, revealControls } from "./reveal.js";
@@ -39,7 +40,7 @@ function slotGain(p, active, trigger, source) {
 	return gain;
 }
 
-function snapshot(p, options, { benefit = 0, trigger, skill, phase = false }) {
+function snapshot(p, options, { benefit = 0, trigger, skill, phase = false, voluntary = false }) {
 	const unknown = p.identity === "unknown";
 	const hidden = [p.isUnseen(0), p.isUnseen(1)];
 	const blocked = p.hasSkillTag("nomingzhi", false, null, true);
@@ -71,7 +72,8 @@ function snapshot(p, options, { benefit = 0, trigger, skill, phase = false }) {
 	});
 	return {
 		hidden, legal, values, unknown, benefit, pressure, camps: projection, ...rewards(p),
-		preference: p.hasSkillTag("mingzhi_no") ? -5 : p.hasSkillTag("mingzhi_yes") ? 3 : 0,
+		preference: (p.hasSkillTag("mingzhi_no") ? -5 : p.hasSkillTag("mingzhi_yes") ? 3 : 0)
+			+ (unknown && (phase || voluntary) ? disclosure(p, own, camps) : 0),
 		// Only the voluntary turn window ages. Do not turn a rejected skill into a yes.
 		age: phase ? Math.min(4, Math.max(0, (p.phaseNumber || 1) - 1) * 0.9) : 0,
 	};

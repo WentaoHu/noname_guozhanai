@@ -1,3 +1,4 @@
+import { stance } from "./balance.js";
 import { responseView } from "../knowledge/index.js";
 import { game, get, _status, lib } from "noname";
 import { publicRevival, visibleSkill } from "../../skill/character/shiRescue.js";
@@ -110,6 +111,16 @@ export function evaluate(viewer, target, { engine, card, source = viewer, cost, 
 		_status.currentPhase === source && (source.hasSkill("gz_paoxiao") || source.getEquip("zhuge"));
 	const action = { engine, slash, damage, lethal, unopposed, defense: !!defense, uncertain, reward, win, urgent: !!urgent, cost,
 		counter, support, fatalCounter: source.hp <= 1 && has("gz_ganglie") };
+	// Prefer a reachable two-hit finish to spreading one damage. No
+	// certainty bonus: conversion and rescue are checked again after hit one.
+	if (slash && source === viewer && _status.currentPhase === viewer && row.life === 2
+		&& !goal.preserve && !counter && !target.countCards("h") && !target.getEquip(2)
+		&& viewer.hp > 1 && viewer.hasSkill("gz_paoxiao") && viewer.hasSkill("gz_wusheng")
+		&& get.guozhanStrategyEnabled?.(viewer, "AI-14B") !== false
+		&& viewer.countCards("h", c => c.name === "sha" || c.name === "shan" && get.color(c, viewer) === "red") >= 2) {
+		action.doubleStrike = true;
+	}
+	if (source === viewer && !direct) action.stance = stance(viewer, target, goal.field, action);
 	const result = scoreTarget(goal, action);
 	return Number.isFinite(result.score) ? { ...result, goal, action } : null;
 }

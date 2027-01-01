@@ -1,3 +1,4 @@
+import { relay } from "../../ai/strategy/team.js";
 import { plannedDiscard, discardPlan, safeFlip } from "./discardPlan.js";
 import { attitudeOf, isAlly, knownHandOf, ownCount } from "../../ai/queries.js";
 import { compareCard, shuishanTarget } from "./fenbiAI.js";
@@ -1398,7 +1399,7 @@ export default {
 			}
 			const player = get.owner(card);
 			if (player == null) return 0;
-			if (relayLastSha(player, card)) return 8;
+			if (relay(player, player.getNext(), card) || relayLastSha(player, card)) return 8;
 
 			if (ui.selected.cards.length >= Math.max(2, player.countCards("h") - player.hp)) {
 				return 0;
@@ -1469,6 +1470,7 @@ export default {
 						return -10;
 					}
 					if (target.hasJudge("lebu")) return 0;
+					if (relay(player, target, ui.selected.cards[0])) return 7;
 					if (relayLastSha(player, player.getCards("h")[0], target)) return 5;
 
 					const nh = target.countCards("h");
