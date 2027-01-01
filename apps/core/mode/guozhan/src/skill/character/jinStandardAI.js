@@ -1,12 +1,13 @@
-import { game, get, ui } from "noname";
-import { createDecisionContext } from "../../ai/context.js";
-import { enemy } from "../../ai/tactical.js";
+import { game, get, lib, ui } from "noname";
+import { isAlly, isEnemy } from "../../ai/queries.js";
+import { response } from "../../ai/knowledge/index.js";
+import { lethal } from "./bianAI.js";
 import { keepCost } from "./quanAI.js";
 
 // 每次选目标重新读取当前可见信息。敌方判断与技能本身的合法目标相互独立。
-function opponent(p, x) {
-	return enemy(createDecisionContext(p, get, game.players), x.playerid);
-}
+const opponent = isEnemy;
+const keqing = "gz_hanjin_jin_keqing_discard";
+const shunliu = "gz_hanjin_jin_shunliu";
 
 export function contestTarget(p, x) {
 	if (!opponent(p, x)) return -1;
@@ -31,12 +32,50 @@ export function levyTarget(p, x) {
 }
 
 export function linkedTarget(p, x) {
-	if (!opponent(p, x)) return -1;
-	const old = p.storage.gz_hanjin_jin_keqing_discard;
-	if (old?.isIn() && old.isLinked() && opponent(p, old)) {
-		if (x === old || x.countCards("he") <= old.countCards("he")) return -1;
-	}
-	return 1 + x.countCards("he");
+	if (!x?.isLinked() || !opponent(p, x)) return -1;
+	const old = p.storage[keqing];
+	const value = taxValue(x);
+	const incumbent = old?.isIn() && old.isLinked() && opponent(p, old) ? taxValue(old) : 0;
+	return value - incumbent;
+}
+
+function taxValue(target) {
+	// 手牌支持连续使用和响应。装备只作为可能被弃的资源。
+	const equip = target.countCards("e", card => lib.filter.cardDiscardable(card, target, keqing));
+	const value = 0.5 + Math.min(4, target.countCards("h")) + Math.min(2, equip) / 4;
+	return target.isTurnedOver() ? value / 2 : value;
+}
+
+export function chengliuTarget(player, target) {
+	if (!opponent(player, target)) return -1;
+	const fragileLink = game.hasPlayer(x => x !== target && x.isLinked() && isAlly(player, x) && lethal(player, x, 1));
+	return fragileLink ? -1 : 1;
+}
+
+export function chengliuOrder(player, card, order) {
+	if (order <= 0 || !player.isPhaseUsing() || !get.tag(card, "damage") || get.tag(card, "multitarget")
+		|| game.hasNature(card, "linked", player)) return;
+
+	const materials = get.itemtype(card) === "card" ? [card] : card.cards || [];
+	const hand = player.getCards("h");
+	if (materials.filter(item => hand.includes(item)).length !== 1) return;
+	const seats = game.filterPlayer(x => x !== player);
+	const max = Math.max(0, ...seats.map(x => x.countCards("h")));
+	// 富甲在实体牌离手后判断。仅在再少一张就失效的窗口改变顺序。
+	if (hand.length !== max + 1) return;
+
+	const linked = game.filterPlayer(x => x.isLinked());
+	const canStrip = player.hasSkill(shunliu) && player.checkViceSkill(shunliu, false);
+	if (canStrip && linked.some(x => isAlly(player, x) && x.countCards("he"))) return;
+	const profitable = seats.some(target => {
+		if (!opponent(player, target) || !player.canUse(card, target, true, true)) return false;
+		if (get.effect(target, card, player, player) <= 0) return false;
+		if (get.name(card, player) === "sha" && response(player, target, "shan")?.pLegal === 1) return false;
+		const spread = target.isLinked() && linked.some(x => x !== target && opponent(player, x));
+		if (target.isLinked() && linked.some(x => isAlly(player, x))) return false;
+		return spread || (canStrip && [target, ...linked].some(x => opponent(player, x) && x.countCards("he")));
+	});
+	if (profitable) return order + 7;
 }
 
 export function extraUseTarget(p, x) {
