@@ -1,7 +1,7 @@
 # 编号只标识任务。depends_on 是直接合并依赖，phase 仅用于排期。
 # 状态为人工快照。启动或交接前核实 main、PR、分支和进行中的线程。
 schema_version: 1
-# 保留初始项目基线。V2.3 第二轮排期核对 main b58d7d8ce。
+# 保留初始项目基线。V2.3 第三轮排期核对 main ec4b86a81。
 baseline: "ee66cfcdd3062db3b8fb6e808d6e74db7be3d70c"
 tasks:
   - id: AI-01
@@ -363,7 +363,7 @@ tasks:
     depends_on: [AI-02D, AI-15]
     migration: tooling
     optional: false
-    status: in_progress
+    status: merged
     pr: 318
   - id: EVAL-02
     title: "同版复现与首个分歧诊断"
@@ -373,7 +373,7 @@ tasks:
     depends_on: [EVAL-01]
     migration: tooling
     optional: false
-    status: in_progress
+    status: merged
     pr: 327
   - id: LOOP-01
     title: "限定技回调兼容与历史复算"
@@ -383,8 +383,8 @@ tasks:
     depends_on: [AI-12F]
     migration: tooling
     optional: false
-    status: planned
-    pr: null
+    status: merged
+    pr: 319
   # AI-16～19 为汇总里程碑。B 批 PR 同时验收原编号，合入后两行登记同一 PR，无第三个实现 PR。
   - id: AI-16A
     title: "当前意图与目标选择"
@@ -394,7 +394,7 @@ tasks:
     depends_on: [AI-15]
     migration: capability
     optional: false
-    status: in_progress
+    status: merged
     pr: 315
   - id: AI-16B
     title: "出牌、响应与连续转向"
@@ -404,7 +404,7 @@ tasks:
     depends_on: [AI-16A]
     migration: capability
     optional: false
-    status: in_progress
+    status: merged
     pr: 316
   - id: AI-16
     title: "战略意图与切换"
@@ -414,7 +414,7 @@ tasks:
     depends_on: [AI-16B]
     migration: capability
     optional: false
-    status: in_progress
+    status: merged
     pr: 316
   - id: AI-17A
     title: "使用、响应与弃牌的保留成本"
@@ -424,7 +424,7 @@ tasks:
     depends_on: [AI-16, AI-10]
     migration: capability
     optional: false
-    status: in_progress
+    status: merged
     pr: 320
   - id: AI-17B
     title: "自然跨轮验证与止损"
@@ -434,7 +434,7 @@ tasks:
     depends_on: [AI-17A]
     migration: capability
     optional: false
-    status: in_progress
+    status: merged
     pr: 326
   - id: AI-17
     title: "跨回合资源规划"
@@ -444,7 +444,7 @@ tasks:
     depends_on: [AI-17B]
     migration: capability
     optional: false
-    status: in_progress
+    status: merged
     pr: 326
   - id: AI-18A
     title: "拆防、连环与酒杀序列"
@@ -454,7 +454,7 @@ tasks:
     depends_on: [AI-17]
     migration: capability
     optional: false
-    status: in_progress
+    status: merged
     pr: 330
   - id: AI-18B
     title: "群伤、传导与中途改招"
@@ -464,7 +464,7 @@ tasks:
     depends_on: [AI-18A]
     migration: capability
     optional: false
-    status: in_progress
+    status: merged
     pr: 332
   - id: AI-18
     title: "爆发组合与战略牌"
@@ -474,7 +474,7 @@ tasks:
     depends_on: [AI-18B]
     migration: capability
     optional: false
-    status: in_progress
+    status: merged
     pr: 332
   - id: AI-19A
     title: "实体牌、印牌与移除成本"
@@ -484,7 +484,7 @@ tasks:
     depends_on: [AI-14B]
     migration: capability
     optional: false
-    status: in_progress
+    status: merged
     pr: 317
   - id: AI-19B
     title: "真实支付、翼从与后续救援"
@@ -494,7 +494,7 @@ tasks:
     depends_on: [AI-19A]
     migration: capability
     optional: false
-    status: in_progress
+    status: merged
     pr: 323
   - id: AI-19
     title: "不可逆资源与统领印"
@@ -504,14 +504,64 @@ tasks:
     depends_on: [AI-19B]
     migration: capability
     optional: false
-    status: in_progress
+    status: merged
     pr: 323
+  - id: PERF-01
+    title: "100 ms 规划预算与超时回退"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-18, AI-19]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: PACE-01
+    title: "电脑出牌节奏、中央文字条与自动化极速"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: []
+    migration: entrypoints
+    optional: false
+    status: planned
+    pr: null
+  - id: EVAL-03
+    title: "B2 策略登记与先导复核"
+    type: evaluation
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [EVAL-02, AI-18, AI-19]
+    migration: tooling
+    optional: false
+    status: planned
+    pr: null
+  - id: BANK-01
+    title: "多方局势与救援题"
+    type: evaluation
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-16, AI-19, LOOP-01]
+    migration: tooling
+    optional: false
+    status: planned
+    pr: null
+  - id: BANK-02
+    title: "组合与不可逆资源题"
+    type: evaluation
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-18, AI-19, LOOP-01]
+    migration: tooling
+    optional: false
+    status: planned
+    pr: null
   - id: AI-12G
     title: "双牌堆题库与 Loop 3.0"
     type: evaluation
     phase: 5
     doc: AI-14-strategy.md
-    depends_on: [AI-12B, AI-12D, AI-12E, AI-12F, LOOP-01, AI-18, AI-19]
+    depends_on: [AI-12B, AI-12D, AI-12E, AI-12F, LOOP-01, AI-18, AI-19, BANK-01, BANK-02]
     migration: tooling
     optional: false
     status: planned
@@ -521,7 +571,7 @@ tasks:
     type: evaluation
     phase: 5
     doc: AI-14-strategy.md
-    depends_on: [AI-12G, EVAL-02]
+    depends_on: [AI-12G, EVAL-02, EVAL-03, PERF-01]
     migration: tooling
     optional: false
     status: planned
