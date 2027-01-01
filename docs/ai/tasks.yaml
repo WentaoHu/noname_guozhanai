@@ -464,8 +464,8 @@ tasks:
     depends_on: [AI-18A]
     migration: capability
     optional: false
-    status: planned
-    pr: null
+    status: in_progress
+    pr: 332
   - id: AI-18
     title: "爆发组合与战略牌"
     type: ai
@@ -474,8 +474,8 @@ tasks:
     depends_on: [AI-18B]
     migration: capability
     optional: false
-    status: planned
-    pr: null
+    status: in_progress
+    pr: 332
   - id: AI-19A
     title: "实体牌、印牌与移除成本"
     type: ai
