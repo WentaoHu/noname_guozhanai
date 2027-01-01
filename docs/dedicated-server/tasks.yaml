@@ -1,7 +1,8 @@
 # 仅列可执行任务。DS-01F、DS-03 为分组。depends_on 是直接合并依赖，phase 只作排期。
 # merged 指实现已合入，不等于实机验收。开工前核实 main、在途 PR 和验收报告。
+# 2 手机与恢复，3 私人单房上线，4 多房扩展，5 独立远期任务。DS-02 依赖 DS-07 以落实排期。
 schema_version: 1
-baseline: "2dc937e1b67c1844580fe666d11978cf31eab7ec"
+baseline: "b283c9a0b21405bdd8d73155aa455679bbf298fc"
 tasks:
   - id: DS-00
     title: "主机与座位审计"
@@ -81,7 +82,8 @@ tasks:
     phase: 2
     depends_on: [DS-01F3]
     model: "Astra High"
-    status: planned
+    status: merged
+    pr: 285
   - id: DS-03B
     title: "手机复用传统设置菜单"
     doc: DS-03B.md
@@ -95,61 +97,61 @@ tasks:
     doc: DS-03C.md
     phase: 2
     depends_on: [DS-03A, DS-03B]
-    model: "Astra High"
-    status: planned
-  - id: DS-02
-    title: "多房间与会话隔离"
-    doc: DS-02.md
-    phase: 2
-    depends_on: [DS-01F3]
     model: "Sol High"
-    status: planned
-  - id: DS-03D
-    title: "多房间管理权限隔离"
-    doc: DS-03D.md
-    phase: 2
-    depends_on: [DS-02, DS-03C]
-    model: "Astra Medium"
     status: planned
   - id: DS-04
     title: "断线、临时托管与恢复"
     doc: DS-04.md
     phase: 2
     depends_on: [DS-03C]
-    model: "Astra High"
-    status: planned
-  - id: DS-05
-    title: "容量评测与资源回收"
-    doc: DS-05.md
-    phase: 3
-    depends_on: [DS-02]
-    model: "Sol Medium"
+    model: "Sol High"
     status: planned
   - id: DS-06
-    title: "私人大厅与房间邀请"
+    title: "单房间邀请与鉴权"
     doc: DS-06.md
     phase: 3
-    depends_on: [DS-03D, DS-04]
+    depends_on: [DS-04]
     model: "Sol High"
     status: planned
   - id: DS-07
-    title: "Azure 部署与按需启动"
+    title: "Azure 单房部署与 GitHub Pages 接入"
     doc: DS-07.md
     phase: 3
-    depends_on: [DS-05, DS-06]
+    depends_on: [DS-06]
     model: "Sol High"
+    status: planned
+  - id: DS-02
+    title: "多房间与会话隔离"
+    doc: DS-02.md
+    phase: 4
+    depends_on: [DS-07]
+    model: "Sol High"
+    status: planned
+  - id: DS-03D
+    title: "多房间管理权限隔离"
+    doc: DS-03D.md
+    phase: 4
+    depends_on: [DS-02]
+    model: "Sol Medium"
+    status: planned
+  - id: DS-05
+    title: "多房间容量评测与资源回收"
+    doc: DS-05.md
+    phase: 4
+    depends_on: [DS-02]
+    model: "Sol Medium"
     status: planned
   - id: DS-08
     title: "无座位主机与八真人"
     doc: DS-08.md
-    phase: 4
+    phase: 5
     depends_on: [DS-04]
     model: "Astra High"
     status: planned
   - id: DS-09
     title: "快照与进程重启恢复"
     doc: DS-09.md
-    phase: 4
+    phase: 5
     depends_on: [DS-04, DS-08]
     model: "Astra High"
     status: planned

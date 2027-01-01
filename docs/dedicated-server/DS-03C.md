@@ -2,7 +2,7 @@
 
 **执行本项，完成验证并向 main 开独立 PR。** 接通手机到主机的真实配置流程，交付单房家庭版，保留管理员退出后继续运行的能力。
 
-建议模型为 Astra High，环境为 Windows 本机。直接合并前置为[DS-03A](DS-03A.md)、[DS-03B](DS-03B.md)。
+建议模型为 Sol High，环境为 Windows 本机。直接合并前置为[DS-03A](DS-03A.md)、[DS-03B](DS-03B.md)。
 
 ## 开工与修改范围
 
@@ -10,13 +10,13 @@
 2. 核对前置 PR 与 main 的实际能力，查本项是否已合并或在途。已有实现先核对缺口，不重复建 PR。前置缺失时列明缺失能力，完成能独立验证的部分，不接管其他线程。
 3. 更新 origin/main，从最新提交创建独立 worktree 和分支 `ds/03c-settings`。按仓库说明安装。本项约定的新入口或测试文件由本线程提供。
 
-独立模式客户端与主机的消息适配、启动策略入口、集成测试、lan.md 和 results/DS-03C.md。读 config-matrix.md、e2e.md 及 03A/03B 的真实导出。
+独立模式客户端与主机的消息适配、启动策略入口、集成测试、lan.md 和 results/DS-03C.md。读 config-matrix.md、e2e.md、[03A 复验与交接](results/DS-03A-review.md) 及 03A/03B 的真实导出。核对已合入的 #285 中 room-control.md 的协议。
 
 独立主机复用旧大厅的独立进程。禁止重写规则、技能或 AI，禁止复制一套配置定义。共享路径仅做必要的向后兼容改动，不依赖其他未合并分支。新增说明、结果和接口资料放在 `docs/dedicated-server/`。
 
 ## 执行步骤
 
-1. 只向声明支持的新主机启用管理 UI。绑定可信连接，双向传输偏好、限制、版本、权限、错误与确认结果。检查旧 changeRoomConfig、startGame、restartRoom 和 changeNumConfig 不可绕开管理流程。
+1. 只向声明支持的新主机启用管理 UI。绑定可信连接，双向传输偏好、限制、版本、权限、错误与确认结果。将已验证的 Client 绑定到 onControl 的 read/request。将草稿 submit 映射到 commit、release 映射到 cancel，处理 value.status 到 value.application 的转换。重入后丢弃旧草稿与迟到回执。检查旧 changeRoomConfig、startGame、restartRoom 和 changeNumConfig 不可绕开管理流程。
 2. 开放 --start-policy auto 或 confirm-first；提供明确的下局暂停入口及受理回执。普通真人只读。重建等待房时提示重入并验证配置，禁止开始后更改当局。
 3. 分别跑默认两人、首局确认、编辑满员、切换牌堆与晋、禁将、写失败、移交、确认后重入及重启。实际核对两端和有效候选。对照旧客户端菜单与独立部署隔离。
 4. 记录 Windows 操作和双手机步骤、测试版本与结果。真实设备不可用时仍完成自动化和 PR，将 T34 独立标为待验。不得用模拟代签。
@@ -38,6 +38,6 @@ node tests/guozhan/dedicated/config/integration.mjs
 
 ## 交接
 
-PR 标题以 `[DS-03C]` 开头。记录基线、文件、接口、实际命令、测试 SHA 和覆盖、失败与未验项、回退方式。提交代码与必要文档，返回 PR 链接，不自动合并。向 [DS-03D](DS-03D.md)、[DS-04](DS-04.md) 说明可复用入口与已知限制。
+PR 标题以 `[DS-03C]` 开头。记录基线、文件、接口、实际命令、测试 SHA 和覆盖、失败与未验项、回退方式。提交代码与必要文档，返回 PR 链接，不自动合并。向 [DS-04](DS-04.md) 说明可复用入口与已知限制。
 
 [返回任务索引](README.md)
