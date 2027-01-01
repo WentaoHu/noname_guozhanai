@@ -4,7 +4,7 @@ import { printAttackValue, printValue } from "./ai/commanderValue.js";
 import { response, responseView } from "./ai/knowledge/index.js";
 import { attitudeOf, isAlly } from "./ai/queries.js";
 import { protectsLife } from "./skill/character/bianAI.js";
-import { visibleSkill } from "./skill/character/shiRescue.js";
+import { publicRevival, visibleSkill } from "./skill/character/shiRescue.js";
 import { game, get, lib, ui, _status } from "noname";
 import { guozhanCommandersEnabled } from "./pool.js";
 import xiyuanSkills from "./skill/character/xiyuan.js";
@@ -484,8 +484,15 @@ function paymentPlans(player, options, immediate = 0) {
 	const losses = generals.map((general, slot) => generalLoss(player, player, slot, general, printing));
 	return options.flatMap(option => removableSlots(player, option.general).map(slot => {
 		const { entry } = option;
+		const retained = generals[1 - slot];
+		// A printed Baima may use a Sha through Longdan only if that
+		// general survives payment. It never creates a card by itself.
+		const convert = printing && entry.skills.includes("gz_baima") && !view.dodges && view.attacks
+			&& retained?.active.includes("gz_longdan") && get.guozhanStrategyEnabled?.(player, "AI-19B") !== false;
 		const gain = available(entry, "recruited")
-			? evaluateFollower(player, player, [generals[1 - slot]], entry, { view, removed: generals[slot] })
+			? evaluateFollower(player, player, [retained], entry, {
+				view: convert ? { ...view, dodges: view.attacks } : view, removed: generals[slot],
+			})
 			: 0;
 		const loss = losses[slot];
 		const score = printValue(immediate, gain, loss, entry.unique);
@@ -557,6 +564,21 @@ function publicCounterspell(target) {
 		}));
 }
 
+// Spending the last real peach is different from spending a spare. Count
+// only a revealed, still playable follow-up by the active enemy. This is
+// a risk, never a promise about their next action or another seat's hand.
+function exposedAlly(viewer, source, protectedSeat, peach) {
+	if (source !== _status.currentPhase || !source?.isIn() || source.isUnseen()
+		|| source.identity === "unknown" || viewer.isFriendOf(source)) return false;
+	const attacks = source.getKnownCards(viewer).filter(card => card.name === "sha");
+	return attacks.length > 0 && game.hasPlayer(target =>
+		target !== viewer && target !== protectedSeat && !target.isUnseen() && target.identity !== "unknown"
+		&& viewer.isFriendOf(target) && target.hp === 1 && !target.hujia && !target.countCards("h")
+		&& !target.getEquip(2) && !publicRevival(viewer, target)
+		&& lib.filter.cardSavable(peach, viewer, target)
+		&& attacks.some(card => source.canUse(card, target, true, true)));
+}
+
 // A real peach can replace prevention only in a narrow, single-hit
 // window. Never rely on a different seat, an unknown card or a virtual save.
 // _save rechecks both legality and intent after damage.
@@ -577,8 +599,11 @@ function preferPeach(event, player, ally, options) {
 	// Compare the cheapest net sacrifice to one replaceable card. A cheap
 	// slot with a valuable follower can still be better than using a peach.
 	const cost = Math.min(...plans.map(plan => -plan.score));
-	const defer = Number.isFinite(cost) && cost > 3;
+	const followUp = peaches.length === 1 && get.guozhanStrategyEnabled?.(player, "AI-19B") !== false;
+	const reserve = followUp && exposedAlly(player, use.player, ally, peaches[0]);
+	const defer = Number.isFinite(cost) && cost > 3 && !reserve;
 	get.guozhanRecordPrint?.(player, { version: "AI-19A", cost, defer, peaches: peaches.length,
+		followUp: followUp ? "AI-19B" : null, reserve,
 		plans: plans.map(({ slot, loss, gain, score }) => ({ slot, loss, gain, score })) });
 	return defer;
 }
