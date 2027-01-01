@@ -2722,8 +2722,11 @@ export default {
 					if (!picked.bool) return;
 					const actor = picked.targets[0];
 					const count = lib.skill.gz_duoshi.fireTargets(actor).length;
-					if (!count || !actor.hasUseTarget({ name: "huoshaolianying", isCard: true })) return;
-					if (actor.countCards("hes", card => lib.skill.gz_duoshi.redCard(card, actor)) < count) return;
+					if (!count || !actor.hasUseTarget({ name: "huoshaolianying", isCard: true })) {
+						actor.popup("拒绝火烧");
+						return;
+					}
+					// 能否凑齐红牌由受令者选牌时判断，外界只看到是否出牌。
 					const result = await actor.chooseCard("hes", count, `是否将${count}张红色牌当【火烧连营】使用？`, lib.skill.gz_duoshi.redCard)
 						.set("ai", card => {
 							const current = get.player();

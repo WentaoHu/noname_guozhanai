@@ -9,20 +9,23 @@ const first = { type: "useCard", player: 3, card: "juedou", target: 2 };
 const nextTurn = { type: "turn", player: 1, phases: ["phaseUse"] };
 
 export const scenarios = [
-	{
-		name: "度势 受令者可支付但主动拒绝时显示拒绝火烧",
+	...[
+		["可支付但主动拒绝", ["shan:heart:11", "shan:diamond:3"]],
+		["两张黑牌无法支付", ["sha:club:6", "guohe:spade:3"]],
+	].map(([label, hand]) => ({
+		name: "度势 受令者" + label + "时显示拒绝火烧",
 		seed: 800, bots: true, inpile: true, commanders: true,
 		deck: ["shan:heart:11", "shan:diamond:3", "tao:heart:4", "sha:heart:10"],
 		players: [
-			{ main: "gz_han_dongcheng", vice: "gz_han_wangrong", identity: "han", shown: 1, hand: ["shan:heart:11", "shan:diamond:3"] },
+			{ main: "gz_han_dongcheng", vice: "gz_han_wangrong", identity: "han", shown: 1, hand },
 			{ ...wei, hand: [] }, { ...ally, hand: [] },
 			{ main: "gz_zhangfei", vice: "gz_huangyueying", identity: "shu", shown: 1 },
 			{ ...luxun, equip: ["bagua:club:2", "qinglong:spade:5", "dilu:diamond:5"], hand: ["sha:heart:10"] },
 		],
 		action: { type: "sequence", player: 5, plays: [{ type: "discardEquip" }, { type: "phaseUse" }] },
 		decisions: [{ player: 1, type: "chooseCard", skill: "gz_duoshi_burn", result: false }],
-		expectPlayer: 1, expect: { useTargets: [], handNames: ["shan", "shan"] }, expectPopup: "拒绝火烧",
-	},
+		expectPlayer: 1, expect: { useTargets: [], handNames: hand.map(card => card.split(":")[0]).sort() }, expectPopup: "拒绝火烧",
+	})),
 	{
 		...shared, name: "谦逊 未见发动前允许试探",
 		players: [wei, luxun, ally],
