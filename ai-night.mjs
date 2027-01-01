@@ -10,7 +10,8 @@ import { panels } from "./tests/guozhan/loop/bank.mjs";
 import { pack, unpackAndCheck } from "./tests/guozhan/loop/portable.mjs";
 
 const all = process.argv.length === 3 && process.argv[2] === "--five";
-if (process.argv.length === 3 && process.argv[2] === "--book") console.log(guide());
+if (process.argv.includes("--hours") || process.argv.includes("--check-v3")) await (await import("./tests/guozhan/loop3/night.mjs")).main(process.argv.slice(2));
+else if (process.argv.length === 3 && process.argv[2] === "--book") console.log(guide());
 else if (process.argv.length > 2 && !all) {
 	if (process.argv.length !== 4 || process.argv[2] !== "--check") throw Error("Usage: node ai-night.mjs [--five | --book | --check FILE]");
 	const file = JSON.parse(readFileSync(process.argv[3], "utf8"));
