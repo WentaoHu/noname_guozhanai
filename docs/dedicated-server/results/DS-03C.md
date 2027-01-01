@@ -12,7 +12,7 @@
 
 ## 环境与复测
 
-Windows x64，Node 24.13.0，pnpm 10.32.1，Chromium 159.0.4402.78。专项提交 `70859899965303960028907277bf66f68c1d67de`。组件、端口和隔离手测的生产代码为 `ae3e7eb7c99c42be21ce197996a118110c62bf2c`，后续只改候选数量断言及 Windows 停服夹具。安装用 `npm run setup`、`npx --yes pnpm@10.32.1 --filter @noname/dedicated-server install --frozen-lockfile`，网页构建用 `npx --yes pnpm@10.32.1 test:guozhan:prepare`。端口、配置与浏览器上下文由夹具隔离。未本机运行全量单机和 Skill AI。专项从根目录串行执行。串行命令输出重定向到 `dist/ds03c-*.log`，同名复测或 ESLint 会覆盖。下表摘录运行结果。
+Windows x64，Node 24.13.0，pnpm 10.32.1，Chromium 159.0.4402.78。专项提交 `70859899965303960028907277bf66f68c1d67de`。组件、端口和隔离手测的生产代码为 `ae3e7eb7c99c42be21ce197996a118110c62bf2c`，后续仅调整专项断言、Windows 清理和全局声明注释。安装用 `npm run setup`、`npx --yes pnpm@10.32.1 --filter @noname/dedicated-server install --frozen-lockfile`，网页构建用 `npx --yes pnpm@10.32.1 test:guozhan:prepare`。端口、配置与浏览器上下文由夹具隔离。未本机运行全量单机和 Skill AI。专项从根目录串行执行。串行命令输出重定向到 `dist/ds03c-*.log`，同名复测或 ESLint 会覆盖。下表摘录运行结果。
 
 ```sh
 node --test --test-concurrency=3 tests/guozhan/dedicated/runtime.test.mjs tests/guozhan/dedicated/roles/control.test.mjs tests/guozhan/dedicated/session.test.mjs tests/guozhan/dedicated/config/draft.test.mjs tests/guozhan/dedicated/config/store.test.mjs
@@ -36,7 +36,7 @@ node tests/guozhan/dedicated/e2e.mjs --isolation-test
 - PR 对应的 Actions 任务、实际 checkout、报告和已验目标逐项见本项 PR 的验收补记。以同版本任务为准。旧版本只作背景。T16 传统自然结算单列，专项残局覆盖 T24/T25。未合入阶段按测试版本记录。
 - 生产入口比对基线的变更见 `git diff a8fe519c8887aa352208400c2bf6cf3ee6493f77..70859899965303960028907277bf66f68c1d67de -- apps/core packages/dedicated-server`。Windows 双手机按 LAN 指南手工记录，设置事件只追加版本和脱敏状态，保持启动器原消息不变。
 
-- `integration.mjs` 3/3，通过 121.54 秒。T24 首房 `880a08a0`，汉晋应变 161 张，T25 第二房 `8e592d9d`，160 张。提前结束后 `98c8625c` 160 张，重启 `971fbec8` 161 张。禁将房 `cc793561` → `260c3bb8`。手机接线的下局等待和显式确认由这组覆盖。双端为客机网页，管理员设置通过点击真实菜单完成。两端也断言 configOL 与候选集合。
+- `integration.mjs` 3/3，耗时 121.54 秒。T24 首房 `880a08a0`，汉晋应变 161 张，T25 第二房 `8e592d9d`，160 张。提前结束后 `98c8625c` 160 张，重启 `971fbec8` 161 张。禁将房 `cc793561` → `260c3bb8`。手机接线的下局等待和显式确认由这组覆盖。双端为客机网页，管理员设置通过点击真实菜单完成。两端也断言 configOL 与候选集合。
 - `host.mjs` 的 roles、games、rules、errors、apply、normal 各 2 通过，其中含共用 CLI 校验。每条过滤命令各跳过 7 个未命中项。normal 复验 CLI 版本 3、应变实发 8 名及结算回大厅。网页菜单 fixture 成功，证据为 `test-results/dedicated/menu-PRkLAp/result.json` 与同目录视口截图。冲突和隔离脚本通过，冲突后旧局双方新增 4 条出牌。双向停服后旧局新增 5 条、独立局新增 2 条。四个入口和菜单文件的 ESLint 检查通过，CI 结果另记。
 - 本地正常胜负为定向残局，完整旧联机自然结算以当前 PR 对应 Actions 为准。触控模拟使用菜单专项的 390×844 和 844×390。两机实体测试另列。
 
@@ -57,7 +57,7 @@ node tests/guozhan/dedicated/e2e.mjs --isolation-test
 ## 基线与补测口径
 
 - 初始组件、构建、兼容从上述基线加本项工作树开始，旧菜单、双服隔离、冲突及浏览器专项各有独立日志。旧菜单在正式专项提交重新构建后复验。端口冲突、双向停服与旧菜单均为本机补验。
-- `host.mjs apply` 的断言调整见此报告同一提交，基于 `70859899965303960028907277bf66f68c1d67de` 加该测试改动。产品文件与集成测试均取专项提交。失败用例日志与最后通过结果分列。T16 只将对应 PR 的旧联机 UI、正常联机双端结束视为有效，不把定向结算或组件当作自然结算。
+- `host.mjs apply` 的断言调整见此报告验收记录提交，基于 `70859899965303960028907277bf66f68c1d67de` 加该测试改动。产品文件与集成测试均取专项提交。失败用例日志与最后通过结果分列。T16 只将对应 PR 的旧联机 UI、正常联机双端结束视为有效，不把定向结算或组件当作自然结算。
 
 ## 单房接入与 DS-04 交接
 
@@ -67,6 +67,9 @@ node tests/guozhan/dedicated/e2e.mjs --isolation-test
 - DS-04 接连接恢复应在绑定撤销时单独吊销上一连接的权限。到达顺序只适用于当前等待房的连接。重建的每一代使用新房号，禁将和牌包等预初始化字段须回读成功。恢复需重新核对局、版本和管理权。
 
 ## 已知与未验
+
+- [#292 首轮 ESLint](https://github.com/WentaoHu/noname_guozhanai/actions/runs/53086184787/job/164386975272) 报专用包重复声明全局项。包脚本用 `--global` 注册 URL、WebSocket 和计时器，两个 owner 页面文件也在注释中声明了它们。移除重复注释后，`pnpm --filter @noname/dedicated-server lint` 与 `pnpm --filter noname lint` 本机均通过。此复核只改 ESLint 声明。
+
 
 - 首轮 `--isolation-test` 停旧服后，独立客机在第一回合托管选目标时遇到 `ReferenceError: attitudeOf is not defined`。基于上述 main 的开发工作树（初次构建），独立房 `f5c9a8d8-4f7c-4a76-9ea4-a38678fabe5e`，`noname/util/sandbox/security.js:201` 的序列化回调经 `ai/basic.js:206 chooseTarget`、`library/element/content.js:7452`、`ArrayCompiler.js:27` 到 `gameEvent.js:243`。复跑两方向停服均通过。合入后同线程基于最新 main 走双端回调复现，确认后另开修复 PR。
 - Windows 的配置存储夹具原来将本机临时目录按 Linux 路径拼接，现按宿主平台落盘，模拟 macOS/Linux 的路径断言单独使用 POSIX。运行时单测初跑缺少静态网页，构建后通过。一次重启测试出现停服后进程检查超时，现以进程号和创建时间共同校验，仍检查两端口可复用。

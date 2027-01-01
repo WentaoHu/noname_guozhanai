@@ -1,4 +1,4 @@
-/* global localStorage, window, URL, WebSocket, setTimeout */
+/* global localStorage, window */
 import { randomUUID } from "node:crypto";
 import { applicationError, roomApplyMode } from "../config/room.mjs";
 import { installHost } from "./page.mjs";
