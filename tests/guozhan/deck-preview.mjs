@@ -15,6 +15,15 @@ try {
 	const cards = () => gallery.locator(".card");
 	const equipment = name => gallery.locator('[data-card-name="' + name + '"]');
 	const button = name => dialog.getByRole("button", { name, exact: true });
+	const settings = page.getByRole("dialog", { name: "对局设置" });
+	const editDeck = () => button("牌堆设置").click();
+	async function applyDeck(name) {
+		await editDeck();
+		await settings.getByRole("button", { name, exact: true }).click();
+		if (name === "汉晋势备") assert.equal(await settings.getByRole("switch", { name: "启用应变" }).count(), 0);
+		await settings.getByRole("button", { name: "浏览牌面" }).click();
+		await gallery.waitFor();
+	}
 	async function checkNativeArt(scope) {
 		assert.equal(await scope.locator(".card.complete-face").count(), 0);
 		const illustrations = await scope.locator(".card").evaluateAll(nodes => nodes.map(node => ({
@@ -83,16 +92,15 @@ try {
 	await gallery.getByRole("button", {name: "赤霄剑 ♥9"}).click();
 	assert.match(await dialog.locator(".deck-detail").innerText(), /赤霄剑/);
 
-	await button("汉晋势备").click();
+	await applyDeck("汉晋势备");
 	const shibeiCount = await page.evaluate(async () => {
 		const { buildHanjinShibeiPile } = await import("/mode/guozhan/src/info/hanjinPile.js");
 		return buildHanjinShibeiPile(["wei","shu","wu","qun","han"],false).length;
 	});
 	assert.equal(await cards().count(), shibeiCount);
 	assert.equal(await equipment("tongque").count(), 0);
-	assert.equal(await dialog.getByRole("checkbox", {name:"启用应变"}).count(), 0);
 	await checkNativeArt(gallery);
-	await button("汉晋应变").click();
+	await applyDeck("汉晋应变");
 	await equipment("gz_hj_dragon_phoenix").waitFor();
 	const hanjinCount = await page.evaluate(async () => {
 		const { buildHanjinPile } = await import("/mode/guozhan/src/info/hanjinPile.js");
@@ -132,12 +140,17 @@ try {
 	const columns = await lordCards.evaluateAll(nodes => new Set(nodes.map(node => node.getBoundingClientRect().left)).size);
 	assert.ok(columns > 1, "desktop lord cards auto-wrap across columns");
 	const dragon = lordCards.filter({ hasText: "飞龙夺凤" });
-	await dragon.locator("input").uncheck();
-	assert.match(await dragon.innerText(), /预览中未加入/);
-	await dialog.getByRole("button", {name: /^牌面 ·/}).click();
+	await editDeck();
+	await settings.getByText("君主装备", { exact: true }).click();
+	await settings.getByRole("switch", { name: "禁用飞龙夺凤" }).check();
+	await settings.getByRole("button", { name: "浏览牌面" }).click();
 	assert.equal(await equipment("gz_hj_dragon_phoenix").count(), 0);
 	assert.equal(await equipment("cixiong").count(), 1);
-	await dialog.getByRole("checkbox", {name: "启用应变"}).uncheck();
+	await dialog.getByRole("button", {name: /^君主装备 ·/}).click();
+	assert.match(await dragon.innerText(), /预览中未加入/);
+	await editDeck();
+	await settings.getByRole("switch", { name: "启用应变" }).uncheck();
+	await settings.getByRole("button", { name: "浏览牌面" }).click();
 	assert.equal(await equipment("tongque").count(), 0);
 	assert.equal(await cards().count(), hanjinCount - 1);
 	assert.ok(await gallery.locator(".cardtag").count() > 0, "lianheng tags survive");

@@ -37,21 +37,24 @@ try {
 		game.saveConfig(key, { ...lib.config[key], showUnmaintained: true, packs: { ...lib.config[key]?.packs, guozhan_double: true, guozhan_others: true, guozhan_sp: true, guozhan_other: true } });
 	});
 	await page.getByRole("button", { name: /调整规则/ }).click();
-	const rules = page.getByRole("dialog", { name: "对局规则" });
-	await rules.getByRole("button", { name: "将池配置", exact: true }).click();
-	await dialog.getByRole("region", { name: "将池配置" }).waitFor();
-	assert.deepEqual(await dialog.locator(".roster-section").filter({ hasText: "分包" }).getByRole("switch").allTextContents().then(labels => labels.map(label => label.trim())), ["国战标准", "阵", "势", "变", "权", "不臣·上", "不臣·中", "不臣·下", "矢", "弩", "发", "分壁"]);
-	await toggle("国战标准").click();
-	await button("关闭").click();
-	await rules.getByRole("button", { name: "完成" }).click();
+	const rules = page.getByRole("dialog", { name: "对局设置" });
+	const setting = name => rules.getByRole("switch", { name, exact: true });
+	const tab = name => rules.getByRole("navigation").getByRole("button", { name, exact: true });
+	const done = () => rules.getByRole("button", { name: "完成" }).click();
+	const browse = () => rules.getByRole("button", { name: "浏览武将" }).click();
+	await tab("武将").click();
+	assert.equal(await setting("汉").getAttribute("aria-checked"), "true");
+	assert.deepEqual(await rules.getByRole("region", { name: "分包" }).getByRole("switch").allTextContents().then(labels => labels.map(label => label.trim())), ["国战标准", "阵", "势", "变", "权", "不臣·上", "不臣·中", "不臣·下", "矢", "弩", "发", "分壁"]);
+	await setting("国战标准").click();
+	await done();
 	await open();
 	const configButton = await button("将池配置").boundingBox();
 	const tabs = await dialog.getByRole("navigation", { name: "武将分类" }).boundingBox();
 	assert.ok(configButton && tabs && configButton.y + configButton.height <= tabs.y);
 	await button("将池配置").click();
-	assert.equal(await toggle("国战标准").getAttribute("aria-checked"), "false");
-	await toggle("国战标准").click();
-	await button("返回武将").click();
+	assert.equal(await setting("国战标准").getAttribute("aria-checked"), "false");
+	await setting("国战标准").click();
+	await browse();
 	// 不开启晋势力也能查阅各分包。双势力按卡面第一势力排序，保留另一侧的标注。
 	const factionOrder = [..."汉魏蜀吴群晋"];
 	for (const [label, counts] of [
@@ -228,24 +231,20 @@ try {
 	assert.match(await dialog.locator("h3").innerText(), /孟达 · 魏 \/ 蜀/);
 	await button("返回列表").click();
 	await button("将池配置").click();
-	assert.equal(await toggle("晋").count(), 1);
-	assert.equal(await toggle("双势力旧将").count(), 0);
-	assert.equal(await toggle("晋标准").count(), 0);
-	assert.equal(await toggle("晋").isDisabled(), true);
-	assert.equal(await toggle("晋").getAttribute("aria-checked"), "false");
-	assert.equal(await toggle("国战标准").getAttribute("aria-checked"), "true");
-	await button("关闭").click();
-	const deck = page.locator(".deck-panel");
+	assert.equal(await setting("晋").count(), 1);
+	assert.equal(await setting("双势力旧将").count(), 0);
+	assert.equal(await setting("晋标准").count(), 0);
+	assert.equal(await setting("晋").isDisabled(), true);
+	assert.equal(await setting("晋").getAttribute("aria-checked"), "false");
+	assert.equal(await setting("国战标准").getAttribute("aria-checked"), "true");
 	const changeDeck = async (enabled) => {
-		await page.locator('#splash [aria-label="牌堆"]').click();
+		await tab("卡牌").click();
 		const name = enabled == null ? "汉晋势备" : "汉晋应变";
-		await deck.getByRole("button", { name, exact: true }).click();
-		const adaptation = deck.getByRole("checkbox", { name: "启用应变" });
+		await rules.getByRole("button", { name, exact: true }).click();
+		const adaptation = setting("启用应变");
 		if (enabled == null) assert.equal(await adaptation.count(), 0);
 		else await adaptation.setChecked(enabled);
-		await deck.getByRole("button", { name: "关闭" }).click();
-		await open();
-		await button("将池配置").click();
+		await tab("武将").click();
 	};
 	// 联机房间取实际模式，即便历史配置显式开启晋将，原版与关闭应变的牌堆也必须拦截。
 	const matrix = await page.evaluate(async () => {
@@ -279,27 +278,25 @@ try {
 	});
 	assert.deepEqual(matrix, [false, false, false, false, false, true].map(open => [open, open, open, true, false, false]));
 	await changeDeck(null);
-	assert.equal(await toggle("晋").isDisabled(), true);
-	await button("关闭").click();
+	assert.equal(await setting("晋").isDisabled(), true);
 	await changeDeck(false);
-	assert.equal(await toggle("晋").isDisabled(), true);
-	await button("关闭").click();
+	assert.equal(await setting("晋").isDisabled(), true);
 	await changeDeck(true);
-	assert.equal(await toggle("晋").isEnabled(), true);
-	assert.equal(await toggle("晋").getAttribute("aria-checked"), "false");
-	await toggle("国战标准").click();
-	await toggle("晋").click();
-	assert.equal(await toggle("晋").getAttribute("aria-checked"), "true");
-	assert.equal(await toggle("国战标准").getAttribute("aria-checked"), "false");
-	await toggle("国战标准").click();
-	assert.equal(await toggle("晋").getAttribute("aria-checked"), "true");
-	await toggle("晋").click();
-	assert.equal(await toggle("国战标准").getAttribute("aria-checked"), "true");
-	await toggle("晋").click();
-	await toggle("魏").click();
-	await toggle("群").click();
-	await toggle("不臣·上").click();
-	await button("返回武将").click();
+	assert.equal(await setting("晋").isEnabled(), true);
+	assert.equal(await setting("晋").getAttribute("aria-checked"), "false");
+	await setting("国战标准").click();
+	await setting("晋").click();
+	assert.equal(await setting("晋").getAttribute("aria-checked"), "true");
+	assert.equal(await setting("国战标准").getAttribute("aria-checked"), "false");
+	await setting("国战标准").click();
+	assert.equal(await setting("晋").getAttribute("aria-checked"), "true");
+	await setting("晋").click();
+	assert.equal(await setting("国战标准").getAttribute("aria-checked"), "true");
+	await setting("晋").click();
+	await setting("魏").click();
+	await setting("群").click();
+	await setting("不臣·上").click();
+	await browse();
 	await toggle("唐咨").click();
 	// saveConfig 异步写入，等最后一次禁将设置落库后再重载。
 	await page.waitForFunction(async () => {
@@ -334,7 +331,7 @@ try {
 		document.createDocumentFragment().append(button);
 		ui.click.intro.call(button, new MouseEvent("contextmenu"));
 	}, id);
-	const reader = page.locator(".player-skill-reader");
+	const reader = page.locator(".player-skill-reader:not(.removing)");
 	await openReader("gz_zhangjiao");
 	const commander = reader.locator(".commander-details");
 	assert.equal(await reader.getByRole("button", { name: "统领信息" }).count(), 0);
@@ -395,6 +392,64 @@ try {
 	await reader.getByRole("button", { name: "技能说明" }).click();
 	assert.equal(await reader.locator("meter:visible").count(), 0);
 	await reader.locator(".skill-reader-close").click();
+	const openSeatReader = (hidden, observing = false) => page.evaluate(async ({ hidden, observing }) => {
+		const { game, get, ui } = await import("/noname.js");
+		const player = ui.create.player();
+		player.init("gz_caocao", "gz_caoren");
+		const ownSkills = get.character(player.name1, 3);
+		const viceSkills = get.character(player.name2, 3);
+		player.isUnseen = slot => hidden && slot === 1;
+		player.skills = [...ownSkills, ...(hidden ? [] : viceSkills), get.character("gz_zhangjiao", 3)[0]];
+		player.hiddenSkills = hidden ? viceSkills.slice() : [];
+		const equipment = ui.create.card().init(["club", 1, "zhuge"]);
+		player.node.equips.append(equipment);
+		const { me, observe } = game;
+		if (observing) {
+			game.me = player;
+			game.observe = true;
+		}
+		try {
+			ui.click.intro.call(player, new MouseEvent("contextmenu"));
+		} finally {
+			game.me = me;
+			game.observe = observe;
+		}
+		return { main: ownSkills.map(id => get.translation(id)), vice: viceSkills.map(id => get.translation(id)) };
+	}, { hidden, observing });
+	const skillNames = await openSeatReader(false);
+	const visibleGroups = reader.locator(".guozhan-skill-group:visible");
+	for (const [width, height, count] of [[1440, 900, 2], [1024, 768, 2], [844, 390, 1], [390, 844, 1]]) {
+		await page.setViewportSize({ width, height });
+		// The table updates its zoom and bounds through its resize handler.
+		await page.waitForFunction(expected => {
+			const dialog = document.querySelector(".player-skill-reader:not(.removing)");
+			const { x, y, right, bottom } = dialog.getBoundingClientRect();
+			const groups = [...dialog.querySelectorAll(".guozhan-skill-group")].filter(group => group.getClientRects().length);
+			return groups.length === expected && x >= -1 && y >= -1 && right <= innerWidth + 1 && bottom <= innerHeight + 1;
+		}, count);
+		if (count === 1) {
+			await reader.locator(".guozhan-skill-selector").getByRole("button", { name: "曹仁" }).tap();
+			assert.match(await visibleGroups.innerText(), /曹仁/);
+		}
+		if (count === 2) assert.equal(await visibleGroups.locator(".guozhan-skill-portrait:visible").count(), 2);
+	}
+	for (const [role, list] of [["主将", skillNames.main], ["副将", skillNames.vice]]) {
+		const content = await reader.locator('.guozhan-skill-group[aria-label^="' + role + '"] .skill').allTextContents();
+		assert.ok(list.every(skill => content.includes(skill)), role);
+	}
+	assert.match(await reader.locator(".guozhan-skill-extras").innerText(), /其他技能/);
+	assert.equal(await reader.locator(".guozhan-skill-extras .skill").count(), 1);
+	assert.equal(await reader.locator(".guozhan-skill-layout .card").count(), 0);
+	await reader.getByRole("button", { name: "装备区", exact: true }).tap();
+	assert.equal(await reader.getByRole("region", { name: "装备区" }).locator(".card").count(), 1);
+	await reader.locator(".skill-reader-close").click();
+	for (const observing of [false, true]) {
+		await openSeatReader(true, observing);
+		assert.equal(await reader.locator(".guozhan-skill-group").count(), 1);
+		assert.doesNotMatch(await reader.innerText(), /曹仁/);
+		await reader.locator(".skill-reader-close").click();
+	}
+	await page.setViewportSize({ width: 1280, height: 800 });
 	const result = await page.evaluate(async () => {
 		const { get, lib, _status } = await import("/noname.js");
 		const checkJinArchive = async () => {
