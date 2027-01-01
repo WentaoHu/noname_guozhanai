@@ -6,10 +6,11 @@ import timers from "node:timers/promises";
 
 const retryDelays = [1000, 2000, 4000];
 
-function allHumansDeadAndLeft(seats, humans) {
-	return humans.length > 0 && humans.length === seats.size &&
-		new Set(humans.map(p => p.seatId)).size === seats.size &&
-		humans.every(p => seats.has(p.seatId) && p.dead === true && p.left === true);
+function earlyEndReason(seats, humans) {
+	if (!humans.length || humans.length !== seats.size ||
+		new Set(humans.map(p => p.seatId)).size !== seats.size ||
+		!humans.every(p => seats.has(p.seatId) && p.left === true && (p.dead === true || p.exited === true))) return;
+	return humans.every(p => p.dead === true) ? "allHumansDeadAndLeft" : "allHumansLeft";
 }
 
 async function play({ host, generation, target, signal, emit, snapshots, roomConfig, control }) {
@@ -19,21 +20,21 @@ async function play({ host, generation, target, signal, emit, snapshots, roomCon
 	};
 	let joined;
 	let seats;
-	let eligible = false;
+	let reason;
 	let early;
 	let immediate;
 	try {
 		while (!signal.aborted) {
 			// 先发起读取，让同轮异步返回的 over 有机会先于提前结束送达。
 			const next = snapshots.next();
-			if (eligible && !early) {
+			if (reason && !early) {
 				early = new Promise(resolve => {
-					immediate = setImmediate(resolve, "allHumansDeadAndLeft");
+					immediate = setImmediate(resolve, "early");
 				});
 			}
 			const item = await (early ? Promise.race([next, early]) : next);
 			signal.throwIfAborted();
-			if (item === "allHumansDeadAndLeft") return item;
+			if (item === "early") return reason;
 			if (item.done) throw Error("主机快照流意外关闭");
 			const { value } = item;
 			if (value.generation !== generation || value.roomId !== room.roomId) continue;
@@ -62,8 +63,8 @@ async function play({ host, generation, target, signal, emit, snapshots, roomCon
 
 			if (phase === "over") return "normal";
 			if (phase !== "playing") continue;
-			eligible = allHumansDeadAndLeft(seats, humans);
-			if (!eligible && early) {
+			reason = earlyEndReason(seats, humans);
+			if (!reason && early) {
 				clearImmediate(immediate);
 				early = undefined;
 			}

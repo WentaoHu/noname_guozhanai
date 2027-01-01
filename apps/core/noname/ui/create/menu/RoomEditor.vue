@@ -17,6 +17,7 @@
 					</select>
 				</label>
 				<label class="line">启用手气卡<input type="checkbox" role="switch" :checked="read('change_card')" :disabled="disabled('change_card')" @change="toggle('change_card')" /></label>
+				<label v-if="fields.observe?.writable" class="line" data-setting-path="observe">允许旁观<input type="checkbox" role="switch" :checked="read('observe')" :disabled="disabled('observe')" @change="toggle('observe')" /></label>
 			</template>
 			<template v-if="tab === '武将'">
 				<section v-for="group in groups" :key="group.title">

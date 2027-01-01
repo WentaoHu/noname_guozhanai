@@ -264,7 +264,7 @@ test("生产投影、传统缺省、合并样例与受控等待期应用", { ski
 	assert.deepEqual(base.settings.cardPack.toSorted(), ["extra", "standard"]);
 	includes(base.settings, { ...defaults, characterPack: base.settings.characterPack, cardPack: base.settings.cardPack });
 	const next = await profile({ choice_num: "8", viewnext: true, initshow_draw: "off", aozhan: false, zhulian: false,
-		change_card: true, choose_timeout: "10", zhinang_tricks: ["guohe"] });
+		change_card: true, choose_timeout: "10", zhinang_tricks: ["guohe"], observe: false });
 	const recreation = await profile({ banned: ["gz_caocao"], mount_combine: true });
 	const context = await runtime.browser.newContext();
 	const host = await createHost({ ...runtime, context, options, generation: 1, roomConfig: base });
@@ -275,9 +275,9 @@ test("生产投影、传统缺省、合并样例与受控等待期应用", { ski
 		await assert.rejects(host.start(), { code: "APPLY_FAILED", path: "appliedRevision" });
 		const actual = await context.pages()[0].evaluate(async () => {
 			const { lib, get } = await import("/noname.js");
-			return [lib.configOL.choice_num, lib.configOL.choose_timeout, get.zhinangs(false), get.is.mountCombined()];
+			return [lib.configOL.choice_num, lib.configOL.choose_timeout, get.zhinangs(false), get.is.mountCombined(), lib.configOL.observe];
 		});
-		assert.deepEqual(actual, ["8", "10", ["guohe"], false]);
+		assert.deepEqual(actual, ["8", "10", ["guohe"], false, false]);
 	} finally {
 		await host.dispose();
 		await context.close();

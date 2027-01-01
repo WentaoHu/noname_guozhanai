@@ -66,7 +66,6 @@ async function inspectEngine() {
 		player_number: "独立主机固定八席",
 		junzhu: "君主开关使用 guozhanPool.jun",
 		jinEx: "现役晋将没有旧版切换",
-		observe: "独立主机仅接收入座客机",
 		observe_handcard: "独立主机不开放旁观手牌",
 	};
 	for (const [key, definition] of Object.entries(lib.mode.guozhan.connect)) {
@@ -79,7 +78,7 @@ async function inspectEngine() {
 			writable, apply: writable ? (rebuild.has(path) ? "rebuild" : "waiting") : "disabled",
 			...(!writable && { reason: readOnly[path] }),
 		};
-		if (writable) defaults[path] = ol[path];
+		if (writable) defaults[path] = path === "observe" ? true : ol[path];
 	}
 	const lists = { characterPack: "characterPack", cardPack: "cardPack", banned: "characterIds", bannedcards: "cardIds", zhinang_tricks: "trickIds" };
 	for (const [path, catalog] of Object.entries(lists)) {

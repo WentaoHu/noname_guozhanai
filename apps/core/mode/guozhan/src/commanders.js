@@ -1031,10 +1031,14 @@ export const commanderSkills = {
 		async content(_event, trigger, player) {
 			const card = { name: "diaohulishan", isCard: true };
 			const actor = trigger.player;
+			// 选目标回调会在客机上执行，虚拟牌随事件传输。
 			const chosen = await player
-				.chooseTarget("八阵兵：是否视为使用【调虎离山】？", [1, 2], (_card, actor, target) => actor.canUse(get.event().scoreCard, target, false))
-				.set("scoreCard", card)
-				.set("ai", target => get.effect(target, get.event().scoreCard, get.player(), get.player()))
+				.chooseTarget("八阵兵：是否视为使用【调虎离山】？", [1, 2], (_card, source, target) => source.canUse(get.event().bazhenCard, target, false))
+				.set("bazhenCard", card)
+				.set("ai", target => {
+					const { player, bazhenCard } = get.event();
+					return get.effect(target, bazhenCard, player, player);
+				})
 				.forResult();
 			if (!chosen.bool || !actor?.isIn()) return;
 			const use = player.useCard(card, chosen.targets).set("skill", "gz_bazhen");

@@ -37,6 +37,7 @@ jobs:
           node tests/guozhan/online-skill-callbacks.mjs
           node tests/guozhan/online-ai-decisions.mjs
           node tests/guozhan/dedicated/online-tianxiang.mjs
+          node tests/guozhan/dedicated/online-bazhen.mjs
       - name: 并行验证联机界面与一局八人托管
         run: pnpm exec concurrently "node tests/guozhan/online.mjs --ui" "node tests/guozhan/online.mjs"
       - name: 验证竖屏出牌记录与崩溃现场复制
