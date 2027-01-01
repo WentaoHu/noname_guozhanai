@@ -49,7 +49,7 @@
 | [SKILL-01 全库技能 AI 语义审查](SKILL-01.md) | AI-02E、AI-07 | 逐项源码依据、决策缺口与复现优先级 | [已合并 #223](https://github.com/WentaoHu/noname_guozhanai/pull/223) |
 | [SKILL-02 按机制分批增强技能 AI](SKILL-02.md) | SKILL-01、AI-08、AI-09 | 同输入纠错、合理反例与批次台账 | [merged · 汇总 #273](https://github.com/WentaoHu/noname_guozhanai/pull/273) · [六批合并与阶段收尾](skill-review/batches.md#closeout) |
 | [SKILL-03 全池技能 AI 复核](SKILL-03.md) | SKILL-02、AI-10、AI-02D | 逐项复验、八人对照与退化归因 | [已合并 #289](https://github.com/WentaoHu/noname_guozhanai/pull/289) · [审计结果](skill-review/final.md) |
-| [SKILL-04 逐将与搭档的实战托管增强](SKILL-04.md) | SKILL-03 | 按维护 ID 记录已实现且验证的打法、真实选择和后续结算 | 进行中 · [首批吾彦、王濬](skill-review/skill04-wuyan-wangjun.md) |
+| [SKILL-04 逐将与搭档的实战托管增强](SKILL-04.md) | SKILL-03 | 按维护 ID 记录已实现且验证的打法、真实选择和后续结算 | 进行中 · [首批 #302](https://github.com/WentaoHu/noname_guozhanai/pull/302) · [吾彦、王濬验收](skill-review/skill04-wuyan-wangjun.md) |
 
 本线与公共 AI 主线并行，不增加 AI-08～11 或 ARCH-03 的前置。SKILL-01 覆盖全部技能，SKILL-02 仅改有证据的问题，SKILL-03 用行为证据复核全池。公共能力 PR 仍负责迁移其适用调用，AI-07B 仍按盲评证据决定是否启动。
 
