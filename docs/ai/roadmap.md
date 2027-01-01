@@ -104,8 +104,8 @@
 | 5 | [AI-18B 群伤、传导与中途改招](AI-14-strategy.md#ai-18b) | AI-18A | 真实敌我损益 | 待前置合入 |
 | 5 | [AI-18 爆发组合与战略牌](AI-14-strategy.md#ai-18) | AI-18B | 两批证据齐全 | B 批一并验收 |
 | 5 | [AI-19A 实体牌、印牌与移除成本](AI-14-strategy.md#ai-19a) | AI-14B | 合法选项与保留 | [进行中 #317](https://github.com/WentaoHu/noname_guozhanai/pull/317) |
-| 5 | [AI-19B 真实支付、翼从与后续救援](AI-14-strategy.md#ai-19b) | AI-19A | 实际槽位与后续状态 | 待前置合入 |
-| 5 | [AI-19 不可逆资源与统领印](AI-14-strategy.md#ai-19) | AI-19B | 两批证据齐全 | B 批一并验收 |
+| 5 | [AI-19B 真实支付、翼从与后续救援](AI-14-strategy.md#ai-19b) | AI-19A | 实际槽位与后续状态 | [进行中 #323](https://github.com/WentaoHu/noname_guozhanai/pull/323) |
+| 5 | [AI-19 不可逆资源与统领印](AI-14-strategy.md#ai-19) | AI-19B | 两批证据齐全 | [进行中 #323](https://github.com/WentaoHu/noname_guozhanai/pull/323) |
 | 5 | [AI-12G 双牌堆题库与 Loop 3.0](AI-14-strategy.md#ai-12g) | AI-12B、AI-12D、AI-12E、AI-12F、LOOP-01、AI-18、AI-19 | 3000 道开发题与独立复核 | 待前置合入 |
 | 5 | [AI-12H 八人配对验收](AI-14-strategy.md#ai-12h) | AI-12G、EVAL-02 | 配对区间与退化 | 待前置合入 |
 

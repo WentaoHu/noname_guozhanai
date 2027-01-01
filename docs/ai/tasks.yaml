@@ -494,8 +494,8 @@ tasks:
     depends_on: [AI-19A]
     migration: capability
     optional: false
-    status: planned
-    pr: null
+    status: in_progress
+    pr: 323
   - id: AI-19
     title: "不可逆资源与统领印"
     type: ai
@@ -504,8 +504,8 @@ tasks:
     depends_on: [AI-19B]
     migration: capability
     optional: false
-    status: planned
-    pr: null
+    status: in_progress
+    pr: 323
   - id: AI-12G
     title: "双牌堆题库与 Loop 3.0"
     type: evaluation

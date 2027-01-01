@@ -15,6 +15,7 @@ const { values } = parseArgs({
 		host: { type: "string", default: "127.0.0.1" },
 		existing: { type: "boolean" },
 		ui: { type: "boolean" },
+		"commander-payment": { type: "boolean" },
 		timeout: { type: "string", default: "900" },
 	},
 });
@@ -175,6 +176,7 @@ async function play(origin) {
 	assert.equal(result.room.guozhanPool.hanjinAdaptation, true);
 	// 只进本次创建的房间，即使现有大厅还有其他玩家。
 	const key = await host.evaluate(() => match.game.roomId);
+	if (values["commander-payment"]) result.room.key = key;
 	assert.ok(key, "缺少房间号");
 	await guest.waitForFunction(key => match.ui.rooms?.some(r => r.key === key), key);
 	await guest.evaluate(key => match.ui.rooms.find(r => r.key === key).click(), key);
@@ -183,6 +185,12 @@ async function play(origin) {
 	await guest.evaluate(observe, { name: "客机", lobby });
 	await host.waitForFunction(() => match.game.connectPlayers.filter(p => p.nickname).length === 2);
 	console.log("两人入座");
+	if (values["commander-payment"]) {
+		const { installPayment, verifyPayment } = await import("./online-commander.mjs");
+		await host.evaluate(installPayment);
+		await host.evaluate(() => match.ui.connectStartButton.click());
+		return verifyPayment(pages, reports);
+	}
 	await host.evaluate(() => match.ui.connectStartButton.click());
 	let lastEvent = 0;
 	let lastProgress = Date.now();
