@@ -11,7 +11,7 @@ import { closeClients, connect, join, select } from "./fixtures/clients.mjs";
 // PR #292, f5c9a8d8, sequences 43, 605, 1146-1152. Set up the draft and the
 // opening action only. Damage, the skill, its wire callback and AI are live.
 async function setupTable({ id, pair }) {
-	const { game, lib } = await import("/noname.js");
+	const { game, lib, ui } = await import("/noname.js");
 	lib.config.game_speed = "vvfast";
 	lib.configOL.guozhanPool = { factions: { han: false } };
 	const draft = game.chooseCharacterOL;
@@ -23,7 +23,8 @@ async function setupTable({ id, pair }) {
 			["gz_guanyu", "gz_zhangfei"], ["gz_caocao", "gz_zhenji"],
 			["gz_lvbu", "gz_diaochan"], ["gz_liubei", "gz_ganfuren"],
 			pair, ["gz_sunquan", "gz_ganning"],
-			pair[0] === "gz_xiahoudun" ? ["gz_xuhuang", "gz_caoren"] : ["gz_zhaoyun", "gz_zhurong"],
+			pair[0] === "gz_xiahoudun" ? ["gz_xuhuang", "gz_caoren"] :
+				pair[0] === "gz_zhanghe" ? ["gz_caopi", "gz_caoren"] : ["gz_zhaoyun", "gz_zhurong"],
 			["gz_simayi", "gz_dianwei"],
 		];
 		const draw = game.getCharacterChoice;
@@ -39,6 +40,21 @@ async function setupTable({ id, pair }) {
 				const source = order[6];
 				await victim.showCharacter(2, false);
 				await source.showCharacter(2, false);
+				if (victim.name1 === "gz_zhanghe") {
+					// 固定放逐的上一步选人，实际翻面、摸牌、弃牌和结算由技能完成。
+					await victim.loseToDiscardpile(victim.getCards("he"));
+					victim.hp = 1;
+					victim.update();
+					await victim.gain(["sha", "sha", "sha", "sha"].map(() => game.createCard("sha", "club", 5)), "gain2");
+					for (let i = 0; i < 2; i++) ui.cardPile.prepend(game.createCard("tao", "heart", 3));
+					const skill = game.createEvent("gz_fangzhu", false);
+					skill.player = source;
+					skill.targets = [victim];
+					skill.setContent(lib.skill.gz_fangzhu.content);
+					await skill;
+					window.settlement = { hand: victim.countCards("h"), hp: victim.hp, flipped: victim.isTurnedOver() };
+					return;
+				}
 				if (victim.name1 === "gz_xiahoudun") {
 					await victim.loseToDiscardpile(victim.getCards("he"));
 					const cards = Array.from({ length: victim.hp + 1 }, () => game.createCard("sha", "club", 5));
@@ -81,6 +97,12 @@ async function setupTable({ id, pair }) {
 }
 
 const scenarios = [
+	{
+		title: "曹丕放逐后客机组合四张牌保命",
+		pair: ["gz_zhanghe", "gz_zhangliao"],
+		parent: "gz_fangzhu",
+		settlement: { hand: 2, hp: 1, flipped: false },
+	},
 	{
 		title: "南蛮入侵触发副将小乔天香",
 		pair: ["gz_huanggai", "gz_xiaoqiao"],
@@ -162,7 +184,7 @@ async function play(t, scenario) {
 	await waitFor(() => page.evaluate(() => {
 		const { _status, ui } = ds;
 		if (!_status.imchoosing) return false;
-		if (["chooseCardTarget", "chooseTarget"].includes(_status.event.name)) return true;
+		if (["chooseCardTarget", "chooseTarget", "chooseToDiscard"].includes(_status.event.name)) return true;
 		if (_status.event.name === "chooseToRespond" || _status.event.type === "wuxie") ui.click.cancel();
 		return false;
 	}), "客机收到技能选择");
@@ -174,6 +196,7 @@ async function play(t, scenario) {
 		const state = {
 			online: game.online && game.me === event.player,
 			pair: [game.me.name1, game.me.name2],
+			kind: event.name,
 			parent: event._modparent?.name,
 			card: event.getTrigger()?.card?.name,
 			auto: _status.auto,
@@ -187,11 +210,13 @@ async function play(t, scenario) {
 	assert.deepEqual(request, {
 		online: true,
 		pair: scenario.pair,
+		kind: ({ gz_duanliang_draw_cost: "chooseTarget", gz_fangzhu: "chooseToDiscard" })[scenario.parent] ?? "chooseCardTarget",
 		parent: scenario.parent,
 		card: scenario.card,
 		auto: false,
 	});
 	const result = await waitFor(() => owner.evaluate(() => window.settlement), "房主收到客机选择并结算");
+	console.log("房主结算", result);
 	assert.deepEqual(result, scenario.settlement);
 	assert.ok(await page.evaluate(before => ds._status.auto && window.testSockets.get(ds.game.ws).sent.result > before, sent));
 	checkClients();
