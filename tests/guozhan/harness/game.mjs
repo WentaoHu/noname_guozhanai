@@ -83,6 +83,13 @@ export async function runScenario(event) {
 	try {
 		if (!scenario.deck.length) throw Error("请为场景提供有序牌堆");
 		await setup(event, scenario);
+		let router;
+		if (scenario.commonProbe) {
+			const { commonRouter } = await import("./common-router.mjs");
+			router = commonRouter(scenario.commonProbe);
+			router.start(game.players);
+			if (scenario.disabled) get.guozhanStrategyEnabled = () => false;
+		}
 		let registry;
 		if (scenario.shadowProbe) {
 			registry = testPolicies();
@@ -173,7 +180,7 @@ export async function runScenario(event) {
 			experimentCheck = { opening: report.opening, actionSequence: report.actionSequence, calls: report.calls, hand: actual.hand, deck: actual.deck };
 		}
 		if (decisions.length) throw Error("未消费决策 " + JSON.stringify(decisions));
-		window.report = { state: actual, ...(experimentCheck ? { experimentCheck } : {}) };
+		window.report = { state: actual, ...(router && { audit: router.snapshot(), final: seats.map(snapshot) }), ...(experimentCheck ? { experimentCheck } : {}) };
 	} catch (error) {
 		window.captureGuozhanException?.("scenario", error);
 		// A secondary snapshot failure must not obscure the original exception.

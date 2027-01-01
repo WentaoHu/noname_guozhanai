@@ -88,7 +88,7 @@ for (const row of scenarios.slice()) {
 
 export async function verify({ pressure, front, simplify, legacy, variant, reveal, harvest, store, immediate, shape, danger }) {
 	const { game, get, lib, _status } = await import("noname");
-	if (legacy) get.guozhanStrategyEnabled = (_, key) => key !== "AI-15";
+	if (legacy && !window.scenario?.commonProbe) get.guozhanStrategyEnabled = (_, key) => key !== "AI-15";
 	const [a,b,c,d] = game.players;
 	if (pressure) {
 		const armed = front ? b : game.players.at(-1);

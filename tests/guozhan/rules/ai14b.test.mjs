@@ -41,7 +41,7 @@ for (const row of scenarios.slice()) {
 
 export async function verify({ kind, print, blocked, legacy, early }) {
 	const { game, get, lib, _status } = await import("noname");
-	if (legacy) get.guozhanStrategyEnabled = (_, key) => key !== "AI-14B";
+	if (legacy && !window.scenario?.commonProbe) get.guozhanStrategyEnabled = (_, key) => key !== "AI-14B";
 	const [a,b,c,d] = game.players;
 	const check = (ok, detail) => { if (!ok) throw Error(JSON.stringify(detail)); };
 	if (kind === "chain") {

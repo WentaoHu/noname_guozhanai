@@ -1,3 +1,4 @@
+import { commonSources, serveCommon } from "./common-refs.mjs";
 import { focusModules } from "./paired-refs.mjs";
 import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -16,13 +17,14 @@ async function play(browser, fixture, config, modules) {
 	const errors = [], diagnostics = createDiagnostics(100);
 	const row = { ...fixture, errors };
 	const { deck, selected, adaptation, stage, strategy, compare, shadow, timeout } = config;
-	const experiment = { ...fixture, paired: true, policies: config.policies, stage, strategy, compare, shadow, trace: true };
+	const experiment = { ...fixture, paired: true, common: config.common, policies: config.policies, stage, strategy, compare, shadow, trace: true };
 	const page = await browser.newPage({ serviceWorkers: "block" });
 	async function run() {
 		page.on("pageerror", e => errors.push(e.message));
 		page.on("dialog", d => { errors.push(d.message()); void d.dismiss().catch(() => {}); });
 		await serveGuozhan(page, undefined, true, config.plannerClock);
-		for (const [id, body] of modules) {
+		if (config.common) await serveCommon(page, modules, origin);
+		else for (const [id, body] of modules) {
 			await page.route(origin + "/tests/" + id + ".mjs", route => route.fulfill({ contentType: "text/javascript", body }));
 		}
 		await installDiagnostics(page, diagnostics, message => errors.push(message));
@@ -33,7 +35,7 @@ async function play(browser, fixture, config, modules) {
 			localStorage.setItem("noname_0.9_loadtime", "60000");
 		});
 		await page.goto(origin + "/", { timeout: 60000 });
-		await page.evaluate(setupMatch, { observe: true, selected, deck, adaptation, experiment });
+		const reader = await page.evaluateHandle(setupMatch, { observe: true, selected, deck, adaptation, experiment });
 		await page.locator('#splash > div[link="guozhan"]').click({ timeout: 60000 });
 		let next = 0;
 		const ok = page.getByText("确定", { exact: true }).last();
@@ -53,12 +55,12 @@ async function play(browser, fixture, config, modules) {
 				});
 			}
 		}
-		const result = await page.evaluate(async () => {
+		const result = await page.evaluate(async read => {
 			await window.flushGuozhanDiagnostics();
-			const snapshot = window.readAIExperiment();
+			const snapshot = (read ?? window.readAIExperiment)();
 			return { ...snapshot, observations: window.readObservations(), revealDecisions: window.readReveals(), deck: window.readDeck(),
 				...(snapshot.ending && window.readPaired()) };
-		});
+		}, config.common ? reader : null);
 		Object.assign(row, result);
 		if (!row.seats) throw Error("Missing initial seats");
 		if (diagnostics.exceptionCount || errors.length) throw Error(diagnostics.exceptionStack ?? "Browser error");
@@ -82,7 +84,7 @@ async function play(browser, fixture, config, modules) {
 
 export async function runPaired(values, parallel) {
 	const { config, fixtures } = await pairedPlan(values, parallel);
-	const modules = focusModules(config);
+	const modules = config.common ? commonSources(config.policies) : focusModules(config);
 	const build = await experimentBuild();
 	if (!build.commit || build.commit !== build.buildCommit) throw Error("Run pnpm test:guozhan:prepare in this checkout");
 	const output = join("test-results", "guozhan", "paired-" + new Date().toISOString().replaceAll(":", "-"));
