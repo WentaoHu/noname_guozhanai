@@ -1,10 +1,10 @@
 # 国战测试指南
 
+[Common AI 两晚试跑与晨报复算](common-loop.md)
+
 [AI-02D 八人配对、Shadow、版本对照与离线重算](AI-02D.md)
 
 [AI-12 离线调参、独立留出与发布评估](AI-12.md)
-
-[Common AI 两晚试跑与晨报复算](common-loop.md)
 
 [ARCH-02B 检查矩阵、分组实测和回退](arch-02b-results.md)
 
