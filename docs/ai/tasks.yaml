@@ -454,8 +454,8 @@ tasks:
     depends_on: [AI-17]
     migration: capability
     optional: false
-    status: planned
-    pr: null
+    status: in_progress
+    pr: 330
   - id: AI-18B
     title: "群伤、传导与中途改招"
     type: ai
