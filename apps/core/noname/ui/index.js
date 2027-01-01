@@ -385,6 +385,11 @@ export class UI {
 		if (ui._updatexr) {
 			clearTimeout(ui._updatexr);
 		}
+		// 等待房间的按钮和座位共用缩放，随旋转一起更新。
+		if (ui.connectStartBar?.isConnected && ui.connectStartButton?.isConnected) {
+			ui.updatex();
+			return;
+		}
 		ui._updatexr = setTimeout(ui.updatex, 500);
 	}
 	updatejm(player, nodes, start, inv) {
