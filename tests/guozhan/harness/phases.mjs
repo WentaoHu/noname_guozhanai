@@ -77,6 +77,9 @@ export async function execute({ type, player: seat, probeIndex, turn = seat, pha
 	} else if (type === "balance") {
 		const { verify } = await import("../rules/ai15.test.mjs");
 		await verify(probeIndex);
+	} else if (type === "commanderDecision") {
+		const { verify } = await import("../rules/ai19.test.mjs");
+		await verify(probeIndex);
 	} else if (type === "teamRescue") {
 		const { verify } = await import("../rules/ai14b.test.mjs");
 		await verify(probeIndex);

@@ -478,9 +478,10 @@ function paymentOptions(player, card, used) {
 // Compare all legal source / slot pairs for this exact card. The printed
 // and recruited limits are independent. A spent recruit leaves a soldier.
 function paymentPlans(player, options, immediate = 0) {
+	const printing = get.guozhanStrategyEnabled?.(player, "AI-19A") !== false;
 	const view = followerView(player, player);
 	const generals = get.guozhanView(player, player);
-	const losses = generals.map((general, slot) => generalLoss(player, player, slot, general));
+	const losses = generals.map((general, slot) => generalLoss(player, player, slot, general, printing));
 	return options.flatMap(option => removableSlots(player, option.general).map(slot => {
 		const { entry } = option;
 		const gain = available(entry, "recruited")
@@ -488,7 +489,7 @@ function paymentPlans(player, options, immediate = 0) {
 			: 0;
 		const loss = losses[slot];
 		const score = printValue(immediate, gain, loss, entry.unique);
-		return { option, slot, score, loss };
+		return { option, slot, score, loss, gain };
 	}));
 }
 
@@ -556,6 +557,32 @@ function publicCounterspell(target) {
 		}));
 }
 
+// A real peach can replace prevention only in a narrow, single-hit
+// window. Never rely on a different seat, an unknown card or a virtual save.
+// _save rechecks both legality and intent after damage.
+function preferPeach(event, player, ally, options) {
+	if (player === ally || ally.guozhanSeatOwner !== "bot" || !player.isFriendOf(ally)
+		|| player.hp <= 1 || ally.hp !== 1 || ally.hujia || _status._aozhan
+		|| event.info_map.card.name !== "juedou" || event.info_map.targets?.length !== 1
+		|| get.guozhanStrategyEnabled?.(player, "AI-14B") === false) return false;
+	const use = event.getParent("useCard");
+	if (!use || use.card !== event.info_map.card || use.player?.hasSkill("gz_luoyi_buff") || use.baseDamage > 1 || use.extraDamage > 0
+		|| use.customArgs?.[ally.playerid]?.extraDamage > 0 || use.customArgs?.default?.extraDamage > 0) return false;
+	const peaches = player.getCards("hs", card => get.name(card, player) === "tao"
+		&& lib.filter.cardSavable(card, player, ally)
+		&& game.checkMod(card, player, ally, "unchanged", "playerEnabled", player) !== false
+		&& game.checkMod(card, player, ally, "unchanged", "targetEnabled", ally) !== false);
+	if (!peaches.length) return false;
+	const plans = paymentPlans(player, options);
+	// Compare the cheapest net sacrifice to one replaceable card. A cheap
+	// slot with a valuable follower can still be better than using a peach.
+	const cost = Math.min(...plans.map(plan => -plan.score));
+	const defer = Number.isFinite(cost) && cost > 3;
+	get.guozhanRecordPrint?.(player, { version: "AI-19A", cost, defer, peaches: peaches.length,
+		plans: plans.map(({ slot, loss, gain, score }) => ({ slot, loss, gain, score })) });
+	return defer;
+}
+
 function wantsToPrint(event, player, link) {
 	const [, , name, nature, ranged] = link;
 	if (!event || player.countCards("hs", card => get.name(card, player) === name && event.filterCard(card, player, event))) return false;
@@ -572,7 +599,14 @@ function wantsToPrint(event, player, link) {
 			if (!ally || !isAlly(player, ally)) return false;
 			if (protectReserve(player, ally, options.flatMap(o => removableSlots(player, o.general)))) return false;
 			const saves = ally === player ? unspentSaves(player) : 0;
-			return ally.hp + (ally.hujia || 0) + saves <= 1 && get.effect(ally, incoming, source, player) < 0;
+			if (!(ally.hp + (ally.hujia || 0) + saves <= 1 && get.effect(ally, incoming, source, player) < 0)) return false;
+			if (get.guozhanStrategyEnabled?.(player, "AI-19A") === false) return true;
+			try {
+				return !preferPeach(event, player, ally, options);
+			} catch (error) {
+				get.guozhanRecordPrint?.(player, { version: "AI-19A", fallback: error.message });
+				return true;
+			}
 		});
 	}
 	if (name === "shan" || event.type === "respondSha") {
