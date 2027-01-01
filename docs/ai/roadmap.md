@@ -89,7 +89,7 @@
 | 4 | [AI-12E 参数有效性与实验预算](AI-12E-budget.md) | AI-12C、AI-12 | 决策分歧、配对精度、标注缺口与预算建议 | [已合并 #296](https://github.com/WentaoHu/noname_guozhanai/pull/296) |
 | 4 | [AI-12F V2.2 实验基线与五轮复算](AI-14-strategy.md#ai-12f) | AI-12 | 1000 道开发题、34 项参数、独立复算 | [进行中 #309](https://github.com/WentaoHu/noname_guozhanai/pull/309) |
 | 5 | [AI-14 战场局势评估](AI-14-strategy.md#ai-14) | AI-07、AI-09 | 强弱排序、减员受益方及真实选人 | 计划第 1 批 |
-| 5 | [AI-14B 团队核心与救援取舍](AI-14-strategy.md#ai-14b) | AI-14、AI-05 | 救人与放弃的团队差值、供牌与输出联动、过度救援和漏救 | 计划第 2 批 |
+| 5 | [AI-14B 团队核心与救援取舍（真人队友濒死优先）](AI-14-strategy.md#ai-14b) | AI-14、AI-05 | 真人队友濒死优先救。AI 队友比较救援代价、核心输出和供牌协同 | 计划第 2 批 |
 | 5 | [AI-15 动态制衡与临时合作](AI-14-strategy.md#ai-15) | AI-14B | 救弱、放弃击杀、确定收尾和反例 | 计划第 3 批 |
 | 5 | [AI-16 战略意图与切换](AI-14-strategy.md#ai-16) | AI-15 | 出牌和响应共享判断，局势变化能转向 | 计划第 4 批 |
 | 5 | [AI-17 跨回合资源规划](AI-14-strategy.md#ai-17) | AI-16、AI-10 | 出牌、留牌与弃牌的后续价值 | 计划第 5 批 |

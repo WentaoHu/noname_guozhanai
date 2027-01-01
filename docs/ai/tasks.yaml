@@ -335,7 +335,7 @@ tasks:
     status: planned
     pr: null
   - id: AI-14B
-    title: "团队核心与救援取舍"
+    title: "团队核心与救援取舍（真人队友濒死优先）"
     type: ai
     phase: 5
     doc: AI-14-strategy.md
