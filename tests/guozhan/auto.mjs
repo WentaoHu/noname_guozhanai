@@ -57,6 +57,7 @@ if (values.observe && (!selected || !experiment || values.seed === undefined || 
 	throw Error("--observe 需要显式分包、固定种子、单牌堆和单策略");
 }
 const output = join("test-results", "guozhan", new Date().toISOString().replaceAll(":", "-"));
+console.log(output);
 await mkdir(output, { recursive: true });
 const build = experiment ? await experimentBuild() : null;
 if (experiment) console.log("[AI experiment] seed=" + experiment.seed + " / " + experiment.strategy + (experiment.compare ? " vs " + experiment.compare : ""));
@@ -102,6 +103,10 @@ async function play(browser, index, adaptation, deck) {
 	try {
 		await session.send("Debugger.enable");
 		await serveGuozhan(page, undefined, Boolean(experimentOptions));
+		// The splash checks Pages on startup. Keep observed games offline and
+		// pin that UI-only request to the same build as the game under test.
+		if (values.observe) await page.route("https://wentaohu.github.io/noname_guozhanai/build-version.json", route =>
+			route.fulfill({ path: "dist/web/build-version.json", headers: { "access-control-allow-origin": origin } }));
 		await page.exposeFunction("savePlay", (key, entry) => {
 			if (key === "gameLog" || key === "cardHistory") report[key].push(entry);
 		});
