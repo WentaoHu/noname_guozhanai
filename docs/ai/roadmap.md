@@ -1,6 +1,6 @@
 # 汉晋国战 AI 升级路线图
 
-**V2.3 进入收官，见[三线程交接](#wave)。** 以下保留早期分阶段目标。第一阶段只做 AI-01、AI-01B、AI-02、AI-03、AI-02B 和 AI-04。能比较选将与出牌、能复现问题后就实机试玩。多人实验按后续任务需要增加，八人局胜率分析不阻塞前两阶段。
+**V2.3 功能冻结，进入试玩。见[收官记录](#wave)。** 以下保留早期分阶段目标。第一阶段只做 AI-01、AI-01B、AI-02、AI-03、AI-02B 和 AI-04。能比较选将与出牌、能复现问题后就实机试玩。多人实验按后续任务需要增加，八人局胜率分析不阻塞前两阶段。
 
 [任务依赖清单](tasks.yaml) · [共享架构](architecture.md) · [分阶段验收协议](benchmark.md) · [国战测试指南](../test/README.md)
 
@@ -107,20 +107,20 @@
 | 5 | [AI-19A 实体牌、印牌与移除成本](AI-14-strategy.md#ai-19a) | AI-14B | 合法选项与保留 | 已合并 [#317](https://github.com/WentaoHu/noname_guozhanai/pull/317) |
 | 5 | [AI-19B 真实支付、翼从与后续救援](AI-14-strategy.md#ai-19b) | AI-19A | 实际槽位与后续状态 | 已合并 [#323](https://github.com/WentaoHu/noname_guozhanai/pull/323) |
 | 5 | [AI-19 不可逆资源与统领印](AI-14-strategy.md#ai-19) | AI-19B | 两批证据齐全 | 已合并 [#323](https://github.com/WentaoHu/noname_guozhanai/pull/323) |
-| 5 | [PERF-01 100 ms 规划预算与超时回退](AI-14-strategy.md#perf-01) | AI-18、AI-19 | 冷启动及超时后真实动作 | 本轮可启动 |
-| 5 | [PACE-01 电脑出牌节奏、中央文字条与自动化极速](AI-14-strategy.md#pace-01) | 无 | 人能跟上连招，自动化零新增等待 | [#336](https://github.com/WentaoHu/noname_guozhanai/pull/336) 验收中 · [记录](../test/PACE-01.md) |
-| 5 | [EVAL-03 B2 策略登记与先导复核](AI-14-strategy.md#eval-03) | EVAL-02、AI-18、AI-19 | 按席隔离、同版复现与盲评 | 本轮可启动 |
+| 5 | [PERF-01 100 ms 规划预算与超时回退](AI-14-strategy.md#perf-01) | AI-18、AI-19 | 冷启动及超时后真实动作 | 已合并 [#338](https://github.com/WentaoHu/noname_guozhanai/pull/338) · [记录](PERF-01-results.md) |
+| 5 | [PACE-01 电脑出牌节奏、中央文字条与自动化极速](AI-14-strategy.md#pace-01) | 无 | 人能跟上连招，自动化零新增等待 | 已合并 [#336](https://github.com/WentaoHu/noname_guozhanai/pull/336) · [记录](../test/PACE-01.md) |
+| 5 | [EVAL-03 B2 策略登记与先导复核](AI-14-strategy.md#eval-03) | EVAL-02、AI-18、AI-19 | 按席隔离、同版复现与盲评 | 已合并 [#337](https://github.com/WentaoHu/noname_guozhanai/pull/337) · [记录](../test/EVAL-03.md) |
 | 6 | [BANK-01 多方局势与救援题](AI-14-strategy.md#bank-01) | AI-16、AI-19、LOOP-01 | 1000 道可达题，含救援 100 和跨势力出桃 80 | V2.4 再启动 |
 | 6 | [BANK-02 组合与不可逆资源题](AI-14-strategy.md#bank-02) | AI-18、AI-19、LOOP-01 | 蓄爆 500、统领与限定技 500 | V2.4 再启动 |
 | 6 | [AI-12G 双牌堆题库与 Loop 3.0](AI-14-strategy.md#ai-12g) | AI-12B、AI-12D、AI-12E、AI-12F、LOOP-01、AI-18、AI-19、BANK-01、BANK-02 | 3000 道开发题与独立复核 | V2.4 合卷与调参 |
 | 6 | [AI-12H 八人配对验收](AI-14-strategy.md#ai-12h) | AI-12G、EVAL-02、EVAL-03、PERF-01 | 配对区间与退化 | V2.4 待前置合入 |
 
 <a id="wave"></a>
-## V2.3 收官与三线程安排
+## V2.3 收官与试玩
 
 以 main `ec4b86a81` 为集成快照。#315～333 已合并。[集成验收](V23-integration.md)分列动作、耗时与未决问题。AI-16～19 已有生产入口，[公共支援](skill-review/common-support.md)覆盖仁德、驰援与救援顺序。后续优先让玩家看清每一步，并减少规划超时造成的错误出牌。暂不新增正式权重。
 
-- [#333 双堆先导](../test/A0-B1-results.md)的 352 局只比较历史 A0/B1，四组均未决。旧宿主有版本保护，当前集成版要另登记 B2。禁止绕过校验或将先导当作 AI-12H。
+- [#333 双堆先导](../test/A0-B1-results.md)的 352 局只比较历史 A0/B1，四组均未决。旧宿主有版本保护，集成版另登记 B2。禁止绕过校验或将先导当作 AI-12H。
 - [Loop 3.0 工具](../test/loop3.md)由 [#319](https://github.com/WentaoHu/noname_guozhanai/pull/319)、[#321](https://github.com/WentaoHu/noname_guozhanai/pull/321)、[#322](https://github.com/WentaoHu/noname_guozhanai/pull/322)、[#324](https://github.com/WentaoHu/noname_guozhanai/pull/324)、[#325](https://github.com/WentaoHu/noname_guozhanai/pull/325)、[#328](https://github.com/WentaoHu/noname_guozhanai/pull/328)、[#329](https://github.com/WentaoHu/noname_guozhanai/pull/329) 交付。1000 道旧题中汉晋可配 558 道，2000 个新编号仍是预留位。40 个因素有定向动作证据，尚无正式采用结论。
 
 ### 真人对局与自动化
@@ -136,9 +136,9 @@
 | ② PACE-01 | 现有速度设置、中央文字条、展示等待、自动化极速入口 | 交付单机和联机节奏及零新增等待证据 |
 | ③ EVAL-03 | 配对宿主、策略登记、漂移审计与先导 | 两项生产改动合入后复核最终宿主，保留证据供 V2.4 使用 |
 
-[三条开发指令](AI-14-strategy.md#prompts)可并行启动。基于 #334 合入后的 main `256b3560e`，每线优先一个 PR。建议先合 PERF-01 和 PACE-01，再在最终版本复跑 EVAL-03。含排期与集成预计 4～6 个 PR。Cloud 各阶段串行、并发 5，同实例全量验收互斥。
+三条线以 #337 合入为交接点。保留[原任务指令](AI-14-strategy.md#prompts)供复核，勿重复启动。收官版本只修复阻塞试玩的问题。遇到卡局、规则错误、信息泄漏或可复现的关键退化，先修复或回退，再单独评估发布。
 
-**停止条件**　构建和相关回归通过，核实超时回退、竖屏开关、联机响应与自动化零新增等待。按预定样本完成两堆先导，记录漂移、退化及未验项。卡局、规则错误、信息泄漏和可复现的关键退化必须修复或回退。样本不足就标未决，不追跑胜率。集成验收后冻结功能，交付试玩，另行决定发布。不自动合并。
+集成回归 AI-10、17、18 共 69/71。AI-17 响应和弃牌动作正确但回调 p95 超过 5 ms，单独复测通过，整组性能仍未达标。普通与汉晋的 B1/B2 小样只用于诊断，胜率未决。试玩优先反馈低端机卡顿、出牌节奏、联机响应和异常选牌，保留局面、牌堆与操作顺序。
 
 ### V2.4 题库、大规模调参与正式配对
 
