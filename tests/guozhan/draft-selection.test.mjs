@@ -20,6 +20,13 @@ const adapter = "data:text/javascript," + encodeURIComponent(`
 	export const _status = { guozhanActiveFactions: ["wei", "shu", "wu", "qun", "han"] };
 `);
 const hook = registerHooks({ resolve(specifier, context, next) {
+	// The browser bundler exposes this CommonJS member as a named export.
+	// Node needs the default export. Resolve from core so pnpm finds its dependency.
+	if (specifier === "crypto-js" && context.parentURL === new URL("noname/library/cache/cacheContext.js", core).href) {
+		const { url } = next(specifier, context);
+		const source = `import crypto from ${JSON.stringify(url)}; export const MD5 = crypto.MD5;`;
+		return { url: "data:text/javascript," + encodeURIComponent(source), shortCircuit: true };
+	}
 	if (specifier === "noname" && (context.parentURL?.startsWith(mode.href) || context.parentURL === characterClass)) return { url: adapter, shortCircuit: true };
 	return next(specifier, context);
 } });
