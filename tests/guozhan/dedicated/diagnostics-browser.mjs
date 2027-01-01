@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join as pathJoin } from "node:path";
+import { createRoomConfig } from "../../../packages/dedicated-server/config/index.mjs";
+import { openConfigProbe } from "../../../packages/dedicated-server/config/probe.mjs";
 import { createHost } from "../../../packages/dedicated-server/host/index.mjs";
 import { startRuntime } from "../../../packages/dedicated-server/runtime/index.mjs";
 import { importMatchReplay } from "../../../apps/core/noname/util/matchReplay.js";
@@ -21,7 +23,19 @@ try {
 		newPage: options => runtime.browser.newPage({ ...options, isMobile: true, viewport: { width: 390, height: 844 } }),
 	};
 	const context = await runtime.browser.newContext();
-	host = await createHost({ ...runtime, context, options, generation: 1, signal });
+	const configPath = pathJoin(directory, "profile.json");
+	await writeFile(configPath, JSON.stringify({
+		schemaVersion: 1, profileId: "default", revision: 1, settings: { choice_num: "5" },
+	}));
+	const probe = await openConfigProbe(runtime);
+	const profile = createRoomConfig({
+		projection: probe.projection,
+		preflight: probe.preflight,
+		configPath,
+	});
+	const roomConfig = await profile.read().finally(() => probe.close());
+	host = await createHost({ ...runtime, context, options, generation: 1, signal, roomConfig });
+	assert.equal(host.appliedRevision, roomConfig.revision);
 	const endpoint = { origin: runtime.origin, lobby: runtime.lobby };
 	const viewer = await connect(scope, endpoint, "知己知彼使用者");
 	const viewerId = await join(viewer, host.roomId);
@@ -75,6 +89,7 @@ try {
 		if (probe && data.filter(row => row.type === "hand-observation" && row.checkpoint === probe.checkpoint).length === 2) return probe;
 	}, "录像和双客机手牌对照实时写入", 5000, signal);
 	const live = await rows();
+	assert.equal(live.find(row => row.type === "settings")?.config.choice_num, "5");
 	assert.ok(live.some(row => row.type === "replay" && row.entry.type === "init"));
 	assert.ok(live.some(row => row.type === "opening" && row.players.length === 8));
 	assert.ok(live.some(row => row.type === "deck" && row.order.length));

@@ -1,3 +1,4 @@
+import { applicationError } from "../config/room.mjs";
 import { clearImmediate, setImmediate } from "node:timers";
 import timers from "node:timers/promises";
 
@@ -9,8 +10,11 @@ function allHumansDeadAndLeft(seats, humans) {
 		humans.every(p => seats.has(p.seatId) && p.dead === true && p.left === true);
 }
 
-async function play({ host, generation, target, signal, emit, snapshots }) {
+async function play({ host, generation, target, signal, emit, snapshots, roomConfig }) {
 	const room = { generation, roomId: host.roomId };
+	const version = roomConfig && {
+		revision: roomConfig.revision, appliedRevision: host.appliedRevision, temporaryPaths: roomConfig.temporaryPaths,
+	};
 	let joined;
 	let seats;
 	let eligible = false;
@@ -38,7 +42,7 @@ async function play({ host, generation, target, signal, emit, snapshots }) {
 				const present = new Set(humans.filter(p => !p.left && p.seatId != null).map(p => p.seatId));
 				if (joined !== present.size) {
 					joined = present.size;
-					emit({ ...room, type: "waiting", joined, target });
+					emit({ ...room, ...version, type: "waiting", joined, target });
 				}
 				if (joined !== target || signal.aborted || !(await host.start())) continue;
 				signal.throwIfAborted();
@@ -73,21 +77,24 @@ async function releaseRound(host, context, snapshots) {
 	}
 }
 
-async function runRound({ runtime, options, createHost, signal, emit }, generation) {
+async function runRound({ runtime, options, createHost, signal, emit, profile }, generation) {
 	const { browser, origin, lobby, diagnostics, build } = runtime;
 	let context, host, snapshots, onAbort;
 	try {
+		const roomConfig = profile ? await profile.read() : undefined;
+		signal.throwIfAborted();
 		context = await browser.newContext();
 		signal.throwIfAborted();
-		host = await createHost({ context, origin, lobby, options, generation, signal, ...(diagnostics && { diagnostics, build }) });
+		host = await createHost({ context, origin, lobby, options, generation, signal, ...(roomConfig && { roomConfig }), ...(diagnostics && { diagnostics, build }) });
 		signal.throwIfAborted();
+		if (roomConfig && host.appliedRevision !== roomConfig.revision) throw applicationError(roomConfig, "appliedRevision");
 		snapshots = host.snapshots[Symbol.asyncIterator]();
 		const stopped = new Promise(resolve => {
 			onAbort = () => resolve();
 			signal.addEventListener("abort", onAbort, { once: true });
 		});
 		const reason = await Promise.race([
-			play({ host, generation, target: options.humans ?? 2, signal, emit, snapshots }),
+			play({ host, generation, target: options.humans ?? 2, signal, emit, snapshots, roomConfig }),
 			stopped,
 		]);
 		if (signal.aborted) return;
@@ -112,6 +119,7 @@ export async function runSessions(config) {
 			failures = 0;
 			continue;
 		}
+		if (failure.cause?.code && failure.cause.path) throw failure.cause;
 		const wait = retryDelays[failures++];
 		const message = "第 " + generation + " 局主机异常中断";
 		if (!wait) throw Error(message + "，连续重试失败", failure);

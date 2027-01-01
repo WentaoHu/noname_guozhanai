@@ -98,41 +98,7 @@ export const start = async (event, trigger, player) => {
 
 		// 向其他玩家广播当前模式
 		broadcastAll(
-			(mode, separatism) => {
-				_status.mode = mode;
-				if (separatism) {
-					// @ts-expect-error 祖宗之法就是这么写的
-					_status.separatism = true;
-				}
-				// @ts-expect-error 祖宗之法就是这么写的
-				const pack = lib.characterPack.mode_guozhan;
-				if (mode == "hanjin" || mode == "hanjin_shibei") delete lib.translate.shuiyanqijunx_info_guozhan;
-				if (mode == "yingbian") {
-					delete lib.translate.shuiyanqijunx_info_guozhan;
-					// @ts-expect-error 祖宗之法就是这么写的
-					const pack2 = lib.yingbian_guozhan;
-					for (const i in pack2) {
-						pack[i] = pack2[i];
-					}
-				}
-				for (let i = 0; i < game.players.length; ++i) {
-					game.players[i].node.name.hide();
-					game.players[i].node.name2.hide();
-				}
-				for (const character in pack) {
-					game.registerGuozhanCharacter(character, pack[character]);
-				}
-				const shenInGuozhan = _status.connectMode ? lib.configOL.shenInGuozhan : get.config("shenInGuozhan");
-				for (const character in lib.character) {
-					if (shenInGuozhan && lib.selectGroup.includes(lib.character[character][1])) {
-						continue;
-					}
-					if (lib.character[character].groupInGuozhan) {
-						lib.character[character].group = lib.character[character].groupInGuozhan;
-					}
-				}
-				//lib.characterReplace={};
-			},
+			registerOnlineRound,
 			_status.mode,
 			// @ts-expect-error 祖宗之法就是这么写的
 			_status.separatism
@@ -275,6 +241,58 @@ function updateGuozhanSeatLabels(firstPlayer, assignNames = false) {
 	}
 }
 
+// Also used by the dedicated host's isolated preflight page.
+export function registerOnlineRound(mode, separatism) {
+	_status.mode = mode;
+	if (separatism) {
+		// @ts-expect-error 祖宗之法就是这么写的
+		_status.separatism = true;
+	}
+	// @ts-expect-error 祖宗之法就是这么写的
+	const pack = lib.characterPack.mode_guozhan;
+	if (mode == "hanjin" || mode == "hanjin_shibei") delete lib.translate.shuiyanqijunx_info_guozhan;
+	if (mode == "yingbian") {
+		delete lib.translate.shuiyanqijunx_info_guozhan;
+		// @ts-expect-error 祖宗之法就是这么写的
+		const pack2 = lib.yingbian_guozhan;
+		for (const i in pack2) {
+			pack[i] = pack2[i];
+		}
+	}
+	for (let i = 0; i < game.players.length; ++i) {
+		game.players[i].node.name.hide();
+		game.players[i].node.name2.hide();
+	}
+	for (const character in pack) {
+		game.registerGuozhanCharacter(character, pack[character]);
+	}
+	const shenInGuozhan = _status.connectMode ? lib.configOL.shenInGuozhan : get.config("shenInGuozhan");
+	for (const character in lib.character) {
+		if (shenInGuozhan && lib.selectGroup.includes(lib.character[character][1])) {
+			continue;
+		}
+		if (lib.character[character].groupInGuozhan) {
+			lib.character[character].group = lib.character[character].groupInGuozhan;
+		}
+	}
+}
+
+export function guozhanRoundFactions(names, count) {
+	const factions = guozhanFactions.filter(group => get.guozhanActiveFactions().includes(group)
+		&& names.some(name => guozhanCharacterFactions(lib.character[name]).includes(group)));
+	const canDeal = (groups, pool = names, seats = count) => get.guozhanReservePairs(pool, seats, groups).length === seats;
+	const candidates = [];
+	if (factions.length > 4) {
+		for (let mask = 0; mask < 1 << factions.length; mask++) {
+			const groups = factions.filter((_, index) => mask & (1 << index));
+			if (groups.length === 4 && canDeal(groups)) candidates.push(groups);
+		}
+	} else if (canDeal(factions)) {
+		candidates.push(factions);
+	}
+	return { factions, candidates, canDeal };
+}
+
 async function prepareGuozhanPool(count) {
 	delete _status.guozhanPoolSettings;
 	delete _status.guozhanActiveFactions;
@@ -282,24 +300,15 @@ async function prepareGuozhanPool(count) {
 	delete _status.guozhanYexinjiaPool;
 	_status.guozhanPoolSettings = get.guozhanPoolSettings();
 	const names = get.guozhanPrepareChoicePool(get.guozhanEnabledCharacters());
-	const factions = guozhanFactions.filter(group => get.guozhanActiveFactions().includes(group)
-		&& names.some(name => guozhanCharacterFactions(lib.character[name]).includes(group)));
-	let active = factions;
+	const { factions, candidates, canDeal } = guozhanRoundFactions(names, count);
 	const chosen = _status.connectMode ? [] : lib.config.continue_name || [];
-	const canDeal = (groups, pool = names, seats = count) => get.guozhanReservePairs(pool, seats, groups).length === seats;
 	const canReuse = groups => chosen.length === 2 && chosen.every(name => names.includes(name) && guozhanCharacterFactions(lib.character[name])
 		.some(group => !guozhanFactions.includes(group) || groups.includes(group)))
 		&& canDeal(groups, names.filter(name => !chosen.includes(name)), count - 1);
-
-	if (factions.length > 4) {
-		const candidates = [];
-		for (let mask = 0; mask < 1 << factions.length; mask++) {
-			const groups = factions.filter((_, index) => mask & (1 << index));
-			if (groups.length === 4 && canDeal(groups)) candidates.push(groups);
-		}
-		active = candidates.filter(canReuse).randomGet() || candidates.randomGet();
-	}
-	if (!active || !canDeal(active)) {
+	const active = factions.length > 4
+		? candidates.filter(canReuse).randomGet() || candidates.randomGet()
+		: candidates[0];
+	if (!active) {
 		const message = "当前将池不足以为每位玩家分配两名可搭配的武将，请开启更多势力或扩展，或减少游戏人数。";
 		game.broadcastAll(message => {
 			ui.create.dialog(message);

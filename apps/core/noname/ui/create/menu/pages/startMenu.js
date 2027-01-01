@@ -2,7 +2,7 @@ import { menuContainer, popupContainer, updateActive, setUpdateActive, updateAct
 import { ui, game, get, ai, lib, _status } from "noname";
 import { readGuozhanPoolSettings } from "../../../../../mode/guozhan/src/pool.js";
 
-export const startMenu = function (connectMenu) {
+export const startMenu = function (connectMenu, settings = undefined) {
 	/**
 	 * 由于联机模式会创建第二个菜单，所以需要缓存一下可变的变量
 	 */
@@ -12,13 +12,13 @@ export const startMenu = function (connectMenu) {
 	const cacheMenuxpages = menuxpages;
 	/** @type { HTMLDivElement } */
 	// @ts-expect-error ignore
-	var start = cacheMenuxpages.shift();
+	var start = settings?.page ?? cacheMenuxpages.shift();
 	var rightPane = start.lastChild;
-	start.classList.add("menu-start-page");
-	const actions = ui.create.div(".menu-start-actions", start);
+	if (!settings) start.classList.add("menu-start-page");
+	const actions = !settings && ui.create.div(".menu-start-actions", start);
 
 	/** 启动按钮 */
-	let startButton = ui.create.div(".menubutton.menu-start-button.highlight", connectMenu ? "创建房间" : "启动", actions, function () {
+	let startButton = !settings && ui.create.div(".menubutton.menu-start-button.highlight", connectMenu ? "创建房间" : "启动", actions, function () {
 		if (this.animating || this.classList.contains("dim")) {
 			return;
 		}
@@ -128,7 +128,7 @@ export const startMenu = function (connectMenu) {
 			this._initLink();
 			rightPane.appendChild(this.link);
 		}
-		if (connectMenu) {
+		if (connectMenu && !settings) {
 			if (updateActive) {
 				updateActive();
 			}
@@ -157,7 +157,9 @@ export const startMenu = function (connectMenu) {
 				}
 			}
 		};
-		if (connectMenu) {
+		if (settings) {
+			node.classList.add("active");
+		} else if (connectMenu) {
 			menuUpdates.push(updateConnectDisplayMap);
 			if (mode == lib.config.connect_mode) {
 				node.classList.add("active");
@@ -172,9 +174,10 @@ export const startMenu = function (connectMenu) {
 			//“更多”下的内容
 			var map = {};
 			var infoconfig = connectMenu ? info.connect : info.config;
+			if (settings && infoconfig) infoconfig = { ...infoconfig };
 			if (infoconfig) {
 				var hiddenNodes = [];
-				var config = lib.config.mode_config[mode] || {};
+				var config = !settings && (lib.config.mode_config[mode] || {});
 				if (connectMenu) {
 					infoconfig.connect_choose_timeout = {
 						name: "出牌时限",
@@ -206,6 +209,13 @@ export const startMenu = function (connectMenu) {
 					};
 				}
 				for (var j in infoconfig) {
+					if (settings) {
+						const path = j.slice(8);
+						if (j.startsWith("connect_") && settings.supports(path)) {
+							page.appendChild(settings.control({ name: infoconfig[j].name, item: infoconfig[j].item }, path));
+						}
+						continue;
+					}
 					if (j === "update" || (mode === "guozhan" && (j === "junzhu" || j === "connect_junzhu"))) {
 						continue;
 					}
@@ -332,14 +342,14 @@ export const startMenu = function (connectMenu) {
 						hidemode.classList.add("auto-hide");
 					}
 				}
-				if (infoconfig.update) {
+				if (!settings && infoconfig.update) {
 					infoconfig.update(config, map);
 					node.update = function () {
 						infoconfig.update(config, map);
 					};
 				}
 			}
-			if (connectMenu) {
+			if (connectMenu && !settings) {
 				connectDisplayMap.connect_player_number = map.connect_player_number;
 				connectDisplayMap.connect_versus_mode = map.connect_versus_mode;
 				updateConnectDisplayMap();
@@ -350,12 +360,14 @@ export const startMenu = function (connectMenu) {
 		}
 		return node;
 	};
-	var modeorder = lib.config.modeorder || [];
-	for (var i in lib.mode) {
-		modeorder.add(i);
+	var modeorder = settings ? ["guozhan"] : (lib.config.modeorder || []);
+	if (!settings) {
+		for (var i in lib.mode) {
+			modeorder.add(i);
+		}
 	}
 	for (var i = 0; i < modeorder.length; i++) {
-		if (connectMenu) {
+		if (connectMenu && !settings) {
 			if (!lib.mode[modeorder[i]].connect) {
 				continue;
 			}

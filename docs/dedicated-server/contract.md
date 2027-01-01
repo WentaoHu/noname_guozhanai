@@ -93,7 +93,7 @@ E 提供同步 emit(event)，在 stdout 每行输出 `DS_EVENT ` 加 JSON。A �
 | 任务 | 约定出口与消费者 |
 | --- | --- |
 | F1 | 提供字段清单、共享正反例、配置适配接口与命令样例。定义 defaults、normalize、validate、toEngine 的输入输出、应用时机和错误。F2 与 03B 不分别维护字段枚举 |
-| F2 | config/ 下提供 load(profileId) 与 commit(profileId, expectedRevision, settings)，返回已提交快照。接收注入的默认值与校验能力。F3/03A 使用，07 可替换存储 |
+| F2 | [配置存储](config-store.md)提供 load(profileId) 与 commit(profileId, expectedRevision, settings)，返回已提交快照。接收注入的默认值与校验能力。F3/03A 使用，07 可替换存储 |
 | F3 | 在 main、runtime/options、host 和 session 连接配置服务。每代读取已提交版本，提供预检、应用及 appliedRevision 确认；返回 applied、rejoinRequired 或字段错误 |
 | 03A | 单房控制器串行处理成员、编辑、提交、确认、启动和移交；扩展快照与 start 校验。03C 连接真实传输，02 按房复用 |
 | 03B | 设置菜单可注入 get/set/commit/cancel，默认沿用本机行为。独立模式只改临时草稿，03C 替换模拟传输 |
@@ -105,6 +105,8 @@ E 提供同步 emit(event)，在 stdout 每行输出 `DS_EVENT ` 加 JSON。A �
 
 投影为 `{fields, catalogs, defaults, aliases}`。fields 按完整叶路径索引，值为 `{label, type, values?, catalog?, writable, apply, reason?}`，type 为 boolean、string 或 string[]，枚举用 values，ID 数组用 catalog 指向 catalogs，apply 为 waiting、rebuild 或 disabled。目录包括 characterPack、cardPack、characterIds、cardIds、trickIds 和装备键 equipmentIds。将池按 packs、factions、hanjinLordDisabled 的单个 ID 展开；数组为单叶。aliases 只用于 CLI。设置对象本身保持嵌套。只收投影中可写的自有键，不接受原型路径、别名、未知嵌套项、运行字段和隐式类型转换。
 
+`writable` 表示允许通过配置接口提交。03B 还须核对传统组件的入口和字段限制。干净联机武将页没有通用武将包开关，国战分类中的联机武将按钮也不会执行逐将禁用。两个字段仍由引擎消费。`characterPack` 和 `cardPack` 的投影值是启用列表，传统排除表为空表示全开，投影列表为空表示全关。等待更新时以实际提交和主机回读核验，数组引用相同可能让房主提前看到本机修改。
+
 |接口（本项仅定义）|约定|
 |---|---|
 |defaults(projection) → settings|深复制可写默认偏好。排除表转启用表；展开将池缺省值，装备禁用位缺省 false，可稀疏保存|
@@ -114,13 +116,13 @@ E 提供同步 emit(event)，在 stdout 每行输出 `DS_EVENT ` 加 JSON。A �
 
 同步校验失败抛出带 code、path、allowed? 的错误。异步 Result 为 `{ok:true,value}` 或 `{ok:false,error:{code,path,allowed?,revision?}}`，path 为字段路径或参数名。结构和 CLI 使用 UNKNOWN_KEY、READ_ONLY、TYPE、VALUE、UNKNOWN_ID、EMPTY_LIST、EMPTY_MEMBER、DUPLICATE、CONFLICT。配将不足为 NO_PAIRS；文件和控制层另有 NOT_FOUND、VERSION、WRITE_FAILED、REVISION_CONFLICT、FORBIDDEN、STALE_ROOM、APPLY_FAILED。失败不提交部分变更，已落盘但应用失败保留 revision 并阻止开局。
 
-03B 注入的适配器从 `{settings,effective,restrictions,temporaryPaths,revision,appliedRevision,canEdit}` 及本房编辑上下文创建深复制草稿。get(path) 返回副本，set(path,value) 仅改可写叶并记录明确编辑的路径，commit() → Promise<Result> 发送 changes，cancel() 丢弃草稿并释放编辑。失败保留可修正草稿，失权或换代销毁。成功返回最新快照，应用状态为 applied 或 rejoinRequired。03C 以可信连接绑定身份，在持久偏好上仅覆盖 changes，移除同路径临时值后另验运行配置。以下示例只改势包并清空禁将，临时追加的矢不写盘。
+03B 注入的适配器从 `{settings,effective,restrictions,temporaryPaths,revision,appliedRevision,canEdit}` 及本房编辑上下文创建深复制草稿。`settings` 是合并临时覆盖后的运行偏好，`effective` 是该偏好当前规则下的有效值，`appliedRevision` 表示主机确认的版本。get(path) 返回草稿副本，set(path,value) 仅改可写叶并记录明确编辑的路径，commit() → Promise<Result> 发送 changes，cancel() 丢弃草稿并释放编辑。失败保留可修正草稿，失权或换代销毁。成功返回最新快照，应用状态为 applied 或 rejoinRequired。03C 以可信连接绑定身份，在持久偏好上仅覆盖 changes，移除同路径临时值后另验运行配置。以下示例只改势包并清空禁将，临时追加的矢不写盘。
 
 ```json
 {"instanceId":"server-a","roomKey":"default","roomId":"room-a","generation":2,"baseRevision":3,"requestId":"r1","editId":"e1","changes":{"guozhanPool.packs.guozhan_shi":false,"banned":[]}}
 ```
 
-共享样例中 defaults 搭配缩小 catalogs 使用。mergeCases 的 expect、effective 按子集断言，cliCases.patch 是解析后的稀疏输入，error 表示整次拒绝，invalidSettings 逐项叠加到默认档测试。03B 可用 edit、mergeCases 模拟提交、取消和临时覆盖；F2 可独立测试归一化及错误码。F3 以 cli、aliases 和 help 对照离线帮助。
+共享样例中 defaults 搭配缩小 catalogs 使用。mergeCases 的 expect、effective 按子集断言，cliCases.patch 是解析后的稀疏输入，error 表示整次拒绝，invalidSettings 逐项叠加到默认档测试。03B 可用 `draftCase.snapshot` 打开编辑，`request` 对照提交消息，`expected` 对照存档与本次运行的偏好子集。取消后原快照仍可重开。F2 可独立测试归一化及错误码。F3 以 cli、aliases 和 help 对照离线帮助。
 
 ### 启动参数与配置合并（F1～F3）
 
@@ -128,7 +130,7 @@ E 提供同步 emit(event)，在 stdout 每行输出 `DS_EVENT ` 加 JSON。A �
 - F3 解析显式传入的字段，省略不产生覆盖。列表按逗号分隔，`--packs` 只追加，`--banned` 仍整体替换，以 `--banned=` 显式清空。拒绝空包列表、空成员、重复参数、互斥开关、未知 ID 和越界值。错误指出字段与合法输入，非零退出，不写档、不建房。`--help` 无需配置文件或浏览器，输出合法值、优先级、临时和保存示例后直接退出。
 - F1 从 [pool.js](../../apps/core/mode/guozhan/src/pool.js) 的 guozhanCategories 和 guozhanExpansionSwitches 核定联机可选分包。接受规范 ID 和去掉 `guozhan_` 的短名。`buchen` 展开为不臣上、中、下，`bingqing` 展开为矢、弩、发，`zhenshibianquan` 展开为阵、势、变、权，`all` 展开为全部联机可选分包。排除展览和不可选条目。别名与单包重叠时按规范 ID 去重，任一未知项使整次请求失败。
 - `bq_shi`、`bq_nu`、`bq_fa` 依次映射到 `guozhan_bingqing_shi`、`guozhan_bingqing_nu`、`guozhan_bingqing_fa`。`shi` 只映射 `guozhan_shi`（势）。按完整名称匹配，禁止按末段猜测。
-- F2 在默认值与文件合并后，仅把 `--packs` 点名的分包设为 true。保留其余包的原值，不强制重开已关闭的标准包，不改变势力、君主、野心家和禁将。临时层和持久化使用规范分包键，禁止存入别名。03C 按单个分包追踪编辑，修改一个包不能把其他临时追加项一并保存。
+- F2 在默认值与文件合并后，仅把 `--packs` 展开后点名的分包设为 true。保留其余包的原值和势力、君主、野心家及禁将。已关闭的标准包仅在点名时打开，`all` 包含标准包。临时层和持久化使用规范分包键，禁止存入别名。03C 按单个分包追踪编辑，修改一个包不能把其他临时追加项一并保存。
 - F2 提供纯合并函数。先取同版本联机默认值，再叠加所选档，最后叠加 CLI 房间字段。保留未指定的嵌套偏好、显式 false 和空禁将。合并后与手机共用规范化、校验和配将预检。人数、AI 上限、端口、路径和启动控制参数不进入 settings。
 - F3 默认保留进程内覆盖，每代按所选档和该覆盖重新构建有效值。临时覆盖不写入文件、不增加持久化 revision，重启不传参即消失。仅 `--save-config` 在完整预检通过后将合并偏好向所选档提交一次，成功后清除临时层。重建不重写，写失败停止启动。保存偏好，不保存随机结果或条件裁剪后的有效值。
 - 03C 向手机标出临时字段。管理员明确修改并成功提交的字段解除对应临时覆盖，未编辑字段保留原覆盖且不随其他改动写盘。按变更字段合并持久偏好并校验持久配置和本次运行配置，取消或失败不丢临时值。

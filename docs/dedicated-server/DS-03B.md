@@ -38,4 +38,6 @@ node tests/guozhan/dedicated/config/menu.mjs
 
 PR 标题以 `[DS-03B]` 开头。记录基线、文件、接口、实际命令、测试 SHA 和覆盖、失败与未验项、回退方式。提交代码与必要文档，返回 PR 链接，不自动合并。向 [DS-03C](DS-03C.md) 说明可复用入口与已知限制。
 
+[挂载接口与专项证据](results/DS-03B.md)
+
 [返回任务索引](README.md)

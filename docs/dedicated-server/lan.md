@@ -40,7 +40,87 @@ pnpm dedicated:lan --humans 3
 pnpm dedicated:lan --humans 3 --max-ai 5 --web-port 9090 --lobby-port 9083
 ```
 
-八席固定，真人 2～7，AI 上限 1～6，默认 6。三人时等到 3/3 再补五席。上限小于八减真人数会报错。两端口须为不同的 1～65535 整数。沿用当前版本默认国战设置，不强制开启晋。
+八席固定，真人 2～7，AI 上限 1～6，默认 6。三人时等到 3/3 再补五席。上限小于八减真人数会报错。两端口须为不同的 1～65535 整数。人数和端口是进程参数，房间配置文件只保存国战设置。
+
+## 用命令行设置房间
+
+以下命令可以直接复制到 PowerShell。每条命令单独运行，换设置前先按 Ctrl+C 停服。
+
+```powershell
+pnpm dedicated:lan --help
+pnpm dedicated:lan --deck yingbian --packs "buchen,bingqing"
+pnpm dedicated:lan --deck hanjin --packs all --jin
+pnpm dedicated:lan --packs "bq_shi,shi" --choice 8
+pnpm dedicated:lan --packs "bingqing,zhenshibianquan"
+pnpm dedicated:lan --packs buchen --save-config
+```
+
+| 参数 | 含义 |
+| --- | --- |
+| `--deck <ID>` | `normal` 原版、`hanjin_shibei` 汉晋势备、`yingbian` 应变、`hanjin` 汉晋应变、`old` 怀旧，干净档默认原版 |
+| `--packs <ID,ID,...>` | 增量开包，保留其他包的原值。在干净档追加 `buchen` 会保留标准包并加开不臣上、中、下。手动关闭的包只有被点名时才开启 |
+| `--jin` / `--no-jin` | 开启或关闭晋偏好。实际入池还须使用汉晋应变、开启应变和对应武将分包，含晋双势力同样受限 |
+| `--choice <数量>` | 候选数 5～10，默认 7。将池较小时引擎可减少候选，为八席保留合法配对 |
+| `--banned <ID,ID,...>` | 替换整张禁将名单。用 `--banned=` 清空。用 `--help` 查可禁的武将 ID |
+| `--config <文件>` | 选用已有 JSON 文件，支持绝对路径和调用目录下的相对路径 |
+| `--save-config` | 八席配将预检通过后，把合并后的房间偏好提交一次 |
+| `--help` | 显示参数和合法值，直接退出 |
+
+| 系列 | 单包短名 | 整组别名 |
+| --- | --- | --- |
+| 国战标准 | `default` | |
+| 矢、弩、发 | `bq_shi`、`bq_nu`、`bq_fa`，也可用 `bingqing_shi`、`bingqing_nu`、`bingqing_fa` | `bingqing` |
+| 阵、势、变、权 | `zhen`、`shi`、`bian`、`quan` | `zhenshibianquan` |
+| 不臣上、中、下 | `buchen_shang`、`buchen_zhong`、`buchen_xia` | `buchen` |
+| 分壁 | `fenbi` | |
+
+也可传入带 `guozhan_` 的规范分包 ID。`bq_shi,shi` 会追加矢和势。`all` 包含所有可玩分包及标准包，晋、君主和野心家各自遵循房间规则。
+
+每个字段先取同版本干净联机默认值，再叠加配置档和明确传入的命令行参数。临时参数在正常结算和提前重建时均有效。再次启动时省略临时参数即可回到文件偏好。选将和盘面仍由每局独立生成。
+
+## 保存、编辑和恢复配置
+
+Windows 默认档位于 `%LOCALAPPDATA%\NonameGuozhan\dedicated-server\profiles\default.json`。没有文件时可以直接启动，首次加 `--save-config` 时生成。其他平台的路径见[配置存储说明](config-store.md)。
+
+停服后可复制一个家庭档，随后用记事本编辑。首次使用先运行上面的 `--save-config` 示例生成默认档，出现等待人数后按 Ctrl+C。
+
+```powershell
+$profileDir = Join-Path $env:LOCALAPPDATA "NonameGuozhan\dedicated-server\profiles"
+$defaultProfile = Join-Path $profileDir "default.json"
+$familyProfile = Join-Path $profileDir "family.json"
+Copy-Item -LiteralPath $defaultProfile -Destination $familyProfile -ErrorAction Stop
+notepad $familyProfile
+```
+
+保留 JSON 外层的 `schemaVersion`、`profileId` 和 `revision`，在 `settings` 内编辑。单房显式文件也使用 `"profileId": "default"`，不同文件独立保存。候选数用字符串，例如 `"choice_num": "8"`。关闭标准包可将 `settings.guozhanPool.packs.guozhan_default` 改成 `false`。文件缺少的设置取默认值。完整字段见[配置矩阵](config-matrix.md)。
+
+```powershell
+pnpm dedicated:lan --config "$familyProfile" --banned "gz_caocao,gz_liubei"
+pnpm dedicated:lan --config "$familyProfile" --banned= --packs "buchen,bingqing" --save-config
+pnpm dedicated:lan --config "$familyProfile"
+```
+
+这三条分别演示临时禁将、保存清空后的禁将和追加分包、重启读回。每次成功保存都会增加一个版本，已有主档的上一个有效版本保存在同目录的 `.bak`。配置文件在停服时编辑，保存前若预检失败会报告字段和原因。
+
+要恢复备份，先停服，将备份复制到单独路径并启动验档。以默认档为例，出现等待人数即已通过房间预检和应用。按 Ctrl+C 停掉验档进程，再保存损坏副本并恢复。
+
+```powershell
+$profileDir = Join-Path $env:LOCALAPPDATA "NonameGuozhan\dedicated-server\profiles"
+$defaultProfile = Join-Path $profileDir "default.json"
+$restoreProfile = Join-Path $profileDir "restore-check.json"
+Copy-Item -LiteralPath "$defaultProfile.bak" -Destination $restoreProfile -ErrorAction Stop
+pnpm dedicated:lan --config "$restoreProfile"
+```
+
+```powershell
+if (Test-Path -LiteralPath $defaultProfile) {
+  Copy-Item -LiteralPath $defaultProfile -Destination "$defaultProfile.damaged" -ErrorAction Stop
+}
+Copy-Item -LiteralPath $restoreProfile -Destination $defaultProfile -ErrorAction Stop
+pnpm dedicated:lan
+```
+
+若要恢复干净默认值，停服后把 `default.json` 和同目录的 `default.json.bak` 一起移至备份目录，再运行 `pnpm dedicated:lan`。若只缺主档而备份仍在，启动器会提示检查备份。报告已保存但未生效时，当前配置不会开局，可停服修正或按以上步骤恢复。
 
 ## 排错与回退
 

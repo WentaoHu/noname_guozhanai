@@ -271,14 +271,17 @@ export async function legacy(scope) {
 	return service;
 }
 
-export async function dedicated(scope, target = 2, ports) {
+export async function dedicated(scope, target = 2, ports, { roomArgs = [], env, imports = [], onEvent } = {}) {
 	const [web, lobby] = ports ?? await freePair();
 	const args = ["--web-port", String(web), "--lobby-port", String(lobby)];
 	if (target !== 2) args.push("--humans", String(target));
-	const service = launch(scope, main, args, {
-		env: { DS_SAMPLE: "1" },
-		execArgv: windows ? ["--import", new URL("./interrupt.mjs", import.meta.url).href] : [],
+	const preloads = [...imports];
+	if (windows) preloads.push(new URL("./interrupt.mjs", import.meta.url).href);
+	const service = launch(scope, main, [...args, ...roomArgs], {
+		env: { DS_SAMPLE: "1", ...env },
+		execArgv: preloads.flatMap(url => ["--import", url]),
 	});
+	service.onEvent = onEvent;
 	const endpoint = addresses(web, lobby);
 	const trace = new Trace(endpoint, target);
 	Object.assign(service, { trace, web, lobby, endpoint });

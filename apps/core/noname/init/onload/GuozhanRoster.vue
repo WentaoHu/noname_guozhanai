@@ -7,13 +7,13 @@
   >
     <header class="roster-header">
       <button v-if="selected" type="button" @click="selected = null">返回列表</button>
-      <h2 id="roster-title">{{ selected ? "武将详情" : "国战将池" }}</h2>
-      <button v-if="roster" type="button" :aria-expanded="configuring" @click="toggleSettings">{{ configuring ? "返回武将" : "将池设置" }}</button>
+      <button v-else-if="configuring && roster" type="button" @click="toggleSettings">返回武将</button>
+      <h2 id="roster-title">{{ selected ? "武将详情" : configuring ? "将池配置" : "国战将池" }}</h2>
       <button type="button" @click="dialog?.close()">关闭</button>
     </header>
     <p v-if="loading" role="status">正在加载武将</p>
     <p v-else-if="!roster" role="status">将池加载失败，请关闭后重试</p>
-    <section v-else-if="configuring" class="roster-body" aria-label="将池设置">
+    <section v-else-if="configuring" class="roster-body" aria-label="将池配置">
       <p>单机设置自动保存，下局生效。开启超过四个势力时，每局随机保留四个。</p>
       <p v-if="jinLocked">启用晋势力前，请在国战牌堆中选择「汉晋应变」并开启应变。</p>
       <section v-for="group in controls" :key="group.label" class="roster-section">
@@ -27,6 +27,7 @@
       </section>
     </section>
     <template v-else>
+      <button type="button" class="pool-settings" @click="toggleSettings">将池配置</button>
       <nav v-if="!selected" class="roster-tabs" aria-label="武将分类">
         <button
           v-for="item in guozhanCategories"
@@ -268,8 +269,9 @@ function toggleCharacter(id: string) {
   game.saveConfig("guozhan_banned", banned.value);
 }
 
-async function open() {
-  configuring.value = false;
+async function open(showSettings = false) {
+  selected.value = null;
+  configuring.value = showSettings;
   banned.value = lib.config.guozhan_banned || [];
   settings.value = readGuozhanPoolSettings(false);
   deckMode.value = lib.config.mode_config.guozhan?.guozhan_mode || "normal";
@@ -467,6 +469,13 @@ function usePlaceholder(event: Event) {
   height: 8px;
   border: 0;
   background: currentColor;
+}
+.roster-dialog .pool-settings {
+  flex-shrink: 0;
+  min-height: 44px;
+  border-color: #e0bd7e;
+  background: #795c35;
+  font-weight: 600;
 }
 .roster-tabs { display: flex; flex-wrap: wrap; gap: 5px; }
 .roster-tabs button[aria-pressed="true"] { background: #795c35; border-color: #e0bd7e; }
