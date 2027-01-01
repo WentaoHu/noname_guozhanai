@@ -517,7 +517,7 @@ tasks:
     status: planned
     pr: null
   - id: PACE-01
-    title: "电脑出牌节奏与自动化极速"
+    title: "电脑出牌节奏、中央文字条与自动化极速"
     type: ai
     phase: 5
     doc: AI-14-strategy.md
