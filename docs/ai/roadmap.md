@@ -17,7 +17,7 @@
 
 ## 独立 PR 与合并依赖
 
-编号是永久 ID，阶段只建议交付节奏。**以 [tasks.yaml](tasks.yaml) 的 `depends_on` 为唯一依赖清单**，下表和各 Prompt 同步展示直接前置。默认每行一个独立 PR，SKILL-02 分批提交并以汇总 PR 收尾。架构任务单独排期，不占用第一阶段的交付门槛。
+编号是永久 ID，阶段只建议交付节奏。**以 [tasks.yaml](tasks.yaml) 的 `depends_on` 为唯一依赖清单**，下表和各 Prompt 同步展示直接前置。默认每行一个独立 PR，SKILL-02、SKILL-04 分批提交并以汇总 PR 收尾。架构任务单独排期，不占用第一阶段的交付门槛。
 
 ### 怎样判定可以开工
 
@@ -48,9 +48,16 @@
 | --- | --- | --- | --- |
 | [SKILL-01 全库技能 AI 语义审查](SKILL-01.md) | AI-02E、AI-07 | 逐项源码依据、决策缺口与复现优先级 | [已合并 #223](https://github.com/WentaoHu/noname_guozhanai/pull/223) |
 | [SKILL-02 按机制分批增强技能 AI](SKILL-02.md) | SKILL-01、AI-08、AI-09 | 同输入纠错、合理反例与批次台账 | [merged · 汇总 #273](https://github.com/WentaoHu/noname_guozhanai/pull/273) · [六批合并与阶段收尾](skill-review/batches.md#closeout) |
-| [SKILL-03 全池技能 AI 复核](SKILL-03.md) | SKILL-02、AI-10、AI-02D | 逐项复验、八人对照与退化归因 | 汇总 PR 合入后可启动 · [交接清单](SKILL-03.md#handoff) |
+| [SKILL-03 全池技能 AI 复核](SKILL-03.md) | SKILL-02、AI-10、AI-02D | 逐项复验、八人对照与退化归因 | [已合并 #289](https://github.com/WentaoHu/noname_guozhanai/pull/289) · [审计结果](skill-review/final.md) |
+| [SKILL-04 逐将与搭档的实战托管增强](SKILL-04.md) | SKILL-03 | 按维护 ID 记录已实现且验证的打法、真实选择和后续结算 | 待开发 · 首批吾彦、王濬 |
 
 本线与公共 AI 主线并行，不增加 AI-08～11 或 ARCH-03 的前置。SKILL-01 覆盖全部技能，SKILL-02 仅改有证据的问题，SKILL-03 用行为证据复核全池。公共能力 PR 仍负责迁移其适用调用，AI-07B 仍按盲评证据决定是否启动。
+
+#### 下一步怎样得到可核验的改进
+
+- **逐将线先交付一个能复现的改进。** [SKILL-04 首批](SKILL-04.md)从近期晋将入手，先固定旧策略犯错的局面和应当拒绝的反例，再改技能回调。按已验证武将累计，审计覆盖和题量单列。可独立修复的[规则缺陷](skill-review/findings.md)沿原入口处理。
+- **Common AI 继续做共享判断。** 首批无需预建公共框架。复用现有信息、资源、响应、目标和规划入口。ARCH-03 查复用与调用链，多个技能有相同缺口时再按[迁移约定](architecture.md#migration)提取。逐将交付不等夜跑、全量题库或 AI-13。
+- **夜跑先回答“改了哪个动作”。** [AI-12 实验](../test/AI-12.md)已合入 #279。按 [B](https://github.com/WentaoHu/noname_guozhanai/pull/290) 和 [C～E](https://github.com/WentaoHu/noname_guozhanai/pull/291) 的评测计划，优先让一个候选从开发题走到独立复验。详见[首夜验收](SKILL-04.md#night)。批次可以给实验提供题和候选，实验工具不负责写生产打法。
 
 ### AI 与实验任务
 
@@ -75,6 +82,10 @@
 | 4 | [AI-12 离线调参与发布评估](AI-12-strategy.md) | AI-05、AI-10、AI-02D | 独立留出集的配对收益、关键回归数、搜索可复现性 | 待开发 |
 | 4 | [AI-13 可选研究 · 真实局面分叉](AI-13-strategy.md) | AI-02D、AI-10 | 重建一致率、有效分支数、失败率与成本 | 可选，前置已齐，待单独立项 |
 | 4 | [AI-11 性格与难度](AI-11-strategy.md) | AI-01、AI-07、AI-08 | 行为分布差异、基础场景下限、均衡策略等效 | 可选，延后，须单独启动 |
+
+## 当前交接
+
+　下列历史排期中的 AI-12 和 SKILL-03 已分别由 #279、#289 完成。技能线接续 SKILL-04，实验线接续夜跑与评测。两线独立开工，按同一局面的实测证据交接。AI-12 系列状态表由 #290、#291 同步。
 
 ## 如何并行
 

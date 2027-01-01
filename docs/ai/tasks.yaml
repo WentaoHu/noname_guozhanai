@@ -261,5 +261,15 @@ tasks:
     depends_on: [SKILL-02, AI-10, AI-02D]
     migration: audit
     optional: false
+    status: merged
+    pr: 289
+  - id: SKILL-04
+    title: "逐将与搭档的实战托管增强"
+    type: ai
+    phase: null
+    doc: SKILL-04.md
+    depends_on: [SKILL-03]
+    migration: migration
+    optional: false
     status: planned
     pr: null
