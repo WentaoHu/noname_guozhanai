@@ -31,13 +31,19 @@ async function observe({ name, lobby, legacy }) {
 	};
 }
 
-export async function connect(scope, endpoint, name, legacy = false) {
+export async function connect(scope, endpoint, name, legacy = false, mobile = false) {
 	const { origin, lobby } = endpoint;
 	scope.signal.throwIfAborted();
-	const page = await scope.browser.newPage({ serviceWorkers: "block" });
+	const page = await scope.browser.newPage({
+		serviceWorkers: "block",
+		...(mobile && {
+			viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+			userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1",
+		}),
+	});
 	const report = createDiagnostics(60);
 	const config = { name, lobby, legacy };
-	const client = { page, config, endpoint, report, scope, stage: "打开联机页", acted: false };
+	const client = { page, mobile, config, endpoint, report, scope, stage: "打开联机页", acted: false };
 	scope.clients.add(client);
 	await page.route("**/*", route => {
 		if (new URL(route.request().url()).origin === origin) return route.continue();
@@ -51,6 +57,7 @@ export async function connect(scope, endpoint, name, legacy = false) {
 	});
 	page.on("crash", () => report.crashed = true);
 	page.on("dialog", async dialog => {
+		if (mobile && dialog.message().startsWith("是否切换到触屏模式")) return dialog.accept();
 		if (!dialog.message().includes("受信任")) report.dialog = true;
 		await dialog.dismiss();
 	});
@@ -99,7 +106,10 @@ async function openLobby(client) {
 	const splash = '#splash > div[link="connect"]';
 	await page.locator(splash + ":visible, .connect-address-actions:visible").first().waitFor();
 	await page.evaluate(observe, config);
-	if (await page.locator(splash).isVisible()) await page.click(splash);
+	if (await page.locator(splash).isVisible()) {
+		if (client.mobile) await page.tap(splash);
+		else await page.click(splash);
+	}
 
 	await page.getByLabel("大厅地址", { exact: true }).fill(config.lobby);
 	await page.locator(".connect-address-actions").getByText("连接", { exact: true }).click();

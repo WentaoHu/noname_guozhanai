@@ -6,8 +6,8 @@ export const guozhanFactions = ["wei", "shu", "wu", "qun", "han", "jin"];
 export const guozhanCategories = [
 	{ label: "标准", packs: ["guozhan_default", "guozhan_han", "guozhan_hanjin_jin"], standard: true },
 	{ label: "阵势变权", packs: ["guozhan_zhen", "guozhan_shi", "guozhan_bian", "guozhan_quan"] },
-	{ label: "矢弩发", packs: ["guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa"] },
 	{ label: "不臣", packs: ["guozhan_buchen_shang", "guozhan_buchen_zhong", "guozhan_buchen_xia"] },
+	{ label: "矢弩发", packs: ["guozhan_bingqing_shi", "guozhan_bingqing_nu", "guozhan_bingqing_fa"] },
 	{ label: "分壁", packs: ["guozhan_fenbi"], localSwitch: true },
 	{ label: "野心家", packs: ["guozhan_yexinjia"] },
 	{ label: "君主", packs: ["guozhan_jun"] },
@@ -32,6 +32,9 @@ export const guozhanExpansionSwitches = [
 
 // 展览分包与可选分包互斥。旧存档里勾选过的 EX、SP 和扩展也不能回到国战将池。
 const playablePacks = new Set(guozhanCategories.flatMap(category => category.packs || []));
+// Keep CLI aliases and stored pack keys stable while following the roster tabs in every menu.
+const displayOrder = [...playablePacks];
+export const rosterExpansionSwitches = guozhanExpansionSwitches.slice().sort(([, a], [, b]) => displayOrder.indexOf(a) - displayOrder.indexOf(b));
 const defaultPacks = new Set(["guozhan_default", "guozhan_jun", "guozhan_yexinjia"]);
 
 export function guozhanPoolConfigKey(online) {

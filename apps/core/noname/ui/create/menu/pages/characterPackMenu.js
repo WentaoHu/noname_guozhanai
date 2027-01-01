@@ -4,7 +4,7 @@ import { renderGuozhanMuseum } from "../../../../../mode/guozhan/src/museum.js";
 import { hanjinLordEquipment } from "../../../../../mode/guozhan/src/info/hanjinPile.js";
 
 import {
-	guozhanCategories, guozhanExpansionSwitches, rosterFactions, rosterFactionOrder, guozhanPoolConfigKey, readGuozhanPoolSettings, guozhanFactionEnabled,
+	guozhanCategories, rosterExpansionSwitches, rosterFactions, rosterFactionOrder, guozhanPoolConfigKey, readGuozhanPoolSettings, guozhanFactionEnabled,
 	guozhanPackEnabled, guozhanPackMembership, guozhanCharacterEnabled, guozhanCommandersEnabled,
 	guozhanCategoryPacks, guozhanRosterCharacterVisible,
 } from "../../../../../mode/guozhan/src/pool.js";
@@ -266,7 +266,7 @@ export const characterPackMenu = function (connectMenu, settingsMenu = undefined
 		addPoolToggle(page, mode, "戢鳞潜翼", settings => settings.jilinqianyi === true, (settings, enabled) => { settings.jilinqianyi = enabled; }, "guozhanPool.jilinqianyi");
 
 		title("按扩展");
-		for (const [label, pack] of guozhanExpansionSwitches) {
+		for (const [label, pack] of rosterExpansionSwitches) {
 			addExpansionToggle(page, mode, label, pack);
 		}
 		if (settingsMenu?.supports("characterPack")) {
