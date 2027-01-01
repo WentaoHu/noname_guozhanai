@@ -181,8 +181,8 @@ tasks:
     depends_on: [AI-12]
     migration: tooling
     optional: false
-    status: planned
-    pr: null
+    status: merged
+    pr: 293
   - id: AI-13
     title: "可选研究 · 真实局面分叉"
     type: evaluation
@@ -211,8 +211,8 @@ tasks:
     depends_on: [AI-02B, AI-02C, AI-02D, AI-12]
     migration: tooling
     optional: false
-    status: planned
-    pr: null
+    status: merged
+    pr: 294
   - id: AI-12D
     title: "变体题库与机会评分"
     type: evaluation
@@ -221,8 +221,8 @@ tasks:
     depends_on: [AI-12C, AI-02E]
     migration: tooling
     optional: false
-    status: planned
-    pr: null
+    status: merged
+    pr: 295
   - id: AI-12E
     title: "参数有效性与实验预算"
     type: evaluation
@@ -231,8 +231,8 @@ tasks:
     depends_on: [AI-12C, AI-12]
     migration: tooling
     optional: false
-    status: planned
-    pr: null
+    status: merged
+    pr: 296
   - id: ARCH-01
     title: "公共 AI 全量迁移"
     type: architecture
@@ -314,3 +314,103 @@ tasks:
     optional: false
     status: in_progress
     pr: 302
+  - id: AI-12F
+    title: "V2.2 实验基线与五轮复算"
+    type: evaluation
+    phase: 4
+    doc: AI-14-strategy.md
+    depends_on: [AI-12]
+    migration: tooling
+    optional: false
+    status: in_progress
+    pr: 309
+  - id: AI-14
+    title: "战场局势评估"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-07, AI-09]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-14B
+    title: "团队核心与救援取舍（真人队友濒死优先）"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-14, AI-05]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-15
+    title: "动态制衡与临时合作"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-14B]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-16
+    title: "战略意图与切换"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-15]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-17
+    title: "跨回合资源规划"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-16, AI-10]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-18
+    title: "爆发组合与战略牌"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-17]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-19
+    title: "不可逆资源与统领印"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-14B]
+    migration: capability
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-12G
+    title: "双牌堆题库与 Loop 3.0"
+    type: evaluation
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-12B, AI-12D, AI-12E, AI-12F, AI-18, AI-19]
+    migration: tooling
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-12H
+    title: "八人配对验收"
+    type: evaluation
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-12G]
+    migration: tooling
+    optional: false
+    status: planned
+    pr: null
