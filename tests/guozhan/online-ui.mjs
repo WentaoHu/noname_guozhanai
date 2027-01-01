@@ -16,17 +16,12 @@ async function verify(page, name, controls, folder, errors) {
 	await page.waitForTimeout(700);
 	for (const [width, height] of sizes) {
 		await page.setViewportSize({ width, height });
-		// 牌桌有 500 ms 的 resize 防抖，等待缩放和面板过渡完成。
-		await page.waitForTimeout(900);
 		if (name === "waiting") {
-			// The 500 ms debounce can start a second CSS transition on seats.
-			// Wait for layout, independently of the hit-test result below.
-			await page.waitForFunction(async () => {
-				const { ui } = await import("/noname.js");
-				if (ui._updatexr) return false;
-				return [...document.querySelectorAll("#window > .player.connect, #window > .connectbutton")]
-					.every(node => !node.getAnimations().some(a => a instanceof CSSTransition && a.playState === "running"));
-			}, null, { timeout: 5000 });
+			// 在视口 resize 之后的首帧检查等待房间，捕捉座位遮挡按钮的回归。
+			await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
+		} else {
+			// 其余页面仍需等待 500 ms 的 resize 防抖和面板过渡。
+			await page.waitForTimeout(900);
 		}
 		const failures = await page.evaluate(selectors => {
 			const problems = [];
@@ -43,8 +38,14 @@ async function verify(page, name, controls, folder, errors) {
 				}
 			}
 			if (selectors[0].startsWith(".online-waiting")) {
+				const barBottom = document.querySelector(".online-waiting")?.getBoundingClientRect().bottom ?? 0;
+				const actions = [...document.querySelectorAll("#window > .connectbutton")];
+				const actionsTop = Math.min(...actions.map(node => node.getBoundingClientRect().top));
 				const rects = [...document.querySelectorAll("#window > .player.connect")].map(node => node.getBoundingClientRect());
 				for (const [index, rect] of rects.entries()) {
+					if (rect.top < barBottom - 1 || rect.bottom > actionsTop + 1) {
+						problems.push([`房间座位 ${index} 超出可用区域`, Math.round(rect.top), Math.round(rect.bottom)]);
+					}
 					if (rects.slice(index + 1).some(other => Math.min(other.right, rect.right) - Math.max(other.left, rect.left) > 2 &&
 						Math.min(other.bottom, rect.bottom) - Math.max(other.top, rect.top) > 2)) problems.push("房间座位重叠");
 				}

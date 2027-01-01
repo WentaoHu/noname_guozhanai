@@ -4348,7 +4348,7 @@ export const Content = {
 			ui.updateVideoMenu();
 		}
 
-		_status.videoDuration = 1 / parseFloat(lib.config.video_default_play_speed.slice(0, -1));
+		_status.videoDuration = 1 / (parseFloat(lib.config.video_default_play_speed) || 1);
 		ui.create.system("返回", function () {
 			const mode = localStorage.getItem(lib.configprefix + "playbackmode");
 			if (mode) {

@@ -14,7 +14,7 @@ const directory = await mkdtemp(pathJoin(tmpdir(), "noname-zhibi-diagnostics-"))
 const signal = AbortSignal.timeout(120000);
 const scope = { signal, clients: new Set() };
 const parse = text => text.trim().split("\n").map(JSON.parse);
-let runtime, host;
+let runtime, host, playback;
 try {
 	const [webPort, lobbyPort] = await freePair();
 	const options = { webPort, lobbyPort, humans: 2, maxAI: 6 };
@@ -63,8 +63,9 @@ try {
 				const target = lib.playerOL[targetId];
 				await target.showCharacter(2);
 				await target.lose(target.getCards("h"), ui.discardPile).set("_triggered", null);
-				await target.gain(game.createCard2("jiedao", "club", 12), "gain2");
-				await viewer.useCard({ name: "zhibi", isCard: true }, target);
+				// 让目标持有无懈可击，验证本场景能直接到达待检查的手牌弹窗。
+				await target.gain(game.createCard2("wuxie", "spade", 11), "gain2");
+				await viewer.useCard({ name: "zhibi", isCard: true }, target, "nowuxie");
 			},
 		};
 		game.addGlobalSkill("testMatchZhibi");
@@ -122,11 +123,12 @@ try {
 	assert.equal(shared.some(row => ["deck", "opening", "settings"].includes(row.type) ||
 		row.type === "replay" && !["log", "update"].includes(row.entry.type)), false);
 
-	const playback = await runtime.browser.newPage({ serviceWorkers: "block" });
+	playback = await runtime.browser.newPage({ serviceWorkers: "block" });
 	await playback.addInitScript(() => localStorage.setItem("gplv3_noname_alerted", "true"));
 	await playback.goto(runtime.origin);
 	await playback.locator('#splash > div[link="guozhan"]').waitFor();
-	await playback.evaluate(async video => {
+	const reloaded = playback.waitForEvent("framenavigated", { predicate: frame => frame === playback.mainFrame() });
+	await Promise.all([reloaded, playback.evaluate(async video => {
 		const { game, lib } = await import("/noname.js");
 		await new Promise((resolve, reject) => {
 			const tx = lib.db.transaction(["video"], "readwrite");
@@ -135,13 +137,18 @@ try {
 			tx.objectStore("video").put(video);
 		});
 		game.playVideo(video.time, video.mode);
-	}, replay);
-	await playback.waitForFunction(async () => {
+	}, replay)]);
+	await playback.waitForLoadState("domcontentloaded");
+	const playbackState = await playback.evaluateHandle(async () => {
 		const { ui, _status } = await import("/noname.js");
-		return _status.video && ui.sidebar?.textContent.includes("观看了");
-	}, null, { timeout: 30000 });
+		return { ui, _status };
+	});
+	await playback.waitForFunction(({ ui, _status }) => _status.video && ui.sidebar?.textContent.includes("观看了"),
+		playbackState, { timeout: 30000 });
 	console.log("PASS 专用主机实时写入、竖屏导出和原生回放。知己知彼主机 1、客机牌区 1、角标 3，定位为 guest-badge。");
 } finally {
+	// 客机仍在线时关闭大厅会触发自动重连和浏览器提示。
+	await Promise.allSettled([playback?.close(), ...Array.from(scope.clients, ({ page }) => page.close())]);
 	await host?.dispose();
 	await runtime?.stop();
 	await rm(directory, { recursive: true, force: true });
