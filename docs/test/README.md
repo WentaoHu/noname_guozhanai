@@ -83,7 +83,7 @@ node tests/guozhan/online.mjs --host 192.168.68.103
 node tests/guozhan/online.mjs --host 192.168.68.103 --existing
 ```
 
-准备好网页后，运行 `node tests/guozhan/dedicated/online-tianxiang.mjs` 可单独检查 #292 的客机托管异常。专用主机固定赵云／祝融使用南蛮入侵，黄盖／小乔客机持红桃，在天香选牌选目标时切换托管。检查客机无异常、通过联机连接回传选择，房主结算天香并防止原伤害。此场景已接入「国战联机」。
+国战联机 PR 会执行 [客机选择检查](../ai/skill-review/online-callbacks.md)。运行 `node tests/guozhan/online-ai-scope.mjs` 检查闭包。准备好网页后，依次运行 `node tests/guozhan/online-ai-decisions.mjs` 和 `node tests/guozhan/dedicated/online-tianxiang.mjs`。前者比较同一输入的收发评分与合法候选，后者在独立大厅复用 #292 的天香，另测持重、断粮、突袭和放逐。各场收到选择才切托管，检查客机异常、结果回包和房主结算。
 
 联机地址页、大厅和等候房间都可直接返回主屏。联机快捷菜单复用新版国战设置，旧版选项位于「高级设置」。联机期间打开菜单不会暂停其他玩家的游戏。
 
