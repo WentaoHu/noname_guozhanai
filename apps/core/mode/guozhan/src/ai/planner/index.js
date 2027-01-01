@@ -7,6 +7,7 @@ const choices = new WeakMap();
 const supported = new Set(["sha", "guohe", "jiu", "tiesuo", "lebu"]);
 const conversions = new Set(["gz_wusheng", "gz_longdan_sha"]);
 const probability = estimate => estimate.pPlay ?? 0.5;
+const unused = { pPlay: 0, expected: 0, evidence: { substitute: 0 } };
 const remaining = estimate => Math.max(estimate.evidence.substitute, Math.min(1, Math.max(0, estimate.expected - 1)));
 
 // One visible snapshot for the entire ranking pass. Never retain live players
@@ -39,14 +40,39 @@ function decide(event, cards, start) {
 			if (supported.has(kind) && kind === item.name) plays.push({ item, kind, card: item, material: hand.indexOf(item) });
 		}
 	}
+	const burst = get.guozhanStrategyEnabled?.(actor, "AI-18A") !== false;
 	const attacks = plays.filter(p => p.kind === "sha");
 	const tricks = plays.filter(p => ["tiesuo", "guohe", "lebu"].includes(p.kind));
+	// No amplifiable hit and no alternative Guohe target. Exclude only
+	// this trick from the pass, including when the last attack is spent.
+	if (burst && tricks[0]?.kind === "guohe" && tricks.length === 1 && !actor.storage.jiu &&
+		!plays.some(a => a.kind === "jiu") && attacks.every(a => !a.card.nature) && seats.some(t => t.getEquip("baiyin"))) {
+		const trick = tricks[0];
+		const legal = seats.filter(t => t !== actor && t.countCards("hej") && actor.canUse(trick.card,t));
+		if (legal.length && legal.every(t => !t.isUnseen() && !get.guozhanLikelyAlly(actor,t) &&
+			t.isDamaged() && t.countCards("hej") === 1 && t.getEquip("baiyin") && !t.hasSkillTag("unequip2"))) {
+			return { first: { kind: "stop" }, eligible: new Set([trick.item]), reason: "lion-heal", nodes: 1 };
+		}
+	}
 	if (!attacks.length && tricks.length < 2) return null;
 	if (plays.length < 2 && !attacks.some(p => conversions.has(p.item) ||
 		p.card.nature && seats.some(t => t.isLinked()))) return null;
 	// Forced additional payments, suit streaks and skill-specific order
 	// overrides have a richer state than the two-step model.
 	if (["gz_bc_xuelu", "gz_bc_zhuliu", "gz_han_cuipo", "gz_han_botong"].some(s => actor.hasSkill(s))) return fail("skill-order");
+	// Prefer a clean one-hit opportunity. Unresolved skills still preclude certainty.
+	if (burst && plays.length === 2 && attacks.length === 1 && !attacks[0].card.nature && plays.some(a => a.kind === "jiu")) {
+		const { item, card } = attacks[0];
+		const victims = seats.filter(t => t !== actor && t.hp === 1 && !t.hujia && !t.isUnseen() &&
+			!get.guozhanLikelyAlly(actor,t) && actor.canUse(card,t));
+		if (victims.length === 1) {
+			const hit = get.guozhanFocus(actor,victims[0],{ card });
+			if (hit && !hit.action.defense && !hit.action.fatalCounter && !victims[0].countCards("hs") && hit.score > 0 && !hit.goal.preserve && hit.action.stance !== "protect") {
+				return { first: { kind: "sha" }, item, eligible: new Set(plays.map(a => a.item)),
+					targets: victims, nodes: 1, reason: "save-wine" };
+			}
+		}
+	}
 	const view = responseView(actor);
 	let counter = 0, again = 0;
 	const rows = [];
@@ -54,9 +80,9 @@ function decide(event, cards, start) {
 		if (timeout()) return fail("timeout");
 		const ally = get.guozhanLikelyAlly(actor, t);
 		const enemy = !ally && get.guozhanPublicGroup(actor, t) !== "unknown" && get.attitude(actor, t) < 0;
-		const dodge = view.estimate(t, "shan");
-		const bare = t.getEquip("bagua") ? view.estimate(t, "shan", { ignoreArmor: true }) : dodge;
-		if (enemy && tricks.length) {
+		const dodge = burst && (!enemy || !attacks.length) ? unused : view.estimate(t, "shan");
+		const bare = dodge !== unused && t.getEquip("bagua") ? view.estimate(t, "shan", { ignoreArmor: true }) : dodge;
+		if (enemy && tricks.length && (!burst || t.countCards("hes"))) {
 			const wx = view.estimate(t, "wuxie");
 			again = Math.max(again, remaining(wx), counter * probability(wx));
 			counter = 1 - (1 - counter) * (1 - probability(wx));
@@ -71,12 +97,12 @@ function decide(event, cards, start) {
 		let rescue = revival ? 1 : 0;
 		if (enemy && t.hp <= 3) {
 			for (const other of seats) {
-				if (other === actor || (other !== t && get.guozhanPublicGroup(actor, other) !== get.guozhanPublicGroup(actor, t))) continue;
+				if (other === actor || burst && !other.countCards("hes") || (other !== t && get.guozhanPublicGroup(actor, other) !== get.guozhanPublicGroup(actor, t))) continue;
 				rescue += (1 - rescue) * probability(view.estimate(other, "tao", { dying: t }));
 			}
 		}
 		rows.push({
-			hp: t.hp + (t.hujia || 0), linked: t.isLinked(), hand: t.countCards("h"),
+			hp: t.hp + (t.hujia || 0), max: t.maxHp + (t.hujia || 0), linked: t.isLinked(), hand: t.countCards("h"),
 			armor: armor && !t.hasSkillTag("unequip2") ? armor.name : null,
 			weight: enemy ? 1.5 + focus.goal.hostility / 6 : ally ? -2.5 : -0.5,
 			preserve: !!focus?.goal.preserve, counter: focus?.action.fatalCounter ? 5 : focus?.action.counter || 0,
@@ -85,13 +111,14 @@ function decide(event, cards, start) {
 		});
 	}
 	const actions = [];
+	const names = hand.map(c => get.name(c, actor));
 	const range = actor.getAttackRange();
 	const quota = actor.getCardUsable("sha");
 	if (attacks.length && !(quota > 0)) return fail("special-quota");
 	for (const { item, card, kind, material } of plays) {
 		if (timeout()) return fail("timeout");
-		const source = get.name(hand[material], actor);
-		const last = hand.filter(c => get.name(c, actor) === source).length === 1;
+		const source = names[material];
+		const last = names.indexOf(source) === names.lastIndexOf(source);
 		const reserve = last && (source === "shan" || source === "jiu") && actor.hp <= 2;
 		const cost = (kind === "jiu" ? 0.65 : 0.45) + (reserve ? actor.hp === 1 ? 5 : 1 : 0);
 		const base = { kind, material, cost, index: cards.indexOf(item) };
@@ -124,7 +151,7 @@ function decide(event, cards, start) {
 		}
 	}
 	if (!actions.some(a => a.kind === "sha" || a.kind === "lebu")) return fail("no-target");
-	const result = plan({ rows, range, quota,
+	const result = plan({ rows, range, quota, burst,
 		wine: actor.storage.jiu || 0, counter, again }, actions, { start });
 	if (result.fallback) return result;
 	const first = result.first;

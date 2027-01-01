@@ -48,8 +48,9 @@ function resolve(state, action) {
 	if (kind === "guohe") {
 		if (action.armor) {
 			if (!row.armor) return [];
-			changed[id] = { ...row, armor: null };
-			gain = 1.05;
+			const heal = state.burst && row.armor === "baiyin" && row.hp < row.max ? 1 : 0;
+			changed[id] = { ...row, armor: null, hp: row.hp + heal };
+			gain = 1.05 - heal * row.weight;
 		} else {
 			if (!row.hand) return [];
 			const ratio = (row.hand - 1) / row.hand;
@@ -115,6 +116,41 @@ export function plan(view, legalActions, { now = () => performance.now(), ms = 2
 			score += discount * p * continuation;
 		}
 		if (score > best.score) best = { ...entry, score };
+	}
+	// Extend only setup lines that can end in an attack. The ordinary
+	// two-ply beam above remains available, including stopping on failure.
+	if (view.burst && legalActions.some(a => a.kind === "sha")) {
+		const attacks = legalActions.filter(a => a.kind === "sha");
+		const setups = legalActions.filter(a => ["guohe","tiesuo","jiu"].includes(a.kind));
+		const kinds = new Set(setups.map(a => a.kind));
+		if (kinds.size >= 2) {
+			let exhausted = false;
+			function follow(state, path) {
+				let value = 0;
+				for (const action of [...attacks, ...setups]) {
+					if (expired() || nodes >= 768) { exhausted = true; return 0; }
+					if (path.some(a => a.material === action.material || a.kind === action.kind)) continue;
+					if (action.kind !== "sha" && path.at(-1).kind === "jiu") continue;
+					nodes++;
+					let sum = 0;
+					for (const outcome of resolve(state, action)) {
+						if (!outcome.p) continue;
+						const next = action.kind === "sha" ? 0 : follow(outcome.state, [...path, action]);
+						sum += outcome.p * (outcome.gain + discount * next);
+					}
+					value = Math.max(value, sum);
+				}
+				return value;
+			}
+			for (const { entry, outcomes } of beam) {
+				if (!["guohe","tiesuo"].includes(entry.first.kind)) continue;
+				let score = entry.immediate;
+				for (const o of outcomes) score += discount * o.p * follow(o.state, [entry.first]);
+				if (exhausted) return fallback(expired() ? "timeout" : "node-limit");
+				if (!Number.isFinite(score)) return fallback("invalid");
+				if (score > best.score) best = { ...entry, score, depth: kinds.size + 1 };
+			}
+		}
 	}
 	if (expired()) return fallback("timeout");
 	return { ...best, nodes, fallback: null, reason: best.first === stop ? "stop" :
