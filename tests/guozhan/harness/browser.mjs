@@ -13,7 +13,8 @@ const modePath = "/mode/guozhan/index.js";
 const scripts = new Map();
 const mode = await readFile(resolve(root, "mode/guozhan/index.js"), "utf8");
 
-export const launchBrowser = () => chromium.launch({
+export const launchBrowser = ({ drain = false } = {}) => chromium.launch({
+	handleSIGINT: !drain, handleSIGTERM: !drain,
 	channel: process.env.HARNESS_BROWSER || (process.platform === "win32" ? "msedge" : "chrome"),
 	headless: true,
 	args: ["--mute-audio"],
