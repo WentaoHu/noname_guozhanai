@@ -6,7 +6,10 @@ export async function execute({ type, player: seat, probeIndex, turn = seat, pha
 	const current = game.players[turn - 1];
 	if (!actor || !current) throw Error("无效座位");
 	_status.currentPhase = current;
-	if (type === "cycleProbe") {
+	if (type === "canshiLoop") {
+		const { verify } = await import("../skills/canshiLoop.test.mjs");
+		await verify(card);
+	} else if (type === "cycleProbe") {
 		const { cycleProbe } = await import("../skills/ai10.test.mjs");
 		await cycleProbe(actor);
 	} else if (type === "plannerProbe") {
