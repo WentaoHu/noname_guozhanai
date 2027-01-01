@@ -22,7 +22,7 @@ for (const [name, left, small, blocked, reveal] of [
 export async function verify({ legacy, front, blocked, reveal }) {
 	const { game, get } = await import("noname");
 	const [a, b] = game.players, c = game.players.at(-1);
-	if (legacy) get.guozhanStrategyEnabled = () => false;
+	if (legacy && !window.scenario?.commonProbe) get.guozhanStrategyEnabled = () => false;
 	const card = a.getCards("h")[0];
 	const focus = p => get.guozhanFocus(a, p, { card });
 	if (reveal) {

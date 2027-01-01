@@ -176,8 +176,12 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 		const previous = activeDecision;
 		const context = { seat, sequence, id: ++currentDecision };
 		activeDecision = context;
+		if (registry.router) registry.active = context;
 		try { return streams.scope(purpose + ":" + sequence, () => fn(context), true); }
-		finally { activeDecision = previous; }
+		finally {
+			activeDecision = previous;
+			if (registry.router) registry.active = previous;
+		}
 	}
 
 	// Reuse real engine deck creation and reshuffling. No extra random draw.
@@ -196,6 +200,7 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 		if (initial) return;
 		const players = game.players.slice();
 		if (!players.length || players.some(p => !p.name1 || !p.name2)) return;
+		registry.router?.start(players);
 		players.forEach((player, i) => seats.set(player, i + 1));
 		if (!pile && ui.cardPile?.childNodes.length) pile = pileDigest(Array.from(ui.cardPile.childNodes), tags());
 		initial = {
@@ -274,7 +279,7 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 							return originalScore;
 						}
 						if (typeof originalScore === "number" && !Number.isFinite(originalScore)) throw Error("non-finite engine score; preserve original");
-						if (options.shadow !== undefined && options.stage !== "draft" && Number.isFinite(originalScore)) {
+						if (!options.common && options.shadow !== undefined && options.stage !== "draft" && Number.isFinite(originalScore)) {
 							const other = options.shadow ? registry.resolvePolicy(policy.id === options.strategy ? options.compare : options.strategy) : null;
 							context.calls = (context.calls ?? 0) + 1;
 							const seed = hashPart(options.seed, [seat, context.sequence, context.calls]);
@@ -327,6 +332,7 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 							entry.ranking = entry.candidates.filter(c => c.pass === "rank" && c.components.policyTotal != null)
 								.sort((a, b) => b.components.policyTotal - a.components.policyTotal).map(c => c.seat);
 						}
+						if (context.common) entry.common = context.common;
 						if (context.plan) entry.plan = context.plan;
 						entry.accepted = accepted;
 						entry.selected = selected;
@@ -355,7 +361,7 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 				if (activeDecision && !direct && !draft) return original.apply(this, args);
 				return nextDecision(seat, context => {
 					const pairedDraft = draft && options.stage === "draft";
-					const policy = registry.resolvePolicy(pairedDraft ? strategyFor(options, seat, versions).id : "baseline");
+					const policy = registry.resolvePolicy(pairedDraft ? strategyFor(options, seat, versions).id : options.common && !draft ? assigned(seat).id : "baseline");
 					if (draft && Array.isArray(args[1])) draftOffers.set(actor, args[1].slice());
 					const tracked = direct || draft;
 					const started = tracked && options.trace ? performance.now() : 0;
@@ -372,6 +378,7 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 							finish(row.metadata, null, selected);
 							if (row.entry) meter(row.entry, () => {
 								row.entry.candidates = draft ? draftOffers.get(actor) ?? [] : event.name === "chooseBool" ? [false, true] : (event.controls ?? []).slice();
+								if (context.common) row.entry.common = context.common;
 								row.entry.selected = selected;
 								row.entry.scoreComponents = "unavailable";
 							});
@@ -412,7 +419,7 @@ export function installAIExperiment({ ai, game, ui, get, lib, _status, eventInde
 		scopeOpening: (purpose, fn) => streams.scope("opening:" + purpose, fn),
 		failureContext() { return { eventIndex: eventIndex(), lastDecision, recentDecisions: decisions.slice(-5) }; },
 		snapshot(since = 0) {
-			return { engineVersion: lib.version ?? engineVersion, packs: options.packs ?? null, pool: options.pool ?? null,
+			return { ...(registry.router && { common: registry.router.snapshot() }), engineVersion: lib.version ?? engineVersion, packs: options.packs ?? null, pool: options.pool ?? null,
 				opening: initial && { ...initial, pile }, ending, calls: [...counters.values()],
 				actionSequence: { count: actionCount, digest: hex(actionHash) },
 				decisions: decisions.slice(since), decisionCount: decisions.length, omitted };

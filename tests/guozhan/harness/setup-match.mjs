@@ -154,10 +154,12 @@ export async function setupMatch({ fast, observe, selected, deck, adaptation, ex
 		const registry = paired ? await paired.installPaired({ game, get, lib, _status, ui }, experiment) : undefined;
 		const observer = installAIExperiment({ ai, game, ui, get, lib, _status, eventIndex: () => events },
 			{ ...experiment, packs: enabled.slice(), pool: [...pool].sort() }, registry);
-		window.readAIExperiment = observer.snapshot;
+		if (!experiment.common) window.readAIExperiment = observer.snapshot;
 		window.ai02OpeningScope = observer.scopeOpening;
 		const freezeError = () => { void window.saveAIError({ ...observer.failureContext(), recent: recent.slice() }); };
 		for (const name of ["noname-error-report", "error", "unhandledrejection"]) window.addEventListener(name, freezeError);
+		// Only the runner holds the handle. Do not publish assignments on window.
+		if (experiment.common) return observer.snapshot;
 	}
 	return enabled;
 }

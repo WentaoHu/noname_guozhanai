@@ -363,8 +363,8 @@ tasks:
     depends_on: [AI-02D, AI-15]
     migration: tooling
     optional: false
-    status: planned
-    pr: null
+    status: in_progress
+    pr: 318
   - id: EVAL-02
     title: "同版复现与首个分歧诊断"
     type: evaluation

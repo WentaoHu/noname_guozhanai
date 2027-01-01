@@ -5,6 +5,13 @@ import { compareScore, pileDigest } from "./ai-experiment.mjs";
 // to the original chooseCharacter event, which still owns init and allegiance.
 export async function installPaired({ game, get, lib, _status, ui }, options) {
 	const registry = pairedPolicies();
+	if (options.common) {
+		const { commonRouter } = await import("./common-router.mjs");
+		for (const { id, version } of Object.values(options.policies)) {
+			if (!registry.versions()[id]) registry.registerPolicy(id, version, (_kind, total) => total);
+		}
+		registry.router = commonRouter(options.assignments, () => registry.active);
+	}
 	if (options.policies.B.weights) {
 		const { registerCandidate } = await import("./tuning-policy.mjs");
 		const { scoreTarget } = await import("/mode/guozhan/src/ai/strategy/focus.js");
