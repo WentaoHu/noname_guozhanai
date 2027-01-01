@@ -71,6 +71,10 @@ export const Content = {
 							return 1;
 						},
 						ai2(target) {
+							if (get.guozhanSaveScore && get.mode() === "guozhan") {
+								const choice = get.guozhanSaveScore(_status.event.player, target, get.card());
+								if (choice != null) return choice;
+							}
 							let effect_use = get.effect_use(target);
 							if (effect_use <= 0) {
 								return effect_use;

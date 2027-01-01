@@ -102,6 +102,7 @@ export class GameGuozhan extends Game {
 				identity: player.identity,
 				//group:player.group,
 				shown: player.ai.shown,
+				seatOwner: player.guozhanSeatOwner,
 			};
 		}
 		return state;
@@ -119,6 +120,7 @@ export class GameGuozhan extends Game {
 				player.identity = state[playerId].identity;
 				//player.group=state[i].group;
 				player.ai.shown = state[playerId].shown;
+				player.guozhanSeatOwner = state[playerId].seatOwner ?? "unknown";
 			}
 		}
 	}

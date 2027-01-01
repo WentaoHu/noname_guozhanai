@@ -78,6 +78,7 @@ export async function setupMatch({ fast, observe, selected, deck, adaptation, ex
 	lib.announce.subscribe("Noname.Game.Event.Changed", ([event]) => {
 		if (!event || seen.has(event)) return;
 		// 选将前开启托管，让引擎为我方也走 chooseCharacter 的随机配对分支。
+		if (event.name === "chooseCharacter") game.me.guozhanSeatOwner = "bot";
 		if (event.name === "chooseCharacter" && !_status.auto) {
 			ui.click.auto("forced");
 			// Headless games use DOM state, not paint or CSS transitions.

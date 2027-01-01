@@ -1,3 +1,4 @@
+import { protectReserve } from "./ai/strategy/team.js";
 import { evaluateFollower, followerView, generalLoss } from "./ai/commander.js";
 import { printAttackValue, printValue } from "./ai/commanderValue.js";
 import { response, responseView } from "./ai/knowledge/index.js";
@@ -569,6 +570,7 @@ function wantsToPrint(event, player, link) {
 		const { target, targets, multitargets, card: incoming, player: source } = event.info_map;
 		return get.tag(incoming, "damage") && (multitargets ? targets : [target]).some(ally => {
 			if (!ally || !isAlly(player, ally)) return false;
+			if (protectReserve(player, ally, options.flatMap(o => removableSlots(player, o.general)))) return false;
 			const saves = ally === player ? unspentSaves(player) : 0;
 			return ally.hp + (ally.hujia || 0) + saves <= 1 && get.effect(ally, incoming, source, player) < 0;
 		});

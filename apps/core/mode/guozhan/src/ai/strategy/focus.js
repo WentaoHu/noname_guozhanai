@@ -43,7 +43,7 @@ export function scoreTarget(goal, action) {
 		// The engine stacks multipliers for low HP, empty hands and skill threat.
 		// Put positive Sha scores on a bounded scale before comparing a draw or kill.
 		immediate: action.slash && engine > 0 ? engine / (1 + engine / 8) : engine ?? goal.hostility,
-		pressure: action.slash && !lethal ? goal.field?.priority ?? 0 : 0,
+		pressure: action.slash && !lethal ? Math.max(goal.field?.priority ?? 0, action.doubleStrike ? 4 : 0) : 0,
 		elimination: chance * 5,
 		balance: chance * swing,
 		// Keep a useful third side unless the actual draw opens an urgent continuation.
