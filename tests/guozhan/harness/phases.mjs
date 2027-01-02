@@ -44,6 +44,9 @@ export async function execute({ type, player: seat, probeIndex, turn = seat, pha
 	} else if (type === "strategyMatrix") {
 		const { assertMatrix } = await import("../rules/ai07-matrix.test.mjs");
 		await assertMatrix(probeIndex);
+	} else if (type === "edictResponse") {
+		const { verify } = await import("../rules/play004.test.mjs");
+		await verify(card);
 	} else if (type === "responseProbe") {
 		const { probe } = await import("../rules/ai09.test.mjs");
 		await probe(card);

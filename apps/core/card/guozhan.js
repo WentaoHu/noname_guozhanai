@@ -1102,6 +1102,45 @@ game.import("card", function () {
 				},
 				ai: {
 					order: 6,
+					wuxie(target, _card, _source, viewer, state) {
+						if (!target?.isIn()) return 0;
+						const group = get.guozhanKnownGroup(viewer, target);
+						if (viewer !== target && group === "unknown") return 0;
+						if (!get.guozhanLikelyAlly(viewer, target)) return;
+
+						// The responder only sees active skills and public reveal restrictions.
+						// The target's own reveal planner uses both generals and its hand.
+						const skills = game.expandSkills(target.getSkills().concat(lib.skill.global));
+						const banned = skills.some(skill => {
+							const ai = lib.skill[skill]?.ai;
+							return ai?.nomingzhi === true && ai.skillTagFilter?.(target, "nomingzhi", null) !== false;
+						});
+						// 雍仪 and 御爵 record the previously shown generals they turned face down.
+						const locked = new Set([...target.getStorage("gz_bc_yongyi_hide"), ...target.getStorage("gz_han_yujue_hidden")]);
+						const darkSlots = Number(target.isUnseen(0)) + Number(target.isUnseen(1));
+						const canReveal = !banned && darkSlots > locked.size;
+
+						const knownHand = viewer === target ? target.getCards("h") : target.getKnownCards(viewer);
+						const canDiscard = [...target.getCards("e"), ...knownHand].some(card =>
+							get.type(card) === "equip" && lib.filter.cardDiscardable(card, target, "chiling"));
+						const hpLoss = target.hp <= 1 ? 5 : target.hp === 2 ? 2 : 1.4;
+						let edictValue = canDiscard ? -1 : -hpLoss;
+						if (canReveal) {
+							const pressure = game.countPlayer(enemy => enemy !== target && enemy.identity !== "unknown"
+								&& enemy.identity !== group && enemy.countCards("h") > 0 && enemy.inRange(target));
+							const drawValue = target.countCards("h") < target.hp ? 1.25 : 1;
+							const concealment = (target.identity === "unknown" ? 0.85 : 0.5) + Math.min(2, pressure * 0.5);
+							edictValue = Math.max(edictValue, drawValue - concealment);
+						}
+
+						const stock = viewer.countCards("hs", card => get.name(card, viewer) === "wuxie"
+							&& lib.filter.cardEnabled(card, viewer, "forceEnable"));
+						const reserve = stock > 1 ? 0.65 : 1.2;
+						// A visible lookup followed by protection can give observers a faction clue.
+						const signal = viewer !== target && viewer.identity !== "unknown" && target.identity === "unknown"
+							&& viewer.hasAllHistory("useCard", use => use.card.name === "zhibi" && use.targets.includes(target));
+						return -state * edictValue - reserve - (signal ? 0.25 : 0);
+					},
 					result: {
 						target: -1,
 					},
