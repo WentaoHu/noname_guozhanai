@@ -1,5 +1,5 @@
 import { _status, get, lib, game, ai, ui } from "noname";
-import { findWeaponSkill, showFactionTrickEffect, showWeaponEffect } from "../../ui/cardEffects.js";
+import { findEquipmentSkill, showFactionTrickEffect, showWeaponEffect } from "../../ui/cardEffects.js";
 import { CacheContext } from "../cache/cacheContext.js";
 import { ChildNodesWatcher } from "../cache/childNodesWatcher.js";
 import { security } from "@/util/sandbox.js";
@@ -2947,10 +2947,10 @@ export class Player extends HTMLDivElement {
 	trySkillAnimate(name, popname, checkShow) {
 		game.callHook("checkSkillAnimate", [this, name, popname]);
 		if (!lib.skill[name]?.skillAnimation && !lib.animate.skill[name]) {
-			const weapon = findWeaponSkill(this, name);
-			if (weapon) {
-				const title = popname !== name ? get.translation(popname) : get.skillTranslation(name, this);
-				game.broadcastAll((player, data) => player.$weaponSkillEffect(data), this, [get.cardInfo(weapon).slice(0, 4), title, weapon.vcardID]);
+			const equipment = findEquipmentSkill(this, name);
+			if (equipment) {
+				const title = get.translation(equipment.name);
+				game.broadcastAll((player, data) => player.$weaponSkillEffect(data), this, [get.cardInfo(equipment).slice(0, 4), title, equipment.vcardID]);
 				return;
 			}
 		}
