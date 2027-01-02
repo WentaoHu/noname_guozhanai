@@ -283,14 +283,14 @@
 	transform: none;
 }
 
-/* 单机按钮使用 44px 触区，底色和图标留在触区内侧。 */
-#window.guozhan-portrait #arena.phone > #roundmenu:not(.clock):has(> #roundpause:not([hidden])) {
+/* 单机与联机菜单共用 44px 触区，底色和图标留在触区内侧。 */
+#window.guozhan-portrait #arena.phone > #roundmenu:not(.clock) {
 	--portrait-button-unit: calc(1px / var(--game-ui-scale));
 	scale: none;
 	touch-action: manipulation;
 }
 
-#window.guozhan-portrait #arena.phone > #roundmenu:not(.clock):has(> #roundpause:not([hidden])),
+#window.guozhan-portrait #arena.phone > #roundmenu:not(.clock),
 #window.guozhan-portrait #arena.phone > #roundmenu:not(.clock) > #roundpause {
 	box-sizing: border-box;
 	width: calc(44 * var(--portrait-button-unit));
@@ -307,12 +307,12 @@
 	right: calc(100% + 2 * var(--portrait-button-unit));
 }
 
-#window.guozhan-portrait #arena.phone > #roundmenu:not(.clock):has(> #roundpause:not([hidden])) > div,
+#window.guozhan-portrait #arena.phone > #roundmenu:not(.clock) > div,
 #window.guozhan-portrait #arena.phone > #roundmenu:not(.clock) > #roundpause::before {
 	display: none;
 }
 
-#window.guozhan-portrait #arena.phone > #roundmenu:not(.clock):has(> #roundpause:not([hidden]))::after,
+#window.guozhan-portrait #arena.phone > #roundmenu:not(.clock)::after,
 #window.guozhan-portrait #arena.phone > #roundmenu:not(.clock) > #roundpause::after {
 	content: "";
 	position: absolute;
@@ -322,7 +322,7 @@
 	pointer-events: none;
 }
 
-#window.guozhan-portrait #arena.phone > #roundmenu:not(.clock):has(> #roundpause:not([hidden]))::after {
+#window.guozhan-portrait #arena.phone > #roundmenu:not(.clock)::after {
 	--menu-line-gap: calc(5 * var(--portrait-button-unit));
 	width: calc(16 * var(--portrait-button-unit));
 	height: calc(2 * var(--portrait-button-unit));

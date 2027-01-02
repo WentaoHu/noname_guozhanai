@@ -129,6 +129,8 @@ try {
 		assert.equal(await copy.count(), 0, JSON.stringify(flags));
 		assert.equal(await copyAi.count(), 0, JSON.stringify(flags));
 		assert.equal(await quickPause.count(), 0, JSON.stringify(flags));
+		const { width } = await menu.boundingBox();
+		assert.ok(Math.abs(width - 44) < 1, JSON.stringify({ flags, width }));
 	}
 	assert.deepEqual(errors, []);
 	console.log("PASS board snapshot: mobile pause and resume, clipboard fallback, frozen AI choice, and offline-only buttons");

@@ -2651,9 +2651,10 @@ export class Create {
 			ui.roundmenu.addEventListener("touchstart", e => e.stopPropagation());
 		} else if (lib.config.touchscreen) {
 			// 可拖动菜单在 touchend 打开；阻止随后合成的 click 落在设置弹窗外又将它关闭。
-			if (get.mode() === "guozhan") {
-				ui.roundmenu.addEventListener("touchend", e => e.preventDefault(), { passive: false });
-			}
+			// 联机进入牌桌后才确定模式，在手势结束时读取当前模式。
+			ui.roundmenu.addEventListener("touchend", e => {
+				if (get.mode() === "guozhan") e.preventDefault();
+			}, { passive: false });
 			ui.roundmenu.addEventListener("touchstart", function (e) {
 				_status.draggingroundmenu = true;
 				ui.roundmenu._dragorigin = {
