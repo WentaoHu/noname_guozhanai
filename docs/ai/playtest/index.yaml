@@ -1,0 +1,22 @@
+schema_version: 1
+cases:
+  - id: PLAY-001
+    title: 贯石斧对求援追加暗将的强命决策，没有充分考虑潜在队友和身份不确定性
+    file: PLAY-001.md
+    source: 真人试玩日志与玩家意见
+    version: V2.3
+    baseline: "4921e55278071888c78fc2304f788bfd7bac4e70"
+    group: PLAY-001
+    split: development
+    tags: [Equipment, Identity, Common AI, Resource]
+    diagnosis: [B, D, E, G]
+    priority: P2
+    status: investigating
+    evidence:
+      action: 强，日志记录弃两张杀与两点伤害
+      mechanism: 强，主线静态核对，原局构建未知
+      attribution: 弱，缺态度、血线和可弃牌快照
+    related: []
+    fix_pr: null
+    tests: []
+    retest: null
