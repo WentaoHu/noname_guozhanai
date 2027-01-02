@@ -18,7 +18,8 @@ async function checkQuickMenu(panel) {
 		const main = dialog.querySelector("main");
 		return [main.scrollHeight - main.clientHeight, main.scrollWidth - main.clientWidth, inaccessible.map(el => el.innerText)];
 	});
-	assert.deepEqual(layout, [0, 0, []]);
+	const { width, height } = panel.page().viewportSize();
+	assert.deepEqual(layout, [0, 0, []], `${width}×${height} 快捷菜单`);
 }
 
 const browser = await launchBrowser();
@@ -190,6 +191,8 @@ try {
 	assert.equal(await panel.getByText("武将", { exact: true }).count(), 0);
 	await tap("返回");
 	await panel.locator('input[type="range"]').first().fill("3");
+	assert.equal(await panel.getByRole("button", { name: "国战规则" }).count(), 0);
+	await tap("高级设置");
 	await tap("国战规则");
 	assert.ok(await panel.locator("article > div").evaluateAll(titles =>
 		titles.length > 0 && titles.every(title => title.getBoundingClientRect().bottom <= title.nextElementSibling.getBoundingClientRect().top)
@@ -200,6 +203,9 @@ try {
 		return main.scrollTop > 0 && main.scrollWidth <= main.clientWidth;
 	}), true);
 	await tap("返回");
+	assert.equal(await panel.getByRole("heading", { name: "高级设置" }).count(), 1);
+	await page.keyboard.press("Escape");
+	assert.equal(await panel.getByRole("heading", { name: "快捷菜单" }).count(), 1);
 	await tap("继续游戏");
 	await panel.waitFor({ state: "hidden" });
 	await expanded.first().waitFor({ state: "detached" });
