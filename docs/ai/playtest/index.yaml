@@ -90,7 +90,7 @@ cases:
       action: 截图记录看主将及两家用无懈。五号响应窗口已在合成局复现
       mechanism: 查将与用牌、亮摸与弃装已核。三魏局替七号交无懈后八号抢到第四魏，七号再亮成野
       attribution: 合成局确定可改变第四席归属，原局身份与真人信号强弱待核
-    related: []
+    related: [PLAY-005]
     fix_pr: null
     tests: []
     retest: 原八条观察加五对席位与势力对照。两条抢位分支实际追加明置，另做暗将替换。历史情报与规则场景 7/7 和 4/4
@@ -98,3 +98,28 @@ cases:
       regression: []
       strategy: unscored
       reason: 同题变体合组，只有合成窗口，尚缺后续集火收益和非亮不可的风险反例
+
+  - id: PLAY-005
+    title: 敕令轮到我，亮哪一将，还是付代价继续藏
+    file: PLAY-005.md
+    source: PLAY-004 后续真人策略分享与受牌人合成分支
+    version: null
+    baseline: "ef56e71595a2b49bb8d3844c5e4ab7da87a7c809"
+    group: PLAY-004
+    split: development
+    tags: [Common AI, Strategy, Identity, Card, Resource, Information]
+    diagnosis: [D, E, G]
+    priority: P2
+    status: investigating
+    evidence:
+      action: 强，合成七号在六号不同选择后分别弃赤兔保暗或亮魏延摸牌。原图未记录五号自行选择
+      mechanism: 强，逐席实测并核对敕令替代成本与公共明置评分
+      attribution: 弱，未比较下一轮协作、受击与保留装备的收益
+    related: [PLAY-004, PLAY-003]
+    fix_pr: null
+    tests: []
+    retest: 旧构建 a0c00a905c 临时探针 23 次，含复跑与受控路径，无修复复验
+    evaluation:
+      regression: []
+      strategy: candidate
+      reason: 明置时机、选将和保暗成本可配对，缺多组后续收益和独立复核。僵局试探仅作观察

@@ -1,6 +1,6 @@
 # PLAY-004 · 于禁看过五号主将后，要花无懈挡自己的敕令吗
 
-[索引](index.yaml) · [反馈与评分约定](README.md)
+[索引](index.yaml) · [同组 PLAY-005 受牌人怎样选择明置](PLAY-005.md) · [反馈与评分约定](README.md)
 
 **P2 · investigating · Card / Strategy / Teamwork / Resource / Information**
 
