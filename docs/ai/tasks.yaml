@@ -536,13 +536,23 @@ tasks:
     optional: false
     status: merged
     pr: 337
-  # V2.4 才启动。前置合入不代表本轮可领。
+  # V2.4 先冻结错误判据并复算基线，再扩题、调参、验证候选。
+  - id: QUALITY-01
+    title: "决策错误率基线与势力诊断"
+    type: evaluation
+    phase: 6
+    doc: AI-14-strategy.md
+    depends_on: [AI-12D, EVAL-03, PERF-01, PACE-01]
+    migration: tooling
+    optional: false
+    status: planned
+    pr: null
   - id: BANK-01
     title: "多方局势与救援题"
     type: evaluation
     phase: 6
     doc: AI-14-strategy.md
-    depends_on: [AI-16, AI-19, LOOP-01]
+    depends_on: [AI-16, AI-19, LOOP-01, QUALITY-01]
     migration: tooling
     optional: false
     status: planned
@@ -552,7 +562,7 @@ tasks:
     type: evaluation
     phase: 6
     doc: AI-14-strategy.md
-    depends_on: [AI-18, AI-19, LOOP-01]
+    depends_on: [AI-18, AI-19, LOOP-01, QUALITY-01]
     migration: tooling
     optional: false
     status: planned
