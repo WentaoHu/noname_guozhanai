@@ -4660,6 +4660,10 @@ export class Click {
 			ui.click.cancel(ui.confirm.lastChild);
 		}
 	}
+	roundpause(event) {
+		event.stopPropagation();
+		if (canCopyBoardSnapshot()) ui.click.pause();
+	}
 	pause() {
 		if (_status.paused2 || _status.pausing || _status.nopause || !ui.pause) {
 			return;
@@ -4706,6 +4710,14 @@ export class Click {
 			}
 		);
 		if (canCopyBoardSnapshot()) {
+			const resume = document.createElement("button");
+			resume.type = "button";
+			resume.textContent = "继续游戏";
+			resume.addEventListener("click", event => {
+				event.stopPropagation();
+				ui.click.resume.call(node, event);
+			});
+			actions.appendChild(resume);
 			const addSnapshotButton = (label, getText, success, empty) => {
 				addLogCopyButton(actions, label, () => {
 					try {

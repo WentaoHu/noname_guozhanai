@@ -15,7 +15,6 @@ try {
 	await serveGuozhan(page, "harness/board-snapshot.mjs");
 	await page.addInitScript(() => {
 		localStorage.setItem("gplv3_noname_alerted", "true");
-		localStorage.setItem("noname_0.9_directstart", "true");
 		Object.defineProperty(navigator, "clipboard", { value: {
 			async writeText(text) {
 				if (window.blockClipboard) throw Error("Clipboard denied");
@@ -24,13 +23,31 @@ try {
 		} });
 	});
 	await page.goto(origin + "/");
+	const splash = page.locator('#splash > div[link="guozhan"]');
+	await splash.waitFor();
+	await page.evaluate(async () => {
+		const { game } = await import("/noname.js");
+		await new Promise(resolve => game.saveConfig("phonelayout", true, false, resolve));
+		await new Promise(resolve => game.saveConfig("touchscreen", true, false, resolve));
+	});
+	await page.reload();
+	await splash.tap();
 	const { human, bot } = await (await page.waitForFunction(() => window.snapshotReady)).jsonValue();
 	const pause = page.locator(".pausedbg");
 	const copy = pause.getByRole("button", { name: "复制当前场上状况" });
 	const copyAi = pause.getByRole("button", { name: "复制最近 AI 出牌现场" });
 	const copyLog = pause.getByRole("button", { name: "复制最近60条" });
 	const parseSnapshot = text => JSON.parse(text.match(/```json\n([^\n]+)\n```/)[1]);
-	await page.evaluate(() => window.openPause());
+	const menu = page.locator("#roundmenu");
+	const quickPause = page.getByRole("button", { name: "暂停并查看记录" });
+	await quickPause.waitFor();
+	const [menuBox, pauseBox] = await Promise.all([menu.boundingBox(), quickPause.boundingBox()]);
+	assert.ok(menuBox.width < pauseBox.width);
+	assert.ok(pauseBox.x >= 0 && pauseBox.x + pauseBox.width < menuBox.x);
+	await quickPause.tap();
+	await pause.getByText("已暂停", { exact: true }).waitFor();
+	assert.equal(await page.evaluate(async () => (await import("/noname.js"))._status.paused2), true);
+	await page.evaluate(() => window.queuePausedLog());
 	await copyLog.tap();
 	await pause.getByRole("button", { name: "已复制60条" }).waitFor();
 	const log = (await page.evaluate(() => window.copiedText)).split("\n");
@@ -43,6 +60,7 @@ try {
 	const snapshot = parseSnapshot(text);
 	assert.equal(snapshot.schemaVersion, 2);
 	assert.equal(snapshot.board.turnPlayer, bot);
+	assert.equal(snapshot.board.auto, true);
 	assert.equal(snapshot.recentLog.length, 10);
 	assert.match(snapshot.recentLog[0], /快照测试日志 56$/);
 	assert.match(snapshot.recentLog.at(-1), /快照测试日志 65$/);
@@ -86,6 +104,15 @@ try {
 	assert.equal(await fallback.getByRole("textbox").inputValue(), aiText);
 	await fallback.getByRole("button", { name: "关闭" }).tap();
 	await fallback.waitFor({ state: "detached" });
+	const delayedLog = page.getByText("恢复后才写入的测试日志", { exact: true });
+	assert.equal(await delayedLog.count(), 0);
+	await pause.getByRole("button", { name: "继续游戏" }).tap();
+	await pause.waitFor({ state: "detached" });
+	await page.waitForFunction(async () => {
+		const { _status, ui } = await import("/noname.js");
+		return !_status.paused2 && ui.sidebar.textContent.includes("恢复后才写入的测试日志");
+	});
+	await quickPause.tap();
 	for (const flags of [{ status: { connectMode: true } }, { game: { online: true } }, { game: { observe: true } }, { status: { video: true } }]) {
 		await page.waitForFunction(() => !document.querySelector(".pausedbg.start"));
 		await page.evaluate(() => window.closePause());
@@ -94,9 +121,10 @@ try {
 		await copyLog.waitFor();
 		assert.equal(await copy.count(), 0, JSON.stringify(flags));
 		assert.equal(await copyAi.count(), 0, JSON.stringify(flags));
+		assert.equal(await quickPause.count(), 0, JSON.stringify(flags));
 	}
 	assert.deepEqual(errors, []);
-	console.log("PASS board snapshot: mobile copy, fallback, frozen AI choice, and offline-only button");
+	console.log("PASS board snapshot: mobile pause and resume, clipboard fallback, frozen AI choice, and offline-only buttons");
 } finally {
 	await browser.close();
 }

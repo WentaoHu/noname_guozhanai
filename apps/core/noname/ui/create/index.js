@@ -2604,6 +2604,19 @@ export class Create {
 				}
 			}, 1000);
 		}
+		if (get.mode() === "guozhan" && !_status.connectMode && !_status.video && !game.online && !game.observe) {
+			const pause = document.createElement("button");
+			pause.id = "roundpause";
+			pause.type = "button";
+			pause.hidden = true;
+			pause.setAttribute("aria-label", "暂停并查看记录");
+			pause.title = "暂停并查看记录";
+			pause.addEventListener("touchstart", event => event.stopPropagation());
+			pause.addEventListener("touchend", event => event.stopPropagation());
+			pause.addEventListener("click", ui.click.roundpause);
+			ui.roundmenu.append(pause);
+			ui.roundpause = pause;
+		}
 		if (get.is.nomenu()) {
 			if (!["menu", "system"].includes(lib.config.round_menu_func)) {
 				lib.config.round_menu_func = "system";
