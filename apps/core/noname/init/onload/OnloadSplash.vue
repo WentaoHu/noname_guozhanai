@@ -4,7 +4,7 @@
     v-for="(mode, index) in entries"
     :key="mode"
     :link="shortcuts[mode] ? null : mode"
-    :class="{ 'roster-entry': mode === rosterKey, 'appearance-entry': mode === appearanceKey }"
+    :class="{ 'roster-entry': mode === rosterKey, 'deck-entry': mode === deckKey, 'appearance-entry': mode === appearanceKey }"
     :index="index"
     role="button"
     tabindex="0"
@@ -15,10 +15,12 @@
       {{ shortcuts[mode]?.label || get.translation(mode) }}
     </div>
     <div class="avatar"></div>
+    <span v-if="mode === academyKey" class="academy-badge">{{ completed ? '已学 '+completed+'/10 章' : '新手推荐' }}</span>
     <button v-if="mode === 'guozhan'" class="adjust" @keydown.stop @touchend.stop @click.stop="matchSettings?.open()">
       <span>{{ summary }}</span>调整规则
     </button>
   </div>
+  <Academy v-if="entries.includes(academyKey)" ref="academy" @start="teach" />
   <GuozhanRoster v-if="entries.includes(rosterKey)" ref="roster" @settings="matchSettings?.open('武将')" />
   <GuozhanDeck v-if="entries.includes(deckKey)" ref="deck" @settings="matchSettings?.open('卡牌')" />
   <button v-if="entries.includes('guozhan')" class="home-settings" @click="settings?.open()">设置</button>
@@ -44,6 +46,8 @@ import { ref, onMounted } from "vue";
 import { lib, get, _status } from "noname";
 import { DefaultSplash } from "./default-splash";
 import { delay } from "@/util/index.js";
+import Academy from "./Academy.vue";
+import { progress, chapters } from "./academy.js";
 import GuozhanRoster from "./GuozhanRoster.vue";
 import GuozhanSettings from "./GuozhanSettings.vue";
 import LocalMatchSettings from "./LocalMatchSettings.vue";
@@ -58,10 +62,19 @@ interface Props {
 
 const props = defineProps<Props>();
 
+const academyKey = "guozhan-academy";
+const academy = ref<InstanceType<typeof Academy>>();
+const completed = progress().done.length;
+function teach(chapter: number, step: number) {
+  clicked = true;
+  Reflect.set(_status, "academy", { chapter, step });
+  props.click("guozhan", nodeList.value[entries.indexOf("guozhan")]);
+}
 const rosterKey = "guozhan-roster";
 const deckKey = "guozhan-deck";
 const appearanceKey = "guozhan-appearance";
 const shortcuts: Record<string, { label: string; cover: string }> = {
+  [academyKey]: { label: "教学", cover: "" },
   [rosterKey]: { label: "将池", cover: "identity" },
   [deckKey]: { label: "牌堆", cover: "single" },
   [appearanceKey]: { label: "界面设置", cover: "versus" },
@@ -113,6 +126,10 @@ async function checkPublishedVersion() {
 
 function setCover(node: HTMLElement, mode: string, handle: Props["handle"]) {
   const avatar = node.querySelector(".avatar") as any;
+  if (mode === academyKey) {
+    avatar.setBackgroundImage("image/guozhan/character/gz_zhugeliang.jpg");
+    return;
+  }
   const cover = shortcuts[mode]?.cover;
   const background = (cover || lib.config.all.stockmode.includes(mode)) ? handle(cover || mode) : lib.mode[mode].splash;
   const link = lib.init.parseResourceAddress(background);
@@ -131,6 +148,13 @@ function changeStyle(style: string) {
 }
 
 onMounted(() => {
+  const request = sessionStorage.getItem(academyKey);
+  sessionStorage.removeItem(academyKey);
+  if (request && academy.value) {
+    const [chapter, step] = request.split("/").map(Number);
+    if (chapters[chapter - 1]?.steps[step]) teach(chapter, step);
+    else academy.value.open(chapter || 0);
+  }
   if (canCheckVersion) void checkPublishedVersion();
 
   nodeList.value.forEach(async (node: HTMLElement) => {
@@ -139,6 +163,7 @@ onMounted(() => {
 
     function activate() {
       if (clicked) return;
+      if (mode === academyKey) { academy.value?.open(); return; }
       if (mode === rosterKey) {
         void roster.value?.open();
         return;
@@ -173,6 +198,8 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.academy-badge {position:absolute;bottom:16px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:6px 9px;color:#34240d;background:#efcf91;border-radius:5px;font: bold clamp(12px, 2vw, 15px) system-ui;z-index:3}
+#splash > div:has(.academy-badge) > .splashtext {bottom:60px}
 .home-settings,.adjust {
   position: absolute;
   z-index: 3;
