@@ -4561,6 +4561,12 @@ ${e instanceof Error ? e.stack : String(e)}`);
 				console.log(player);
 			}
 		},
+		weaponSkillEffect(player, content) {
+			player?.$weaponSkillEffect(content);
+		},
+		factionTrickEffect(player, content) {
+			player?.$factionTrickEffect(content);
+		},
 		line: function (player, content) {
 			if (player && content) {
 				player.line(game.playerMap[content[0]], content[1]);

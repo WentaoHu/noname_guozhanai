@@ -1430,6 +1430,8 @@ declare interface Skill {
 	//event.addTrigger,默认对于技能优先度的标记：rule<card<equip（注：silent默认比同级多1优先度）
 	/** 装备技能 */
 	equipSkill?: boolean;
+	/** 装备特效由技能实际生效时调用 tryResolvedEquipEffect 播放。 */
+	deferEquipEffect?: boolean;
 	/** 卡牌技能 */
 	cardSkill?: boolean;
 	/** 规则技能 */
