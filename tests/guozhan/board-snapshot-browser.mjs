@@ -42,8 +42,15 @@ try {
 	const quickPause = page.getByRole("button", { name: "暂停并查看记录" });
 	await quickPause.waitFor();
 	const [menuBox, pauseBox] = await Promise.all([menu.boundingBox(), quickPause.boundingBox()]);
-	assert.ok(menuBox.width < pauseBox.width);
+	for (const { width, height } of [menuBox, pauseBox]) {
+		assert.ok(Math.abs(width - 44) < 1 && Math.abs(height - 44) < 1, JSON.stringify({ width, height }));
+	}
 	assert.ok(pauseBox.x >= 0 && pauseBox.x + pauseBox.width < menuBox.x);
+	const settings = page.locator("dialog.gz-settings");
+	await menu.tap();
+	await settings.waitFor();
+	await settings.getByRole("button", { name: "继续游戏" }).tap();
+	await settings.waitFor({ state: "detached" });
 	await quickPause.tap();
 	await pause.getByText("已暂停", { exact: true }).waitFor();
 	assert.equal(await page.evaluate(async () => (await import("/noname.js"))._status.paused2), true);
