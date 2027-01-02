@@ -97,14 +97,14 @@
 
 ## 源码核对
 
-【源码】查阅 `origin/main` 的 `4921e55278071888c78fc2304f788bfd7bac4e70`。以下是该版普通杀的静态路径，原局缺事件追踪。
+【源码】查阅 `origin/main` 的 `7b6911772227bfbf8cd9a568c3f5dee8e8125b5f`。以下是该版普通杀的静态路径，原局缺事件追踪。
 
 1. [破军](../../../apps/core/mode/guozhan/src/skill/character/hanjinZhen.js#L345)在指定目标后暂扣牌，回合后归还。末尾取回宝物与此相符。[求援](../../../apps/core/mode/guozhan/src/skill/character/han.js#L722)固定顺序，将二号位插到队首，给出杀者临时挂上 `gz_han_qiuyuan_miss`。伏皇后决定追加谁，徐盛决定是否付费。
 2. [普通杀遇闪](../../../apps/core/card/standard.js#L225)满足所需闪数后触发 `shaMiss`。两个技能都挂在使用者身上。[优先级](../../../apps/core/noname/get/index.js#L594)给求援子技能 0，装备技能 `guanshi_skill` 为 −25。[队列降序](../../../apps/core/noname/library/element/gameEvent.ts#L572)，[逐项触发](../../../apps/core/noname/library/element/content.js#L4003)。求援先将当前目标之后的所有目标写入 `use.excluded`，包含伏皇后。
 3. [贯石斧](../../../apps/core/card/standard.js#L3897)在这次 `shaMiss` 中成功弃两牌后调用 [untrigger](../../../apps/core/noname/library/element/gameEvent.ts#L650)，触发 `shaHit` 并改写当前闪的结果。已写入的排除列表仍生效。[用牌结算](../../../apps/core/noname/library/element/content.js#L10560)遇到被排除者跳过其牌内容。放弃则二号位闪避成功，发动则只强命二号位。两条路径都无法把这两点转给伏皇后。若要评估最初是否喝酒出杀，须另取出牌前的局面。
 4. [身份观察](../../../apps/core/mode/guozhan/src/skill/character/rest.js#L16502)在暗将指定目标时就可记录。正常主动单目标杀明汉时，[证据模型](../../../apps/core/mode/guozhan/src/ai/strategy/identity.js#L35)对汉记负分，按目标数分摊，随时间衰减。后续被闪仍有信号。强制出牌权重为零，观察者不知目标势力时跳过。单次负证据不能锁定其他势力，推定具体势力要求最高分至少 2.5 且概率至少 0.8。
-5. [国战态度](../../../apps/core/mode/guozhan/src/patch/get.js#L714)经[已知势力与推断](../../../apps/core/mode/guozhan/src/patch/get.js#L505)进入 [get.attitude](../../../apps/core/noname/get/index.js#L6462)。身份未知的普通分支以 −0.18 为起点，加己方概率相对均匀先验的偏移，上限为零，再计难度和后续修正。仅有反汉证据时，吴和其他非汉势力的可能性都可提高，态度仍可能略负。未见专门奖励“刚打过同一敌人”的斧头判断。
-6. [弃牌回调](../../../apps/core/card/standard.js#L3931)先问态度是否小于零。达到条件后，手牌超限用 15，否则基础加额外伤害达到目标体力与 2 的较小值用 8，其余用 5。逐张减去[牌值](../../../apps/core/noname/get/index.js#L6566)。[可选弃牌](../../../apps/core/noname/library/element/content.js#L6069)交给[选牌器](../../../apps/core/noname/ai/basic.js#L120)，通常要能选满两张正分合法牌，单斧靠装备提供技能时需保留。按当前[超限计算](../../../apps/core/noname/library/element/player.js#L13358)，哪怕只溢出一张也可进入 15 档。此处没有显式比较两张合计损失、实际减伤、后续用途或误伤概率。原局走了哪档未知。
+5. [国战态度](../../../apps/core/mode/guozhan/src/patch/get.js#L714)经[已知势力与推断](../../../apps/core/mode/guozhan/src/patch/get.js#L505)进入 [get.attitude](../../../apps/core/noname/get/index.js#L6483)。身份未知的普通分支以 −0.18 为起点，加己方概率相对均匀先验的偏移，上限为零，再计难度和后续修正。仅有反汉证据时，吴和其他非汉势力的可能性都可提高，态度仍可能略负。未见专门奖励“刚打过同一敌人”的斧头判断。
+6. [弃牌回调](../../../apps/core/card/standard.js#L3931)先问态度是否小于零。达到条件后，手牌超限用 15，否则基础加额外伤害达到目标体力与 2 的较小值用 8，其余用 5。逐张减去[牌值](../../../apps/core/noname/get/index.js#L6587)。[可选弃牌](../../../apps/core/noname/library/element/content.js#L6069)交给[选牌器](../../../apps/core/noname/ai/basic.js#L120)，通常要能选满两张正分合法牌，单斧靠装备提供技能时需保留。按当前[超限计算](../../../apps/core/noname/library/element/player.js#L13358)，哪怕只溢出一张也可进入 15 档。此处没有显式比较两张合计损失、实际减伤、后续用途或误伤概率。原局走了哪档未知。
 
 ## 独立判断与归属
 

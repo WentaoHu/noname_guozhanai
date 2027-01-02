@@ -5,7 +5,7 @@ cases:
     file: PLAY-001.md
     source: 真人试玩日志与玩家意见
     version: V2.3
-    baseline: "4921e55278071888c78fc2304f788bfd7bac4e70"
+    baseline: "7b6911772227bfbf8cd9a568c3f5dee8e8125b5f"
     group: PLAY-001
     split: development
     tags: [Equipment, Identity, Common AI, Resource]

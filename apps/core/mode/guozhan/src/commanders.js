@@ -704,8 +704,21 @@ export const commanderSkills = {
 		chooseButton: {
 			dialog(event, player) {
 				const dialog = ui.create.dialog("统领：选择要印的牌", [cardChoices(event, player), "vcard"], "hidden");
-				for (const button of dialog.buttons || []) {
-					if (button.link?.[4] && button.node?.name) button.node.name.innerHTML = "杀·无距离";
+				for (const button of dialog.buttons) {
+					const [, , name, nature, ranged] = button.link;
+					if (ranged) {
+						button.node.name.textContent = "杀·无距离";
+						button.node.name.classList.add("long", "guozhan-print-ranged");
+					}
+					const sources = paymentOptions(player, name, { nature, guozhanPrintedRange: ranged });
+					const label = ui.create.div(".guozhan-print-source", button);
+					label.append("来源 ");
+					for (const [index, { general }] of sources.entries()) {
+						if (index) label.append("、");
+						const source = document.createElement("span");
+						source.textContent = get.translation(general);
+						label.append(source);
+					}
 				}
 				return dialog;
 			},

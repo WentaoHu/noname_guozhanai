@@ -122,6 +122,13 @@ export function createGuozhanSkillLayout(player, rows) {
 		const badge = document.createElement("small");
 		badge.textContent = role;
 		heading.append(" ", badge);
+		const score = get.guozhanBaseScore?.(name);
+		if (score != null) {
+			const rating = document.createElement("small");
+			rating.className = "guozhan-skill-score";
+			rating.textContent = `综合评分 ${score}/100`;
+			heading.append(" ", rating);
+		}
 		const list = ui.create.div(".guozhan-skill-list");
 		list.append(heading);
 		section.append(portrait, list);
