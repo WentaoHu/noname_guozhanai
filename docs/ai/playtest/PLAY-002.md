@@ -51,6 +51,12 @@
 
 下次评估策略时，在看候选选择前先约定口径。从 B 的出牌窗口分出乐三名对手和留牌四条合法路径。按魏当时能看到的条件配对抽取对方暗手牌、摸牌与判定，固定各席后续策略，允许实际回应。主看魏活到下个回合的机会，同时记录群雄两席保有行动的次数、魏的剩余资源、第三方能否继续牵制。跨样本结论不稳或指标相互冲突时保留分歧。单次判定结果不能充当策略答案。
 
+## 给规划师的补题建议
+
+**建议对照 BANK-01 四人局的自保与临时合作。** 旧库的 [240 道乐](../../test/common-loop.md#L24)已考[连弩、过牌与行动时机](../../../tests/guozhan/loop/bank.mjs#L88)和[手牌规模](../../../tests/guozhan/loop/families.mjs#L35)。普通牌题指定一张牌，在两个明手牌敌人中挑目标。这里多出的决策是，在两名强敌同势力时，魏要比较一血玩家先杀自己的风险、玩家牵制群雄的价值，以及现在留牌的代价。
+
+后续从真实减员记录核对[四人 2v1v1 的可达窗口](../AI-14-strategy.md#L232)。以 B 为例，固定玩家先动和公开手牌数，只给魏增加一匹防御马。核对三席实际射程，记录这项变化同时影响了谁。用[武圣的方片牌无距离限制](../../../apps/core/mode/guozhan/src/translate/skill/character/normal.js#L122)作反例。魏只能根据合法视角估计能否连杀。若两种打法的收益接近或随暗牌反转，保留多个合理选择。A、C、F 可作为新版误压低血第三方时的复查依据，当前六局没有提供玩家所述失误的直接证据。
+
 ## 调用链和回归边界
 
 【源码】[标准乐不思蜀](../../../apps/core/card/standard.js#L3229)检查判定合法性，非红桃判定才跳出牌阶段。基础目标收益涉及预计弃牌、体力、威胁和距离。[国战目标入口](../../../apps/core/mode/guozhan/src/patch/get.js#L630)可走[战场评估](../../../apps/core/mode/guozhan/src/ai/strategy/board.js#L75)，[延时得分](../../../apps/core/mode/guozhan/src/ai/strategy/focus.js#L70)综合当前收益、手牌与行动机会、势力平衡。另查[出牌规划候选](../../../apps/core/mode/guozhan/src/ai/planner/index.js#L193)和[延时推演](../../../apps/core/mode/guozhan/src/ai/planner/search.js#L86)。[场景快照](../../../tests/guozhan/harness/cards.mjs#L33)记录实际用牌历史和判定区。未采集逐项权重贡献或规划回退轨迹。
