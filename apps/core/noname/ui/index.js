@@ -79,6 +79,8 @@ export class UI {
 	 * @type { HTMLDivElement }
 	 */
 	pause;
+	/** @type {HTMLButtonElement | undefined} */
+	roundpause;
 	/**
 	 * @type { HTMLAudioElement }
 	 */
