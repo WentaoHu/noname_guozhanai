@@ -2919,6 +2919,15 @@ export class Player extends HTMLDivElement {
 			this.popup("判定失效", "fire", false);
 		}
 	}
+	// A skill can be logged before a judgement or a card gain succeeds.
+	tryResolvedEquipEffect(skill) {
+		const equipment = findEquipmentSkill(this, skill);
+		if (equipment) this.broadcastEquipEffect(equipment);
+	}
+	broadcastEquipEffect(equipment) {
+		const title = get.translation(equipment.name);
+		game.broadcastAll((player, data) => player.$weaponSkillEffect(data), this, [get.cardInfo(equipment).slice(0, 4), title, equipment.vcardID]);
+	}
 	$weaponSkillEffect(data) {
 		if (showWeaponEffect(this, data)) {
 			game.addVideo("weaponSkillEffect", this, data);
@@ -2950,8 +2959,7 @@ export class Player extends HTMLDivElement {
 		if (!lib.skill[name]?.skillAnimation && !lib.animate.skill[name]) {
 			const equipment = findEquipmentSkill(this, name);
 			if (equipment) {
-				const title = get.translation(equipment.name);
-				game.broadcastAll((player, data) => player.$weaponSkillEffect(data), this, [get.cardInfo(equipment).slice(0, 4), title, equipment.vcardID]);
+				if (!lib.skill[name]?.deferEquipEffect) this.broadcastEquipEffect(equipment);
 				return;
 			}
 		}
@@ -10031,6 +10039,9 @@ export class Player extends HTMLDivElement {
 			if (lib.skill[name]?.logSkillText !== false) {
 				this.logSkillText(name, targets);
 			}
+		} else if (lib.skill[name]?.sourceSkill && args?.[0]?.skill === name && ["useCard", "respond"].includes(args[0].name)) {
+			// A chooseButton backup (e.g. 驺虞幡) may have no translation. Only a committed card counts.
+			this.tryResolvedEquipEffect(name);
 		}
 		if (nature != false) {
 			if (nature === undefined) {

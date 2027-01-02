@@ -1214,6 +1214,7 @@ game.import("card", function () {
 			},
 			tengjia1: {
 				equipSkill: true,
+				deferEquipEffect: true,
 				trigger: { target: ["useCardToBefore"] },
 				forced: true,
 				priority: 6,
@@ -1242,6 +1243,7 @@ game.import("card", function () {
 				},
 				content() {
 					trigger.cancel();
+					player.tryResolvedEquipEffect(event.name);
 				},
 				ai: {
 					effect: {
@@ -1281,6 +1283,7 @@ game.import("card", function () {
 			},
 			tengjia2: {
 				equipSkill: true,
+				deferEquipEffect: true,
 				trigger: { player: "damageBegin3" },
 				filter(event, player) {
 					if (!event.hasNature("fire")) {
@@ -1305,6 +1308,7 @@ game.import("card", function () {
 				forced: true,
 				content() {
 					trigger.num++;
+					player.tryResolvedEquipEffect(event.name);
 				},
 				ai: {
 					effect: {
@@ -1326,6 +1330,7 @@ game.import("card", function () {
 			},
 			tengjia3: {
 				equipSkill: true,
+				deferEquipEffect: true,
 				audio: "tengjia1",
 				trigger: { target: "shaBefore" },
 				forced: true,
@@ -1349,10 +1354,12 @@ game.import("card", function () {
 				},
 				content() {
 					trigger.cancel();
+					player.tryResolvedEquipEffect(event.name);
 				},
 			},
 			baiyin_skill: {
 				equipSkill: true,
+				deferEquipEffect: true,
 				trigger: { player: "damageBegin4" },
 				forced: true,
 				audio: true,
@@ -1378,6 +1385,7 @@ game.import("card", function () {
 				//priority:-10,
 				content() {
 					trigger.num = 1;
+					player.tryResolvedEquipEffect(event.name);
 				},
 				subSkill: {
 					lose: {

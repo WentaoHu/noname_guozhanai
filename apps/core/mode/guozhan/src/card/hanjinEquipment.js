@@ -71,13 +71,25 @@ export const hanjinSkills={
   async content(e,t){const p=_status.currentPhase,swapped=t.swapEquip===true||t.swapped===true;if(swapped)await p.recover();else await p.draw();}
  },
  gz_hj_jinxiu_zhengpao_skill:lord({
+  deferEquipEffect:true,
   trigger:{target:"useCardToTargeted"},filter(e,p){const s=get.suit(e.card,e.player);return e.player!==p&&get.tag(e.card,"damage")&&suits.includes(s)&&!hasSuit(p,s)&&e.cards?.some(c=>["o","d"].includes(get.position(c,true)));},
-  check(e,p){return get.effect(p,e.card,e.player,p)<0;},async content(e,t,p){if(p.countCards("h"))await p.showCards(p.getCards("h"));const cs=t.cards.filter(c=>["o","d"].includes(get.position(c,true)));if(!cs.length)return;await p.gain(cs,"gain2");if(suits.every(s=>hasSuit(p,s)))t.getParent().excluded.add(p);}
+  check(e,p){return get.effect(p,e.card,e.player,p)<0;},async content(e,t,p){
+   if(p.countCards("h"))await p.showCards(p.getCards("h"));
+   const cs=t.cards.filter(c=>["o","d"].includes(get.position(c,true)));
+   if(!cs.length)return;
+   const gain=p.gain(cs,"gain2");
+   await gain;
+   const excluded=t.getParent().excluded;
+   const immune=suits.every(s=>hasSuit(p,s))&&!excluded.includes(p);
+   if(immune)excluded.add(p);
+   if(immune||p.getHistory("gain").includes(gain))p.tryResolvedEquipEffect(e.name);
+  }
  }),
  gz_hj_peace_spell_skill:lord({
+  deferEquipEffect:true,
   mod:{maxHandcard(p,n){return n+game.countPlayer(q=>present(q)&&friend(p,q));}},
   trigger:{player:"damageBegin4"},forced:true,filter(e,p){return !!e.nature&&!p.hasSkillTag("unequip2")&&!e.source?.hasSkillTag("unequip",false,{target:p,card:e.card,name:e.card?.name});},
-  content(){trigger.cancel();},ai:{nofire:true,nothunder:true}
+  content(){trigger.cancel();player.tryResolvedEquipEffect(event.name);},ai:{nofire:true,nothunder:true}
  }),
  gz_hj_peace_lost:{charlotte:true,forced:true,popup:false,trigger:{player:"loseAfter",global:["equipAfter","gainAfter","loseAsyncAfter","addJudgeAfter","addToExpansionAfter"]},filter(e,p){return e.getl?.(p)?.es?.some(c=>c.name===id("peace_spell"));},async content(e,t,p){p.removeSkill("gz_hj_peace_lost");await p.draw(2);if(p.hp>1)await p.loseHp();}},
  gz_hj_shenshou_sizhao_skill:lord({
@@ -116,6 +128,7 @@ export const hanjinSkills={
   }}
  }),
  gz_hj_zouyu_fan_skill:lord({
+  deferEquipEffect:true,
   enable:["chooseToUse","chooseToRespond"],
   filter(e,p){return _status.currentPhase!==p&&!p.hasSkill("gz_hj_zouyu_pending")&&["sha","shan"].some(name=>e.filterCard({name,isCard:true},p,e));},
   chooseButton:{

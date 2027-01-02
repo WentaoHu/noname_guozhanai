@@ -1728,6 +1728,7 @@ game.import("card", function () {
 			},
 			minguangkai_cancel: {
 				equipSkill: true,
+				deferEquipEffect: true,
 				trigger: { target: "useCardToTarget" },
 				forced: true,
 				check(event, player) {
@@ -1743,7 +1744,10 @@ game.import("card", function () {
 					return false;
 				},
 				content() {
-					trigger.getParent().targets.remove(player);
+					if (trigger.getParent().targets.includes(player)) {
+						trigger.getParent().targets.remove(player);
+						player.tryResolvedEquipEffect(event.name);
+					}
 				},
 				ai: {
 					effect: {
@@ -1757,6 +1761,7 @@ game.import("card", function () {
 			},
 			minguangkai_link: {
 				equipSkill: true,
+				deferEquipEffect: true,
 				trigger: { player: "linkBefore" },
 				forced: true,
 				filter(event, player) {
@@ -1764,6 +1769,7 @@ game.import("card", function () {
 				},
 				content() {
 					trigger.cancel();
+					player.tryResolvedEquipEffect(event.name);
 				},
 				ai: {
 					noLink: true,
@@ -2044,6 +2050,7 @@ game.import("card", function () {
 			},
 			taipingyaoshu: {
 				equipSkill: true,
+				deferEquipEffect: true,
 				mod: {
 					maxHandcard(player, num) {
 						if (get.mode() == "guozhan") {
@@ -2084,6 +2091,7 @@ game.import("card", function () {
 				forced: true,
 				content() {
 					trigger.cancel();
+					player.tryResolvedEquipEffect(event.name);
 				},
 				ai: {
 					nofire: true,
@@ -2253,6 +2261,7 @@ game.import("card", function () {
 			},
 			huxinjing: {
 				equipSkill: true,
+				deferEquipEffect: true,
 				trigger: { player: "damageBegin4" },
 				// forced:true,
 				filter(event, player) {
@@ -2280,6 +2289,7 @@ game.import("card", function () {
 				},
 				content() {
 					trigger.cancel();
+					player.tryResolvedEquipEffect(event.name);
 					var e2 = player.getEquips("huxinjing");
 					if (e2.length) {
 						player.discard(e2);

@@ -54,7 +54,7 @@ try {
 		}, layout);
 		for (const [width, height] of viewports) {
 			await page.setViewportSize({ width, height });
-			await page.waitForTimeout(700);
+			await page.waitForTimeout(850);
 			const problems = await page.evaluate(async () => {
 				const { game, lib, get } = await import("/noname.js");
 				const failures = [];
@@ -89,9 +89,13 @@ try {
 					const card = player.getVCards("e")[0];
 					const before = document.querySelectorAll(".weapon-effect-cue").length;
 					player.trySkillAnimate(skills[i], skills[i]);
+					if (lib.skill[skills[i]].deferEquipEffect) {
+						if (document.querySelectorAll(".weapon-effect-cue").length !== before) failures.push(skills[i] + " played before resolving");
+						player.tryResolvedEquipEffect(skills[i]);
+					}
 					const cues = document.querySelectorAll(".weapon-effect-cue");
 					if (cues.length !== before + 1) {
-						failures.push(skills[i] + " activation missing");
+						failures.push(skills[i] + " activation missing " + JSON.stringify(player.node.equips.firstElementChild?.getBoundingClientRect()));
 						continue;
 					}
 					const cue = cues[cues.length - 1];
@@ -157,6 +161,7 @@ try {
 			const skill = lib.card[name].skills[0];
 			const previous = document.querySelectorAll(".weapon-effect-cue").length;
 			me.trySkillAnimate(skill, skill);
+			if (lib.skill[skill].deferEquipEffect) me.tryResolvedEquipEffect(skill);
 			const effects = document.querySelectorAll(".weapon-effect-cue");
 			const cue = effects[effects.length - 1];
 			if (effects.length !== previous + 1 || cue.textContent !== get.translation(name)) throw Error(name + " source mismatch");

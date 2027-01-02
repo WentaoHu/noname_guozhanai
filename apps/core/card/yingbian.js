@@ -498,6 +498,7 @@ game.import("card", function () {
 			},
 			heiguangkai_skill: {
 				equipSkill: true,
+				deferEquipEffect: true,
 				trigger: { target: "useCardToTargeted" },
 				forced: true,
 				audio: false,
@@ -529,7 +530,10 @@ game.import("card", function () {
 					return true;
 				},
 				content() {
-					trigger.excluded.add(player);
+					if (!trigger.excluded.includes(player)) {
+						trigger.excluded.add(player);
+						player.tryResolvedEquipEffect(event.name);
+					}
 				},
 				global: "heiguangkai_ai",
 			},

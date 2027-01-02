@@ -3580,6 +3580,7 @@ game.import("card", function () {
 			},
 			renwang_skill: {
 				equipSkill: true,
+				deferEquipEffect: true,
 				trigger: { target: "shaBegin" },
 				forced: true,
 				priority: 6,
@@ -3601,6 +3602,7 @@ game.import("card", function () {
 				},
 				content() {
 					trigger.cancel();
+					player.tryResolvedEquipEffect(event.name);
 				},
 				ai: {
 					effect: {
@@ -4153,6 +4155,7 @@ game.import("card", function () {
 			},
 			bagua_skill: {
 				equipSkill: true,
+				deferEquipEffect: true,
 				trigger: { player: ["chooseToRespondBegin", "chooseToUseBegin"] },
 				filter(event, player) {
 					if (event.responded) {
@@ -4222,6 +4225,7 @@ game.import("card", function () {
 						trigger.untrigger();
 						trigger.set("responded", true);
 						trigger.result = { bool: true, card: { name: "shan", isCard: true } };
+						player.tryResolvedEquipEffect(event.name);
 					}
 				},
 				ai: {
