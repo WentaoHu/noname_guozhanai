@@ -9,6 +9,9 @@ export async function execute({ type, player: seat, probeIndex, turn = seat, pha
 	if (type === "canshiLoop") {
 		const { verify } = await import("../skills/canshiLoop.test.mjs");
 		await verify(card);
+	} else if (type === "lebuEndgame") {
+		const { verifyEndgame } = await import("/tests/skills/lebuEndgameAI.test.mjs");
+		await verifyEndgame(actor);
 	} else if (type === "cycleProbe") {
 		const { cycleProbe } = await import("../skills/ai10.test.mjs");
 		await cycleProbe(actor);
