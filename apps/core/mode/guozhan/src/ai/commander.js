@@ -1,6 +1,6 @@
 import { response } from "./knowledge/index.js";
 import { game, get, lib } from "noname";
-import { knownHandOf } from "./queries.js";
+import { isAlly, knownHandOf } from "./queries.js";
 import { visibleSkill } from "../skill/character/shiRescue.js";
 import { followerGain } from "./commanderValue.js";
 
@@ -52,11 +52,25 @@ export function evaluateFollower(viewer, recipient, remaining, entry, mode) {
 	return followerGain(skills, mode.view ?? followerView(viewer, recipient)) - (mode.reserve ?? 0);
 }
 
+function canResetTaoluan(player) {
+	const pending = "gz_han_taoluan_used";
+	if (player.hasSkill(pending) && lib.skill[pending].filter(null, player)) return true;
+	// Only count allies that can hide the retained general after payment.
+	return game.hasPlayer(ally => ally !== player && isAlly(player, ally) && (
+		visibleSkill(player, ally, "gz_bc_yongyi") ||
+		(ally.countCards("he") > 0 && visibleSkill(player, ally, "gz_han_yujue"))
+	));
+}
+
 // Preserve AI-04's unknown-slot prior. Do not fetch an unseen general by ID.
 export function generalLoss(viewer, recipient, slot, general = get.guozhanView(recipient, viewer)[slot], printing = false) {
 	let loss = get.guozhanRemovalCost(recipient, slot, viewer);
 	if (!general) return loss;
 	const { active } = general;
+	// 明置的滔乱需要重新暗置才能使用。没有恢复途径时扣掉技能价值，组合代价仍由 AI-04 计算。
+	if (printing && active.includes("gz_han_taoluan") && !recipient.isUnseen(slot) && !canResetTaoluan(recipient)) {
+		loss -= general.strength;
+	}
 	// AI-04 already includes the pair term. For printing, a survival
 	// skill gets one premium, even if also labelled "limited".
 	const survival = key => (key === "gz_niepan" && !recipient.storage.gz_niepan) ||
