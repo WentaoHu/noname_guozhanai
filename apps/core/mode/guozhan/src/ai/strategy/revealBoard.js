@@ -1,7 +1,7 @@
 import { disclosure } from "./balance.js";
 import { game, get, lib, _status } from "noname";
 import { board } from "./board.js";
-import { chooseReveal, revealControls } from "./reveal.js";
+import { chooseReveal, disclosureRisk, revealControls } from "./reveal.js";
 
 function rewards(p) {
 	// Mirror $showCharacter and the two non-stacking mark events, without firing them.
@@ -40,7 +40,15 @@ function slotGain(p, active, trigger, source) {
 	return gain;
 }
 
-function snapshot(p, options, { benefit = 0, trigger, skill, phase = false, voluntary = false }) {
+function slotThreat(general) {
+	if (!general.active.length) return 0;
+	const rating = get.guozhanRating(general.id);
+	if (!rating) return 0;
+	const [, attack, control, , support] = rating.dimensions;
+	return Math.max(attack.value, control.value, support.value);
+}
+
+function snapshot(p, options, { benefit = 0, trigger, skill, phase = false, voluntary = false, edict = false }) {
 	const unknown = p.identity === "unknown";
 	const hidden = [p.isUnseen(0), p.isUnseen(1)];
 	const blocked = p.hasSkillTag("nomingzhi", false, null, true);
@@ -48,7 +56,7 @@ function snapshot(p, options, { benefit = 0, trigger, skill, phase = false, volu
 		&& game.checkMod(p, p["name" + (i + 1)], "unchanged", "guozhanRevealEnabled", p) !== false);
 	const view = get.guozhanView(p, p);
 	const values = view.map((general, i) => legal[i] && general ?
-		{ strength: general.strength, gain: slotGain(p, general.active, trigger, skill) } : null);
+		{ strength: general.strength, threat: slotThreat(general), gain: slotGain(p, general.active, trigger, skill) } : null);
 	const { rows, camps } = board(p);
 	const own = rows.get(p)?.side;
 	const ours = camps.get(own)?.power ?? 0;
@@ -59,6 +67,17 @@ function snapshot(p, options, { benefit = 0, trigger, skill, phase = false, volu
 		pressure += (dominant ? 0.65 : 0.15) * (target.inRange(p) ? 1 : 0.4);
 	}
 	pressure = Math.min(2.5, pressure * (p.hp + (p.hujia || 0) <= 1 ? 1.7 : 1));
+	// Read public identities anew at each Edict seat. Ordinary turn windows
+	// use disclosure() below, which also checks for an immediate kill.
+	const counts = new Map();
+	if (edict && unknown) {
+		for (const other of rows.keys()) {
+			const side = other.identity;
+			if (other.isIn() && side !== "unknown" && side !== "ye") counts.set(side, (counts.get(side) ?? 0) + 1);
+		}
+		// Only one slot must be shown and the draw is immediate.
+		pressure = Math.min(pressure, 0.5);
+	}
 	const active = get.guozhanActiveFactions();
 	const projection = [0, 1, 2].map(slot => {
 		const group = p.getGuozhanGroup(slot);
@@ -68,10 +87,11 @@ function snapshot(p, options, { benefit = 0, trigger, skill, phase = false, volu
 		for (const [t, row] of rows) {
 			if (t !== p && row.side === group) support += t.identity === "unknown" ? 0.4 : 1.5;
 		}
-		return { support: Math.min(2.6, support), wild: p.wontYe(group, 2) ? 0 : 0.4 };
+		const risk = disclosureRisk(group, counts);
+		return { risk, support: Math.min(2.6, support), wild: p.wontYe(group, 2) ? 0 : 0.4 };
 	});
 	return {
-		hidden, legal, values, unknown, benefit, pressure, camps: projection, ...rewards(p),
+		hidden, legal, values, unknown, edict, benefit, pressure, camps: projection, ...rewards(p),
 		preference: (p.hasSkillTag("mingzhi_no") ? -5 : p.hasSkillTag("mingzhi_yes") ? 3 : 0)
 			+ (unknown && (phase || voluntary) ? disclosure(p, own, camps) : 0),
 		// Only the voluntary turn window ages. Do not turn a rejected skill into a yes.
