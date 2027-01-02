@@ -2,14 +2,20 @@
 const buffers = new Map();
 const pending = new Map();
 const warmQueue = new Set();
+const playing = new Set();
 const maxBytes = 32 * 1024 * 1024;
 const timeout = 3000;
+const recoveryDelay = 200;
 let bytes = 0;
 let warming = 0;
 let context;
 let output;
 let musicElement;
 let musicGain;
+let generation = 0;
+let recovering = false;
+let recoveryTimer;
+let needsRestart = false;
 
 // 部分手机允许写入 volume 但读回仍为 1。保留流式播放，改用独立增益调节。
 export function setMusicVolume(audio, volume) {
@@ -40,23 +46,84 @@ export function setEffectVolume(volume) {
 	if (output) output.gain.value = volume;
 }
 
+function interruptShortAudio() {
+	if (!context) return;
+	generation++;
+	recovering = true;
+	needsRestart = false;
+	clearTimeout(recoveryTimer);
+	recoveryTimer = undefined;
+	for (const source of playing) {
+		source.onended = null;
+		source.stop();
+		source.disconnect();
+	}
+	playing.clear();
+}
+
+function restoreShortAudio(fromGesture = false, restart = false) {
+	const active = context;
+	if (!active || active.state === "closed" || document.hidden) return;
+	if (!recovering && active.state === "running") return;
+	if (recoveryTimer !== undefined && !fromGesture) return;
+
+	const reset = restart || (fromGesture && (needsRestart || active.state === "interrupted"));
+	// 两个调用都留在当前手势内。部分手机的 resume() 会一直等待用户激活。
+	if (reset) {
+		needsRestart = false;
+		active.suspend().catch(() => {});
+	}
+	if (reset || active.state !== "running") active.resume().catch(() => {});
+	if (recoveryTimer !== undefined && !reset) return;
+
+	clearTimeout(recoveryTimer);
+	const before = active.currentTime;
+	recovering = true;
+	recoveryTimer = setTimeout(() => {
+		recoveryTimer = undefined;
+		if (active !== context || document.hidden) return;
+		if (active.state === "running" && active.currentTime > before) {
+			recovering = false;
+			needsRestart = false;
+			pump();
+		} else if (!reset && active.state === "running") {
+			// WebKit 偶尔显示 running，但音频时钟仍被冻结。
+			restoreShortAudio(false, true);
+		} else {
+			needsRestart = true;
+		}
+	}, recoveryDelay);
+}
+
+function onAudioVisibilityChange() {
+	if (document.hidden) interruptShortAudio();
+	else onAudioForeground();
+}
+
+function onAudioForeground() {
+	restoreShortAudio();
+}
+
 // 在触摸或点击的同步回调里执行。首次进入和系统打断后的下一次操作都可解锁。
 export function unlockShortAudio() {
-	if (context?.state === "running" || document.hidden || !window.AudioContext || !window.AbortController || !window.fetch) return;
+	if ((context?.state === "running" && !recovering) || document.hidden || !window.AudioContext || !window.AbortController || !window.fetch) return;
 	try {
 		if (!context || context.state === "closed") {
 			context = new AudioContext();
 			output = context.createGain();
 			output.connect(context.destination);
-			// 手机回到前台时先尝试恢复，仍需手势时由下一次点击解锁。
-			const active = context;
-			const restore = () => {
-				if (active.state === "closed") document.removeEventListener("visibilitychange", restore);
-				else if (!document.hidden && active.state !== "running") active.resume().catch(() => {});
-			};
-			document.addEventListener("visibilitychange", restore);
+			document.addEventListener("visibilitychange", onAudioVisibilityChange);
+			window.addEventListener("pagehide", interruptShortAudio);
+			window.addEventListener("pageshow", onAudioForeground);
+			window.addEventListener("focus", onAudioForeground);
+			recovering = false;
+			needsRestart = false;
+			clearTimeout(recoveryTimer);
+			recoveryTimer = undefined;
+			if (context.state !== "running") context.resume().catch(() => {});
+		} else {
+			restoreShortAudio(true);
 		}
-		if (context.state !== "running") context.resume().catch(() => {});
 		pump();
 		return true;
 	} catch {
@@ -137,20 +204,27 @@ export function warmShortAudio(url) {
 // 返回 false 表示浏览器需要原有的媒体元素播放路径。
 export function playShortAudio(url, { volume, canPlay, started, failed }) {
 	if (document.hidden) return true;
-	if (!context || context.state !== "running") return false;
+	if (!context || recovering || context.state !== "running") return false;
+	const active = context;
+	const requestedIn = generation;
 	const deadline = Date.now() + timeout;
+	const isCurrent = () => requestedIn === generation && active === context && !document.hidden && Date.now() < deadline;
 	warmQueue.delete(url);
 	load(url).then(buffer => {
-		if (Date.now() >= deadline || document.hidden || context.state !== "running" || !canPlay()) return;
+		if (!isCurrent() || recovering || active.state !== "running" || !canPlay()) return;
 		output.gain.value = volume();
-		const source = context.createBufferSource();
+		const source = active.createBufferSource();
 		source.buffer = buffer;
 		source.connect(output);
-		source.onended = () => source.disconnect();
+		source.onended = () => {
+			playing.delete(source);
+			source.disconnect();
+		};
 		source.start();
+		playing.add(source);
 		started();
 	}).catch(error => {
-		if (error.name !== "AbortError" && Date.now() < deadline) failed(error);
+		if (error.name !== "AbortError" && isCurrent()) failed(error);
 	});
 	return true;
 }
