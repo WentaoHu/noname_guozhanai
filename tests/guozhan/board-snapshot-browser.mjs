@@ -15,7 +15,7 @@ try {
 	await serveGuozhan(page, "harness/board-snapshot.mjs");
 	await page.addInitScript(() => {
 		localStorage.setItem("gplv3_noname_alerted", "true");
-		Object.defineProperty(navigator, "clipboard", { value: {
+		Object.defineProperty(navigator, "clipboard", { configurable: true, value: {
 			async writeText(text) {
 				if (window.blockClipboard) throw Error("Clipboard denied");
 				window.copiedText = text;
@@ -111,6 +111,39 @@ try {
 	assert.equal(await fallback.getByRole("textbox").inputValue(), aiText);
 	await fallback.getByRole("button", { name: "关闭" }).tap();
 	await fallback.waitFor({ state: "detached" });
+
+	// The Clipboard API is missing on a dedicated host's LAN HTTP address.
+	await page.evaluate(async () => {
+		Object.defineProperty(navigator, "clipboard", { value: undefined });
+		const { game } = await import("/noname.js");
+		game.prompt = () => { throw new Error("复制最近记录不应打开旧的单行弹窗"); };
+	});
+	await copyLog.tap();
+	await pause.getByRole("button", { name: "已复制60条" }).waitFor();
+	const logFallback = pause.getByRole("dialog", { name: "手动复制最近记录" });
+	assert.equal(await logFallback.count(), 0);
+	await page.evaluate(() => {
+		const input = document.createElement("textarea");
+		input.id = "clipboard-paste-target";
+		document.body.appendChild(input);
+	});
+	const pasteTarget = page.locator("#clipboard-paste-target");
+	await pasteTarget.press("Control+v");
+	assert.equal(await pasteTarget.inputValue(), log.join("\n"));
+	await pasteTarget.evaluate(input => input.remove());
+	await page.evaluate(() => { document.execCommand = () => false; });
+	await copyLog.tap();
+	const logText = logFallback.getByRole("textbox");
+	assert.equal(await logText.inputValue(), log.join("\n"));
+	const logBounds = await logText.boundingBox();
+	assert.ok(logBounds.width >= 280 && logBounds.height >= 280, JSON.stringify(logBounds));
+	await logText.evaluate(input => input.setSelectionRange(0, 1));
+	await logFallback.getByRole("button", { name: "全选" }).tap();
+	assert.deepEqual(await logText.evaluate(input => [input.selectionStart, input.selectionEnd]), [0, log.join("\n").length]);
+	await logFallback.getByRole("button", { name: "返回记录" }).tap();
+	await logFallback.waitFor({ state: "detached" });
+	assert.equal(await pause.count(), 1);
+
 	const delayedLog = page.getByText("恢复后才写入的测试日志", { exact: true });
 	assert.equal(await delayedLog.count(), 0);
 	await pause.getByRole("button", { name: "继续游戏" }).tap();
@@ -133,7 +166,7 @@ try {
 		assert.ok(Math.abs(width - 44) < 1, JSON.stringify({ flags, width }));
 	}
 	assert.deepEqual(errors, []);
-	console.log("PASS board snapshot: mobile pause and resume, clipboard fallback, frozen AI choice, and offline-only buttons");
+	console.log("PASS mobile pause and resume, one-tap log copy and paste without Clipboard API, snapshot fallback, and offline-only buttons");
 } finally {
 	await browser.close();
 }

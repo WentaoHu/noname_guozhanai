@@ -195,9 +195,10 @@ export async function join(client, roomId, allowStart = false) {
 	return page.evaluate(() => ds.game.onlineID);
 }
 
-async function press(page, node, delivered, arg) {
+async function press({ page, mobile }, node, delivered, arg) {
 	try {
-		await node.click({ timeout: 15000, noWaitAfter: true });
+		if (mobile) await node.tap({ timeout: 15000 });
+		else await node.click({ timeout: 15000, noWaitAfter: true });
 	} catch (error) {
 		if (error.name !== "TimeoutError") throw error;
 		// A click can reach the renderer before Playwright times out waiting for
@@ -218,7 +219,7 @@ export async function select(client) {
 		const buttons = page.locator(".dialog .button.character.selectable:not(.selected):visible");
 		const selected = size => ds.ui.selected.buttons.length === size && !ds._status.auto;
 		for (const size of [1, 2]) {
-			await press(page, buttons.first(), selected, size);
+			await press(client, buttons.first(), selected, size);
 			await page.waitForFunction(selected, size, { timeout: 5000 });
 		}
 		await page.evaluate(() => {
@@ -228,7 +229,7 @@ export async function select(client) {
 		const confirm = await page.evaluateHandle(() => [...(ds.ui.confirm?.children ?? [])].find(node => node.link === "ok"));
 		try {
 			assert.ok(confirm.asElement(), "选将确认未就绪");
-			await press(page, confirm.asElement(), draftApplied);
+			await press(client, confirm.asElement(), draftApplied);
 		} finally {
 			await confirm.dispose();
 		}
@@ -324,7 +325,7 @@ export async function respond(client) {
 	});
 	try {
 		if (!control.asElement()) return false;
-		await press(page, control.asElement(), () => ds.input.pressed);
+		await press(client, control.asElement(), () => ds.input.pressed);
 		const accepted = await page.evaluate(() => {
 			const { input, _status } = ds;
 			return input.pressed && !_status.auto && typeof input.event.result?.bool === "boolean";

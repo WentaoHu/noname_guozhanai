@@ -14,7 +14,7 @@ const directory = await mkdtemp(pathJoin(tmpdir(), "noname-zhibi-diagnostics-"))
 const signal = AbortSignal.timeout(120000);
 const scope = { signal, clients: new Set() };
 const parse = text => text.trim().split("\n").map(JSON.parse);
-let runtime, host, playback;
+let runtime, host, playback, completed = false;
 try {
 	const [webPort, lobbyPort] = await freePair();
 	const options = { webPort, lobbyPort, humans: 2, maxAI: 6 };
@@ -25,7 +25,8 @@ try {
 	const context = await runtime.browser.newContext();
 	const configPath = pathJoin(directory, "profile.json");
 	await writeFile(configPath, JSON.stringify({
-		schemaVersion: 1, profileId: "default", revision: 1, settings: { choice_num: "5" },
+		schemaVersion: 1, profileId: "default", revision: 1,
+		settings: { choice_num: "5", guozhanPool: { factions: { han: false } } },
 	}));
 	const probe = await openConfigProbe(runtime);
 	const profile = createRoomConfig({
@@ -40,8 +41,11 @@ try {
 	const viewer = await connect(scope, endpoint, "知己知彼使用者");
 	const viewerId = await join(viewer, host.roomId);
 	scope.browser = runtime.browser;
-	const target = await connect(scope, endpoint, "被查看者");
+	const target = await connect(scope, endpoint, "被查看者", false, true);
 	const targetId = await join(target, host.roomId);
+	for (const client of [viewer, target]) {
+		client.page.on("dialog", dialog => console.error(`${client.config.name}：${dialog.message().split("\n")[0]}`));
+	}
 
 	await viewer.page.evaluate(({ targetId }) => {
 		const handler = ds.lib.message.client.dsMatchProbe;
@@ -52,13 +56,30 @@ try {
 	}, { targetId });
 
 	await context.pages()[0].evaluate(async ({ viewerId, targetId }) => {
-		const { game, lib, ui } = await import("/noname.js");
-		lib.skill.testMatchZhibi = {
-			trigger: { global: "phaseBefore" },
-			forced: true,
-			popup: false,
-			async content() {
-				game.removeGlobalSkill("testMatchZhibi");
+		const { game, get, lib, ui } = await import("/noname.js");
+		const draft = game.chooseCharacterOL;
+		game.chooseCharacterOL = function () {
+			const pairs = [
+				["gz_guanyu", "gz_zhangfei"], ["gz_zhouyu", "gz_zhoutai"],
+				["gz_caocao", "gz_zhangliao"], ["gz_lvbu", "gz_diaochan"],
+				["gz_liubei", "gz_ganfuren"], ["gz_sunquan", "gz_ganning"],
+				["gz_zhaoyun", "gz_huangzhong"], ["gz_simayi", "gz_xiahoudun"],
+			];
+			const otherSeats = game.players.filter(player => player.playerid !== viewerId && player.playerid !== targetId);
+			const getChoice = game.getCharacterChoice;
+			game.getCharacterChoice = function (pool, _count, remaining) {
+				const player = game.players[game.players.length - remaining];
+				if (remaining === 1) game.getCharacterChoice = getChoice;
+				const pair = pairs[player.playerid === viewerId ? 0 : player.playerid === targetId ? 1 : 2 + otherSeats.indexOf(player)];
+				if (!pair.every(name => pool.includes(name)) || !get.guozhanCanChoosePair(...pair)) throw Error("诊断测试的固定武将配对不可用");
+				return pair;
+			};
+			return draft.call(this);
+		};
+		// Run after the normal opening draw and before any phase skills can open another prompt.
+		game.phaseLoop = function () {
+			const opening = game.createEvent("diagnosticsOpening", false);
+			opening.setContent(async () => {
 				const viewer = lib.playerOL[viewerId];
 				const target = lib.playerOL[targetId];
 				await target.showCharacter(2);
@@ -66,9 +87,9 @@ try {
 				// 让目标持有无懈可击，验证本场景能直接到达待检查的手牌弹窗。
 				await target.gain(game.createCard2("wuxie", "spade", 11), "gain2");
 				await viewer.useCard({ name: "zhibi", isCard: true }, target, "nowuxie");
-			},
+			});
+			return opening;
 		};
-		game.addGlobalSkill("testMatchZhibi");
 	}, { viewerId, targetId });
 	const snapshots = host.snapshots[Symbol.asyncIterator]();
 	await until(async () => (await snapshots.next()).value?.humans.length === 2, "两台客机入座", 15000, signal);
@@ -123,6 +144,47 @@ try {
 	assert.equal(shared.some(row => ["deck", "opening", "settings"].includes(row.type) ||
 		row.type === "replay" && !["log", "update"].includes(row.entry.type)), false);
 
+	const phone = target.page;
+	const originalUrl = phone.url();
+	await phone.evaluate(() => {
+		ds.exportSocket = ds.game.ws;
+		Object.defineProperties(navigator, {
+			canShare: { configurable: true, value: ({ files }) => files[0].type === "text/plain" },
+			share: { configurable: true, async value({ files: [file] }) {
+				if (!navigator.userActivation.isActive) throw Error("缺少分享手势");
+				if (!ds.cancelledShare) {
+					ds.cancelledShare = true;
+					throw new DOMException("取消分享", "AbortError");
+				}
+				ds.sharedFile = { name: file.name, text: await file.text() };
+			} },
+		});
+		ds.ui.click.pause();
+	});
+	const startExport = phone.getByRole("button", { name: "标记并导出本局" });
+	await startExport.tap();
+	const share = phone.getByRole("dialog", { name: "导出本局日志" });
+	const save = share.getByRole("button", { name: "保存或分享日志" });
+	await save.tap();
+	await phone.waitForFunction(() => ds.cancelledShare);
+	assert.ok(await share.isVisible());
+	await save.tap();
+	await share.waitFor({ state: "detached" });
+	const file = await phone.evaluate(() => ds.sharedFile);
+	assert.equal(file.name, `match-${host.roomId}.jsonl.txt`);
+	assert.equal(parse(file.text)[0].roomId, host.roomId);
+	assert.ok(parse(file.text).some(row => row.type === "mark"));
+
+	await phone.evaluate(() => Object.defineProperty(navigator, "canShare", { value: () => false }));
+	await startExport.tap();
+	const manual = phone.getByRole("dialog", { name: "手动复制本局日志" });
+	assert.equal(parse(await manual.getByRole("textbox").inputValue())[0].roomId, host.roomId);
+	await manual.getByRole("button", { name: "返回记录" }).tap();
+	await phone.getByRole("button", { name: "继续游戏" }).tap();
+	await phone.locator(".game-log-actions").waitFor({ state: "hidden" });
+	assert.equal(phone.url(), originalUrl);
+	assert.ok(await phone.evaluate(() => ds.game.ws === ds.exportSocket && ds.game.ws.readyState === WebSocket.OPEN));
+
 	playback = await runtime.browser.newPage({ serviceWorkers: "block" });
 	await playback.addInitScript(() => localStorage.setItem("gplv3_noname_alerted", "true"));
 	await playback.goto(runtime.origin);
@@ -145,11 +207,18 @@ try {
 	});
 	await playback.waitForFunction(({ ui, _status }) => _status.video && ui.sidebar?.textContent.includes("观看了"),
 		playbackState, { timeout: 30000 });
-	console.log("PASS 专用主机实时写入、竖屏导出和原生回放。知己知彼主机 1、客机牌区 1、角标 3，定位为 guest-badge。");
+	console.log("PASS 专用主机实时写入、竖屏下载、iPhone 分享与复制后继续游戏、原生回放。知己知彼主机 1、客机牌区 1、角标 3，定位为 guest-badge。");
+	completed = true;
+} catch (error) {
+	for (const { config, report } of scope.clients) {
+		console.error(config.name, report.exceptionSnapshots?.at(-1)?.rawStack ?? "无客机异常栈");
+	}
+	console.error("失败现场保留在", directory);
+	throw error;
 } finally {
 	// 客机仍在线时关闭大厅会触发自动重连和浏览器提示。
 	await Promise.allSettled([playback?.close(), ...Array.from(scope.clients, ({ page }) => page.close())]);
 	await host?.dispose();
 	await runtime?.stop();
-	await rm(directory, { recursive: true, force: true });
+	if (completed) await rm(directory, { recursive: true, force: true });
 }
