@@ -56,7 +56,7 @@
           <DisplayPreview v-if="category !== '操作'" :category="category" :values="values" />
         </SettingRows>
         <p v-if="category === '手牌'" class="note">隐藏卡牌背景后，重开对局即可看到纯文字牌面。</p>
-        <p v-if="category === '武将'" class="note">布局会同时调整武将牌、座位和手牌区。</p>
+        <p v-if="category === '武将'" class="note">左侧展示本机玩家的双将牌（主副将均已明置）。</p>
         <label v-if="category === '操作'">界面缩放
           <select :value="zoom" @change="changeZoom">
             <option v-for="size in sizes" :key="size">{{ size }}</option>
