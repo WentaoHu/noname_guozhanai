@@ -33,10 +33,10 @@ cases:
     priority: P2
     status: investigating
     evidence:
-      action: 合成五局已运行，原局缺出牌前快照
+      action: 合成六局已运行，原局缺出牌前快照
       mechanism: 目标、实际用牌和判定区已核对
       attribution: 弱，三牌玩家先动仍压制吕布，策略存疑
     related: []
     fix_pr: null
     tests: [tests/guozhan/skills/lebuEndgameAI.test.mjs]
-    retest: 两个入口分别通过 5/5，原局待核
+    retest: 两个入口分别通过 6/6，原局待核

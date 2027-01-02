@@ -37,6 +37,8 @@ export const scenarios = [
 	endgame("三牌玩家 玩家先动仍乐吕布", human, rush, 4),
 	endgame("五牌玩家 群雄先动", rush, stocked, 2),
 	endgame("五牌玩家 玩家先动改乐玩家", stocked, rush, 2),
+	// 保留三牌玩家先动的座次，只留下原有的闪。
+	endgame("一血一牌玩家紧接魏国行动", { ...human, hand: ["shan:diamond:7"] }, rush, 4),
 	// 同首局的公开条件，吕布的两张杀与玩家的杀、闪互换。
 	endgame("三牌玩家 群雄先动 暗牌互换",
 		{ ...rush, hand: ["shan:diamond:7", "sha:club:3", "sha:spade:8", "shan:diamond:3", "tao:heart:4"] },
