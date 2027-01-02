@@ -2217,14 +2217,14 @@ div.select-all:not(.card):not(.player) {
 .guozhan-skill-layout p {
 	margin: 4px 0;
 }
-.guozhan-equipment-list {
+.guozhan-info-list {
 	display: grid;
 	gap: 8px;
 	position: relative;
 	margin: 12px;
 	text-align: start;
 }
-.guozhan-equipment-list .player-skill-entry > div {
+.guozhan-info-list .player-skill-entry > div {
 	position: relative;
 }
 .guozhan-equipment-list .skill:has(> .card) {
@@ -2234,6 +2234,36 @@ div.select-all:not(.card):not(.player) {
 	position: relative;
 	inset: auto;
 	margin: 0;
+}
+.guozhan-skill-list h3 .guozhan-skill-score {
+	display: inline-block;
+	color: #efcc8f;
+}
+.guozhan-mark-entry {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: start;
+	gap: 12px;
+}
+.guozhan-mark-entry > .mark-container.marks > .mark {
+	margin: 0;
+	pointer-events: none;
+}
+.guozhan-mark-entry > .guozhan-mark-details {
+	width: auto;
+	text-align: start;
+}
+.guozhan-mark-details > :is(.caption, .text) {
+	position: relative;
+	width: auto;
+	margin: 0;
+	text-align: inherit;
+}
+.guozhan-mark-details > .caption {
+	font-weight: 600;
+}
+.guozhan-mark-details > .placeholder.slim {
+	display: none;
 }
 @container (max-width: 700px) {
 	.guozhan-skill-selector {

@@ -403,6 +403,7 @@ try {
 		player.hiddenSkills = hidden ? viceSkills.slice() : [];
 		const equipment = ui.create.card().init(["club", 1, "zhuge"]);
 		player.node.equips.append(equipment);
+		if (!hidden) player.addMark("yinyang_mark", 2, false);
 		const { me, observe } = game;
 		if (observing) {
 			game.me = player;
@@ -417,6 +418,7 @@ try {
 		return { main: ownSkills.map(id => get.translation(id)), vice: viceSkills.map(id => get.translation(id)) };
 	}, { hidden, observing });
 	const skillNames = await openSeatReader(false);
+	assert.deepEqual(await reader.locator(".skill-reader-controls button").allTextContents(), ["技能说明", "装备信息", "武将技巧", "标志区"]);
 	const visibleGroups = reader.locator(".guozhan-skill-group:visible");
 	for (const [width, height, count] of [[1440, 900, 2], [1024, 768, 2], [844, 390, 1], [390, 844, 1]]) {
 		await page.setViewportSize({ width, height });
@@ -433,22 +435,40 @@ try {
 		}
 		if (count === 2) assert.equal(await visibleGroups.locator(".guozhan-skill-portrait:visible").count(), 2);
 	}
-	for (const [role, list] of [["主将", skillNames.main], ["副将", skillNames.vice]]) {
-		const content = await reader.locator('.guozhan-skill-group[aria-label^="' + role + '"] .skill').allTextContents();
+	for (const [role, id, list] of [["主将", "gz_caocao", skillNames.main], ["副将", "gz_caoren", skillNames.vice]]) {
+		const group = reader.locator('.guozhan-skill-group[aria-label^="' + role + '"]');
+		const content = await group.locator(".skill").allTextContents();
 		assert.ok(list.every(skill => content.includes(skill)), role);
+		const score = await page.evaluate(async id => (await import("/noname.js")).get.guozhanBaseScore(id), id);
+		assert.equal(await group.locator("h3 .guozhan-skill-score").textContent(), `综合评分 ${score}/100`);
 	}
 	assert.match(await reader.locator(".guozhan-skill-extras").innerText(), /其他技能/);
 	assert.equal(await reader.locator(".guozhan-skill-extras .skill").count(), 1);
 	assert.equal(await reader.locator(".guozhan-skill-layout .card").count(), 0);
-	await reader.getByRole("button", { name: "装备区", exact: true }).tap();
-	assert.equal(await reader.getByRole("region", { name: "装备区" }).locator(".card").count(), 1);
+	await reader.getByRole("button", { name: "装备信息", exact: true }).tap();
+	assert.equal(await reader.getByRole("region", { name: "装备信息" }).locator(".card").count(), 1);
+	await reader.getByRole("button", { name: "标志区", exact: true }).tap();
+	const marks = reader.getByRole("region", { name: "标志区" });
+	const yinYang = marks.locator(".guozhan-mark-entry");
+	assert.match(await yinYang.innerText(), /阴阳鱼[\s\S]*手牌上限\+2/);
+	assert.equal(await yinYang.locator(".markcount").textContent(), "2");
+	assert.equal(await yinYang.locator(".mark").evaluate(mark => getComputedStyle(mark).pointerEvents), "none");
+	assert.equal(await marks.getByText("查看资料", { exact: true }).count(), 0);
 	await reader.locator(".skill-reader-close").click();
 	for (const observing of [false, true]) {
 		await openSeatReader(true, observing);
 		assert.equal(await reader.locator(".guozhan-skill-group").count(), 1);
+		assert.equal(await reader.locator(".guozhan-skill-score").count(), 1);
 		assert.doesNotMatch(await reader.innerText(), /曹仁/);
+		await reader.getByRole("button", { name: "标志区", exact: true }).tap();
+		assert.match(await reader.getByRole("region", { name: "标志区" }).innerText(), /暂无标记/);
 		await reader.locator(".skill-reader-close").click();
 	}
+	const activationPrompts = await page.evaluate(async () => {
+		const { get, game } = await import("/noname.js");
+		return ["gz_hj_pingyu_shan", "gz_wusheng_heart"].map(skill => get.prompt(skill, null, game.me));
+	});
+	assert.deepEqual(activationPrompts, ["是否发动【屏御】？", "是否发动【武圣】？"]);
 	await page.setViewportSize({ width: 1280, height: 800 });
 	const result = await page.evaluate(async () => {
 		const { get, lib, _status } = await import("/noname.js");
