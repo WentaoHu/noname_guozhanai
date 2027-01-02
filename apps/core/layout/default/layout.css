@@ -1202,11 +1202,17 @@ table {
 	width: 100%;
 	height: 40vh;
 	margin: 12px 0;
+	font: inherit;
+	-webkit-user-select: text;
+	user-select: text;
 	resize: vertical;
 }
 .board-snapshot-copy button {
 	min-height: 44px;
 	padding: 0 18px;
+}
+.board-snapshot-copy button + button {
+	margin-inline-start: 8px;
 }
 .pausedbg > #sidebar.right ~ .game-log-actions {
 	right: 30px;

@@ -109,10 +109,12 @@ try {
 	await page.evaluate(async () => {
 		Object.defineProperty(navigator, "clipboard", { value: undefined });
 		const { game } = await import("/noname.js");
-		game.prompt = () => { throw new Error("复制最近记录不应弹出手动复制框"); };
+		game.prompt = () => { throw new Error("复制最近记录不应打开旧的单行弹窗"); };
 	});
 	await copyLog.tap();
 	await pause.getByRole("button", { name: "已复制60条" }).waitFor();
+	const logFallback = pause.getByRole("dialog", { name: "手动复制最近记录" });
+	assert.equal(await logFallback.count(), 0);
 	await page.evaluate(() => {
 		const input = document.createElement("textarea");
 		input.id = "clipboard-paste-target";
@@ -124,7 +126,15 @@ try {
 	await pasteTarget.evaluate(input => input.remove());
 	await page.evaluate(() => { document.execCommand = () => false; });
 	await copyLog.tap();
-	await pause.getByRole("button", { name: "复制失败，点此重试" }).waitFor();
+	const logText = logFallback.getByRole("textbox");
+	assert.equal(await logText.inputValue(), log.join("\n"));
+	const logBounds = await logText.boundingBox();
+	assert.ok(logBounds.width >= 280 && logBounds.height >= 280, JSON.stringify(logBounds));
+	await logText.evaluate(input => input.setSelectionRange(0, 1));
+	await logFallback.getByRole("button", { name: "全选" }).tap();
+	assert.deepEqual(await logText.evaluate(input => [input.selectionStart, input.selectionEnd]), [0, log.join("\n").length]);
+	await logFallback.getByRole("button", { name: "返回记录" }).tap();
+	await logFallback.waitFor({ state: "detached" });
 	assert.equal(await pause.count(), 1);
 
 	const delayedLog = page.getByText("恢复后才写入的测试日志", { exact: true });

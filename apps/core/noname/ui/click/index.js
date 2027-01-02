@@ -78,12 +78,26 @@ function showLogDialog(actions, label, closeLabel, ...content) {
 	return dialog;
 }
 
-function showLogCopy(actions, text, label, help, closeLabel = "关闭") {
+function showLogCopy(actions, text, label, help, { closeLabel = "关闭", selectAll = false } = {}) {
 	const input = document.createElement("textarea");
 	input.setAttribute("aria-label", label);
 	input.readOnly = true;
 	input.value = text;
-	showLogDialog(actions, label, closeLabel, help, input);
+	input.addEventListener("touchmove", event => event.stopPropagation());
+	input.addEventListener("contextmenu", event => event.stopPropagation());
+	const content = [help, input];
+	if (selectAll) {
+		const select = document.createElement("button");
+		select.type = "button";
+		select.textContent = "全选";
+		select.addEventListener("click", () => {
+			input.focus({ preventScroll: true });
+			input.select();
+			input.setSelectionRange(0, input.value.length);
+		});
+		content.push(select);
+	}
+	showLogDialog(actions, label, closeLabel, ...content);
 	input.select();
 }
 
@@ -92,7 +106,7 @@ function showMatchExport(actions, blob, roomId) {
 	const data = { files: [file] };
 	const showCopy = async () => {
 		const text = await file.text();
-		if (actions.isConnected) showLogCopy(actions, text, "手动复制本局日志", "文件分享不可用。长按日志文字，选择全选并复制。", "返回记录");
+		if (actions.isConnected) showLogCopy(actions, text, "手动复制本局日志", "文件分享不可用。长按日志文字，选择全选并复制。", { closeLabel: "返回记录" });
 	};
 	if (!navigator.share || !navigator.canShare?.(data)) return showCopy();
 
@@ -4788,7 +4802,10 @@ export class Click {
 				const entries = getRecentGameLog(ui.sidebar);
 				return { text: entries.join("\n"), feedback: entries.length ? `已复制${entries.length}条` : "暂无记录" };
 			},
-			{ writeText: copyRecentLog }
+			{
+				writeText: copyRecentLog,
+				showText: text => showLogCopy(actions, text, "手动复制最近记录", "点「全选」，然后在系统菜单里点「复制」。", { closeLabel: "返回记录", selectAll: true }),
+			}
 		);
 		const canCopySnapshot = canCopyBoardSnapshot();
 		const canExportMatch = canExportMatchDiagnostics();
