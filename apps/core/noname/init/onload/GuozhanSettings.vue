@@ -3,9 +3,9 @@
     @touchstart.stop @touchend.stop @touchmove.stop @wheel.stop @keydown.stop
     @cancel.prevent="back" @click.stop="outside" @close="emit('close')">
     <header>
-      <button v-if="page !== root" @click="page = root">返回</button>
-      <h2 id="settings-title">{{ page === "display" ? "界面设置" : titles[page] }}</h2>
-      <button @click="close">{{ playing && !waiting ? "继续游戏" : "完成" }}</button>
+      <button v-if="page !== root" class="back" @click="back">返回</button>
+      <h2 id="settings-title" ref="heading" tabindex="-1">{{ titles[page] }}</h2>
+      <button class="resume" @click="close">{{ playing && !waiting ? "继续游戏" : "完成" }}</button>
     </header>
     <nav v-if="page === 'display'" class="categories" aria-label="显示与操作分类">
       <button v-for="name in categoryNames" :key="name" :aria-pressed="category === name"
@@ -13,17 +13,17 @@
     </nav>
     <main :key="page === 'display' ? category : page" :class="page">
       <template v-if="page === 'quick'">
-        <section v-if="!waiting" class="actions">
+        <section v-if="!waiting" class="actions" aria-label="对局操作">
           <button @click="run(ui.click.auto)" :disabled="ui.auto?.classList.contains('hidden')">{{ _status.auto ? "取消托管" : "托管" }}</button>
           <button @click="run(ui.click.pause)">记录</button>
         </section>
-        <button v-else class="link" @click="page = 'network'">联机资料与网络</button>
-        <section class="volume">
+        <button v-else class="link network-link" @click="page = 'network'">联机资料与网络</button>
+        <section class="volume" aria-labelledby="quick-audio-title">
+          <h3 id="quick-audio-title">声音</h3>
           <SettingRows :fields="volume" />
         </section>
-        <nav class="quick-links">
+        <nav class="quick-links" aria-label="设置">
           <button class="link" @click="page = 'controls'">操作设置</button>
-          <button v-if="!waiting" class="link" @click="page = 'help'">国战规则</button>
           <button class="link" @click="page = 'advanced'">高级设置</button>
         </nav>
       </template>
@@ -67,24 +67,28 @@
         <SettingRows :fields="sound" />
         <button v-if="playing" class="link" :disabled="!ui.click.configMenu" @click="ui.click.legacyConfig()">旧版菜单</button>
         <button v-else class="link" @click="close(); emit('legacy')">开局并打开旧版菜单</button>
+        <button v-if="!playing" class="link help-link" @click="openHelp">国战规则</button>
       </template>
-      <section v-else-if="page === 'book'"><article v-for="[title,body] in handbook" :key="title"><b>{{ title }}</b><p>{{ body }}</p></article></section>
       <template v-else-if="page === 'help'">
         <button class="link" @click="page = 'book'">新手手册 · 常用牌和联机</button>
-        <article v-html="lib.help['国战模式']"></article>
+        <article v-if="help" v-html="help"></article>
+        <p v-else class="note" role="status">{{ helpStatus }}</p>
       </template>
+      <section v-else-if="page === 'book'">
+        <article v-for="[title, body] in handbook" :key="title"><b>{{ title }}</b><p>{{ body }}</p></article>
+      </section>
     </main>
     <footer v-if="page === 'quick'" class="actions end">
-      <button v-if="!online" @click="leave(false)">重新开始</button>
+      <button v-if="!online" class="restart" @click="leave(false)">重新开始</button>
       <button @click="leave(true)">返回主屏</button>
     </footer>
   </dialog>
 </template>
 
 <script setup lang="ts">
-import { handbook } from "./academy.js";
-import { ref, onMounted, onBeforeUnmount } from "vue";
+import { ref, watch, onMounted, onBeforeUnmount } from "vue";
 import { game, get, lib, ui, _status } from "noname";
+import { handbook } from "./academy.js";
 import { volume, display, sound, table, cards, generals } from "./guozhanSettings.js";
 import DisplayPreview from "./DisplayPreview.vue";
 import SettingRows from "./SettingRows.vue";
@@ -92,7 +96,8 @@ import SettingRows from "./SettingRows.vue";
 const props = defineProps<{ playing?: boolean; online?: boolean; waiting?: boolean }>();
 const emit = defineEmits(["close", "legacy", "style-change", "match-settings"]);
 const panel = ref<HTMLDialogElement>();
-const titles = { book: "新手手册", home: "设置", quick: "快捷菜单", controls: "操作设置", network: "联机资料与网络", display: "显示与操作", advanced: "高级设置", help: "国战规则" };
+const heading = ref<HTMLHeadingElement>();
+const titles = { home: "设置", quick: "快捷菜单", controls: "操作设置", network: "联机资料与网络", display: "界面设置", advanced: "高级设置", help: "国战规则", book: "新手手册" };
 const categories = { 手牌: cards, 武将: generals, 背景: table, 操作: display };
 type Category = keyof typeof categories | "主页";
 const categoryNames = Object.keys(categories) as Category[];
@@ -107,6 +112,11 @@ function selectStyle(id: keyof typeof styles) {
 }
 const root = props.playing ? "quick" : "home";
 const page = ref<keyof typeof titles>(root);
+const help = ref("");
+const helpStatus = ref("");
+watch(page, () => {
+  if (panel.value?.open) heading.value?.focus();
+}, { flush: "post" });
 const zoom = ref(lib.config.ui_zoom || "100%");
 const sizes = [...new Set(["75%", "85%", "90%", "100%", "110%", "125%", "150%", zoom.value])]
   .sort((a,b) => parseInt(a) - parseInt(b));
@@ -143,8 +153,23 @@ function open(initial: "home" | "quick" | "display" = root) {
 function close() {
   panel.value?.close();
 }
+async function openHelp() {
+  page.value = "help";
+  if (help.value) return;
+  helpStatus.value = "正在加载规则…";
+  try {
+    // 主屏尚未载入国战模式，直接读取与模式共用的规则说明。
+    const url = new URL("mode/guozhan/src/help/index.js", document.baseURI).href;
+    const { default: rules } = await import(/* @vite-ignore */ url);
+    help.value = rules["国战模式"];
+  } catch {
+    helpStatus.value = "规则说明加载失败，返回后可重试。";
+  }
+}
 function back() {
-  if (page.value === root) close();
+  if (page.value === "book") page.value = "help";
+  else if (page.value === "help") page.value = "advanced";
+  else if (page.value === root) close();
   else page.value = root;
 }
 function outside(event: MouseEvent) {
@@ -171,27 +196,37 @@ defineExpose({ open });
 :global(#shortcut.guozhan-quick > div) { display: none; }
 
 .gz-settings {
+  --menu-surface: #242923;
+  --menu-line: #b7ab8e33;
+  --menu-gold: #e7c58b;
   box-sizing: border-box;
-  width: min(540px, 95vw);
+  width: min(520px, calc(100vw - 28px));
   max-height: 94dvh;
   overflow: hidden;
   padding: 0;
   margin: auto;
-  border: 1px solid #928263;
-  border-radius: 14px;
-  background: #212421;
-  color: #f5efe3;
-  font: 17px/1.45 system-ui, sans-serif;
+  border: 1px solid #7d7159;
+  border-radius: 18px;
+  background: #191d19;
+  box-shadow: 0 24px 64px #07090799, inset 0 1px #ffffff0d;
+  color: #f2ede1;
+  font: 16px/1.45 system-ui, sans-serif;
   text-align: left;
+  text-shadow: none;
   white-space: normal;
   color-scheme: dark;
   overscroll-behavior: contain;
 }
 .gz-settings[open] { display: flex; flex-direction: column; }
-.gz-settings::backdrop { background: #080a0bb0; }
+.gz-settings::backdrop { background: #090c0ac2; }
 header,.actions,:deep(label) { display: flex; align-items: center; gap: 10px; }
-header { flex: none; padding: 12px 18px; border-bottom: 1px solid #ffffff29; }
-h2 { flex: 1; font-size: 21px; margin: 0; }
+header {
+  flex: none;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--menu-line);
+  background: linear-gradient(105deg, #2f3027, #222620 75%);
+}
+h2 { flex: 1; font-size: 21px; line-height: 1.2; letter-spacing: .03em; margin: 0; outline: 0; }
 main { min-height: 0; padding: 8px 18px 14px; overflow: auto; touch-action: pan-y; }
 .network input:not([type=checkbox]) {
   box-sizing: border-box;
@@ -210,27 +245,56 @@ main { min-height: 0; padding: 8px 18px 14px; overflow: auto; touch-action: pan-
 button,:deep(select) {
   color: inherit;
   font: inherit;
-  border: 1px solid #867755;
-  background: #3a382e;
-  border-radius: 7px;
+  border: 1px solid var(--menu-line);
+  background: var(--menu-surface);
+  border-radius: 9px;
   padding: 7px 12px;
   cursor: pointer;
 }
 button { min-height: 44px; font-weight: 600; }
-button:hover { color: #ffdb94; }
+@media (hover: hover) {
+  button:not(:disabled):hover { border-color: #ac9470; color: #ffdb94; }
+}
+button:focus-visible, :deep(input:focus-visible), :deep(select:focus-visible) {
+  outline: 2px solid var(--menu-gold);
+  outline-offset: 2px;
+}
 button:disabled { opacity: .5; }
-header button:last-child { background: #665237; }
-.actions { margin: 6px 0; }
-.actions button { flex: 1; }
-footer.end { flex: none; margin: 0; padding: 12px 18px; border-top: 1px solid #ffffff29; background: #191c19; }
-.end button { min-height: 48px; font-size: 18px; }
-.end button:first-child { color: #ffd8bf; background: #47362c; border-color: #b78665; }
-.end button:last-child { color: #2a2012; background: #ebc98e; border-color: #ffdc9e; }
+.resume, .resume:not(:disabled):hover {
+  padding-inline: 15px;
+  border-color: #f3d8a7;
+  background: linear-gradient(#efd29e, #dbb477);
+  color: #302310;
+  white-space: nowrap;
+}
+.resume:active { background: #cea568; }
+.back { background: transparent; white-space: nowrap; }
+.actions button { flex: 1; min-width: 0; }
+footer.end {
+  flex: none;
+  gap: 8px;
+  padding: 8px 18px;
+  border-top: 1px solid var(--menu-line);
+  background: #171a17;
+}
+.end button { background: transparent; border-color: transparent; color: #d4cabc; font-size: 15px; }
+.end .restart { color: #e3b5a0; }
 :deep(label),.link { min-height: 46px; border-bottom: 1px solid #ffffff1c; }
 :deep(label) { justify-content: space-between; }
 :deep(select) { max-width: 56%; min-width: min(145px, 44vw); text-overflow: ellipsis; }
-.link { display: block; width: 100%; text-align: left; padding: 0; border-width: 0 0 1px; background: transparent; border-radius: 0; }
-.link::after { content: "›" / ""; float: right; font-size: 21px; color: #d7b97e; }
+.link { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left; padding: 0; border-width: 0 0 1px; background: transparent; border-radius: 0; }
+.link::after {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-right: 3px;
+  border: solid #bca477;
+  border-width: 1.5px 1.5px 0 0;
+  border-radius: 0;
+  transform: rotate(45deg);
+}
+.help-link { margin-top: 10px; color: #c9bda8; font-size: 15px; font-weight: 500; }
 .styles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-top: 12px; }
 .styles button { min-width: 0; padding: 6px 6px 10px; }
 .styles img { display: block; width: 100%; margin-bottom: 8px; border-radius: 5px; }
@@ -266,38 +330,60 @@ footer.end { flex: none; margin: 0; padding: 12px 18px; border-top: 1px solid #f
 article { line-height: 1.7; overflow-wrap: anywhere; }
 article :deep(div) { position: static; display: block; font-size: 18px; font-weight: 650; color: #e4c694; }
 article :deep(ul) { padding-left: 22px; }
-/* 宽屏时让常用操作与音量各占一列。底部操作不参与内容滚动。 */
-.quick-links { display: grid; gap: 8px; margin-top: 10px; }
-.quick-links .link { padding: 0 12px; background: #ffffff0a; border: 1px solid #ffffff29; border-radius: 7px; }
+main.quick { display: grid; gap: 12px; padding-block: 14px; }
+.quick .actions button {
+  min-height: 48px;
+  background: linear-gradient(#2e352d, var(--menu-surface));
+}
+.volume {
+  padding: 8px 12px 2px;
+  border: 1px solid var(--menu-line);
+  border-radius: 11px;
+  background: #20251f;
+}
+.volume h3 {
+  margin: 0;
+  color: #d5bd96;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: .08em;
+}
+.volume :deep(label) { min-height: 42px; border: 0; font-size: 15px; }
+.volume :deep(label + label) { border-top: 1px solid var(--menu-line); }
+.volume :deep(label > span) { flex: 1; min-width: 0; }
+.volume :deep(input[type=range]) { flex: 1; width: 0; min-width: 0; margin: 0; }
+.volume :deep(output) { color: #e7cc9e; font-variant-numeric: tabular-nums; text-align: right; }
+.quick-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.quick-links .link, .network-link {
+  padding-inline: 12px;
+  border: 1px solid var(--menu-line);
+  border-radius: 9px;
+  background: var(--menu-surface);
+  font-size: 15px;
+}
 @media (min-width: 560px) {
   .gz-settings { width: min(640px, 94vw); }
   main.quick {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
     align-items: center;
-    column-gap: 22px;
+    gap: 12px 16px;
   }
-  .quick-links { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); }
-  .quick .actions button { min-height: 58px; font-size: 18px; }
-  .volume :deep(input[type=range]) { width: min(19vw, 152px); }
+  .quick-links { grid-column: 1 / -1; }
+  .quick .actions button { min-height: 60px; }
 }
 @media (min-width: 760px) and (min-height: 560px) {
-  .gz-settings { width: min(680px, 92vw); font-size: 18px; }
-  .quick { padding: 16px 22px 22px; }
-  .quick-links { gap: 12px; margin-top: 16px; }
-  .quick-links button,:deep(label) { min-height: 54px; }
-  .quick .actions button { min-height: 68px; }
-  footer.end { padding: 16px 22px; }
-  .end button { min-height: 54px; font-size: 19px; }
+  .gz-settings { width: min(660px, 92vw); }
+  header, footer.end { padding-inline: 22px; }
+  main.quick { padding: 18px 22px; }
 }
 @media (max-height: 480px) {
-  header,footer.end { padding: 7px 14px; }
+  header,footer.end { padding: 6px 14px; }
   main { padding: 4px 14px 10px; }
-  .quick-links { margin-top: 6px; }
+  main.quick { gap: 8px 14px; padding-block: 6px; }
   .categories { margin-top: 6px; }
 }
 @media (max-width: 375px) {
-  header,footer.end { padding-inline: 10px; }
+  header,main,footer.end { padding-inline: 12px; }
   h2 { font-size: 18px; }
   button,:deep(select) { padding-inline: 8px; }
 }
