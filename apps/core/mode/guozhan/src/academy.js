@@ -18,6 +18,12 @@ function button(label, action) {
 	return node;
 }
 
+function choosePair(lesson) {
+	const missing = lesson.pairs[0].find(id => !ui.selected.buttons.some(button => button.link === id));
+	if (!missing) return ui.window.querySelector(".guozhan-selection-actions .primary:enabled");
+	return ui.dialog?.buttons?.find(button => button.link === missing);
+}
+
 function guide(lesson) {
 	const { chapter } = lesson;
 	const info = chapters[chapter - 1];
@@ -89,9 +95,22 @@ function guide(lesson) {
 		if (box.style.left !== left) box.style.left = left;
 		if (box.style.top !== yOffset) box.style.top = yOffset;
 	}
+	function nextAction() {
+		if (book.open) return book.firstElementChild;
+		const close = ui.window?.querySelector(".skill-reader-close");
+		if (close) return close;
+		if (_status.paused2) return _status.pausing ? null : ui.window?.querySelector(".lesson-return");
+		if (actions.firstElementChild) return box.hidden ? bar.lastElementChild : actions.firstElementChild;
+		if (!focus && chapter === 10) return null;
+		const target = focus?.();
+		if (target?.isConnected) return target;
+		const choice = ui.dialog?.buttons?.find(button => button.classList.contains("selectable") && !ui.selected.buttons.includes(button));
+		if (choice) return choice;
+		if (ui.confirm?.str?.includes("o") && ui.confirm.offsetWidth) return ui.confirm.firstElementChild;
+	}
 	const timer = setInterval(() => {
 		placeGuide();
-		const next = (chapter < 7 && !(chapter === 2 && lesson.step === 2)) || level >= 2 ? focus?.() || ui.confirm?.firstChild : null;
+		const next = nextAction();
 		if (lit === next) return;
 		lit?.classList.remove("lesson-focus");
 		lit = next || null;
@@ -132,6 +151,8 @@ function guide(lesson) {
 				button("和家人联机", () => leave("0")),
 				button("回首页", () => game.returnToSplash())
 			);
+		const primary = ok ? actions.children[1] : actions.firstElementChild;
+		primary.classList.add("lesson-focus");
 	}
 	return { say, explain, finish, collapse: () => (box.hidden = true) };
 }
@@ -146,7 +167,7 @@ export function prepareLesson(lesson) {
 	lib.config.mode_config.guozhan = { ...lib.config.mode_config.guozhan, player_number: String(lesson.pairs.length), guozhan_mode: "normal", change_card: "disabled", separatism: false };
 	saveLesson(chapter, step);
 	lesson.guide = guide(lesson);
-	if (lesson.select) lesson.guide.say("先选蜀国的关羽、张飞，再确认。先点的是主将，后点的是副将。", "两人同势力才能搭配。郭嘉是魏将，本次不能选。");
+	if (lesson.select) lesson.guide.say("先选蜀国的关羽、张飞，再确认。先点的是主将，后点的是副将。", "两人同势力才能搭配。郭嘉是魏将，本次不能选。", () => choosePair(lesson));
 	if (chapter === 10) {
 		lib.onover.push(() => lesson.guide.finish(true, "初出茅庐！你完成了一场国战。下次遇到陌生武将，先看技能说明，再和家人商量。"));
 	}
@@ -163,10 +184,22 @@ export async function runLesson(lesson) {
 		who.hp = value;
 		who.update();
 	};
-	const focusCard = name => () => me.getCards("h", name)[0];
+	const focusCard = name => () => me.getCards("h", name).find(card => card.classList.contains("selectable") && !ui.selected.cards.includes(card));
+	const aim = target => (ui.selected.targets.includes(target) ? null : target);
+	const playSha = () => (ui.selected.cards.length ? aim(enemy) : focusCard("sha")());
+	const skill = id => Array.from(ui.control.querySelectorAll(".control > div")).find(node => node.link?.startsWith?.(id) && node.offsetWidth);
+	function markReturn(layer) {
+		if (!layer || ui.window.querySelector(".skill-reader-close")) return;
+		// The existing backdrop handler closes the popup on click or touchend.
+		const label = document.createElement("span");
+		label.className = "lesson-return";
+		label.textContent = "返回牌桌";
+		layer.append(label);
+	}
 	const attack = (who = me) => enemy.useCard({ name: "sha", isCard: true, suit: "spade" }, who, false);
 	const use = async (name, target, message, independent = false) => {
 		say(message, "点【" + get.translation(name) + "】" + (target ? "，再点" + get.translation(target.name1) : "") + "，按确定。", () => {
+			if (name === "juedou" && !me.countCards("h", name)) return focusCard("sha")();
 			if (ui.selected.cards.length === 0) return focusCard(name)();
 			if (target && !ui.selected.targets.includes(target)) return target;
 		});
@@ -196,6 +229,7 @@ export async function runLesson(lesson) {
 						const popup = ui.window.querySelector(".poplayer") || ui.click.intro.call(node, e.changedTouches?.[0] ?? e);
 						_status.clicked = false;
 						if (popup) {
+							markReturn(ui.window.querySelector(".poplayer"));
 							lesson.guide.collapse();
 							await _status.pauseManager.pause2;
 						}
@@ -233,18 +267,19 @@ export async function runLesson(lesson) {
 			if (!step) {
 				await clickArea(me, "下方是你。头像旁的体力标记表示还能承受多少伤害。点自己的武将看详情，点「关闭」返回。", true);
 				await clickArea(enemy, "上方是对手。你能看到他有几张牌，但看不到牌面。点一下对手。");
-				await clickArea(me.getCards("h", "sha")[0], "下方是手牌。左上角是点数和花色。点【杀】查看说明，再点空白处返回。", true);
+				await clickArea(me.getCards("h", "sha")[0], "下方是手牌。左上角是点数和花色。点【杀】查看说明，再点「返回牌桌」。", true);
 				game.log("练习开始，你有三张手牌。");
-				await explain("电脑右键或手机长按可以查看详情。想回顾发生了什么，可在快捷菜单打开记录。点记录页空白处返回。", "查看记录");
+				await explain("电脑右键或手机长按可以查看详情。想回顾发生了什么，可在快捷菜单打开记录。点「返回牌桌」返回。", "查看记录");
 				ui.click.pause();
 				if (_status.paused2) {
+					markReturn(ui.window.querySelector(".pausedbg"));
 					lesson.guide.collapse();
 					await _status.pauseManager.pause2;
 				}
 				recap = "记住三个位置：下方看手牌，头像旁看体力，记录里回顾出牌。";
 			} else {
-				say("点一下【杀】，再点它取消选中。", "先点手牌中的杀，不用点对手。", focusCard("sha"));
 				const sha = me.getCards("h", "sha")[0];
+				say("点一下【杀】，再点它取消选中。", "先点手牌中的杀，不用点对手。", () => sha);
 				let selected = false,
 					cancelled = false;
 				const observer = new MutationObserver(() => {
@@ -280,13 +315,13 @@ export async function runLesson(lesson) {
 				await explain("准备、判定后进入摸牌阶段。通常摸两张。看手牌从四张变成六张。", "摸牌");
 				ui.cardPile.prepend(card("shan"), card("sha"));
 				await me.phaseDraw();
-				say("现在是出牌阶段。用杀攻击一次，再点结束回合。", "点杀，选对手，确定，再点结束回合。");
+				say("现在是出牌阶段。用杀攻击一次，再点结束回合。", "点杀，选对手，确定，再点结束回合。", () => (enemy.isDamaged() ? _status.event.endButton : playSha()));
 				await me.phaseUse();
 				if (!enemy.isDamaged()) return fail("你还没出杀。试试先让对方掉一点体力。");
 				recap = "出牌结束后还要检查手牌。下一节从五张手牌开始。";
 			} else {
 				deal("shan");
-				say("你有 3 点体力，通常留 3 张牌。请选出多余的 2 张弃掉，再点确定。", "弃掉两张，尽量留一张闪。");
+				say("你有 3 点体力，通常留 3 张牌。请选出多余的 2 张弃掉，再点确定。", "弃掉两张，尽量留一张闪。", () => (ui.selected.cards.length < 2 ? focusCard("sha")() : null));
 				await me.phaseDiscard();
 				if (me.countCards("h") !== 3) return fail("再数数手牌和体力，试着留下三张牌。");
 				recap = "你留下了三张手牌。弃牌后进入结束阶段，接着轮到下一位。";
@@ -383,7 +418,7 @@ export async function runLesson(lesson) {
 				ally.$showCharacter(2);
 				recap = "刘备亮出了蜀国身份。他是你的队友。没亮将的人还有可能是朋友。";
 			} else if (step === 1) {
-				say("看势力标记。点一位与你同属蜀国的队友，再点确定。", "刘备与你同为蜀国。", () => ally);
+				say("看势力标记。点一位与你同属蜀国的队友，再点确定。", "刘备与你同为蜀国。", () => aim(ally));
 				const choice = await me.chooseTarget(true, (c, p, t) => t !== p).forResult();
 				if (choice.targets?.[0] !== ally) return fail("看头像旁的势力标记，你是蜀国，刘备也是蜀国。");
 				recap = "同势力一起争胜。人数过多时，后来亮将的角色可能成为野心家，要独自争胜。";
@@ -401,24 +436,24 @@ export async function runLesson(lesson) {
 		case 8:
 			if (step === 0) {
 				deal(card("shan", "heart"));
-				say("点技能【武圣】，选红色的闪当杀，攻击夏侯惇，再确定。", "关羽能将红色牌当杀。技能按钮在操作区。");
+				say("点技能【武圣】，选红色的闪当杀，攻击夏侯惇，再确定。", "关羽能将红色牌当杀。技能按钮在操作区。", () => (_status.event.skill ? (ui.selected.cards.length ? aim(enemy) : focusCard("shan")()) : skill("gz_wusheng")));
 				await me.chooseToUse({ filterCard: c => c.name === "sha", forced: true, prompt: false });
 				if (!enemy.isDamaged()) return fail("点武圣后选红色手牌，再点夏侯惇。");
 			} else if (step === 1) {
 				deal("sha");
-				say("赵云没有闪。被攻击时点【龙胆】，把杀当闪打出。", "龙胆可以在杀和闪之间转换。");
+				say("赵云没有闪。被攻击时点【龙胆】，把杀当闪打出。", "龙胆可以在杀和闪之间转换。", () => (_status.event.skill ? focusCard("sha")() : skill("gz_longdan")));
 				await attack();
 				if (me.isDamaged()) return fail("先点龙胆，再选杀来挡住攻击。");
 			} else if (step === 2) {
 				deal("shan", "shan");
 				ui.cardPile.prepend(card("shan"), card("shan"), card("shan"));
-				say("主动技能要自己点。用孙权的【制衡】换掉两张闪，确认后结束回合。", "点制衡，选两张手牌，点确定。弃掉全部手牌可多摸一张。");
+				say("主动技能要自己点。用孙权的【制衡】换掉两张闪，确认后结束回合。", "点制衡，选两张手牌，点确定。弃掉全部手牌可多摸一张。", () => (me.countCards("h") === 3 ? _status.event.endButton : _status.event.skill ? focusCard("shan")() : skill("gz_zhiheng")));
 				await me.phaseUse();
 				if (me.countCards("h") !== 3) return fail("把两张闪一起用制衡换掉，可换来三张牌。");
 			} else {
 				lib.config.autoskilllist = [...lib.config.autoskilllist, "gz_yiji"];
 				ui.cardPile.prepend(card("sha"), card("shan"));
-				say("郭嘉受伤后会询问是否发动【遗计】。确认发动，选牌，再选自己或魏国队友获得牌。", "两张牌可以一起给同一个人。锁定技则通常自动生效。");
+				say("郭嘉受伤后会询问是否发动【遗计】。确认发动，选牌，再选自己或魏国队友获得牌。", "两张牌可以一起给同一个人。锁定技则通常自动生效。", () => (_status.event.name === "chooseTarget" && !ui.selected.targets.length ? ally : null));
 				await me.damage(enemy);
 				if (me.countCards("h") + ally.countCards("h") !== 2) return fail("发动遗计，把两张牌交给自己或魏国队友曹操。");
 				recap = "主动技能自己点，触发技能看提示。锁定技通常自动生效，例如张飞的咆哮会改变出杀次数。";
@@ -429,9 +464,9 @@ export async function runLesson(lesson) {
 				hp(me, 3);
 				hp(ally, 1);
 				deal("tao");
-				say("你和刘备都受伤了，刘备马上还会受伤。只有一张桃，要现在吃吗？决定后结束回合。", "留桃，直接结束回合。等刘备濒死再用桃。");
+				say("你和刘备都受伤了，刘备马上还会受伤。只有一张桃，要现在吃吗？决定后结束回合。", "留桃，直接结束回合。等刘备濒死再用桃。", () => _status.event.endButton);
 				await me.phaseUse();
-				say("刘备濒死了。现在用桃救他。");
+				say("刘备濒死了。现在用桃救他。", "点桃，再确定。", focusCard("tao"));
 				await ally.damage(enemy);
 				if (ally.isDead()) return fail("队友只剩一点体力。先留着桃，等他濒死再救。");
 			} else if (step === 1) {
@@ -442,7 +477,7 @@ export async function runLesson(lesson) {
 				hp(ally, 1);
 				hp(enemy, 1);
 				deal("nanman", "sha");
-				say("队友只剩一点体力，还有人没亮将。选一张牌击败相邻的残血魏将，避免误伤。", "南蛮入侵会连队友一起打。用杀攻击夏侯惇。", focusCard("sha"));
+				say("队友只剩一点体力，还有人没亮将。选一张牌击败相邻的残血魏将，避免误伤。", "南蛮入侵会连队友一起打。用杀攻击夏侯惇。", playSha);
 				await me.chooseToUse({ prompt: false });
 				if (!enemy.isDead() || ally.isDead() || !me.countCards("h", "nanman")) return fail("南蛮会伤及队友。选杀，集中攻击只剩一点体力的魏将。");
 				recap = "你保住了队友，也消灭了敌人。看不清身份时，先观察再决定是否用群体锦囊。";
