@@ -5430,7 +5430,7 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 					intro.content.classList.add("guozhan-mark-details");
 					entry.append(intro.content);
 				}
-				if (!marks.childElementCount) marks.textContent = "暂无标记";
+				if (!marks.childElementCount) ui.create.div(".player-skill-entry.guozhan-info-empty", marks).textContent = "暂无标记";
 				uiintro.add(marks);
 			}
 			if (!game.observe && _status.gameStarted && game.me && node != game.me) {
@@ -5536,7 +5536,7 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 				});
 			}
 			if (guozhanReader) {
-				if (!equipment.childElementCount) ui.create.div(".player-skill-entry.guozhan-equipment-empty", equipment).textContent = "暂无装备";
+				if (!equipment.childElementCount) ui.create.div(".player-skill-entry.guozhan-info-empty", equipment).textContent = "暂无装备";
 				const panels = [
 					["装备区", equipment],
 					["标志区", uiintro.contentContainer],
