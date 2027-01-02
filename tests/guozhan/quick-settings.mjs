@@ -142,27 +142,22 @@ try {
 	await panel.locator("select").nth(2).selectOption("oblong");
 	assert.equal(await panel.locator(".hand.oblong .card").count(), 4);
 	const [back] = await panel.locator("select").nth(1).selectOption({ index: 0 });
-	// 首次打开时先暂停预览的样式响应，独立立绘请求也暂不可用。
+	// 在手机竖屏验证首次打开。预览无需新的牌桌样式或独立立绘请求。
 	const portraitRequests = /\/image\/guozhan\/character\/gz_(caocao|guanyu|huanggai|liubei|simayi|sunquan|zhangfei|zhaoyun|zhouyu)\.jpg$/;
-	const blockPortrait = route => route.abort();
-	await page.route(portraitRequests, blockPortrait);
-	let releasePreviewCss;
-	const delayedPreviewCss = new Promise(resolve => { releasePreviewCss = resolve; });
-	const baseCss = "**/layout/default/layout.css";
-	const delayPreviewCss = async route => {
-		if (route.request().frame().parentFrame()) await delayedPreviewCss;
-		await route.fallback();
-	};
-	await page.route(baseCss, delayPreviewCss);
-	try {
-		await tap("武将");
-		await panel.getByText("加载双将预览…", { exact: true }).waitFor();
-		assert.equal(await panel.locator(".general-preview iframe").isVisible(), false);
-	} finally {
-		releasePreviewCss();
-	}
-	await panel.locator(".general-preview iframe").waitFor();
-	await page.unroute(baseCss, delayPreviewCss);
+	const layoutRequests = /\/layout\/[^/]+\/layout\.css$/;
+	const blockRequest = route => route.abort();
+	await page.route(portraitRequests, blockRequest);
+	await page.route(layoutRequests, blockRequest);
+	await page.setViewportSize({ width: 393, height: 852 });
+	await tap("武将");
+	const playerPreview = panel.locator(".general-card");
+	await playerPreview.waitFor();
+	assert.equal(await panel.locator(".general-preview iframe").count(), 0);
+	const layout = panel.getByRole("combobox", { name: "布局" });
+	await layout.selectOption("long2");
+	await playerPreview.locator("img").evaluateAll(images => Promise.all(images.map(image => image.decode())));
+	assert.equal(await playerPreview.locator(".hp > div").count(), 4);
+	await page.setViewportSize({ width: 844, height: 390 });
 	const seats = await panel.locator(".display-preview .seats img").evaluateAll(images => Promise.all(images.map(async image => {
 		await image.decode();
 		return [image.alt, image.src];
@@ -173,43 +168,32 @@ try {
 	await panel.locator("select").first().selectOption("wood");
 	await panel.locator("select").nth(1).selectOption("gold");
 
-	const layout = panel.locator("label").filter({ hasText: "布局" }).locator("select");
 	const layouts = await page.evaluate(async () => {
 		const { lib } = await import("/noname.js");
 		return Object.keys(lib.configMenu.appearence.config.layout.item);
 	});
 	assert.deepEqual(await layout.locator("option").evaluateAll(items => items.map(item => item.value)), layouts);
-	const playerPreview = panel.locator(".general-preview iframe");
 	for (const style of layouts) {
 		await layout.selectOption(style);
 		await panel.locator('.display-preview[data-layout="' + style + '"]').waitFor();
-		await page.waitForFunction(layout => {
-			const frame = document.querySelector(".general-preview iframe.ready");
-			const preview = frame?.contentDocument;
-			const sheet = preview?.querySelector('link[href$="/' + layout + '/layout.css"]')?.sheet;
-			const rect = preview?.querySelector('.player[data-position="0"]')?.getBoundingClientRect();
-			return sheet && rect?.width > 0 && rect?.height > 0 &&
-				rect.top >= 0 && rect.bottom <= frame.clientHeight &&
-				rect.left >= 0 && rect.right <= frame.clientWidth;
-		}, style);
-		const pair = await playerPreview.evaluate(async frame => {
-			const doc = frame.contentDocument;
-			const player = doc.querySelector('.player[data-position="0"]');
-			const [main, deputy] = player.querySelectorAll(".avatar, .avatar2");
-			const portraits = await Promise.all([main, deputy].map(async portrait => {
-				const style = doc.defaultView.getComputedStyle(portrait);
-				const image = doc.createElement("img");
-				image.src = style.backgroundImage.slice(5, -2);
+		const pair = await playerPreview.evaluate(async card => {
+			const [main, deputy] = card.querySelectorAll("img");
+			const portraits = await Promise.all([main, deputy].map(async image => {
 				await image.decode();
-				return [image.src, style.backgroundSize];
+				return [image.src, getComputedStyle(image).objectFit];
 			}));
+			const outer = card.parentElement.getBoundingClientRect();
+			const rect = card.getBoundingClientRect();
 			return {
 				portraits,
-				names: [...player.querySelectorAll(".name")].map(name => name.textContent),
+				names: [...card.querySelectorAll("span")].map(name => name.textContent),
+				fits: rect.width > 0 && rect.height > 0 && rect.top >= outer.top && rect.bottom <= outer.bottom &&
+					rect.left >= outer.left && rect.right <= outer.right,
 				stacked: deputy.offsetTop > main.offsetTop && deputy.offsetLeft === main.offsetLeft,
 				sideBySide: deputy.offsetLeft > main.offsetLeft && deputy.offsetTop === main.offsetTop,
 			};
 		});
+		assert.equal(pair.fits, true, style);
 		assert.deepEqual(pair.portraits, [[samplePortraits["关羽"], "cover"], [samplePortraits["张飞"], "cover"]]);
 		assert.deepEqual(pair.names, ["关羽", "张飞"]);
 		assert.equal(style === "long2" ? pair.stacked : pair.sideBySide, true, style);
@@ -228,6 +212,7 @@ try {
 		});
 		assert.deepEqual(table, [8, true, false], style);
 	}
+	await page.unroute(layoutRequests, blockRequest);
 	await layout.selectOption("long2");
 	await panel.locator('.display-preview[data-layout="long2"] .seats').waitFor();
 	await layout.selectOption("mobile");
@@ -235,7 +220,7 @@ try {
 		const { ui } = await import("/noname.js");
 		return ui.css.layout.href.endsWith("/mobile/layout.css") && !!ui.css.layout.sheet;
 	});
-	await page.unroute(portraitRequests, blockPortrait);
+	await page.unroute(portraitRequests, blockRequest);
 	await tap("完成");
 	await page.getByRole("button", { name: "牌堆", exact: true }).tap();
 	await page.locator(".deck-panel").getByRole("button", { name: "牌堆设置" }).tap();
