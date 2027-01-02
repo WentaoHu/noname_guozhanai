@@ -163,7 +163,11 @@ export const start = async (event, trigger, player) => {
 			delete lib.translate.shuiyanqijunx_info_guozhan;
 		}
 
-		game.prepareArena(lesson?.pairs.length, isHanjinDeck(mode));
+		// 从其他模式首次进入时，国战本地配置可能尚未写入人数。
+		const configuredSeats = parseInt(get.config("player_number", "guozhan"));
+		const localSeats = configuredSeats >= 2 ? configuredSeats : Number(lib.mode.guozhan.config.player_number.init);
+		const seats = lesson?.pairs.length ?? (_status.brawl?.playerNumber || localSeats);
+		game.prepareArena(seats, isHanjinDeck(mode));
 		for (const p of game.players) p.guozhanSeatOwner = p === game.me ? "human" : "bot";
 		// game.delay();
 		if (!lesson) game.showChangeLog();
