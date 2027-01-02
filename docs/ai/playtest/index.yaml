@@ -20,3 +20,23 @@ cases:
     fix_pr: null
     tests: []
     retest: null
+  - id: PLAY-002
+    title: 四人残局中，魏国把乐不思蜀贴给谁
+    file: PLAY-002.md
+    source: 玩家描述，合成座次与公开手牌数对照
+    version: null
+    baseline: "7b6911772227bfbf8cd9a568c3f5dee8e8125b5f"
+    group: PLAY-002
+    split: development
+    tags: [Card, Strategy, Common AI]
+    diagnosis: [D, G]
+    priority: P2
+    status: investigating
+    evidence:
+      action: 合成五局已运行，原局缺出牌前快照
+      mechanism: 目标、实际用牌和判定区已核对
+      attribution: 弱，三牌玩家先动仍压制吕布，策略存疑
+    related: []
+    fix_pr: null
+    tests: [tests/guozhan/skills/lebuEndgameAI.test.mjs]
+    retest: 两个入口分别通过 5/5，原局待核
