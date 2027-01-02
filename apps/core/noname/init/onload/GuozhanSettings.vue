@@ -68,7 +68,11 @@
         <button v-if="playing" class="link" :disabled="!ui.click.configMenu" @click="ui.click.legacyConfig()">旧版菜单</button>
         <button v-else class="link" @click="close(); emit('legacy')">开局并打开旧版菜单</button>
       </template>
-      <article v-else-if="page === 'help'" v-html="lib.help['国战模式']"></article>
+      <section v-else-if="page === 'book'"><article v-for="[title,body] in handbook" :key="title"><b>{{ title }}</b><p>{{ body }}</p></article></section>
+      <template v-else-if="page === 'help'">
+        <button class="link" @click="page = 'book'">新手手册 · 常用牌和联机</button>
+        <article v-html="lib.help['国战模式']"></article>
+      </template>
     </main>
     <footer v-if="page === 'quick'" class="actions end">
       <button v-if="!online" @click="leave(false)">重新开始</button>
@@ -78,6 +82,7 @@
 </template>
 
 <script setup lang="ts">
+import { handbook } from "./academy.js";
 import { ref, onMounted, onBeforeUnmount } from "vue";
 import { game, get, lib, ui, _status } from "noname";
 import { volume, display, sound, table, cards, generals } from "./guozhanSettings.js";
@@ -87,7 +92,7 @@ import SettingRows from "./SettingRows.vue";
 const props = defineProps<{ playing?: boolean; online?: boolean; waiting?: boolean }>();
 const emit = defineEmits(["close", "legacy", "style-change", "match-settings"]);
 const panel = ref<HTMLDialogElement>();
-const titles = { home: "设置", quick: "快捷菜单", controls: "操作设置", network: "联机资料与网络", display: "显示与操作", advanced: "高级设置", help: "国战规则" };
+const titles = { book: "新手手册", home: "设置", quick: "快捷菜单", controls: "操作设置", network: "联机资料与网络", display: "显示与操作", advanced: "高级设置", help: "国战规则" };
 const categories = { 手牌: cards, 武将: generals, 背景: table, 操作: display };
 type Category = keyof typeof categories | "主页";
 const categoryNames = Object.keys(categories) as Category[];

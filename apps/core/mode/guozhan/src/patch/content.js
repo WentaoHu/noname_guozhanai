@@ -21,13 +21,14 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 	ui.arena.classList.add("choose-character");
 
 	// 再战的角色选择
-	const chosen = lib.config.continue_name || [];
-	game.saveConfig("continue_name");
+	const lesson = _status.academy;
+	const chosen = lesson ? (lesson.select ? [] : lesson.pairs[0]) : lib.config.continue_name || [];
+	if (!lesson) game.saveConfig("continue_name");
 	Reflect.set(event, "chosen", chosen);
 
 	// 获取可选择的角色
 	/** @type {string[]} */
-	let characterList = get.guozhanEnabledCharacters().filter(character => !chosen.includes(character));
+	let characterList = lesson ? lesson.pairs.flat() : get.guozhanEnabledCharacters().filter(character => !chosen.includes(character));
 	Reflect.set(_status, "characterlist", characterList.slice(0));
 	Reflect.set(_status, "yeidentity", []);
 
@@ -35,7 +36,7 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 	if (_status.brawl && _status.brawl.chooseCharacterFilter) {
 		characterList = _status.brawl.chooseCharacterFilter(characterList);
 	}
-	characterList = get.guozhanPrepareChoicePool(characterList);
+	if (!lesson) characterList = get.guozhanPrepareChoicePool(characterList);
 	Reflect.set(_status, "characterlist", characterList.slice(0));
 
 	characterList.randomSort();
@@ -43,7 +44,9 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 	// 获取玩家能选择的角色
 	/** @type {string[]} */
 	let chooseList;
-	if (chosen.length) {
+	if (lesson) {
+		chooseList = ["gz_guanyu", "gz_zhangfei", "gz_guojia"];
+	} else if (chosen.length) {
 		chooseList = chosen;
 	} else if (_status.brawl && _status.brawl.chooseCharacter) {
 		chooseList = _status.brawl.chooseCharacter(characterList, game.me);
@@ -138,7 +141,7 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 			}
 			if (characterChosen) {
 				game.me.init(characterChosen[0], characterChosen[1], false, void 0);
-				game.addRecentCharacter(characterChosen[0], characterChosen[1]);
+				if (!lesson) game.addRecentCharacter(characterChosen[0], characterChosen[1]);
 			}
 			characterList.remove(game.me.name1);
 			characterList.remove(game.me.name2);
@@ -156,6 +159,10 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 
 	const otherPlayers = game.players.filter(player => player !== game.me);
 	for (const [index, player] of otherPlayers.entries()) {
+		if (lesson) {
+			player.init(...lesson.pairs[index + 1], false);
+			continue;
+		}
 		const offers = game.getCharacterChoice(characterList, Number(get.config("choice_num")), otherPlayers.length - index);
 		event.ai?.(player, offers, _status.brawl ? characterList : undefined);
 	}
@@ -242,6 +249,7 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 		 * @param {Button} button
 		 */
 		function filterButton(button) {
+			if (lesson) return lesson.pairs[0].includes(button.link);
 			if (ui.dialog.buttons.length <= 10) {
 				let perfectPairs = [];
 				for (var i = 0; i < ui.dialog.buttons.length; i++) {
@@ -358,7 +366,7 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 		let showingFree = false;
 		wideScreen.addEventListener("change", placeToolbar);
 		placeToolbar();
-		const canCustomize = !_status.brawl || !_status.brawl.chooseCharacterFixed;
+		const canCustomize = !lesson && (!_status.brawl || !_status.brawl.chooseCharacterFixed);
 		const changeButton = addButton("更换", changeChoices);
 		const freeButton = addButton("自由选将", toggleFree);
 		const confirm = addButton("确定", () => {

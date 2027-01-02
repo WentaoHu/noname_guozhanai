@@ -1,0 +1,150 @@
+#gz-academy {
+	position: fixed;
+	inset: 0;
+	pointer-events: none;
+	z-index: 10020;
+	font:
+		clamp(16px, 2.1vh, 22px)/1.5 system-ui,
+		sans-serif;
+	color: #fff6de;
+	text-align: left;
+}
+#gz-academy :is(header, section, dialog) {
+	pointer-events: auto;
+	position: absolute;
+	box-sizing: border-box;
+	background: #142629f7;
+	color: inherit;
+	border: 1px solid #be9b60;
+	border-radius: 10px;
+	padding: 8px;
+	box-shadow: 0 3px 14px #0006;
+}
+#gz-academy header {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	top: 5px;
+	left: 50%;
+	transform: translateX(-50%);
+	white-space: nowrap;
+	padding: 3px;
+}
+#gz-academy strong {
+	color: #ffe0a3;
+	margin: 0 6px;
+}
+#gz-academy button {
+	border: 1px solid #947d52;
+	font: inherit;
+	color: inherit;
+	border-radius: 6px;
+	background: #314345;
+	padding: 4px 10px;
+	min-height: 38px;
+	cursor: pointer;
+}
+#gz-academy section {
+	top: 15%;
+	left: 2%;
+	width: min(365px, 35%);
+	padding: 12px 16px;
+	max-height: 42%;
+	overflow: auto;
+	touch-action: pan-y;
+}
+#gz-academy section[hidden] {
+	display: none;
+}
+#gz-academy footer {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	justify-content: flex-end;
+}
+#gz-academy footer button {
+	margin-top: 10px;
+}
+#gz-academy footer button:last-child {
+	color: #211a0f;
+	background: #edce8e;
+}
+#gz-academy.lesson-result section {
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	width: min(480px, 85%);
+	max-height: 70%;
+	padding: 24px;
+}
+#gz-academy dialog {
+	margin: auto;
+	max-height: 78%;
+	width: min(520px, 90%);
+	padding: 20px;
+	touch-action: pan-y;
+}
+#gz-academy dialog b {
+	display: block;
+	color: #efd199;
+	margin-top: 10px;
+}
+#gz-academy dialog button {
+	float: right;
+	position: sticky;
+	top: 0;
+}
+#gz-academy dialog::backdrop {
+	background: #051216ac;
+}
+.lesson-focus {
+	outline: 3px solid #ffd16a !important;
+	outline-offset: 2px;
+	box-shadow: 0 0 16px #ffd257 !important;
+}
+@media (max-width: 550px) {
+	#gz-academy header {
+		gap: 2px;
+		font-size: 14px;
+	}
+	#gz-academy button {
+		padding: 3px 5px;
+	}
+	#gz-academy section {
+		width: 78%;
+	}
+}
+#gz-academy section img {
+	width: 44px;
+	height: 48px;
+	object-fit: cover;
+	object-position: center 12%;
+	border: 1px solid #cfb171;
+	border-radius: 5px;
+	margin: 0 10px 3px 0;
+	float: left;
+}
+#gz-academy section {
+	font-size: clamp(17px, 2.5vh, 22px);
+}
+#gz-academy footer {
+	clear: both;
+}
+#gz-academy:not(.lesson-result) section {
+	pointer-events: none;
+}
+#gz-academy section button {
+	pointer-events: auto;
+}
+@media (max-height: 480px) {
+	#gz-academy section img {
+		display: none;
+	}
+	#gz-academy section {
+		padding: 6px 10px;
+		font-size: 16px;
+		width: min(350px, 48%);
+		max-height: 52%;
+		pointer-events: auto !important;
+	}
+}
