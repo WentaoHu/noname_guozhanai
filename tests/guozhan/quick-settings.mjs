@@ -129,9 +129,40 @@ try {
 		return Object.keys(lib.configMenu.appearence.config.layout.item);
 	});
 	assert.deepEqual(await layout.locator("option").evaluateAll(items => items.map(item => item.value)), layouts);
+	const playerPreview = panel.locator(".general-preview");
 	for (const style of layouts) {
 		await layout.selectOption(style);
 		await panel.locator('.display-preview[data-layout="' + style + '"]').waitFor();
+		await page.waitForFunction(layout => {
+			const frame = document.querySelector(".general-preview");
+			const preview = frame?.contentDocument;
+			const sheet = preview?.querySelector('link[href$="/' + layout + '/layout.css"]')?.sheet;
+			const rect = preview?.querySelector('.player[data-position="0"]')?.getBoundingClientRect();
+			return sheet && rect?.width > 0 && rect?.height > 0 &&
+				rect.top >= 0 && rect.bottom <= frame.clientHeight &&
+				rect.left >= 0 && rect.right <= frame.clientWidth;
+		}, style);
+		const pair = await playerPreview.evaluate(async frame => {
+			const doc = frame.contentDocument;
+			const player = doc.querySelector('.player[data-position="0"]');
+			const [main, deputy] = player.querySelectorAll(".avatar, .avatar2");
+			const portraits = await Promise.all([main, deputy].map(async portrait => {
+				const style = doc.defaultView.getComputedStyle(portrait);
+				const image = doc.createElement("img");
+				image.src = style.backgroundImage.slice(5, -2);
+				await image.decode();
+				return [new URL(image.src).pathname.split("/").pop(), style.backgroundSize];
+			}));
+			return {
+				portraits,
+				names: [...player.querySelectorAll(".name")].map(name => name.textContent),
+				stacked: deputy.offsetTop > main.offsetTop && deputy.offsetLeft === main.offsetLeft,
+				sideBySide: deputy.offsetLeft > main.offsetLeft && deputy.offsetTop === main.offsetTop,
+			};
+		});
+		assert.deepEqual(pair.portraits, [["gz_guanyu.jpg", "cover"], ["gz_zhangfei.jpg", "cover"]]);
+		assert.deepEqual(pair.names, ["关羽", "张飞"]);
+		assert.equal(style === "long2" ? pair.stacked : pair.sideBySide, true, style);
 	}
 	await layout.selectOption("long2");
 	await panel.locator('.display-preview[data-layout="long2"] .seats').waitFor();
