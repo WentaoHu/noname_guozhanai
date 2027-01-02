@@ -1338,6 +1338,8 @@ declare interface Skill {
 	 * 目的：应该是为了细节化显示日志；在createTrigger，step3中使用，取值false，不使用logTarget，显示logSkill;
 	 */
 	logLine?: boolean;
+	/** 设为 false 时，可在选项确定后调用 player.logSkillText 写入发动记录。 */
+	logSkillText?: boolean;
 
 	//技能的信息显示：
 	/**

@@ -9943,6 +9943,31 @@ export class Player extends HTMLDivElement {
 		}
 	}
 	/**
+	 * @param { string } name
+	 * @param { Player | Player[] | null } [targets]
+	 * @param { string } [detail]
+	 */
+	logSkillText(name, targets, detail) {
+		if (get.itemtype(targets) == "player") {
+			targets = [targets];
+		}
+		const skill = "【" + get.skillTranslation(name, this) + "】";
+		const suffix = detail ? "#d（" + detail + "）" : "";
+		if (Array.isArray(targets) && targets.length) {
+			/** @type { string | Player[] } */
+			let targetText = targets;
+			if (targets[0] == this) {
+				targetText = "#b自己";
+				if (targets.length > 1) {
+					targetText += "、" + get.translation(targets.slice(1));
+				}
+			}
+			game.log(this, "对", targetText, "发动了", skill, suffix);
+		} else {
+			game.log(this, "发动了", skill, suffix);
+		}
+	}
+	/**
 	 * @param { string | string[] } name
 	 * @param { Player | Player[] | null } [targets]
 	 * @param { boolean | string | null } [nature]
@@ -9962,20 +9987,8 @@ export class Player extends HTMLDivElement {
 		var checkShow = this.checkShow(name);
 		if (lib.translate[name]) {
 			this.trySkillAnimate(name, popname, checkShow);
-			if (Array.isArray(targets) && targets.length) {
-				var str;
-				if (targets[0] == this) {
-					str = "#b自己";
-					if (targets.length > 1) {
-						str += "、";
-						str += get.translation(targets.slice(1));
-					}
-				} else {
-					str = targets;
-				}
-				game.log(this, "对", str, "发动了", "【" + get.skillTranslation(name, this) + "】");
-			} else {
-				game.log(this, "发动了", "【" + get.skillTranslation(name, this) + "】");
+			if (lib.skill[name]?.logSkillText !== false) {
+				this.logSkillText(name, targets);
 			}
 		}
 		if (nature != false) {

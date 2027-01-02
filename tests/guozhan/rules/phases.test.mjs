@@ -44,6 +44,10 @@ export const scenarios = [
 		deck: ["sha:club", "shan:heart", "tao:heart"],
 		action: { type: "turn", player: 1 },
 		decisions: [{ player: 1, skill: "phaseUse", type: "chooseToUse", result: false }],
+		expectLogs: [
+			"孙权／甘宁的回合开始",
+			...["准备", "判定", "摸牌", "出牌", "弃牌", "结束"].map(phase => `孙权／甘宁进入了${phase}阶段`),
+		],
 		expect: {
 			hand: ["sha:club", "shan:heart"],
 			phases: ["phaseZhunbei", "phaseJudge", "phaseDraw", "phaseUse", "phaseDiscard", "phaseJieshu"],
