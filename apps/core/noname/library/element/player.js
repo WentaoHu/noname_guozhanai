@@ -1,4 +1,5 @@
 import { _status, get, lib, game, ai, ui } from "noname";
+import { findWeaponSkill, showFactionTrickEffect, showWeaponEffect } from "../../ui/cardEffects.js";
 import { CacheContext } from "../cache/cacheContext.js";
 import { ChildNodesWatcher } from "../cache/childNodesWatcher.js";
 import { security } from "@/util/sandbox.js";
@@ -2917,6 +2918,27 @@ export class Player extends HTMLDivElement {
 			this.popup("判定失效", "fire", false);
 		}
 	}
+	$weaponSkillEffect(data) {
+		if (showWeaponEffect(this, data)) {
+			game.addVideo("weaponSkillEffect", this, data);
+		} else {
+			this.popup(data[1], "water", false);
+		}
+	}
+	tryFactionTrickEffect(card, allowPrompt) {
+		const faction = lib.card.zhaoshu?.factionTricks.find(row => row[2] === card.name)?.[3];
+		if (get.mode() !== "guozhan" || !faction) return false;
+		game.broadcastAll((player, data) => player.$factionTrickEffect(data), this, [get.cardInfo(card).slice(0, 4), faction, allowPrompt]);
+		return true;
+	}
+	$factionTrickEffect(data) {
+		if (showFactionTrickEffect(this, data)) {
+			game.addVideo("factionTrickEffect", this, data);
+		} else if (data[2] && lib.config.show_card_prompt) {
+			const name = data[0][2];
+			this.popup(lib.translate[name + "_pop"] || name, "metal", false);
+		}
+	}
 	/**
 	 * @param { string } name
 	 * @param { string } popname
@@ -2924,6 +2946,14 @@ export class Player extends HTMLDivElement {
 	 */
 	trySkillAnimate(name, popname, checkShow) {
 		game.callHook("checkSkillAnimate", [this, name, popname]);
+		if (!lib.skill[name]?.skillAnimation && !lib.animate.skill[name]) {
+			const weapon = findWeaponSkill(this, name);
+			if (weapon) {
+				const title = popname !== name ? get.translation(popname) : get.skillTranslation(name, this);
+				game.broadcastAll((player, data) => player.$weaponSkillEffect(data), this, [get.cardInfo(weapon).slice(0, 4), title, weapon.vcardID]);
+				return;
+			}
+		}
 		if (!game.online && lib.config.skill_animation_type != "off" && lib.skill[name] && lib.skill[name].skillAnimation) {
 			if (lib.config.skill_animation_type == "default") {
 				checkShow = checkShow || "main";

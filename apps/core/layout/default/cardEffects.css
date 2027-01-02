@@ -1,0 +1,123 @@
+.weapon-effect-cue,
+.faction-trick-effect {
+	position: fixed;
+	inset: 0;
+	z-index: 10000;
+	pointer-events: none;
+}
+.weapon-effect-cue {
+	--weapon-light: #efe6c6;
+}
+.weapon-effect-cue[data-family="impact"] { --weapon-light: #ffd089; }
+.weapon-effect-cue[data-family="frost"] { --weapon-light: #a9edff; }
+.weapon-effect-cue[data-family="ember"] { --weapon-light: #ffa276; }
+.weapon-effect-cue[data-family="bolt"] { --weapon-light: #dcc6ff; }
+
+.weapon-effect-flash {
+	position: absolute;
+	box-sizing: border-box;
+	border: 2px solid var(--weapon-light);
+	border-radius: 5px;
+	box-shadow: 0 0 12px var(--weapon-light), inset 0 0 8px var(--weapon-light);
+}
+.weapon-effect-cue[data-family="impact"] .weapon-effect-flash {
+	outline: 1px solid var(--weapon-light);
+	outline-offset: 5px;
+}
+.weapon-effect-cue[data-family="frost"] .weapon-effect-flash {
+	background: repeating-linear-gradient(135deg, transparent 0 9px, #b5f1ff4d 10px 11px, transparent 12px 19px);
+}
+.weapon-effect-cue[data-family="ember"] .weapon-effect-flash {
+	background: linear-gradient(0deg, #f66b3488, transparent 70%);
+}
+.weapon-effect-cue[data-family="bolt"] .weapon-effect-flash {
+	border-inline-width: 4px;
+}
+
+.weapon-effect-badge {
+	position: absolute;
+	left: var(--weapon-x);
+	top: var(--weapon-y);
+	width: 112px;
+	height: 78px;
+}
+.weapon-effect-badge > .card,
+.faction-trick-seal > .card {
+	position: absolute;
+	top: 0;
+	left: 0;
+	margin: 0;
+	transform-origin: top left;
+	pointer-events: none;
+}
+.weapon-effect-badge > .card {
+	transform: scale(0.56);
+	box-shadow: 0 0 9px var(--weapon-light);
+}
+.weapon-effect-name {
+	position: absolute;
+	bottom: 3px;
+	left: 26px;
+	padding: 4px 6px;
+	white-space: nowrap;
+	font: 17px/1.1 xinwei, serif;
+	color: var(--weapon-light);
+	border: 1px solid var(--weapon-light);
+	border-radius: 3px;
+	background: #241d19f2;
+	text-shadow: 0 1px 3px #000;
+}
+
+.faction-trick-effect {
+	z-index: 10010;
+	display: grid;
+	place-items: center;
+	overflow: hidden;
+	background: radial-gradient(ellipse at center, #13111138, #110e0be0 78%);
+}
+.faction-trick-wave {
+	position: absolute;
+	width: min(60vw, 450px);
+	aspect-ratio: 1;
+	border: 2px solid var(--faction-ink);
+	border-radius: 50%;
+	box-shadow: 0 0 26px var(--faction-ink), inset 0 0 42px var(--faction-ink);
+}
+.faction-trick-seal {
+	position: relative;
+	box-sizing: border-box;
+	width: min(84vw, 485px);
+	height: 132px;
+	border: 1px solid var(--faction-ink);
+	border-radius: 6px;
+	box-shadow: 0 0 30px #000, inset 0 0 0 5px #25170e, inset 0 0 0 6px var(--faction-ink);
+	background: linear-gradient(115deg, #37271b, #161412 72%);
+	color: var(--faction-ink);
+}
+.faction-trick-seal > .card {
+	top: 14px;
+	left: 15px;
+	transform: scale(.84);
+	box-shadow: 0 0 16px #000;
+}
+.faction-trick-caption {
+	position: absolute;
+	inset: 0 10px 0 116px;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 7px;
+	font-family: xinwei, serif;
+	text-align: center;
+	text-shadow: 0 2px 4px #000;
+}
+.faction-trick-caption > div {
+	position: static;
+}
+.faction-trick-name {
+	font-size: clamp(21px, 7.2vw, 54px);
+	white-space: nowrap;
+}
+.faction-trick-faction {
+	font-size: 16px;
+}

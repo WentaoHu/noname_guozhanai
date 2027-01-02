@@ -9956,6 +9956,7 @@ export const Content = {
 			}
 			//player.using=cards;
 			let cardaudio = true;
+			const factionEffect = event.animate !== false && player.tryFactionTrickEffect(card, !event.skill && !event.nopopup);
 
 			if (event.skill) {
 				if (lib.skill[event.skill].audio) {
@@ -9967,7 +9968,7 @@ export const Content = {
 				if (get.info(event.skill).popname) {
 					player.tryCardAnimate(event.card, event.card.name, "metal", true);
 				}
-			} else if (!event.nopopup) {
+			} else if (!event.nopopup && !factionEffect) {
 				if (lib.translate[event.card.name + "_pop"]) {
 					player.tryCardAnimate(event.card, lib.translate[event.card.name + "_pop"], "metal");
 				} else {
