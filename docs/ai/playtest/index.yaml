@@ -73,3 +73,28 @@ cases:
       regression: []
       strategy: unscored
       reason: 一组配对已见收益差，缺跨暗牌与多目标对照，限开发观察
+
+  - id: PLAY-004
+    title: 于禁看过五号主将后，要花无懈挡自己的敕令吗
+    file: PLAY-004.md
+    source: 玩家截图、语音反馈及四号国无懈只保自己的补充
+    version: null
+    baseline: "a0c00a905c4612df022bb2a27e2d0800006a09a1"
+    group: PLAY-004
+    split: development
+    tags: [Card, Strategy, Teamwork, Resource, Information]
+    diagnosis: [D, E, G]
+    priority: P2
+    status: investigating
+    evidence:
+      action: 截图记录看主将及两家用无懈。五号响应窗口已在合成局复现
+      mechanism: 合成局于禁合法获知同势力，敕令的目标基础收益固定为负，另一席不能读取私有结果
+      attribution: 可复查主动明置摸牌的机会成本，原局收益和真人读牌概率未定
+    related: []
+    fix_pr: null
+    tests: []
+    retest: 临时五组对照含一组改留无懈，已有情报与敕令场景通过 7/7 和 4/4
+    evaluation:
+      regression: []
+      strategy: unscored
+      reason: 同一合成母局，缺原局响应链、保暗的实际价值和后续风险对照
