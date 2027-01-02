@@ -1,9 +1,13 @@
 <template>
-  <iframe class="general-preview" ref="frame" title="本机玩家双将预览" tabindex="-1"
-    sandbox="allow-same-origin" :srcdoc="previewDocument" @load="mountPreview"></iframe>
+  <div class="general-preview" :aria-busy="loading">
+    <iframe ref="frame" title="本机玩家双将预览" tabindex="-1" :class="{ ready }"
+      sandbox="allow-same-origin" :srcdoc="previewDocument" @load="mountPreview"></iframe>
+    <span v-if="!ready" role="status">{{ loading ? "加载双将预览…" : "双将预览加载失败" }}</span>
+  </div>
 
   <Teleport v-if="preview" :to="preview.head">
-    <link v-for="[type, path] in stylesheets" :key="type" rel="stylesheet" :href="asset(path)" />
+    <link v-for="path in stylesheets" :key="path" rel="stylesheet" :href="asset(path)"
+      @load="stylesheetStatus.set(path, 'ready')" @error="stylesheetStatus.set(path, 'failed')" />
     <component :is="'style'">{{ appearance }}</component>
   </Teleport>
   <Teleport v-if="preview" :to="preview.body">
@@ -24,14 +28,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, shallowRef, watchEffect } from "vue";
+import { computed, reactive, ref, shallowRef, watch, watchEffect } from "vue";
 import { lib, ui } from "noname";
+import { previewPortraits } from "./previewPortraits";
 
 const props = defineProps<{ layout: string; values: Record<string, string | number | boolean> }>();
 const frame = ref<HTMLIFrameElement>();
 const player = ref<HTMLElement>();
 const preview = shallowRef<Document>();
 const scale = ref(1);
+const stylesheetStatus = reactive(new Map<string, "ready" | "failed">());
 
 // 独立文档可复用实战的 #window / #arena 选择器，并避免与牌桌的 ID 和样式互相影响。
 const previewDocument = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><style>
@@ -58,8 +64,8 @@ function mountPreview() {
 }
 
 const asset = (path: string) => new URL(lib.assetURL + path, document.baseURI).href;
-const portrait = (id: string) => ({
-  backgroundImage: `url("${asset("image/guozhan/character/gz_" + id + ".jpg")}")`,
+const portrait = (id: "guanyu" | "zhangfei") => ({
+  backgroundImage: `url("${previewPortraits[id]}")`,
   backgroundPositionX: "center",
   backgroundSize: "cover",
 });
@@ -79,14 +85,21 @@ const arenaClasses = computed(() => ({
 
 const stylesheets = computed(() => {
   const sheets = [
-    ["base", "layout/default/layout.css"],
-    ["layout", `layout/${props.layout}/layout.css`],
-    ["theme", `theme/${lib.config.theme}/style.css`],
-    ["hp", `theme/style/hp/${props.values.hp_style}.css`],
+    "layout/default/layout.css",
+    `layout/${props.layout}/layout.css`,
+    `theme/${lib.config.theme}/style.css`,
+    `theme/style/hp/${props.values.hp_style}.css`,
   ];
-  if (phone.value) sheets.push(["phone", "layout/default/phone.css"]);
-  return sheets;
+  if (phone.value) sheets.push("layout/default/phone.css");
+  return [...new Set(sheets)];
 });
+watch(stylesheets, (paths, previous) => {
+  for (const path of previous) {
+    if (!paths.includes(path)) stylesheetStatus.delete(path);
+  }
+});
+const ready = computed(() => stylesheets.value.every(path => stylesheetStatus.get(path) === "ready"));
+const loading = computed(() => !ready.value && !stylesheets.value.some(path => stylesheetStatus.get(path) === "failed"));
 const nameStyle = computed(() => ({ fontFamily: `${props.values.name_font || "xinwei"}, xinwei` }));
 const appearance = computed(() => {
   const sheets: (HTMLStyleElement | undefined)[] = [ui.css.fontsheet];
@@ -118,8 +131,24 @@ watchEffect(onCleanup => {
   flex: none;
   width: 43%;
   height: 100%;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   border: 0;
   color-scheme: dark;
-  pointer-events: none;
+  visibility: hidden;
+}
+iframe.ready { visibility: visible; }
+.general-preview span {
+  padding-inline: 6px;
+  color: #e9ddc7;
+  text-align: center;
+  font-size: 14px;
 }
 </style>

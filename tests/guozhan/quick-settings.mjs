@@ -138,7 +138,34 @@ try {
 	await panel.locator("select").nth(2).selectOption("oblong");
 	assert.equal(await panel.locator(".hand.oblong .card").count(), 4);
 	const [back] = await panel.locator("select").nth(1).selectOption({ index: 0 });
-	await tap("武将");
+	// 首次打开时先暂停预览的样式响应，独立立绘请求也暂不可用。
+	const portraitRequests = /\/image\/guozhan\/character\/gz_(caocao|guanyu|huanggai|liubei|simayi|sunquan|zhangfei|zhaoyun|zhouyu)\.jpg$/;
+	const blockPortrait = route => route.abort();
+	await page.route(portraitRequests, blockPortrait);
+	let releasePreviewCss;
+	const delayedPreviewCss = new Promise(resolve => { releasePreviewCss = resolve; });
+	const baseCss = "**/layout/default/layout.css";
+	const delayPreviewCss = async route => {
+		if (route.request().frame().parentFrame()) await delayedPreviewCss;
+		await route.fallback();
+	};
+	await page.route(baseCss, delayPreviewCss);
+	try {
+		await tap("武将");
+		await panel.getByText("加载双将预览…", { exact: true }).waitFor();
+		assert.equal(await panel.locator(".general-preview iframe").isVisible(), false);
+	} finally {
+		releasePreviewCss();
+	}
+	await panel.locator(".general-preview iframe").waitFor();
+	await page.unroute(baseCss, delayPreviewCss);
+	const seats = await panel.locator(".display-preview .seats img").evaluateAll(images => Promise.all(images.map(async image => {
+		await image.decode();
+		return [image.alt, image.src];
+	})));
+	assert.equal(seats.length, 9);
+	assert.equal(new Set(seats.map(([, src]) => src)).size, 9);
+	const samplePortraits = Object.fromEntries(seats);
 	await panel.locator("select").first().selectOption("wood");
 	await panel.locator("select").nth(1).selectOption("gold");
 
@@ -148,12 +175,12 @@ try {
 		return Object.keys(lib.configMenu.appearence.config.layout.item);
 	});
 	assert.deepEqual(await layout.locator("option").evaluateAll(items => items.map(item => item.value)), layouts);
-	const playerPreview = panel.locator(".general-preview");
+	const playerPreview = panel.locator(".general-preview iframe");
 	for (const style of layouts) {
 		await layout.selectOption(style);
 		await panel.locator('.display-preview[data-layout="' + style + '"]').waitFor();
 		await page.waitForFunction(layout => {
-			const frame = document.querySelector(".general-preview");
+			const frame = document.querySelector(".general-preview iframe.ready");
 			const preview = frame?.contentDocument;
 			const sheet = preview?.querySelector('link[href$="/' + layout + '/layout.css"]')?.sheet;
 			const rect = preview?.querySelector('.player[data-position="0"]')?.getBoundingClientRect();
@@ -170,7 +197,7 @@ try {
 				const image = doc.createElement("img");
 				image.src = style.backgroundImage.slice(5, -2);
 				await image.decode();
-				return [new URL(image.src).pathname.split("/").pop(), style.backgroundSize];
+				return [image.src, style.backgroundSize];
 			}));
 			return {
 				portraits,
@@ -179,9 +206,23 @@ try {
 				sideBySide: deputy.offsetLeft > main.offsetLeft && deputy.offsetTop === main.offsetTop,
 			};
 		});
-		assert.deepEqual(pair.portraits, [["gz_guanyu.jpg", "cover"], ["gz_zhangfei.jpg", "cover"]]);
+		assert.deepEqual(pair.portraits, [[samplePortraits["关羽"], "cover"], [samplePortraits["张飞"], "cover"]]);
 		assert.deepEqual(pair.names, ["关羽", "张飞"]);
 		assert.equal(style === "long2" ? pair.stacked : pair.sideBySide, true, style);
+		const table = await panel.locator(".seats").evaluate(table => {
+			const bounds = table.getBoundingClientRect();
+			const seats = [...table.querySelectorAll("[data-seat]")];
+			const boxes = seats.map(seat => seat.getBoundingClientRect());
+			const fits = boxes.every(box => box.width > 0 && box.height > 0 &&
+				box.left >= bounds.left - 1 && box.right <= bounds.right + 1 &&
+				box.top >= bounds.top - 1 && box.bottom <= bounds.bottom + 1);
+			const overlaps = boxes.some((box, i) => boxes.slice(i + 1).some(other =>
+				box.left < other.right - 1 && box.right > other.left + 1 &&
+				box.top < other.bottom - 1 && box.bottom > other.top + 1
+			));
+			return [seats.length, fits, overlaps];
+		});
+		assert.deepEqual(table, [8, true, false], style);
 	}
 	await layout.selectOption("long2");
 	await panel.locator('.display-preview[data-layout="long2"] .seats').waitFor();
@@ -190,6 +231,7 @@ try {
 		const { ui } = await import("/noname.js");
 		return ui.css.layout.href.endsWith("/mobile/layout.css") && !!ui.css.layout.sheet;
 	});
+	await page.unroute(portraitRequests, blockPortrait);
 	await tap("完成");
 	await page.getByRole("button", { name: "牌堆", exact: true }).tap();
 	await page.locator(".deck-panel").getByRole("button", { name: "牌堆设置" }).tap();
@@ -288,8 +330,19 @@ try {
 	await desktop.evaluate(async () => {
 		const { game, lib } = await import("/noname.js");
 		game.saveConfig("version", lib.version);
+		// 首次打开新构建，上次进入的是联机，国战人数尚未写入本地模式配置。
+		await new Promise(resolve => game.saveConfig("mode", "connect", false, resolve));
 	});
+	await desktop.reload();
+	await start.waitFor();
+	assert.match(await start.innerText(), /8 人/);
+	assert.equal(await desktop.evaluate(async () => {
+		const { lib } = await import("/noname.js");
+		return lib.config.mode_config.guozhan.player_number;
+	}), undefined);
 	await start.click();
+	await desktop.locator(".dialog .button.character.selectable").first().waitFor();
+	assert.equal(await desktop.locator('#arena[data-number="8"] > .player').count(), 8);
 	await desktop.locator(".menu-container.hidden").first().waitFor({ state: "attached" });
 	await desktop.getByText("选项", { exact: true }).first().click();
 	await desktop.locator(".gz-settings[open]").getByText("返回主屏", { exact: true }).click();
