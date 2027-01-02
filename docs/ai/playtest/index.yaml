@@ -123,3 +123,28 @@ cases:
       regression: []
       strategy: candidate
       reason: 明置时机、选将和保暗成本可配对，缺多组后续收益和独立复核。僵局试探仅作观察
+
+  - id: PLAY-006
+    title: 一血徐荣铁索两魏后打丁奉，前后两步如何选人
+    file: PLAY-006.md
+    source: 真人事后截图、玩家回忆和六席合成对照
+    version: null
+    baseline: "d69a509b2103f05610edebe3ca405d601f79e46f"
+    group: PLAY-006
+    split: development
+    tags: [Common AI, Planner, Strategy, Card, Skill]
+    diagnosis: [D, E, G]
+    priority: P2
+    status: needs_evidence
+    evidence:
+      action: 玩家陈述连两魏后攻击丁奉，截图为徐荣阵亡之后
+      mechanism: 较强，已核对攻击距离、传导、剽戮及临时合成结算
+      attribution: 弱，原局攻击牌、合法目标和行动窗口未知
+    related: [PLAY-001]
+    fix_pr: null
+    tests: []
+    retest: 合成局能打魏时选择魏，改变铁索组合可改变阵亡数，原局待核
+    evaluation:
+      regression: []
+      strategy: unscored
+      reason: 原局缺出牌前信息，合成局尚未比较后续局势和生存收益
