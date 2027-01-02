@@ -2508,7 +2508,26 @@ export default {
 		async cost(event, _trigger, player) {
 			const limit = get.discarded().filter(card => get.color(card) === "red").length;
 			event.result = await player.chooseTarget([1, limit], "再起：选择至多" + get.cnNumber(limit) + "名角色，各自选择摸一张牌或令你回复1点体力")
-				.set("manualConfirm", true).set("ai", target => get.guozhanAttitudeOf(get.player(), target)).forResult();
+				.set("manualConfirm", true)
+				.set("zaiqiLimit", limit)
+				.set("ai", target => lib.skill.gz_zaiqi.scoreTarget(get.player(), target, get.event().zaiqiLimit)).forResult();
+		},
+		scoreTarget(player, target, limit) {
+			const attitude = attitudeOf(player, target);
+			if (attitude <= 0 || !target.hasSkill("gz_kongcheng_active")) return attitude;
+			// Earlier targets can heal first. Count the full selection limit when checking whether healing stays available.
+			if (player.maxHp - player.hp >= limit && attitudeOf(target, player) > 0) return attitude;
+			const canAct = hasActionWindow(target);
+			for (let current = player.getNext(); current && current !== player; current = current.getNext()) {
+				if (current === target) {
+					if (canAct) break;
+					continue;
+				}
+				if (isAlly(player, current) || current.isTurnedOver() || current.skipList?.includes("phaseUse")) continue;
+				if (current.canUse("sha", target) ||
+					(current.canUse("juedou", target) && knownHandOf(player, current).some(card => card.name === "juedou"))) return 0;
+			}
+			return attitude;
 		},
 		async content(event, _trigger, player) {
 			const targets = event.targets.slice().sortBySeat();
