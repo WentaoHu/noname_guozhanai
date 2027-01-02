@@ -7,21 +7,57 @@ import { getRecentGameLog, recentGameLogLimit } from "@/util/gameLog.js";
 import { canExportMatchDiagnostics, requestMatchDiagnostics } from "@/util/matchDiagnostics.js";
 import { canCopyBoardSnapshot, getBoardSnapshotText, getLatestAiBoardSnapshotText } from "@/util/boardSnapshot.js";
 
-function addLogCopyButton(actions, label, copyText, showText) {
+async function copyRecentLog(text) {
+	if (navigator.clipboard?.writeText) {
+		try {
+			await navigator.clipboard.writeText(text);
+			return;
+		} catch {
+			// The browser may expose the API but deny writing to the clipboard.
+		}
+	}
+
+	// A LAN page served over HTTP has no Clipboard API. Keep selection and
+	// copying within the tap handler so Safari can use the current gesture.
+	const previousFocus = document.activeElement;
+	const input = document.createElement("textarea");
+	input.value = text;
+	input.readOnly = true;
+	input.tabIndex = -1;
+	Object.assign(input.style, {
+		position: "fixed", top: "0", left: "0", width: "1px", height: "1px",
+		opacity: "0", fontSize: "16px", userSelect: "text", webkitUserSelect: "text",
+	});
+	document.body.appendChild(input);
+	try {
+		input.focus({ preventScroll: true });
+		input.select();
+		input.setSelectionRange(0, text.length);
+		if (!document.execCommand("copy")) throw new Error("无法写入剪贴板");
+	} finally {
+		input.remove();
+		previousFocus?.focus?.({ preventScroll: true });
+	}
+}
+
+function addLogCopyButton(actions, label, copyText, { showText, writeText = text => navigator.clipboard.writeText(text) } = {}) {
 	const button = document.createElement("button");
 	button.type = "button";
 	button.textContent = label;
 	button.setAttribute("aria-live", "polite");
+	let reset;
 	button.addEventListener("click", async event => {
 		event.stopPropagation();
 		const { text, feedback } = copyText();
 		try {
-			if (text) await navigator.clipboard.writeText(text);
+			if (text) await writeText(text);
 			button.textContent = feedback;
 		} catch {
-			showText(text);
+			if (showText) showText(text);
+			else button.textContent = "复制失败，点此重试";
 		}
-		setTimeout(() => (button.textContent = label), 1800);
+		clearTimeout(reset);
+		reset = setTimeout(() => (button.textContent = label), 1800);
 	});
 	actions.appendChild(button);
 }
@@ -4752,9 +4788,7 @@ export class Click {
 				const entries = getRecentGameLog(ui.sidebar);
 				return { text: entries.join("\n"), feedback: entries.length ? `已复制${entries.length}条` : "暂无记录" };
 			},
-			text => {
-				game.prompt(`###请手动复制以下记录###${text}`);
-			}
+			{ writeText: copyRecentLog }
 		);
 		const canCopySnapshot = canCopyBoardSnapshot();
 		const canExportMatch = canExportMatchDiagnostics();
@@ -4778,7 +4812,7 @@ export class Click {
 						console.warn("无法复制场上状况", error);
 						return { text: "", feedback: "无法复制场上状况" };
 					}
-				}, text => showLogCopy(actions, text, "手动复制场上状况", "剪贴板不可用，请手动复制以下场上状况。"));
+				}, { showText: text => showLogCopy(actions, text, "手动复制场上状况", "剪贴板不可用，请手动复制以下场上状况。") });
 			};
 			addSnapshotButton("复制当前场上状况", getBoardSnapshotText, "已复制场上状况", "仅单机对局可复制");
 			addSnapshotButton("复制最近 AI 出牌现场", getLatestAiBoardSnapshotText, "已复制 AI 出牌现场", "暂无 AI 出牌记录");
@@ -4786,7 +4820,7 @@ export class Click {
 		if (getLatestGameError()) {
 			addLogCopyButton(actions, "复制崩溃现场",
 				() => ({ text: getLatestGameError(), feedback: "已复制现场" }),
-				report => window.dispatchEvent(new CustomEvent("noname-show-error-report", { detail: report }))
+				{ showText: report => window.dispatchEvent(new CustomEvent("noname-show-error-report", { detail: report })) }
 			);
 		}
 		if (canExportMatch) addMatchExportButton(actions);

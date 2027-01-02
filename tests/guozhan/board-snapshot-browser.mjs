@@ -15,7 +15,7 @@ try {
 	await serveGuozhan(page, "harness/board-snapshot.mjs");
 	await page.addInitScript(() => {
 		localStorage.setItem("gplv3_noname_alerted", "true");
-		Object.defineProperty(navigator, "clipboard", { value: {
+		Object.defineProperty(navigator, "clipboard", { configurable: true, value: {
 			async writeText(text) {
 				if (window.blockClipboard) throw Error("Clipboard denied");
 				window.copiedText = text;
@@ -104,6 +104,29 @@ try {
 	assert.equal(await fallback.getByRole("textbox").inputValue(), aiText);
 	await fallback.getByRole("button", { name: "关闭" }).tap();
 	await fallback.waitFor({ state: "detached" });
+
+	// The Clipboard API is missing on a dedicated host's LAN HTTP address.
+	await page.evaluate(async () => {
+		Object.defineProperty(navigator, "clipboard", { value: undefined });
+		const { game } = await import("/noname.js");
+		game.prompt = () => { throw new Error("复制最近记录不应弹出手动复制框"); };
+	});
+	await copyLog.tap();
+	await pause.getByRole("button", { name: "已复制60条" }).waitFor();
+	await page.evaluate(() => {
+		const input = document.createElement("textarea");
+		input.id = "clipboard-paste-target";
+		document.body.appendChild(input);
+	});
+	const pasteTarget = page.locator("#clipboard-paste-target");
+	await pasteTarget.press("Control+v");
+	assert.equal(await pasteTarget.inputValue(), log.join("\n"));
+	await pasteTarget.evaluate(input => input.remove());
+	await page.evaluate(() => { document.execCommand = () => false; });
+	await copyLog.tap();
+	await pause.getByRole("button", { name: "复制失败，点此重试" }).waitFor();
+	assert.equal(await pause.count(), 1);
+
 	const delayedLog = page.getByText("恢复后才写入的测试日志", { exact: true });
 	assert.equal(await delayedLog.count(), 0);
 	await pause.getByRole("button", { name: "继续游戏" }).tap();
@@ -124,7 +147,7 @@ try {
 		assert.equal(await quickPause.count(), 0, JSON.stringify(flags));
 	}
 	assert.deepEqual(errors, []);
-	console.log("PASS board snapshot: mobile pause and resume, clipboard fallback, frozen AI choice, and offline-only buttons");
+	console.log("PASS mobile pause and resume, one-tap log copy and paste without Clipboard API, snapshot fallback, and offline-only buttons");
 } finally {
 	await browser.close();
 }
