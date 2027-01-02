@@ -67,9 +67,12 @@
         <SettingRows :fields="sound" />
         <button v-if="playing" class="link" :disabled="!ui.click.configMenu" @click="ui.click.legacyConfig()">旧版菜单</button>
         <button v-else class="link" @click="close(); emit('legacy')">开局并打开旧版菜单</button>
-        <button v-if="!waiting" class="link help-link" @click="page = 'help'">国战规则</button>
+        <button v-if="!playing" class="link help-link" @click="openHelp">国战规则</button>
       </template>
-      <article v-else-if="page === 'help'" v-html="lib.help['国战模式']"></article>
+      <template v-else-if="page === 'help'">
+        <article v-if="help" v-html="help"></article>
+        <p v-else class="note" role="status">{{ helpStatus }}</p>
+      </template>
     </main>
     <footer v-if="page === 'quick'" class="actions end">
       <button v-if="!online" class="restart" @click="leave(false)">重新开始</button>
@@ -104,6 +107,8 @@ function selectStyle(id: keyof typeof styles) {
 }
 const root = props.playing ? "quick" : "home";
 const page = ref<keyof typeof titles>(root);
+const help = ref("");
+const helpStatus = ref("");
 watch(page, () => {
   if (panel.value?.open) heading.value?.focus();
 }, { flush: "post" });
@@ -142,6 +147,19 @@ function open(initial: "home" | "quick" | "display" = root) {
 }
 function close() {
   panel.value?.close();
+}
+async function openHelp() {
+  page.value = "help";
+  if (help.value) return;
+  helpStatus.value = "正在加载规则…";
+  try {
+    // 主屏尚未载入国战模式，直接读取与模式共用的规则说明。
+    const url = new URL("mode/guozhan/src/help/index.js", document.baseURI).href;
+    const { default: rules } = await import(/* @vite-ignore */ url);
+    help.value = rules["国战模式"];
+  } catch {
+    helpStatus.value = "规则说明加载失败，返回后可重试。";
+  }
 }
 function back() {
   if (page.value === root) close();
@@ -325,7 +343,8 @@ main.quick { display: grid; gap: 12px; padding-block: 14px; }
 }
 .volume :deep(label) { min-height: 42px; border: 0; font-size: 15px; }
 .volume :deep(label + label) { border-top: 1px solid var(--menu-line); }
-.volume :deep(input[type=range]) { width: clamp(64px, 34vw, 165px); margin: 0; }
+.volume :deep(label > span) { flex: 1; min-width: 0; }
+.volume :deep(input[type=range]) { flex: 1; width: 0; min-width: 0; margin: 0; }
 .volume :deep(output) { color: #e7cc9e; font-variant-numeric: tabular-nums; text-align: right; }
 .quick-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .quick-links .link, .network-link {
@@ -344,7 +363,6 @@ main.quick { display: grid; gap: 12px; padding-block: 14px; }
   }
   .quick-links { grid-column: 1 / -1; }
   .quick .actions button { min-height: 60px; }
-  .volume :deep(input[type=range]) { width: min(18vw, 145px); }
 }
 @media (min-width: 760px) and (min-height: 560px) {
   .gz-settings { width: min(660px, 92vw); }

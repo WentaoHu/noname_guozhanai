@@ -104,6 +104,20 @@ try {
 	await done.tap();
 	await page.setViewportSize({ width: 844, height: 390 });
 	await page.locator(".home-settings").tap();
+	await tap("高级设置");
+	await tap("国战规则");
+	await panel.locator("article").waitFor();
+	assert.ok(await panel.locator("article > div").evaluateAll(titles =>
+		titles.length > 0 && titles.every(title => title.getBoundingClientRect().bottom <= title.nextElementSibling.getBoundingClientRect().top)
+	));
+	assert.ok((await panel.locator("article").innerText()).length > 50);
+	assert.equal(await panel.locator("main").evaluate(main => {
+		main.scrollTop = main.scrollHeight;
+		return main.scrollTop > 0 && main.scrollWidth <= main.clientWidth;
+	}), true);
+	await tap("返回");
+	assert.equal(await panel.getByRole("heading", { name: "高级设置" }).count(), 1);
+	await tap("返回");
 	await tap("显示与操作");
 	await panel.getByRole("combobox", { name: /^游戏速度/ }).selectOption("fast");
 	const interval = panel.getByRole("combobox", { name: /^电脑出牌间隔/ });
@@ -193,17 +207,8 @@ try {
 	await panel.locator('input[type="range"]').first().fill("3");
 	assert.equal(await panel.getByRole("button", { name: "国战规则" }).count(), 0);
 	await tap("高级设置");
-	await tap("国战规则");
-	assert.ok(await panel.locator("article > div").evaluateAll(titles =>
-		titles.length > 0 && titles.every(title => title.getBoundingClientRect().bottom <= title.nextElementSibling.getBoundingClientRect().top)
-	));
-	assert.ok((await panel.locator("article").innerText()).length > 50);
-	assert.equal(await panel.locator("main").evaluate(main => {
-		main.scrollTop = main.scrollHeight;
-		return main.scrollTop > 0 && main.scrollWidth <= main.clientWidth;
-	}), true);
-	await tap("返回");
 	assert.equal(await panel.getByRole("heading", { name: "高级设置" }).count(), 1);
+	assert.equal(await panel.getByRole("button", { name: "国战规则" }).count(), 0);
 	await page.keyboard.press("Escape");
 	assert.equal(await panel.getByRole("heading", { name: "快捷菜单" }).count(), 1);
 	await tap("继续游戏");
