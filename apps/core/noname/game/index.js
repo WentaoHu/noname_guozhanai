@@ -1646,6 +1646,7 @@ export class Game {
 		}
 		if (pause != false && ui.pause) {
 			ui.pause.show();
+			if (ui.roundpause) ui.roundpause.hidden = !_status.gameStarted || _status.connectMode || _status.video || game.online || game.observe;
 		}
 	}
 	/**

@@ -1,3 +1,4 @@
+import { prepareLesson, runLesson } from "./academy.js";
 import { startKnowledge } from "./ai/knowledge/index.js";
 import { installHanjinAdaptation } from "./card/hanjinEquipment.js";
 import { buildGuozhanHanjinDeck, isHanjinDeck } from "./info/hanjinPile.js";
@@ -113,7 +114,9 @@ export const start = async (event, trigger, player) => {
 		}, owners);
 	} else {
 		// 获取当前模式的配置
-		let mode = get.config("guozhan_mode");
+		const lesson = _status.academy;
+		if (lesson) prepareLesson(lesson);
+		let mode = lesson ? "normal" : get.config("guozhan_mode");
 		_status.mode = mode;
 
 		// 如果当前模式不在可选列表中，则默认为normal
@@ -153,23 +156,22 @@ export const start = async (event, trigger, player) => {
 		}
 
 		if (_status.mode != "free") {
-			applyEquipmentSettings();
+			if (!lesson) applyEquipmentSettings();
 			// @ts-expect-error 祖宗之法就是这么写的
 			game.fixedPile = true;
 		} else {
 			delete lib.translate.shuiyanqijunx_info_guozhan;
 		}
 
-		game.prepareArena(undefined, isHanjinDeck(mode));
+		game.prepareArena(lesson?.pairs.length, isHanjinDeck(mode));
 		for (const p of game.players) p.guozhanSeatOwner = p === game.me ? "human" : "bot";
 		// game.delay();
-		game.showChangeLog();
+		if (!lesson) game.showChangeLog();
 
 		if (_status.brawl && _status.brawl.submode) {
 			_status.mode = _status.brawl.submode;
 		}
-		if (get.config("separatism")) {
-			// @ts-expect-error 祖宗之法就是这么写的
+		if (!lesson && get.config("separatism")) {
 			_status.separatism = true;
 		}
 
@@ -179,17 +181,25 @@ export const start = async (event, trigger, player) => {
 			game.players[i].getId();
 		}
 
-		if (!await prepareGuozhanPool(game.players.length)) return;
+		if (!lesson && !await prepareGuozhanPool(game.players.length)) return;
 		if (isHanjinDeck(_status.mode)) ui.create.cardsAsync();
 
 		if (_status.brawl && _status.brawl.chooseCharacterBefore) {
 			await _status.brawl.chooseCharacterBefore();
 		}
 
-		playerFirst = game.players.randomGet();
+		if (lesson) playerFirst = game.me;
+		else playerFirst = game.players.randomGet();
 		updateGuozhanSeatLabels(playerFirst);
-		// @ts-expect-error 祖宗之法就是这么写的
 		await game.chooseCharacter();
+		if (lesson?.chapter === 10) {
+			lesson.guide.say("与蜀国队友一起争胜。遇到陌生牌可查手册。", "留意当前出牌提示。通常先摸两张，出完牌点结束回合，再按体力弃牌。");
+			lesson.guide.collapse();
+		}
+		if (lesson && lesson.chapter !== 10) {
+			updateGuozhanSeatLabels(playerFirst, true);
+			return runLesson(lesson);
+		}
 	}
 
 	// 后面暂时不加注释了，等重构吧

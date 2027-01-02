@@ -161,6 +161,7 @@ export class GameGuozhan extends Game {
 	 * @param {Boolean} bool - 当前对局是否胜利
 	 */
 	async addRecord(bool) {
+		if (_status.academy) return;
 		if (typeof bool !== "boolean") {
 			return;
 		}

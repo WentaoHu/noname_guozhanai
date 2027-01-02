@@ -345,7 +345,7 @@ table {
 	inset: 0;
 	display: grid;
 	grid-auto-flow: column;
-	grid-auto-columns: var(--card-width);
+	grid-auto-columns: min(var(--card-width), calc((100% - 5 * var(--gap)) / 6));
 	grid-template-rows: var(--card-height);
 	place-content: safe center;
 	gap: var(--gap);
@@ -443,21 +443,18 @@ table {
 	#splash > div > .splashtext {
 		font-size: clamp(28px, min(10vw, 7dvh), 52px);
 	}
-	#splash > .appearance-entry {
-		grid-column: span 2;
-	}
-	#splash > .appearance-entry > .splashtext {
+	#splash > :is(.deck-entry, .appearance-entry) > .splashtext {
 		writing-mode: horizontal-tb;
 		inset: 0;
 		display: grid;
 		place-items: center;
-		font-size: clamp(28px, 8vw, 40px);
+		font-size: clamp(23px, 7vw, 36px);
 		letter-spacing: 0.12em;
 	}
-	#splash > .appearance-entry > .avatar {
+	#splash > :is(.deck-entry, .appearance-entry) > .avatar {
 		background-position: center 18%;
 	}
-	#splash > .appearance-entry > .avatar::after {
+	#splash > :is(.deck-entry, .appearance-entry) > .avatar::after {
 		background: linear-gradient(90deg, #18100b24, #18100b9c, #18100b24);
 	}
 }
@@ -767,6 +764,46 @@ table {
 }
 #arena:not(.phone) #roundmenu {
 	display: none !important;
+}
+#roundmenu:has(> #roundpause:not([hidden])) {
+	overflow: visible;
+}
+#roundmenu:not(.clock):has(> #roundpause:not([hidden])) {
+	width: 34px;
+	height: 34px;
+}
+#roundmenu:not(.clock):has(> #roundpause:not([hidden])) > div {
+	translate: -3px -3px;
+}
+#roundmenu:not(.clock):has(> #roundpause:not([hidden]))::after {
+	content: "";
+	position: absolute;
+	inset: -3px;
+	border-radius: 50%;
+}
+#roundpause {
+	position: absolute;
+	right: calc(100% + 6px);
+	top: 50%;
+	transform: translateY(-50%);
+	width: 50px;
+	height: 50px;
+	padding: 0;
+	border: 1px solid #b69662;
+	border-radius: 50%;
+	background: rgba(42, 32, 22, 0.9);
+	color: #ffe6bc;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+#roundpause::before {
+	content: "";
+	display: inline-block;
+	box-sizing: border-box;
+	width: 14px;
+	height: 16px;
+	border-inline: 4px solid currentColor;
+	vertical-align: middle;
 }
 #roundmenu > div {
 	width: 26px;

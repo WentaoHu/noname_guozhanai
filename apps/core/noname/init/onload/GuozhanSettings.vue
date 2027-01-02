@@ -56,7 +56,7 @@
           <DisplayPreview v-if="category !== '操作'" :category="category" :values="values" />
         </SettingRows>
         <p v-if="category === '手牌'" class="note">隐藏卡牌背景后，重开对局即可看到纯文字牌面。</p>
-        <p v-if="category === '武将'" class="note">布局会同时调整武将牌、座位和手牌区。</p>
+        <p v-if="category === '武将'" class="note">左侧展示本机玩家的双将牌（主副将均已明置）。</p>
         <label v-if="category === '操作'">界面缩放
           <select :value="zoom" @change="changeZoom">
             <option v-for="size in sizes" :key="size">{{ size }}</option>
@@ -70,9 +70,13 @@
         <button v-if="!playing" class="link help-link" @click="openHelp">国战规则</button>
       </template>
       <template v-else-if="page === 'help'">
+        <button class="link" @click="page = 'book'">新手手册 · 常用牌和联机</button>
         <article v-if="help" v-html="help"></article>
         <p v-else class="note" role="status">{{ helpStatus }}</p>
       </template>
+      <section v-else-if="page === 'book'">
+        <article v-for="[title, body] in handbook" :key="title"><b>{{ title }}</b><p>{{ body }}</p></article>
+      </section>
     </main>
     <footer v-if="page === 'quick'" class="actions end">
       <button v-if="!online" class="restart" @click="leave(false)">重新开始</button>
@@ -84,6 +88,7 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, onBeforeUnmount } from "vue";
 import { game, get, lib, ui, _status } from "noname";
+import { handbook } from "./academy.js";
 import { volume, display, sound, table, cards, generals } from "./guozhanSettings.js";
 import DisplayPreview from "./DisplayPreview.vue";
 import SettingRows from "./SettingRows.vue";
@@ -92,7 +97,7 @@ const props = defineProps<{ playing?: boolean; online?: boolean; waiting?: boole
 const emit = defineEmits(["close", "legacy", "style-change", "match-settings"]);
 const panel = ref<HTMLDialogElement>();
 const heading = ref<HTMLHeadingElement>();
-const titles = { home: "设置", quick: "快捷菜单", controls: "操作设置", network: "联机资料与网络", display: "界面设置", advanced: "高级设置", help: "国战规则" };
+const titles = { home: "设置", quick: "快捷菜单", controls: "操作设置", network: "联机资料与网络", display: "界面设置", advanced: "高级设置", help: "国战规则", book: "新手手册" };
 const categories = { 手牌: cards, 武将: generals, 背景: table, 操作: display };
 type Category = keyof typeof categories | "主页";
 const categoryNames = Object.keys(categories) as Category[];
@@ -162,8 +167,10 @@ async function openHelp() {
   }
 }
 function back() {
-  if (page.value === root) close();
-  else page.value = page.value === "help" ? "advanced" : root;
+  if (page.value === "book") page.value = "help";
+  else if (page.value === "help") page.value = "advanced";
+  else if (page.value === root) close();
+  else page.value = root;
 }
 function outside(event: MouseEvent) {
   if (event.target === panel.value) close();

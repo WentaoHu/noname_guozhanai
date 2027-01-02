@@ -3,6 +3,7 @@ import { _status, game, get, lib, ui } from "noname";
 import { getRecentGameLog } from "./gameLog.js";
 
 const decisionLimit = 5;
+const snapshotLogLimit = 10;
 const pendingDecisions = new WeakMap();
 const decisionsByMatch = new WeakMap();
 
@@ -49,7 +50,7 @@ function captureBoard(event, observer) {
 		players: players.map(player => {
 			const stat = player.getStat();
 			return {
-				id: player.playerid, seat: player.getSeatNum(), nextSeatPlayer: player.nextSeat?.playerid,
+					id: player.playerid, seat: player.getSeatNum(), nextSeatPlayer: observer ? player.nextSeat?.playerid : undefined,
 				owner: player.guozhanSeatOwner, dead: player.isDead(), out: player.isOut(),
 				generals: [player.name1, player.name2], hiddenGenerals: [player.isUnseen(0), player.isUnseen(1)],
 				identity: player.identity, group: player.group, hp: player.hp, maxHp: player.maxHp, armor: player.hujia,
@@ -93,11 +94,9 @@ export function recordAiBoardChoice(event, action) {
 	}
 }
 
-export function getBoardSnapshotText() {
-	if (!canCopyBoardSnapshot()) return "";
-	const board = captureBoard(_status.event);
-	const snapshot = {
-		schemaVersion: 1,
+function snapshotMetadata() {
+	return {
+		schemaVersion: 2,
 		gameVersion: lib.version,
 		buildCommit: typeof __NONAME_BUILD_VERSION__ === "undefined" ? null : __NONAME_BUILD_VERSION__?.commit ?? null,
 		mode: "guozhan",
@@ -108,9 +107,39 @@ export function getBoardSnapshotText() {
 			bannedFactions: _status.guozhanBannedFactions,
 			separatism: Boolean(_status.separatism),
 		},
-		board,
-		recentAiDecisions: decisionsByMatch.get(_status.globalHistory) ?? [],
-		recentLog: getRecentGameLog(ui.sidebar),
+	};
+}
+
+function omitDefaults(fields) {
+	return Object.fromEntries(Object.entries(fields).filter(([, value]) => {
+		if (value == null || value === false) return false;
+		if (Array.isArray(value)) return value.length > 0;
+		return typeof value !== "object" || Object.keys(value).length > 0;
+	}));
+}
+
+function snapshotText(summary, snapshot) {
+	return `${summary.join("\n")}\n\n\`\`\`json\n${JSON.stringify(snapshot)}\n\`\`\``;
+}
+
+export function getBoardSnapshotText() {
+	if (!canCopyBoardSnapshot()) return "";
+	const board = captureBoard(_status.event);
+	const snapshot = {
+		...snapshotMetadata(),
+		board: omitDefaults({
+			...board,
+			eventChain: board.eventChain.map(omitDefaults),
+			players: board.players.map(player => omitDefaults({
+				...player, armor: player.armor || undefined,
+			})),
+		}),
+		recentAiActions: (decisionsByMatch.get(_status.globalHistory) ?? []).map(({ before, action }) => omitDefaults({
+			round: before.round, turn: before.turn, player: action.player, name: action.name,
+			skill: action.skill, card: action.card?.name, nature: action.card?.nature,
+			targets: action.targets?.length ? action.targets : action.target ? [action.target] : undefined,
+		})),
+		recentLog: getRecentGameLog(ui.sidebar).slice(-snapshotLogLimit),
 	};
 	const alive = board.players.filter(player => !player.dead);
 	const turnPlayer = alive.find(player => player.id === board.turnPlayer);
@@ -122,7 +151,16 @@ export function getBoardSnapshotText() {
 			const local = player.id === board.localPlayer ? "（我）" : "";
 			return `${player.seat} 号位${local} ${generals.join(" / ")} · ${get.translation(player.identity)} · ${player.hp}/${player.maxHp} 血 · ${player.hand.length} 张手牌`;
 		}),
-		`附 ${snapshot.recentLog.length} 条游戏记录与 ${snapshot.recentAiDecisions.length} 次 AI 主动出牌前的局面。`,
+		`附 ${snapshot.recentLog.length} 条游戏记录与 ${snapshot.recentAiActions.length} 次 AI 出牌摘要。省略空牌区、空列表与关闭的状态。`,
 	];
-	return `${summary.join("\n")}\n\n\`\`\`json\n${JSON.stringify(snapshot)}\n\`\`\``;
+	return snapshotText(summary, snapshot);
+}
+
+export function getLatestAiBoardSnapshotText() {
+	if (!canCopyBoardSnapshot()) return "";
+	const decision = decisionsByMatch.get(_status.globalHistory)?.at(-1);
+	if (!decision) return "";
+	return snapshotText(["国战单机最近一次 AI 出牌前的场上状况（含暗将和手牌）"], {
+		...snapshotMetadata(), aiDecision: decision,
+	});
 }

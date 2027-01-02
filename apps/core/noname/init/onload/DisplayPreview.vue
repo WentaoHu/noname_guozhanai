@@ -10,12 +10,7 @@
       </div>
       <div class="card infohidden"></div>
     </section>
-    <figure v-if="category === '武将'" :style="{ backgroundImage: player }">
-      <img :src="portrait('guanyu')" alt="" />
-      <span class="frame" :style="{ backgroundImage: frame }"></span>
-      <strong :style="{ fontFamily: String(values.name_font) + ', xinwei' }">关羽</strong>
-      <span class="hp" data-condition="high"><div></div><div></div><div></div><div class="lost"></div></span>
-    </figure>
+    <GeneralPreview v-if="category === '武将'" :layout="String(layout)" :values="values" />
     <section v-if="category !== '手牌'" class="seats" aria-label="座位和手牌布局">
       <img v-for="[id, name] in heroes" :key="id" :src="portrait(id)" :alt="name" />
       <span class="mini-hand"><i v-for="n in 4" :key="n" class="card"></i></span>
@@ -26,6 +21,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { lib, ui } from "noname";
+import GeneralPreview from "./GeneralPreview.vue";
 
 const props = defineProps<{ category: "手牌" | "武将" | "背景"; values: Record<string, string | number | boolean> }>();
 const hand = [["sha", "杀", "7♠"], ["shan", "闪", "2♦"], ["tao", "桃", "6♥"]];
@@ -38,22 +34,6 @@ const backdrop = computed(() => {
   const bg = String(props.values.image_background ?? lib.config.image_background);
   if (!bg || bg === "default") return "";
   return bg.startsWith("custom_") ? ui.background.style.backgroundImage : art("image/background/" + bg + ".jpg");
-});
-// 使用引擎已加载的装饰样式，包括自定义图，避免给预览创建真实玩家节点。
-function decoration(sheet: HTMLStyleElement | undefined) {
-  if (!sheet?.sheet) return "";
-  for (const rule of sheet.sheet.cssRules) {
-    if (rule instanceof CSSStyleRule && rule.style.backgroundImage) return rule.style.backgroundImage;
-  }
-  return "";
-}
-const player = computed(() => props.values.player_style === "default" ? "" : decoration(ui.css.player_stylesheet));
-const frame = computed(() => {
-  const border = props.values.border_style;
-  if (border === "default" || border === "auto") return "";
-  if (border === "custom") return decoration(ui.css.border_stylesheet);
-  const name = String(border).replace(/^dragon_/, "");
-  return art("theme/style/player/" + name + (layout.value === "long" ? "3" : "1") + ".png");
 });
 </script>
 
@@ -88,12 +68,6 @@ const frame = computed(() => {
 .hand .info { top: 3%; right: 6%; font: bold 15px/1.4 serif; }
 .hand .red { color: #a1190e; }
 .hand .background { inset: 0; display: grid; place-items: center; font-size: 38px; }
-figure { flex: none; margin: 0 0 0 4%; position: relative; height: 78%; aspect-ratio: 0.72; border-radius: 8px; padding: 5px; background: #171512; }
-figure img { width: 100%; height: 87%; border-radius: 5px; object-fit: cover; object-position: center top; }
-.frame { position: absolute; inset: 0; background-size: 100% 100%; }
-strong { position: absolute; left: 6px; bottom: 17%; writing-mode: vertical-rl; font-size: clamp(18px, 6dvh, 25px); text-shadow: 0 1px 4px #000, 0 0 6px #000; }
-figure .hp { position: absolute; display: flex; inset: auto 0 3px; justify-content: center; gap: 5px; width: 100%; height: 13%; }
-figure .hp > div { position: relative; inset: auto; width: 14px; height: 14px; margin: 0; }
 .hand, .seats { flex: 1; min-width: 0; }
 .seats { position: relative; height: 100%; margin-inline: 3%; }
 .seats img { position: absolute; height: 28%; aspect-ratio: 0.78; object-fit: cover; object-position: top; border: 1px solid #dcc48c; border-radius: 4px; }
@@ -115,8 +89,5 @@ figure .hp > div { position: relative; inset: auto; width: 14px; height: 14px; m
   .display-preview .hand .card { width: min(21%, 32dvh); }
   .hand .name, .hand .info { font-size: 12px; }
   .hand .background { font-size: 22px; }
-  figure { height: 69%; }
-  figure .hp { gap: 3px; bottom: 1px; }
-  figure .hp > div { width: 11px; height: 11px; }
 }
 </style>
