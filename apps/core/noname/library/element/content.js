@@ -4,6 +4,7 @@ import { GameEvent } from "./gameEvent.js";
 import { Player } from "./player.js";
 
 import { delay } from "@/util/index.js";
+import { captureBoardBeforeAiChoice, recordAiBoardChoice } from "@/util/boardSnapshot.js";
 
 // 未来再改
 /**
@@ -5244,6 +5245,7 @@ export const Content = {
 				return;
 			}
 
+			captureBoardBeforeAiChoice(event);
 			const ok = game.check();
 			if (ok) {
 				ui.click.ok();
@@ -5447,6 +5449,7 @@ export const Content = {
 					if (!event.chooseonly) {
 						//event.done = player.useResult(event.result, event);
 						const next = player.useResult(event.result, event);
+						recordAiBoardChoice(event, next);
 					} else {
 						event.result.cost_data = { result: event.result };
 						if (oldLogSkill) {

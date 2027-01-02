@@ -1149,6 +1149,26 @@ table {
 	text-decoration: none;
 	box-sizing: border-box;
 }
+.board-snapshot-copy {
+	width: min(36rem, 85vw);
+	border: 1px solid #b69662;
+	border-radius: 8px;
+	background: #2a2016;
+	color: #ffe6bc;
+	font: 16px system-ui, sans-serif;
+}
+.board-snapshot-copy textarea {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	height: 40vh;
+	margin: 12px 0;
+	resize: vertical;
+}
+.board-snapshot-copy button {
+	min-height: 44px;
+	padding: 0 18px;
+}
 .pausedbg > #sidebar.right ~ .game-log-actions {
 	right: 30px;
 	left: auto;

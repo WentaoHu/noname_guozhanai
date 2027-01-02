@@ -5,11 +5,13 @@ import GuozhanSettings from "../../init/onload/GuozhanSettings.vue";
 import { getLatestGameError } from "@/util/error.ts";
 import { getRecentGameLog, recentGameLogLimit } from "@/util/gameLog.js";
 import { canExportMatchDiagnostics, requestMatchDiagnostics } from "@/util/matchDiagnostics.js";
+import { canCopyBoardSnapshot, getBoardSnapshotText } from "@/util/boardSnapshot.js";
 
 function addLogCopyButton(actions, label, copyText, showText) {
 	const button = document.createElement("button");
 	button.type = "button";
 	button.textContent = label;
+	button.setAttribute("aria-live", "polite");
 	button.addEventListener("click", async event => {
 		event.stopPropagation();
 		const { text, feedback } = copyText();
@@ -22,6 +24,25 @@ function addLogCopyButton(actions, label, copyText, showText) {
 		setTimeout(() => (button.textContent = label), 1800);
 	});
 	actions.appendChild(button);
+}
+
+function showBoardSnapshot(actions, text) {
+	const dialog = document.createElement("dialog");
+	dialog.className = "board-snapshot-copy";
+	dialog.setAttribute("aria-label", "手动复制场上状况");
+	const input = document.createElement("textarea");
+	input.setAttribute("aria-label", "场上状况（长按可手动复制）");
+	input.readOnly = true;
+	input.value = text;
+	const close = document.createElement("button");
+	close.type = "button";
+	close.textContent = "关闭";
+	close.addEventListener("click", () => dialog.close());
+	dialog.addEventListener("close", () => dialog.remove());
+	dialog.append("剪贴板不可用，请手动复制以下场上状况。", input, close);
+	actions.appendChild(dialog);
+	dialog.showModal();
+	input.select();
 }
 
 function addMatchExportButton(actions) {
@@ -4684,6 +4705,17 @@ export class Click {
 				game.prompt(`###请手动复制以下记录###${text}`);
 			}
 		);
+		if (canCopyBoardSnapshot()) {
+			addLogCopyButton(actions, "复制当前场上状况", () => {
+				try {
+					const text = getBoardSnapshotText();
+					return { text, feedback: text ? "已复制场上状况" : "仅单机对局可复制" };
+				} catch (error) {
+					console.warn("无法复制场上状况", error);
+					return { text: "", feedback: "无法复制场上状况" };
+				}
+			}, text => showBoardSnapshot(actions, text));
+		}
 		if (getLatestGameError()) {
 			addLogCopyButton(actions, "复制崩溃现场",
 				() => ({ text: getLatestGameError(), feedback: "已复制现场" }),

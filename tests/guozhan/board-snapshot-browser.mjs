@@ -1,0 +1,72 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright-core";
+import { launchBrowser, origin, serveGuozhan } from "./harness/browser.mjs";
+
+const browser = process.env.HARNESS_BROWSER_EXECUTABLE
+	? await chromium.launch({ executablePath: process.env.HARNESS_BROWSER_EXECUTABLE, args: ["--mute-audio"] })
+	: await launchBrowser();
+try {
+	const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+	const errors = [];
+	page.on("pageerror", error => errors.push(error.message));
+	page.on("console", message => {
+		if (message.text().startsWith("无法记录 AI 出牌前的场上状况")) errors.push(message.text());
+	});
+	await serveGuozhan(page, "harness/board-snapshot.mjs");
+	await page.addInitScript(() => {
+		localStorage.setItem("gplv3_noname_alerted", "true");
+		localStorage.setItem("noname_0.9_directstart", "true");
+		Object.defineProperty(navigator, "clipboard", { value: {
+			async writeText(text) {
+				if (window.blockClipboard) throw Error("Clipboard denied");
+				window.copiedText = text;
+			},
+		} });
+	});
+	await page.goto(origin + "/");
+	const { human, bot } = await (await page.waitForFunction(() => window.snapshotReady)).jsonValue();
+	const pause = page.locator(".pausedbg");
+	const copy = pause.getByRole("button", { name: "复制当前场上状况" });
+	await page.evaluate(() => window.openPause());
+	await copy.tap();
+	await pause.getByRole("button", { name: "已复制场上状况" }).waitFor();
+	const text = await page.evaluate(() => window.copiedText);
+	const snapshot = JSON.parse(text.match(/```json\n([^\n]+)\n```/)[1]);
+	assert.equal(snapshot.schemaVersion, 1);
+	assert.equal(snapshot.board.turnPlayer, bot);
+	assert.equal(snapshot.recentLog.length, 60);
+	assert.match(snapshot.recentLog[0], /快照测试日志 6$/);
+	assert.match(snapshot.recentLog.at(-1), /快照测试日志 65$/);
+	const humanNow = snapshot.board.players.find(player => player.id === human);
+	assert.equal(humanNow.hp, 1);
+	assert.deepEqual(humanNow.hiddenGenerals, [false, true]);
+	assert.equal(humanNow.hand[0].name, "shan");
+	assert.equal(humanNow.judgment[0].name, "lebu");
+	assert.equal(snapshot.board.players.find(player => player.id === bot).equipment[0].name, "bagua");
+	const decision = snapshot.recentAiDecisions.find(entry => entry.action.card?.name === "lebu");
+	assert.deepEqual(decision.action.targets, [human]);
+	assert.equal(decision.before.players.find(player => player.id === bot).hand[0].name, "lebu");
+	const humanBefore = decision.before.players.find(player => player.id === human);
+	assert.deepEqual(humanBefore.judgment, []);
+	assert.deepEqual(humanBefore.knownHand, []);
+
+	await page.evaluate(() => { window.blockClipboard = true; });
+	await copy.tap();
+	const fallback = pause.getByRole("dialog", { name: "手动复制场上状况" });
+	assert.equal(await fallback.getByRole("textbox").inputValue(), text);
+	await fallback.getByRole("button", { name: "关闭" }).tap();
+	await fallback.waitFor({ state: "detached" });
+	assert.equal(await pause.count(), 1);
+	for (const flags of [{ status: { connectMode: true } }, { game: { online: true } }, { game: { observe: true } }, { status: { video: true } }]) {
+		await page.waitForFunction(() => !document.querySelector(".pausedbg.start"));
+		await page.evaluate(() => window.closePause());
+		await pause.waitFor({ state: "detached" });
+		await page.evaluate(options => window.openPause(options), flags);
+		await pause.getByRole("button", { name: "复制最近60条" }).waitFor();
+		assert.equal(await copy.count(), 0, JSON.stringify(flags));
+	}
+	assert.deepEqual(errors, []);
+	console.log("PASS board snapshot: mobile copy, fallback, frozen AI choice, and offline-only button");
+} finally {
+	await browser.close();
+}
