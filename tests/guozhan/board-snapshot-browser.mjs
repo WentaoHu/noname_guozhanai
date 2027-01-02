@@ -27,23 +27,48 @@ try {
 	const { human, bot } = await (await page.waitForFunction(() => window.snapshotReady)).jsonValue();
 	const pause = page.locator(".pausedbg");
 	const copy = pause.getByRole("button", { name: "复制当前场上状况" });
+	const copyAi = pause.getByRole("button", { name: "复制最近 AI 出牌现场" });
+	const copyLog = pause.getByRole("button", { name: "复制最近60条" });
+	const parseSnapshot = text => JSON.parse(text.match(/```json\n([^\n]+)\n```/)[1]);
 	await page.evaluate(() => window.openPause());
+	await copyLog.tap();
+	await pause.getByRole("button", { name: "已复制60条" }).waitFor();
+	const log = (await page.evaluate(() => window.copiedText)).split("\n");
+	assert.equal(log.length, 60);
+	assert.match(log[0], /快照测试日志 6$/);
+	assert.match(log.at(-1), /快照测试日志 65$/);
 	await copy.tap();
 	await pause.getByRole("button", { name: "已复制场上状况" }).waitFor();
 	const text = await page.evaluate(() => window.copiedText);
-	const snapshot = JSON.parse(text.match(/```json\n([^\n]+)\n```/)[1]);
-	assert.equal(snapshot.schemaVersion, 1);
+	const snapshot = parseSnapshot(text);
+	assert.equal(snapshot.schemaVersion, 2);
 	assert.equal(snapshot.board.turnPlayer, bot);
-	assert.equal(snapshot.recentLog.length, 60);
-	assert.match(snapshot.recentLog[0], /快照测试日志 6$/);
+	assert.equal(snapshot.recentLog.length, 10);
+	assert.match(snapshot.recentLog[0], /快照测试日志 56$/);
 	assert.match(snapshot.recentLog.at(-1), /快照测试日志 65$/);
 	const humanNow = snapshot.board.players.find(player => player.id === human);
 	assert.equal(humanNow.hp, 1);
 	assert.deepEqual(humanNow.hiddenGenerals, [false, true]);
 	assert.equal(humanNow.hand[0].name, "shan");
 	assert.equal(humanNow.judgment[0].name, "lebu");
+	for (const key of ["nextSeatPlayer", "armor", "linked", "equipment", "expansion", "special"]) {
+		assert.equal(Object.hasOwn(humanNow, key), false, key);
+	}
 	assert.equal(snapshot.board.players.find(player => player.id === bot).equipment[0].name, "bagua");
-	const decision = snapshot.recentAiDecisions.find(entry => entry.action.card?.name === "lebu");
+	assert.equal(Object.hasOwn(snapshot, "recentAiDecisions"), false);
+	const action = snapshot.recentAiActions.find(entry => entry.card === "lebu");
+	assert.equal(action.player, bot);
+	assert.deepEqual(action.targets, [human]);
+	assert.equal(Object.hasOwn(action, "before"), false);
+
+	await copyAi.tap();
+	await pause.getByRole("button", { name: "已复制 AI 出牌现场" }).waitFor();
+	const aiText = await page.evaluate(() => window.copiedText);
+	const aiSnapshot = parseSnapshot(aiText);
+	assert.equal(Object.hasOwn(aiSnapshot, "board"), false);
+	assert.equal(Object.hasOwn(aiSnapshot, "recentLog"), false);
+	const decision = aiSnapshot.aiDecision;
+	assert.equal(decision.action.card.name, "lebu");
 	assert.deepEqual(decision.action.targets, [human]);
 	assert.equal(decision.before.players.find(player => player.id === bot).hand[0].name, "lebu");
 	const humanBefore = decision.before.players.find(player => player.id === human);
@@ -57,13 +82,18 @@ try {
 	await fallback.getByRole("button", { name: "关闭" }).tap();
 	await fallback.waitFor({ state: "detached" });
 	assert.equal(await pause.count(), 1);
+	await copyAi.tap();
+	assert.equal(await fallback.getByRole("textbox").inputValue(), aiText);
+	await fallback.getByRole("button", { name: "关闭" }).tap();
+	await fallback.waitFor({ state: "detached" });
 	for (const flags of [{ status: { connectMode: true } }, { game: { online: true } }, { game: { observe: true } }, { status: { video: true } }]) {
 		await page.waitForFunction(() => !document.querySelector(".pausedbg.start"));
 		await page.evaluate(() => window.closePause());
 		await pause.waitFor({ state: "detached" });
 		await page.evaluate(options => window.openPause(options), flags);
-		await pause.getByRole("button", { name: "复制最近60条" }).waitFor();
+		await copyLog.waitFor();
 		assert.equal(await copy.count(), 0, JSON.stringify(flags));
+		assert.equal(await copyAi.count(), 0, JSON.stringify(flags));
 	}
 	assert.deepEqual(errors, []);
 	console.log("PASS board snapshot: mobile copy, fallback, frozen AI choice, and offline-only button");

@@ -5,7 +5,7 @@ import GuozhanSettings from "../../init/onload/GuozhanSettings.vue";
 import { getLatestGameError } from "@/util/error.ts";
 import { getRecentGameLog, recentGameLogLimit } from "@/util/gameLog.js";
 import { canExportMatchDiagnostics, requestMatchDiagnostics } from "@/util/matchDiagnostics.js";
-import { canCopyBoardSnapshot, getBoardSnapshotText } from "@/util/boardSnapshot.js";
+import { canCopyBoardSnapshot, getBoardSnapshotText, getLatestAiBoardSnapshotText } from "@/util/boardSnapshot.js";
 
 function addLogCopyButton(actions, label, copyText, showText) {
 	const button = document.createElement("button");
@@ -4706,15 +4706,19 @@ export class Click {
 			}
 		);
 		if (canCopyBoardSnapshot()) {
-			addLogCopyButton(actions, "复制当前场上状况", () => {
-				try {
-					const text = getBoardSnapshotText();
-					return { text, feedback: text ? "已复制场上状况" : "仅单机对局可复制" };
-				} catch (error) {
-					console.warn("无法复制场上状况", error);
-					return { text: "", feedback: "无法复制场上状况" };
-				}
-			}, text => showBoardSnapshot(actions, text));
+			const addSnapshotButton = (label, getText, success, empty) => {
+				addLogCopyButton(actions, label, () => {
+					try {
+						const text = getText();
+						return { text, feedback: text ? success : empty };
+					} catch (error) {
+						console.warn("无法复制场上状况", error);
+						return { text: "", feedback: "无法复制场上状况" };
+					}
+				}, text => showBoardSnapshot(actions, text));
+			};
+			addSnapshotButton("复制当前场上状况", getBoardSnapshotText, "已复制场上状况", "仅单机对局可复制");
+			addSnapshotButton("复制最近 AI 出牌现场", getLatestAiBoardSnapshotText, "已复制 AI 出牌现场", "暂无 AI 出牌记录");
 		}
 		if (getLatestGameError()) {
 			addLogCopyButton(actions, "复制崩溃现场",
