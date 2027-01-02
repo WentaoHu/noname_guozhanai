@@ -14,7 +14,7 @@ const directory = await mkdtemp(pathJoin(tmpdir(), "noname-zhibi-diagnostics-"))
 const signal = AbortSignal.timeout(120000);
 const scope = { signal, clients: new Set() };
 const parse = text => text.trim().split("\n").map(JSON.parse);
-let runtime, host, playback;
+let runtime, host, playback, completed = false;
 try {
 	const [webPort, lobbyPort] = await freePair();
 	const options = { webPort, lobbyPort, humans: 2, maxAI: 6 };
@@ -25,7 +25,8 @@ try {
 	const context = await runtime.browser.newContext();
 	const configPath = pathJoin(directory, "profile.json");
 	await writeFile(configPath, JSON.stringify({
-		schemaVersion: 1, profileId: "default", revision: 1, settings: { choice_num: "5" },
+		schemaVersion: 1, profileId: "default", revision: 1,
+		settings: { choice_num: "5", guozhanPool: { factions: { han: false } } },
 	}));
 	const probe = await openConfigProbe(runtime);
 	const profile = createRoomConfig({
@@ -42,6 +43,9 @@ try {
 	scope.browser = runtime.browser;
 	const target = await connect(scope, endpoint, "被查看者", false, true);
 	const targetId = await join(target, host.roomId);
+	for (const client of [viewer, target]) {
+		client.page.on("dialog", dialog => console.error(`${client.config.name}：${dialog.message().split("\n")[0]}`));
+	}
 
 	await viewer.page.evaluate(({ targetId }) => {
 		const handler = ds.lib.message.client.dsMatchProbe;
@@ -52,13 +56,30 @@ try {
 	}, { targetId });
 
 	await context.pages()[0].evaluate(async ({ viewerId, targetId }) => {
-		const { game, lib, ui } = await import("/noname.js");
-		lib.skill.testMatchZhibi = {
-			trigger: { global: "phaseBefore" },
-			forced: true,
-			popup: false,
-			async content() {
-				game.removeGlobalSkill("testMatchZhibi");
+		const { game, get, lib, ui } = await import("/noname.js");
+		const draft = game.chooseCharacterOL;
+		game.chooseCharacterOL = function () {
+			const pairs = [
+				["gz_guanyu", "gz_zhangfei"], ["gz_zhouyu", "gz_zhoutai"],
+				["gz_caocao", "gz_zhangliao"], ["gz_lvbu", "gz_diaochan"],
+				["gz_liubei", "gz_ganfuren"], ["gz_sunquan", "gz_ganning"],
+				["gz_zhaoyun", "gz_huangzhong"], ["gz_simayi", "gz_xiahoudun"],
+			];
+			const otherSeats = game.players.filter(player => player.playerid !== viewerId && player.playerid !== targetId);
+			const getChoice = game.getCharacterChoice;
+			game.getCharacterChoice = function (pool, _count, remaining) {
+				const player = game.players[game.players.length - remaining];
+				if (remaining === 1) game.getCharacterChoice = getChoice;
+				const pair = pairs[player.playerid === viewerId ? 0 : player.playerid === targetId ? 1 : 2 + otherSeats.indexOf(player)];
+				if (!pair.every(name => pool.includes(name)) || !get.guozhanCanChoosePair(...pair)) throw Error("诊断测试的固定武将配对不可用");
+				return pair;
+			};
+			return draft.call(this);
+		};
+		// Run after the normal opening draw and before any phase skills can open another prompt.
+		game.phaseLoop = function () {
+			const opening = game.createEvent("diagnosticsOpening", false);
+			opening.setContent(async () => {
 				const viewer = lib.playerOL[viewerId];
 				const target = lib.playerOL[targetId];
 				await target.showCharacter(2);
@@ -66,9 +87,9 @@ try {
 				// 让目标持有无懈可击，验证本场景能直接到达待检查的手牌弹窗。
 				await target.gain(game.createCard2("wuxie", "spade", 11), "gain2");
 				await viewer.useCard({ name: "zhibi", isCard: true }, target, "nowuxie");
-			},
+			});
+			return opening;
 		};
-		game.addGlobalSkill("testMatchZhibi");
 	}, { viewerId, targetId });
 	const snapshots = host.snapshots[Symbol.asyncIterator]();
 	await until(async () => (await snapshots.next()).value?.humans.length === 2, "两台客机入座", 15000, signal);
@@ -187,10 +208,17 @@ try {
 	await playback.waitForFunction(({ ui, _status }) => _status.video && ui.sidebar?.textContent.includes("观看了"),
 		playbackState, { timeout: 30000 });
 	console.log("PASS 专用主机实时写入、竖屏下载、iPhone 分享与复制后继续游戏、原生回放。知己知彼主机 1、客机牌区 1、角标 3，定位为 guest-badge。");
+	completed = true;
+} catch (error) {
+	for (const { config, report } of scope.clients) {
+		console.error(config.name, report.exceptionSnapshots?.at(-1)?.rawStack ?? "无客机异常栈");
+	}
+	console.error("失败现场保留在", directory);
+	throw error;
 } finally {
 	// 客机仍在线时关闭大厅会触发自动重连和浏览器提示。
 	await Promise.allSettled([playback?.close(), ...Array.from(scope.clients, ({ page }) => page.close())]);
 	await host?.dispose();
 	await runtime?.stop();
-	await rm(directory, { recursive: true, force: true });
+	if (completed) await rm(directory, { recursive: true, force: true });
 }
