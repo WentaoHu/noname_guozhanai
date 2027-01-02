@@ -22,6 +22,7 @@ import { warmShortAudio, playShortAudio, setMusicVolume, setEffectVolume } from 
 import { security } from "@/util/sandbox.js";
 import { save } from "@/util/config.js";
 import { debounce } from "@/util/utils.js";
+import { showSkillPortrait } from "../ui/skillEffects.js";
 
 export class Game {
 	documentZoom;
@@ -4574,7 +4575,13 @@ ${e instanceof Error ? e.stack : String(e)}`);
 				console.log(player);
 			}
 		},
-		damagepop: function (player, content) {
+		skillPortrait(player, [title, slot]) {
+		if (player && !showSkillPortrait(player, title, slot)) player.popup(title, "water", false);
+	},
+	commanderPrintEffect(player, [position, slot, name, cardInfo]) {
+		player?.$commanderPrintEffect(game.playerMap[position], slot, name, cardInfo);
+	},
+	damagepop: function (player, content) {
 			if (player && content) {
 				player.$damagepop(content[0], content[1], content[2]);
 			} else {

@@ -545,7 +545,12 @@ async function payPrintCost(event, player) {
 	removal.guozhanPreferredFollower = choice.entry.follower;
 	await removal;
 	const cardName = get.translation(card);
-	player.popup(`${get.translation(choice.general)}·印【${cardName}】`, "thunder");
+	const sourceSlot = choice.owner.name2 === choice.general ? 1 : 0;
+	const sourceName = get.translation(choice.general);
+	const cardInfo = [used.suit ?? "none", used.number ?? "", card, used.nature ?? null];
+	game.broadcastAll(function (recipient, source, slot, name, info) {
+		recipient.$commanderPrintEffect(source, slot, name, info);
+	}, player, choice.owner, sourceSlot, sourceName, cardInfo);
 	game.log(player, "借助", "#g" + get.translation(choice.general), "的统领印出", "#y【" + cardName + "】");
 }
 

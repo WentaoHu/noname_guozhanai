@@ -5,6 +5,7 @@ import { security } from "@/util/sandbox.js";
 import { ContentCompiler } from "./gameEvent.js";
 import { AsyncFunction } from "@/util/index.js";
 import dedent from "dedent";
+import { showCommanderPrint, showSkillPortrait } from "../../ui/skillEffects.js";
 
 export class Player extends HTMLDivElement {
 	/**
@@ -2936,24 +2937,34 @@ export class Player extends HTMLDivElement {
 			this.$skill(lib.skill[name].animationStr || lib.translate[name], lib.skill[name].skillAnimation, lib.skill[name].animationColor, checkShow);
 			return;
 		}
-		var player = this;
 		game.broadcast(
 			function (player, name, popname) {
 				player.trySkillAnimate(name, popname);
 			},
-			player,
+			this,
 			name,
 			popname
 		);
 		if (lib.animate.skill[name]) {
 			lib.animate.skill[name].apply(this, arguments);
-		} else {
-			if (popname != name) {
-				this.popup(popname, "water", false);
-			} else {
-				this.popup(get.skillTranslation(name, this), "water", false);
-			}
+			return;
 		}
+		const title = popname !== name ? get.translation(popname) : get.skillTranslation(name, this);
+		const sourceSkill = lib.skill[name]?.sourceSkill ?? name;
+		const ownsVisibleSkill = slot => {
+			const general = slot === 0 ? this.name1 || this.name : this.name2;
+			return !this.isUnseen(slot) && lib.character[general] && game.expandSkills(lib.character[general][3].slice()).includes(sourceSkill);
+		};
+		const placement = checkShow ?? (ownsVisibleSkill(0) ? "main" : ownsVisibleSkill(1) ? "vice" : false);
+		const slot = placement === "main" ? 0 : placement === "vice" ? 1 : undefined;
+		if (!lib.skill[name]?.skillAnimation && showSkillPortrait(this, title, slot)) {
+			game.addVideo("skillPortrait", this, [title, slot ?? null]);
+		} else {
+			this.popup(title, "water", false);
+		}
+	}
+	$commanderPrintEffect(source, slot, commanderName, cardInfo) {
+		showCommanderPrint(this, source, slot, commanderName, cardInfo);
 	}
 	/**
 	 * @param { Card } card
