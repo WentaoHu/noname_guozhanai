@@ -5414,8 +5414,8 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 					}
 				}
 			}
-			if (guozhanReader) {
-				const marks = ui.create.div(".guozhan-info-list");
+			const marks = guozhanReader ? ui.create.div(".guozhan-info-list") : null;
+			if (marks) {
 				for (const mark of Object.values(node.marks)) {
 					if (!mark.info || mark.parentNode !== node.node.marks) continue;
 					const intro = get.nodeintro(mark);
@@ -5435,7 +5435,6 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 			}
 			if (!game.observe && _status.gameStarted && game.me && node != game.me) {
 				ui.throwEmotion = [];
-				uiintro.addText("发送交互表情");
 				var click = function () {
 					if (_status.dragged) {
 						return;
@@ -5466,46 +5465,40 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 						emotion == "flower" || emotion == "egg" ? 500 : 5000
 					);
 				};
-				var td;
-				var table = document.createElement("div");
-				table.classList.add("add-setting");
-				table.style.margin = "0";
-				table.style.width = "100%";
-				table.style.position = "relative";
-				var listi = ["flower", "egg"];
-				for (var i = 0; i < listi.length; i++) {
-					td = ui.create.div(".menubutton.reduce_radius.pointerdiv.tdnode");
-					ui.throwEmotion.add(td);
-					if (_status.throwEmotionWait) {
-						td.classList.add("exclude");
+				const otherEmotions = game.me.storage.zhuSkill_shanli ? ["yuxisx", "jiasuo"] : ["wine", "shoe"];
+				const addEmotion = (row, emotion) => {
+					const button = marks ? document.createElement("button") : ui.create.div(".menubutton.reduce_radius.pointerdiv.tdnode");
+					button.link = emotion;
+					button.classList.toggle("exclude", Boolean(_status.throwEmotionWait));
+					const label = document.createElement("span");
+					label.textContent = get.translation(emotion);
+					if (marks) {
+						button.type = "button";
+						const icon = document.createElement("img");
+						icon.src = lib.assetURL + "image/emotion/throw_emotion/" + emotion + "1.png";
+						icon.alt = "";
+						icon.draggable = false;
+						button.append(icon);
 					}
-					td.link = listi[i];
-					table.appendChild(td);
-					td.innerHTML = "<span>" + get.translation(listi[i]) + "</span>";
-					td.addEventListener(lib.config.touchscreen ? "touchend" : "click", click);
-				}
-				uiintro.content.appendChild(table);
-				table = document.createElement("div");
-				table.classList.add("add-setting");
-				table.style.margin = "0";
-				table.style.width = "100%";
-				table.style.position = "relative";
-				var listi = ["wine", "shoe"];
-				if (game.me.storage.zhuSkill_shanli) {
-					listi = ["yuxisx", "jiasuo"];
-				}
-				for (var i = 0; i < listi.length; i++) {
-					td = ui.create.div(".menubutton.reduce_radius.pointerdiv.tdnode");
-					ui.throwEmotion.add(td);
-					if (_status.throwEmotionWait) {
-						td.classList.add("exclude");
+					button.append(label);
+					button.addEventListener(!marks && lib.config.touchscreen ? "touchend" : "click", click);
+					ui.throwEmotion.add(button);
+					row.append(button);
+				};
+				if (marks) {
+					const row = ui.create.div(".guozhan-emotions");
+					row.setAttribute("role", "group");
+					row.setAttribute("aria-label", "发送交互表情");
+					for (const emotion of ["flower", "egg", ...otherEmotions]) addEmotion(row, emotion);
+					marks.before(row);
+				} else {
+					uiintro.addText("发送交互表情");
+					for (const emotions of [["flower", "egg"], otherEmotions]) {
+						const row = ui.create.div(".add-setting", uiintro.content);
+						Object.assign(row.style, { margin: "0", width: "100%", position: "relative" });
+						for (const emotion of emotions) addEmotion(row, emotion);
 					}
-					td.link = listi[i];
-					table.appendChild(td);
-					td.innerHTML = "<span>" + get.translation(listi[i]) + "</span>";
-					td.addEventListener(lib.config.touchscreen ? "touchend" : "click", click);
 				}
-				uiintro.content.appendChild(table);
 			}
 			var modepack = lib.characterPack["mode_" + get.mode()];
 			if (lib.config.show_favourite && lib.character[node.name] && game.players.includes(node) && (!modepack || !modepack[node.name]) && (!simple || get.is.phoneLayout())) {
@@ -5543,11 +5536,11 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 				});
 			}
 			if (guozhanReader) {
-				if (!equipment.childElementCount) equipment.textContent = "暂无装备";
+				if (!equipment.childElementCount) ui.create.div(".player-skill-entry.guozhan-equipment-empty", equipment).textContent = "暂无装备";
 				const panels = [
-					["装备信息", equipment],
-					...createGuozhanPlayerPanels(node, skillRows.map(row => row.id)),
+					["装备区", equipment],
 					["标志区", uiintro.contentContainer],
+					...createGuozhanPlayerPanels(node, skillRows.map(row => row.id)),
 				];
 				configureSkillReader(uiintro, undefined, "技能说明", panels, createGuozhanSkillLayout(node, skillRows));
 			}

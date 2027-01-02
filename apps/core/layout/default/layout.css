@@ -2156,18 +2156,71 @@ div.select-all:not(.card):not(.player) {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
-/* The in-match reader uses the same panel and tab behavior as the other readers. */
 #window > .dialog.popped.player-skill-reader:has(.guozhan-skill-layout) {
 	box-sizing: border-box;
+	height: min(60dvh, 560px);
 	color: #f6edd8;
 	background: #13201f;
 	border: 1px solid #d6b57560;
 }
-.player-skill-reader:has(.guozhan-skill-layout) .skill-reader-controls {
+#window > .dialog.popped.player-skill-reader:has(.guozhan-skill-layout) > :is(.content-container, .skill-reader-rules) {
 	flex: 1;
 }
-.player-skill-reader:has(.guozhan-skill-layout) .skill-reader-controls button:last-child {
-	margin-inline-start: auto;
+.player-skill-reader:has(.guozhan-skill-layout) .skill-reader-controls {
+	flex: 1;
+	min-width: 0;
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(0, 1fr);
+	gap: 4px;
+}
+.player-skill-reader:has(.guozhan-skill-layout) .skill-reader-controls::before {
+	content: "";
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: calc((100% - 12px) / 4);
+	box-sizing: border-box;
+	border: 1px solid #a38a60;
+	border-radius: 5px;
+	background: rgba(211, 178, 120, 0.18);
+	transform: translateX(calc(var(--skill-reader-tab, 0) * (100% + 4px)));
+	transition: transform 220ms ease-out;
+	pointer-events: none;
+}
+.player-skill-reader:has(.guozhan-skill-layout) .skill-reader-controls button {
+	position: relative;
+	min-width: 0;
+	white-space: nowrap;
+}
+.player-skill-reader:has(.guozhan-skill-layout) .skill-reader-controls button[aria-pressed="true"] {
+	border-color: transparent;
+	background: transparent;
+}
+.player-skill-reader[data-skill-reader-direction="next"] {
+	--skill-reader-enter-offset: 7px;
+}
+.player-skill-reader[data-skill-reader-direction="previous"] {
+	--skill-reader-enter-offset: -7px;
+}
+@media (prefers-reduced-motion: no-preference) {
+	#window > .dialog.popped.player-skill-reader[data-skill-reader-direction] > :is(.content-container, .skill-reader-rules):not([hidden]) {
+		animation: guozhan-reader-enter 220ms ease-out;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.player-skill-reader:has(.guozhan-skill-layout) .skill-reader-controls::before {
+		transition: none;
+	}
+}
+@keyframes guozhan-reader-enter {
+	from {
+		opacity: 0.3;
+		translate: var(--skill-reader-enter-offset) 0;
+	}
+	to {
+		opacity: 1;
+		translate: 0 0;
+	}
 }
 .guozhan-skill-layout,
 .guozhan-skill-layout :is(.guozhan-skill-groups, .guozhan-skill-list, .guozhan-skill-thumb, .guozhan-skill-portrait) {
@@ -2247,6 +2300,12 @@ div.select-all:not(.card):not(.player) {
 .guozhan-info-list .player-skill-entry > div {
 	position: relative;
 }
+.guozhan-equipment-empty {
+	min-height: 56px;
+	display: grid;
+	place-items: center;
+	color: #d8c9aa;
+}
 .guozhan-equipment-list .skill:has(> .card) {
 	min-height: 56px;
 }
@@ -2258,6 +2317,41 @@ div.select-all:not(.card):not(.player) {
 .guozhan-skill-list h3 .guozhan-skill-score {
 	display: inline-block;
 	color: #efcc8f;
+}
+.guozhan-emotions {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 5px;
+	margin: 12px 12px 0;
+}
+.guozhan-emotions + .guozhan-info-list {
+	margin-top: 8px;
+}
+.guozhan-emotions button {
+	display: flex;
+	min-width: 0;
+	min-height: 36px;
+	align-items: center;
+	justify-content: center;
+	padding: 0 2px;
+	border: 1px solid #ffffff26;
+	border-radius: 5px;
+	background: #ffffff12;
+	color: inherit;
+	font: inherit;
+	font-size: 13px;
+	white-space: nowrap;
+	cursor: pointer;
+}
+.guozhan-emotions img {
+	width: 25px;
+	height: 25px;
+	flex: none;
+	object-fit: contain;
+}
+.guozhan-emotions button:active {
+	background: #ffffff24;
 }
 .guozhan-mark-entry {
 	display: grid;
@@ -2368,7 +2462,8 @@ div.select-all:not(.card):not(.player) {
 	#window > .dialog.popped.player-skill-reader:has(.guozhan-skill-layout) {
 		inset: auto 0 0;
 		width: 100%;
-		max-height: min(85dvh, calc(100dvh - env(safe-area-inset-top)));
+		height: 62dvh;
+		max-height: calc(100dvh - env(safe-area-inset-top));
 		padding-bottom: env(safe-area-inset-bottom);
 		border-radius: 12px 12px 0 0;
 		transform: none;
@@ -2377,8 +2472,13 @@ div.select-all:not(.card):not(.player) {
 		grid-template-columns: minmax(0, 1fr);
 	}
 	.player-skill-reader:has(.guozhan-skill-layout) .skill-reader-header button {
-		padding-inline: 5px;
+		padding-inline: 3px;
 		font-size: 13px;
+	}
+}
+@media (max-height: 640px) {
+	#window > .dialog.popped.player-skill-reader:has(.guozhan-skill-layout) {
+		height: 66dvh;
 	}
 }
 #window[data-radius_size="reduce"] > .dialog.popped {

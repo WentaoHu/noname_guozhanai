@@ -317,7 +317,16 @@ export function configureSkillReader(dialog, notes, descriptionLabel = "技能�
 		panel.setAttribute("aria-label", label);
 		tabs.push({ label, button: makeButton(label), panel });
 	}
+	const animateTabs = description.classList.contains("guozhan-skill-layout");
+	let current;
 	const select = selected => {
+		if (selected === current) return;
+		if (animateTabs && current) {
+			const index = tabs.indexOf(selected);
+			controls.style.setProperty("--skill-reader-tab", index);
+			dialog.dataset.skillReaderDirection = index > tabs.indexOf(current) ? "next" : "previous";
+		}
+		current = selected;
 		for (const tab of tabs) {
 			tab.panel.hidden = tab !== selected;
 			tab.button.setAttribute("aria-pressed", String(tab === selected));

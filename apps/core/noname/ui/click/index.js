@@ -4474,7 +4474,7 @@ export class Click {
 		var uiintro;
 		if (this.classList.contains("card") && this.parentNode && this.parentNode.classList.contains("equips") && get.is.phoneLayout() && !get.is.mobileMe(this.parentNode.parentNode)) {
 			uiintro = get.nodeintro(this.parentNode.parentNode, false, e);
-			uiintro?.selectSkillReaderTab?.("装备信息");
+			uiintro?.selectSkillReaderTab?.("装备区");
 		}
 		uiintro = uiintro || get.nodeintro(this, false, e);
 		if (!uiintro) {

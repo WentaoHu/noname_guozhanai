@@ -392,8 +392,8 @@ try {
 	await reader.getByRole("button", { name: "技能说明" }).click();
 	assert.equal(await reader.locator("meter:visible").count(), 0);
 	await reader.locator(".skill-reader-close").click();
-	const openSeatReader = (hidden, observing = false) => page.evaluate(async ({ hidden, observing }) => {
-		const { game, get, ui } = await import("/noname.js");
+	const openSeatReader = (hidden, { observing = false, equipped = true } = {}) => page.evaluate(async ({ hidden, observing, equipped }) => {
+		const { game, get, ui, _status } = await import("/noname.js");
 		const player = ui.create.player();
 		player.init("gz_caocao", "gz_caoren");
 		const ownSkills = get.character(player.name1, 3);
@@ -401,39 +401,50 @@ try {
 		player.isUnseen = slot => hidden && slot === 1;
 		player.skills = [...ownSkills, ...(hidden ? [] : viceSkills), get.character("gz_zhangjiao", 3)[0]];
 		player.hiddenSkills = hidden ? viceSkills.slice() : [];
-		const equipment = ui.create.card().init(["club", 1, "zhuge"]);
-		player.node.equips.append(equipment);
+		if (equipped) player.node.equips.append(ui.create.card().init(["club", 1, "zhuge"]));
 		if (!hidden) player.addMark("yinyang_mark", 2, false);
 		const { me, observe } = game;
 		if (observing) {
 			game.me = player;
 			game.observe = true;
 		}
+		const started = _status.gameStarted;
 		try {
+			_status.gameStarted = true;
 			ui.click.intro.call(player, new MouseEvent("contextmenu"));
 		} finally {
+			_status.gameStarted = started;
 			game.me = me;
 			game.observe = observe;
 		}
 		return { main: ownSkills.map(id => get.translation(id)), vice: viceSkills.map(id => get.translation(id)) };
-	}, { hidden, observing });
+	}, { hidden, observing, equipped });
 	const skillNames = await openSeatReader(false);
-	assert.deepEqual(await reader.locator(".skill-reader-controls button").allTextContents(), ["技能说明", "装备信息", "武将技巧", "标志区"]);
+	const seatTabs = ["技能说明", "装备区", "标志区", "武将技巧"];
+	const seatTab = name => reader.locator(".skill-reader-controls").getByRole("button", { name, exact: true });
+	assert.deepEqual(await reader.locator(".skill-reader-controls button").allTextContents(), seatTabs);
 	const visibleGroups = reader.locator(".guozhan-skill-group:visible");
-	for (const [width, height, count] of [[1440, 900, 2], [1024, 768, 2], [844, 390, 1], [390, 844, 1]]) {
+	for (const [width, height, count] of [[1440, 900, 2], [1024, 768, 2], [844, 390, 1], [320, 568, 1], [390, 844, 1]]) {
 		await page.setViewportSize({ width, height });
 		// The table updates its zoom and bounds through its resize handler.
 		await page.waitForFunction(expected => {
 			const dialog = document.querySelector(".player-skill-reader:not(.removing)");
 			const { x, y, right, bottom } = dialog.getBoundingClientRect();
 			const groups = [...dialog.querySelectorAll(".guozhan-skill-group")].filter(group => group.getClientRects().length);
-			return groups.length === expected && x >= -1 && y >= -1 && right <= innerWidth + 1 && bottom <= innerHeight + 1;
+			const bottomSheet = innerWidth <= 600 && innerHeight >= innerWidth;
+			const centered = Math.abs(x + right - innerWidth) < 2 && Math.abs((bottomSheet ? bottom : y + bottom) - innerHeight) < 2;
+			return centered && groups.length === expected && x >= -1 && y >= -1 && right <= innerWidth + 1 && bottom <= innerHeight + 1;
 		}, count);
 		if (count === 1) {
 			await reader.locator(".guozhan-skill-selector").getByRole("button", { name: "曹仁" }).tap();
 			assert.match(await visibleGroups.innerText(), /曹仁/);
 		}
 		if (count === 2) assert.equal(await visibleGroups.locator(".guozhan-skill-portrait:visible").count(), 2);
+		const bounds = await reader.boundingBox();
+		for (const name of [...seatTabs.slice(1), seatTabs[0]]) {
+			await seatTab(name).tap();
+			assert.deepEqual(await reader.boundingBox(), bounds, [width, height, name].join(" "));
+		}
 	}
 	for (const [role, id, list] of [["主将", "gz_caocao", skillNames.main], ["副将", "gz_caoren", skillNames.vice]]) {
 		const group = reader.locator('.guozhan-skill-group[aria-label^="' + role + '"]');
@@ -445,23 +456,47 @@ try {
 	assert.match(await reader.locator(".guozhan-skill-extras").innerText(), /其他技能/);
 	assert.equal(await reader.locator(".guozhan-skill-extras .skill").count(), 1);
 	assert.equal(await reader.locator(".guozhan-skill-layout .card").count(), 0);
-	await reader.getByRole("button", { name: "装备信息", exact: true }).tap();
-	assert.equal(await reader.getByRole("region", { name: "装备信息" }).locator(".card").count(), 1);
-	await reader.getByRole("button", { name: "标志区", exact: true }).tap();
+	await seatTab("装备区").tap();
+	assert.equal(await reader.getByRole("region", { name: "装备区" }).locator(".card").count(), 1);
+	await seatTab("标志区").tap();
 	const marks = reader.getByRole("region", { name: "标志区" });
 	const yinYang = marks.locator(".guozhan-mark-entry");
 	assert.match(await yinYang.innerText(), /阴阳鱼[\s\S]*手牌上限\+2/);
 	assert.equal(await yinYang.locator(".markcount").textContent(), "2");
 	assert.equal(await yinYang.locator(".mark").evaluate(mark => getComputedStyle(mark).pointerEvents), "none");
 	assert.equal(await marks.getByText("查看资料", { exact: true }).count(), 0);
-	await reader.locator(".skill-reader-close").click();
+	const emotions = marks.getByRole("group", { name: "发送交互表情" }).getByRole("button");
+	assert.deepEqual(await emotions.allTextContents(), ["鲜花", "鸡蛋", "酒杯", "拖鞋"]);
+	const emotionBoxes = await Promise.all((await emotions.all()).map(button => button.boundingBox()));
+	const markBox = await yinYang.boundingBox();
+	assert.ok(emotionBoxes.every(box => box.y === emotionBoxes[0].y && box.y + box.height < markBox.y));
+	await emotions.locator("img").evaluateAll(images => Promise.all(images.map(image => image.decode())));
+	const sentEmotion = await page.evaluateHandle(async () => {
+		const { game } = await import("/noname.js");
+		const sent = [];
+		const original = game.me.throwEmotion;
+		game.me.throwEmotion = function (target, emotion) {
+			this.throwEmotion = original;
+			sent.push([target.name1, emotion]);
+		};
+		return sent;
+	});
+	await marks.getByRole("button", { name: "鲜花", exact: true }).tap();
+	await reader.waitFor({ state: "detached" });
+	assert.deepEqual(await sentEmotion.jsonValue(), [["gz_caocao", "flower"]]);
+	await sentEmotion.dispose();
 	for (const observing of [false, true]) {
-		await openSeatReader(true, observing);
+		await openSeatReader(true, { observing, equipped: false });
 		assert.equal(await reader.locator(".guozhan-skill-group").count(), 1);
 		assert.equal(await reader.locator(".guozhan-skill-score").count(), 1);
 		assert.doesNotMatch(await reader.innerText(), /曹仁/);
-		await reader.getByRole("button", { name: "标志区", exact: true }).tap();
-		assert.match(await reader.getByRole("region", { name: "标志区" }).innerText(), /暂无标记/);
+		const bounds = await reader.boundingBox();
+		await seatTab("装备区").tap();
+		assert.match(await reader.getByRole("region", { name: "装备区" }).innerText(), /暂无装备/);
+		assert.deepEqual(await reader.boundingBox(), bounds);
+		await seatTab("标志区").tap();
+		assert.match(await marks.innerText(), /暂无标记/);
+		assert.equal(await emotions.count(), observing ? 0 : 4);
 		await reader.locator(".skill-reader-close").click();
 	}
 	const activationPrompts = await page.evaluate(async () => {
