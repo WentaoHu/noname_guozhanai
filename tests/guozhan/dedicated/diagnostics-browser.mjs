@@ -40,7 +40,7 @@ try {
 	const viewer = await connect(scope, endpoint, "知己知彼使用者");
 	const viewerId = await join(viewer, host.roomId);
 	scope.browser = runtime.browser;
-	const target = await connect(scope, endpoint, "被查看者");
+	const target = await connect(scope, endpoint, "被查看者", false, true);
 	const targetId = await join(target, host.roomId);
 
 	await viewer.page.evaluate(({ targetId }) => {
@@ -123,6 +123,47 @@ try {
 	assert.equal(shared.some(row => ["deck", "opening", "settings"].includes(row.type) ||
 		row.type === "replay" && !["log", "update"].includes(row.entry.type)), false);
 
+	const phone = target.page;
+	const originalUrl = phone.url();
+	await phone.evaluate(() => {
+		ds.exportSocket = ds.game.ws;
+		Object.defineProperties(navigator, {
+			canShare: { configurable: true, value: ({ files }) => files[0].type === "text/plain" },
+			share: { configurable: true, async value({ files: [file] }) {
+				if (!navigator.userActivation.isActive) throw Error("缺少分享手势");
+				if (!ds.cancelledShare) {
+					ds.cancelledShare = true;
+					throw new DOMException("取消分享", "AbortError");
+				}
+				ds.sharedFile = { name: file.name, text: await file.text() };
+			} },
+		});
+		ds.ui.click.pause();
+	});
+	const startExport = phone.getByRole("button", { name: "标记并导出本局" });
+	await startExport.tap();
+	const share = phone.getByRole("dialog", { name: "导出本局日志" });
+	const save = share.getByRole("button", { name: "保存或分享日志" });
+	await save.tap();
+	await phone.waitForFunction(() => ds.cancelledShare);
+	assert.ok(await share.isVisible());
+	await save.tap();
+	await share.waitFor({ state: "detached" });
+	const file = await phone.evaluate(() => ds.sharedFile);
+	assert.equal(file.name, `match-${host.roomId}.jsonl.txt`);
+	assert.equal(parse(file.text)[0].roomId, host.roomId);
+	assert.ok(parse(file.text).some(row => row.type === "mark"));
+
+	await phone.evaluate(() => Object.defineProperty(navigator, "canShare", { value: () => false }));
+	await startExport.tap();
+	const manual = phone.getByRole("dialog", { name: "手动复制本局日志" });
+	assert.equal(parse(await manual.getByRole("textbox").inputValue())[0].roomId, host.roomId);
+	await manual.getByRole("button", { name: "返回记录" }).tap();
+	await phone.getByRole("button", { name: "继续游戏" }).tap();
+	await phone.locator(".game-log-actions").waitFor({ state: "hidden" });
+	assert.equal(phone.url(), originalUrl);
+	assert.ok(await phone.evaluate(() => ds.game.ws === ds.exportSocket && ds.game.ws.readyState === WebSocket.OPEN));
+
 	playback = await runtime.browser.newPage({ serviceWorkers: "block" });
 	await playback.addInitScript(() => localStorage.setItem("gplv3_noname_alerted", "true"));
 	await playback.goto(runtime.origin);
@@ -145,7 +186,7 @@ try {
 	});
 	await playback.waitForFunction(({ ui, _status }) => _status.video && ui.sidebar?.textContent.includes("观看了"),
 		playbackState, { timeout: 30000 });
-	console.log("PASS 专用主机实时写入、竖屏导出和原生回放。知己知彼主机 1、客机牌区 1、角标 3，定位为 guest-badge。");
+	console.log("PASS 专用主机实时写入、竖屏下载、iPhone 分享与复制后继续游戏、原生回放。知己知彼主机 1、客机牌区 1、角标 3，定位为 guest-badge。");
 } finally {
 	// 客机仍在线时关闭大厅会触发自动重连和浏览器提示。
 	await Promise.allSettled([playback?.close(), ...Array.from(scope.clients, ({ page }) => page.close())]);

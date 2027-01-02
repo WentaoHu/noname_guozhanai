@@ -26,23 +26,61 @@ function addLogCopyButton(actions, label, copyText, showText) {
 	actions.appendChild(button);
 }
 
-function showBoardSnapshot(actions, text) {
+function showLogDialog(actions, label, closeLabel, ...content) {
 	const dialog = document.createElement("dialog");
 	dialog.className = "board-snapshot-copy";
-	dialog.setAttribute("aria-label", "手动复制场上状况");
-	const input = document.createElement("textarea");
-	input.setAttribute("aria-label", "场上状况（长按可手动复制）");
-	input.readOnly = true;
-	input.value = text;
+	dialog.setAttribute("aria-label", label);
 	const close = document.createElement("button");
 	close.type = "button";
-	close.textContent = "关闭";
+	close.textContent = closeLabel;
 	close.addEventListener("click", () => dialog.close());
+	dialog.addEventListener("click", event => event.stopPropagation());
 	dialog.addEventListener("close", () => dialog.remove());
-	dialog.append("剪贴板不可用，请手动复制以下场上状况。", input, close);
+	dialog.append(...content, close);
 	actions.appendChild(dialog);
 	dialog.showModal();
+	return dialog;
+}
+
+function showLogCopy(actions, text, label, help, closeLabel = "关闭") {
+	const input = document.createElement("textarea");
+	input.setAttribute("aria-label", label);
+	input.readOnly = true;
+	input.value = text;
+	showLogDialog(actions, label, closeLabel, help, input);
 	input.select();
+}
+
+function showMatchExport(actions, blob, roomId) {
+	const file = new File([blob], `match-${roomId}.jsonl.txt`, { type: "text/plain" });
+	const data = { files: [file] };
+	const showCopy = async () => {
+		const text = await file.text();
+		if (actions.isConnected) showLogCopy(actions, text, "手动复制本局日志", "文件分享不可用。长按日志文字，选择全选并复制。", "返回记录");
+	};
+	if (!navigator.share || !navigator.canShare?.(data)) return showCopy();
+
+	const help = document.createElement("p");
+	help.textContent = "在系统分享菜单中选择「存储到文件」。";
+	const save = document.createElement("button");
+	save.type = "button";
+	save.textContent = "保存或分享日志";
+	const dialog = showLogDialog(actions, "导出本局日志", "返回记录", help, save);
+	// iOS requires a fresh user gesture after the host has prepared the file.
+	save.addEventListener("click", async () => {
+		save.disabled = true;
+		try {
+			await navigator.share(data);
+			dialog.close();
+		} catch (error) {
+			if (error.name !== "AbortError" && dialog.open) {
+				dialog.close();
+				await showCopy();
+			}
+		} finally {
+			save.disabled = false;
+		}
+	});
 }
 
 function addMatchExportButton(actions) {
@@ -61,9 +99,18 @@ function addMatchExportButton(actions) {
 		button.disabled = true;
 		button.textContent = "正在保存标记…";
 		try {
-			download.href = await requestMatchDiagnostics();
-			download.hidden = false;
-			download.click();
+			const roomId = game.roomId;
+			const path = await requestMatchDiagnostics();
+			if (lib.device === "ios") {
+				const response = await fetch(path, { cache: "no-store" });
+				if (!response.ok) throw new Error("无法读取本局日志");
+				const blob = await response.blob();
+				if (actions.isConnected && game.roomId === roomId) await showMatchExport(actions, blob, roomId);
+			} else if (actions.isConnected) {
+				download.href = path;
+				download.hidden = false;
+				download.click();
+			}
 			button.textContent = label;
 		} catch {
 			button.textContent = "导出失败，点此重试";
@@ -4709,7 +4756,9 @@ export class Click {
 				game.prompt(`###请手动复制以下记录###${text}`);
 			}
 		);
-		if (canCopyBoardSnapshot()) {
+		const canCopySnapshot = canCopyBoardSnapshot();
+		const canExportMatch = canExportMatchDiagnostics();
+		if (canCopySnapshot || canExportMatch) {
 			const resume = document.createElement("button");
 			resume.type = "button";
 			resume.textContent = "继续游戏";
@@ -4718,6 +4767,8 @@ export class Click {
 				ui.click.resume.call(node, event);
 			});
 			actions.appendChild(resume);
+		}
+		if (canCopySnapshot) {
 			const addSnapshotButton = (label, getText, success, empty) => {
 				addLogCopyButton(actions, label, () => {
 					try {
@@ -4727,7 +4778,7 @@ export class Click {
 						console.warn("无法复制场上状况", error);
 						return { text: "", feedback: "无法复制场上状况" };
 					}
-				}, text => showBoardSnapshot(actions, text));
+				}, text => showLogCopy(actions, text, "手动复制场上状况", "剪贴板不可用，请手动复制以下场上状况。"));
 			};
 			addSnapshotButton("复制当前场上状况", getBoardSnapshotText, "已复制场上状况", "仅单机对局可复制");
 			addSnapshotButton("复制最近 AI 出牌现场", getLatestAiBoardSnapshotText, "已复制 AI 出牌现场", "暂无 AI 出牌记录");
@@ -4738,7 +4789,7 @@ export class Click {
 				report => window.dispatchEvent(new CustomEvent("noname-show-error-report", { detail: report }))
 			);
 		}
-		if (canExportMatchDiagnostics()) addMatchExportButton(actions);
+		if (canExportMatch) addMatchExportButton(actions);
 		node.appendChild(actions);
 		ui.historybar.classList.add("paused");
 		ui.arena.classList.add("paused");
