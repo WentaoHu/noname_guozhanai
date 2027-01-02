@@ -1061,6 +1061,7 @@ game.import("card", function () {
 					const { target } = event;
 					const use = event.getParent("useCard");
 					if (use?.name === "useCard") use.gz_bc_edict = true;
+					if (!target.isIn()) return;
 					const options = [];
 					const slots = [];
 					if (!target.hasSkillTag("nomingzhi", false, null, true)) {
@@ -1073,16 +1074,22 @@ game.import("card", function () {
 					options.push("失去1点体力");
 					if (target.countCards("he", { type: "equip" })) options.push("弃置一张装备牌");
 					const choice = target.chooseControl(options).set("prompt", "敕令").set("ai", lib.card.chiling.chooseai);
-					const { control } = await choice.forResult();
+					const control = (await choice.forResult())?.control;
+					if (!target.isIn() || !options.includes(control)) return;
 					if (control === "失去1点体力") {
 						await target.loseHp();
 					} else if (control === "弃置一张装备牌") {
 						await target.chooseToDiscard("he", { type: "equip" }, true);
 					} else {
-						const { index } = slots.length === 1 ? { index: 0 } : await target.chooseControl("主将", "副将").set("prompt", "选择要明置的武将牌")
-							.set("ai", () => Math.max(0, slots.indexOf(choice.revealSlot))).forResult();
-						await target.showCharacter(slots[index]);
-						await target.draw();
+						let slot = slots[0];
+						if (slots.length > 1) {
+							const result = await target.chooseControl("主将", "副将").set("prompt", "选择要明置的武将牌")
+								.set("ai", () => Math.max(0, slots.indexOf(choice.revealSlot))).forResult();
+							slot = slots[result?.index];
+						}
+						if (slot == null || !target.isIn()) return;
+						await target.showCharacter(slot);
+						if (target.isIn()) await target.draw();
 					}
 				},
 				global: "g_chiling3",
