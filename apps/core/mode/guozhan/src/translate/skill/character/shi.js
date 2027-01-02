@@ -45,6 +45,7 @@ export default {
 	gz_hj_perfect: "珠联璧合",
 	gz_hj_hunshang_info: "副将技，此武将牌减少一个阴阳鱼。准备阶段，若你的体力值为1，本回合你获得“英魂”和“英姿”。",
 	gz_hj_fenming: "奋命",
+	gz_hj_fenming_backup: "奋命",
 	gz_hj_fenming_info: "出牌阶段各限一次，你可以横置至多X名角色（X为已损失体力且至少为1），然后横置自己；或于横置时弃置所有横置角色各一张牌。",
 	gz_hj_duanxie: "断绁",
 	gz_hj_duanxie_info: "锁定技，当你重置后，你摸一张牌。若在你的回合内，改为摸两张牌。",
