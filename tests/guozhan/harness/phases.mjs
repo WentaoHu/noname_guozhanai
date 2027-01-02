@@ -38,6 +38,9 @@ export async function execute({ type, player: seat, probeIndex, turn = seat, pha
 		if (!seen) throw Error("没有经过穿心候选估值");
 	} else if (type === "commanderCheck") {
 		if (lib.skill._gz_commander.hiddenCard(actor, "shan")) throw Error("已有士兵时不能印闪");
+	} else if (type === "edictReveal") {
+		const { verify } = await import("../rules/edictReveal.test.mjs");
+		await verify(probeIndex);
 	} else if (type === "revealProbe") {
 		const { assertReveal } = await import("../rules/ai08.test.mjs");
 		await assertReveal(card);

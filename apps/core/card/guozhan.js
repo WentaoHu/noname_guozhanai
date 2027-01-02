@@ -1050,10 +1050,20 @@ game.import("card", function () {
 					const { controls } = get.event();
 					const reveal = "明置一张武将牌，然后摸一张牌";
 					const discard = "弃置一张装备牌";
-					if (!controls.includes(reveal)) return controls.includes(discard) ? discard : controls[0];
-					const avoid = controls.includes(discard) ? discard : "失去1点体力";
-					const cost = avoid === discard ? 1 : player.hp <= 1 ? 10 : player.hp === 2 ? 4 : 2;
-					const choice = get.guozhanReveal(player, [-1, 0, 1], { benefit: 1.5 + cost });
+					const equipment = controls.includes(discard) ? player.getCards("he", card =>
+						get.type(card) === "equip" && lib.filter.cardDiscardable(card, player, "chiling")) : [];
+					// One ordinary card is worth about four keep-value points.
+					const equipCost = Math.min(...equipment.map(card => Math.max(0, get.value(card, player)) / 4));
+					const peach = player.hp >= 3 && player.hasCard(card =>
+						get.name(card, player) === "tao" && player.canSaveCard(card, player), "h");
+					const hpCost = player.hp <= 1 ? Infinity : player.hp === 2 ? 4 : peach ? 1.25 : 3;
+					const avoid = equipment.length && equipCost <= hpCost ? discard : "失去1点体力";
+					if (!controls.includes(reveal)) return avoid;
+					const cost = Math.min(equipCost, hpCost);
+					const mustReveal = !Number.isFinite(cost);
+					const choice = get.guozhanReveal(player, mustReveal ? [0, 1] : [-1, 0, 1], {
+						edict: true, benefit: 1.5 + (mustReveal ? 0 : cost),
+					});
 					get.event().revealSlot = choice.slot;
 					return choice.slot >= 0 ? reveal : avoid;
 				},
@@ -1079,7 +1089,7 @@ game.import("card", function () {
 					if (control === "失去1点体力") {
 						await target.loseHp();
 					} else if (control === "弃置一张装备牌") {
-						await target.chooseToDiscard("he", { type: "equip" }, true);
+						await target.chooseToDiscard("he", { type: "equip" }, true).set("ai", card => -get.value(card, get.player()));
 					} else {
 						let slot = slots[0];
 						if (slots.length > 1) {
