@@ -440,6 +440,10 @@ try {
 			assert.match(await visibleGroups.innerText(), /曹仁/);
 		}
 		if (count === 2) assert.equal(await visibleGroups.locator(".guozhan-skill-portrait:visible").count(), 2);
+		if (width <= 600 || width >= 1024) {
+			assert.equal(await seatTab("技能说明").evaluate(button => getComputedStyle(button).fontSize), width <= 600 ? "12px" : "15px");
+			assert.equal(await visibleGroups.locator(".player-skill-entry").first().evaluate(entry => getComputedStyle(entry).fontSize), width <= 600 ? "14px" : "15px");
+		}
 		const bounds = await reader.boundingBox();
 		for (const name of [...seatTabs.slice(1), seatTabs[0]]) {
 			await seatTab(name).tap();
@@ -492,10 +496,15 @@ try {
 		assert.doesNotMatch(await reader.innerText(), /曹仁/);
 		const bounds = await reader.boundingBox();
 		await seatTab("装备区").tap();
-		assert.match(await reader.getByRole("region", { name: "装备区" }).innerText(), /暂无装备/);
+		const emptyEquipment = reader.getByRole("region", { name: "装备区" }).locator(".guozhan-info-empty");
+		assert.equal(await emptyEquipment.innerText(), "暂无装备");
+		const equipmentSize = await emptyEquipment.evaluate(card => [card.offsetWidth, card.offsetHeight]);
 		assert.deepEqual(await reader.boundingBox(), bounds);
 		await seatTab("标志区").tap();
-		assert.match(await marks.innerText(), /暂无标记/);
+		const emptyMarks = marks.locator(".guozhan-info-empty");
+		assert.equal(await emptyMarks.innerText(), "暂无标记");
+		const markSize = await emptyMarks.evaluate(card => [card.offsetWidth, card.offsetHeight]);
+		assert.deepEqual(markSize, equipmentSize);
 		assert.equal(await emotions.count(), observing ? 0 : 4);
 		await reader.locator(".skill-reader-close").click();
 	}

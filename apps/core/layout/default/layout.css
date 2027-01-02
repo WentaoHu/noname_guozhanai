@@ -2297,10 +2297,14 @@ div.select-all:not(.card):not(.player) {
 	margin: 12px;
 	text-align: start;
 }
+.player-skill-reader .content > :is(.guozhan-info-list, .guozhan-emotions) {
+	width: auto;
+	margin: 12px;
+}
 .guozhan-info-list .player-skill-entry > div {
 	position: relative;
 }
-.guozhan-equipment-empty {
+.guozhan-info-empty {
 	min-height: 56px;
 	display: grid;
 	place-items: center;
@@ -2323,9 +2327,11 @@ div.select-all:not(.card):not(.player) {
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
 	gap: 5px;
-	margin: 12px 12px 0;
 }
-.guozhan-emotions + .guozhan-info-list {
+.player-skill-reader .content > .guozhan-emotions {
+	margin-bottom: 0;
+}
+.player-skill-reader .content > .guozhan-emotions + .guozhan-info-list {
 	margin-top: 8px;
 }
 .guozhan-emotions button {
@@ -2473,7 +2479,23 @@ div.select-all:not(.card):not(.player) {
 	}
 	.player-skill-reader:has(.guozhan-skill-layout) .skill-reader-header button {
 		padding-inline: 3px;
-		font-size: 13px;
+	}
+}
+@media (max-width: 600px), (max-width: 1000px) and (max-height: 540px) and (pointer: coarse) {
+	.player-skill-reader:has(.guozhan-skill-layout) :is(.skill-reader-header, .guozhan-emotions) button {
+		font-size: 12px;
+	}
+	.player-skill-reader:has(.guozhan-skill-layout) :is(.player-skill-entry, .rule-notes-list > section, .guozhan-skill-selector button) {
+		font-size: 14px;
+	}
+	.guozhan-skill-layout :is(.guozhan-skill-list, .guozhan-skill-extras) h3 {
+		font-size: 17px;
+	}
+	.guozhan-mark-details > .caption {
+		font-size: 18px;
+	}
+	.guozhan-mark-details > .text {
+		font-size: 15px;
 	}
 }
 @media (max-height: 640px) {
