@@ -1,0 +1,1077 @@
+{
+  "build": {
+    "commit": "6263ee6b92f4bd6b523b89d54ee926f2b033eb9c",
+    "dirty": true,
+    "buildCommit": "0a10aab951c5b3b6e86977bb362f17787e3751c8",
+    "fingerprint": "37017dddabf37ef32a409d62bfd5110a24113313d9f79a03bcaeed6b8a5e39e3",
+    "files": 870
+  },
+  "settings": {
+    "packs": [
+      "guozhan_default",
+      "guozhan_han",
+      "guozhan_hanjin_jin",
+      "guozhan_zhen",
+      "guozhan_shi",
+      "guozhan_bian",
+      "guozhan_quan",
+      "guozhan_fenbi",
+      "guozhan_bingqing_shi",
+      "guozhan_bingqing_nu",
+      "guozhan_bingqing_fa",
+      "guozhan_buchen_shang",
+      "guozhan_buchen_zhong",
+      "guozhan_buchen_xia"
+    ],
+    "deck": "hanjin",
+    "adaptation": true,
+    "browser": {
+      "channel": "msedge",
+      "version": "159.0.4402.78"
+    }
+  },
+  "experiment": {
+    "seed": 802,
+    "strategy": "baseline",
+    "compare": null,
+    "trace": true
+  },
+  "samples": [
+    {
+      "index": 1,
+      "reportId": "b561b9a2-8dd8-45a2-8f22-aab1d46b0c66",
+      "deckAudit": {
+        "declared": 160,
+        "actual": 160,
+        "exact": true,
+        "active": [
+          "wei",
+          "shu",
+          "wu",
+          "qun"
+        ],
+        "adaptation": true
+      },
+      "seats": [
+        [
+          "gz_simayi",
+          "gz_xunyu"
+        ],
+        [
+          "gz_caiwenji",
+          "gz_zhangren"
+        ],
+        [
+          "gz_mifuren",
+          "gz_zhurong"
+        ],
+        [
+          "gz_lvbu",
+          "gz_mateng"
+        ],
+        [
+          "gz_tianfeng",
+          "gz_xf_sufei"
+        ],
+        [
+          "gz_xuhuang",
+          "gz_bianfuren"
+        ],
+        [
+          "gz_madai",
+          "gz_re_xushu"
+        ],
+        [
+          "gz_bq_caorui",
+          "gz_zhenji"
+        ]
+      ],
+      "coverageVersion": 2,
+      "skills": {
+        "gz_simayi": {
+          "gz_langgu": {
+            "uses": 2,
+            "offers": 1,
+            "declines": 0,
+            "events": {
+              "gz_langgu": 2
+            },
+            "ambiguous": 0
+          },
+          "gz_guicai": {
+            "uses": 2,
+            "offers": 11,
+            "declines": 9,
+            "events": {
+              "gz_guicai": 2
+            },
+            "ambiguous": 0
+          },
+          "gz_yingqi": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          }
+        },
+        "gz_xunyu": {
+          "gz_quhu": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          },
+          "gz_jieming": {
+            "uses": 4,
+            "offers": 5,
+            "declines": 1,
+            "events": {
+              "gz_jieming": 4
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_caiwenji": {
+          "gz_qun_beige": {
+            "uses": 1,
+            "offers": 6,
+            "declines": 5,
+            "events": {
+              "gz_qun_beige": 1
+            },
+            "ambiguous": 0
+          },
+          "gz_duanchang": {
+            "uses": 1,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_duanchang": 1
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_zhangren": {
+          "gz_hj_chuanxin": {
+            "uses": 2,
+            "offers": 1,
+            "declines": 0,
+            "events": {
+              "gz_hj_chuanxin": 2
+            },
+            "ambiguous": 0
+          },
+          "gz_hj_longfei": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          }
+        },
+        "gz_mifuren": {
+          "gz_hj_guixiu": {
+            "uses": 1,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_hj_guixiu": 1
+            },
+            "ambiguous": 0
+          },
+          "gz_hj_yongjue": {
+            "uses": 1,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_hj_yongjue": 1
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_zhurong": {
+          "juxiang": {
+            "uses": 2,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "juxiang1": 1,
+              "juxiang2": 1
+            },
+            "ambiguous": 0
+          },
+          "lieren": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          }
+        },
+        "gz_lvbu": {
+          "wushuang": {
+            "uses": 2,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "wushuang1": 2
+            },
+            "ambiguous": 0
+          },
+          "gz_qun_xiaomeng": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          }
+        },
+        "gz_mateng": {
+          "gz_mt_mashu": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          },
+          "xiongyi": {
+            "uses": 1,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "xiongyi": 1
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_tianfeng": {
+          "gz_qun_sijian": {
+            "uses": 2,
+            "offers": 2,
+            "declines": 0,
+            "events": {
+              "gz_qun_sijian": 2
+            },
+            "ambiguous": 0
+          },
+          "gz_suishi": {
+            "uses": 6,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_suishi_draw": 5,
+              "gz_suishi_lose": 1
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_xf_sufei": {
+          "gz_bc_shujian": {
+            "uses": 2,
+            "offers": 9,
+            "declines": 7,
+            "events": {
+              "gz_bc_shujian": 2
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_xuhuang": {
+          "gz_duanliang": {
+            "uses": 4,
+            "offers": 1,
+            "declines": 0,
+            "events": {
+              "gz_duanliang": 3,
+              "gz_duanliang_draw": 1
+            },
+            "ambiguous": 0
+          },
+          "gz_changqu": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          }
+        },
+        "gz_bianfuren": {
+          "gz_hj_wanwei": {
+            "uses": 1,
+            "offers": 1,
+            "declines": 0,
+            "events": {
+              "gz_hj_wanwei": 1
+            },
+            "ambiguous": 0
+          },
+          "gz_hj_yuejian": {
+            "uses": 2,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_hj_yuejian": 1,
+              "gz_hj_yuejian_limit": 1
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_madai": {
+          "gz_md_mashu": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          },
+          "gz_hj_qianxi": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          }
+        },
+        "gz_re_xushu": {
+          "gz_bc_zhuhai": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          },
+          "gz_bc_xibie": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          }
+        },
+        "gz_bq_caorui": {
+          "gz_bq_xinggong": {
+            "uses": 1,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_bq_xinggong": 1
+            },
+            "ambiguous": 0
+          },
+          "gz_bq_huikuo": {
+            "uses": 2,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_bq_huikuo": 2
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_zhenji": {
+          "luoshen": {
+            "uses": 1,
+            "offers": 1,
+            "declines": 0,
+            "events": {
+              "luoshen": 1
+            },
+            "ambiguous": 0
+          },
+          "qingguo": {
+            "uses": 1,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "qingguo": 1
+            },
+            "ambiguous": 0
+          }
+        }
+      },
+      "callbacks": 485,
+      "omitted": 0,
+      "windows": null
+    },
+    {
+      "index": 2,
+      "reportId": "4b75e93a-8fc1-47cd-92ea-207301c5dd76",
+      "deckAudit": {
+        "declared": 161,
+        "actual": 161,
+        "exact": true,
+        "active": [
+          "wei",
+          "shu",
+          "wu",
+          "han"
+        ],
+        "adaptation": true
+      },
+      "seats": [
+        [
+          "gz_lvmeng",
+          "gz_bq_guyong"
+        ],
+        [
+          "gz_bc_wangji",
+          "gz_guohuai"
+        ],
+        [
+          "gz_masu",
+          "gz_wangping"
+        ],
+        [
+          "gz_zhouyu",
+          "gz_mifangfushiren"
+        ],
+        [
+          "gz_bq_dongguiren",
+          "gz_bq_tianchou"
+        ],
+        [
+          "gz_re_lusu",
+          "gz_re_taishici"
+        ],
+        [
+          "gz_han_liuyao",
+          "gz_han_fuhuanghou"
+        ],
+        [
+          "gz_zhangliao",
+          "gz_bc_zhugedan"
+        ]
+      ],
+      "coverageVersion": 2,
+      "skills": {
+        "gz_lvmeng": {
+          "gz_keji": {
+            "uses": 2,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_keji": 2
+            },
+            "ambiguous": 0
+          },
+          "gz_mouduan": {
+            "uses": 2,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_mouduan": 2
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_bq_guyong": {
+          "gz_bq_mizhong": {
+            "uses": 5,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_bq_mizhong": 5
+            },
+            "ambiguous": 0
+          },
+          "gz_bq_bingyi": {
+            "uses": 1,
+            "offers": 2,
+            "declines": 1,
+            "events": {
+              "gz_bq_bingyi": 1
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_bc_wangji": {
+          "gz_bc_qizhi": {
+            "uses": 9,
+            "offers": 9,
+            "declines": 0,
+            "events": {
+              "gz_bc_qizhi": 9
+            },
+            "ambiguous": 0
+          },
+          "gz_bc_jinqu": {
+            "uses": 5,
+            "offers": 6,
+            "declines": 1,
+            "events": {
+              "gz_bc_jinqu": 5
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_guohuai": {
+          "gz_hj_jingce": {
+            "uses": 9,
+            "offers": 8,
+            "declines": 0,
+            "events": {
+              "gz_hj_jingce": 9
+            },
+            "ambiguous": 0
+          },
+          "gz_hj_pigong": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          },
+          "gz_hj_pingyu": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          }
+        },
+        "gz_masu": {
+          "gz_hj_sanyao": {
+            "uses": 6,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_hj_sanyao": 6
+            },
+            "ambiguous": 0
+          },
+          "gz_hj_zhiman": {
+            "uses": 3,
+            "offers": 16,
+            "declines": 13,
+            "events": {
+              "gz_hj_zhiman": 3
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_wangping": {
+          "gz_hj_jianglue": {
+            "uses": 1,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_hj_jianglue": 1
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_zhouyu": {
+          "gz_yingzi": {
+            "uses": 2,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_yingzi": 2
+            },
+            "ambiguous": 0
+          },
+          "gz_fanjian": {
+            "uses": 3,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_fanjian": 3
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_mifangfushiren": {
+          "mffengshi": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          }
+        },
+        "gz_bq_dongguiren": {
+          "gz_bq_jinchong": {
+            "uses": 2,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_bq_jinchong": 2
+            },
+            "ambiguous": 0
+          },
+          "gz_bq_shanglian": {
+            "uses": 1,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_bq_shanglian": 1
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_bq_tianchou": {
+          "gz_bq_fengyin": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          },
+          "gz_bq_jingchu": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          }
+        },
+        "gz_re_lusu": {
+          "gz_haoshi": {
+            "uses": 1,
+            "offers": 2,
+            "declines": 1,
+            "events": {
+              "gz_haoshi": 1
+            },
+            "ambiguous": 0
+          },
+          "gz_dimeng": {
+            "uses": 2,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_dimeng": 2
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_re_taishici": {
+          "tianyi": {
+            "uses": 1,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "tianyi": 1
+            },
+            "ambiguous": 0
+          },
+          "gz_hanzhan": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          }
+        },
+        "gz_han_liuyao": {
+          "gz_han_kannan": {
+            "uses": 1,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_han_kannan": 1
+            },
+            "ambiguous": 0
+          },
+          "gz_han_niju": {
+            "uses": 3,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_han_niju": 3
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_han_fuhuanghou": {
+          "gz_han_zhukong": {
+            "uses": 5,
+            "offers": 8,
+            "declines": 4,
+            "events": {
+              "gz_han_zhukong": 5
+            },
+            "ambiguous": 0
+          },
+          "gz_han_qiuyuan": {
+            "uses": 3,
+            "offers": 3,
+            "declines": 0,
+            "events": {
+              "gz_han_qiuyuan": 3
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_zhangliao": {
+          "gz_tuxi": {
+            "uses": 2,
+            "offers": 2,
+            "declines": 0,
+            "events": {
+              "gz_tuxi": 2
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_bc_zhugedan": {
+          "gz_bc_gongao": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          },
+          "gz_bc_juyi": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          }
+        }
+      },
+      "callbacks": 718,
+      "omitted": 0,
+      "windows": null
+    },
+    {
+      "index": 3,
+      "reportId": "f3ca1ed0-db3e-4f21-9951-669afdf4b793",
+      "deckAudit": {
+        "declared": 160,
+        "actual": 160,
+        "exact": true,
+        "active": [
+          "wei",
+          "shu",
+          "qun",
+          "jin"
+        ],
+        "adaptation": true
+      },
+      "seats": [
+        [
+          "gz_bq_yangyi",
+          "gz_jiangwei"
+        ],
+        [
+          "gz_bc_gongsunzan",
+          "gz_pangde"
+        ],
+        [
+          "gz_bc_huanghao",
+          "gz_liushan"
+        ],
+        [
+          "gz_shamoke",
+          "gz_mengda"
+        ],
+        [
+          "gz_bc_liuyuan",
+          "gz_hj_malong"
+        ],
+        [
+          "gz_jiaxu",
+          "gz_bc_yufuluo"
+        ],
+        [
+          "gz_hansui",
+          "gz_zhanglu"
+        ],
+        [
+          "gz_huatuo",
+          "gz_yanwen"
+        ]
+      ],
+      "coverageVersion": 2,
+      "skills": {
+        "gz_bq_yangyi": {
+          "gz_bq_duduan": {
+            "uses": 1,
+            "offers": 1,
+            "declines": 0,
+            "events": {
+              "gz_bq_duduan": 1
+            },
+            "ambiguous": 0
+          },
+          "gz_bq_gufen": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          }
+        },
+        "gz_jiangwei": {
+          "gz_hj_tiaoxin": {
+            "uses": 1,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_hj_tiaoxin": 1
+            },
+            "ambiguous": 0
+          },
+          "gz_hj_tianfu": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          },
+          "gz_hj_chengzhi": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          }
+        },
+        "gz_bc_gongsunzan": {
+          "gz_bc_zhusai": {
+            "uses": 0,
+            "offers": 1,
+            "declines": 1,
+            "events": {},
+            "ambiguous": 0
+          },
+          "gz_bc_yanhang": {
+            "uses": 4,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_bc_yanhang": 4
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_pangde": {
+          "gz_pd_mashu": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          },
+          "gz_qun_menghan": {
+            "uses": 3,
+            "offers": 2,
+            "declines": 0,
+            "events": {
+              "gz_qun_menghan": 3
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_bc_huanghao": {
+          "gz_bc_qinqing": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          },
+          "gz_bc_huisheng": {
+            "uses": 1,
+            "offers": 1,
+            "declines": 0,
+            "events": {
+              "gz_bc_huisheng": 1
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_liushan": {
+          "xiangle": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          },
+          "gz_fangquan": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          }
+        },
+        "gz_shamoke": {
+          "gzjili": {
+            "uses": 2,
+            "offers": 1,
+            "declines": 0,
+            "events": {
+              "gzjili": 2
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_mengda": {
+          "qiuan": {
+            "uses": 1,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "qiuan": 1
+            },
+            "ambiguous": 0
+          },
+          "gz_bc_liangfan": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          }
+        },
+        "gz_bc_liuyuan": {
+          "gz_bc_yueyuan": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          }
+        },
+        "gz_hj_malong": {
+          "gz_hj_fengxie": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          },
+          "gz_hj_zhuixing": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          }
+        },
+        "gz_jiaxu": {
+          "gz_qun_wansha": {
+            "uses": 1,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_qun_wansha": 1
+            },
+            "ambiguous": 0
+          },
+          "luanwu": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          },
+          "gz_weimu": {
+            "uses": 1,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_weimu": 1
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_bc_yufuluo": {
+          "gz_bc_xiaoshi": {
+            "uses": 3,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_bc_xiaoshi": 3
+            },
+            "ambiguous": 0
+          },
+          "gz_bc_lidong": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          }
+        },
+        "gz_hansui": {
+          "gz_mashu": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          },
+          "gz_qun_xiaoni": {
+            "uses": 1,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_qun_xiaoni": 1
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_zhanglu": {
+          "gz_bc_mijiao": {
+            "uses": 2,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_bc_mijiao": 2
+            },
+            "ambiguous": 0
+          },
+          "gz_bc_guian": {
+            "uses": 1,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "gz_bc_guian": 1
+            },
+            "ambiguous": 0
+          }
+        },
+        "gz_huatuo": {
+          "new_chuli": {
+            "uses": 2,
+            "offers": null,
+            "declines": null,
+            "events": {
+              "new_chuli": 2
+            },
+            "ambiguous": 0
+          },
+          "gz_qun_jishi": {
+            "uses": 0,
+            "offers": null,
+            "declines": null,
+            "events": {},
+            "ambiguous": 0
+          }
+        },
+        "gz_yanwen": {
+          "gz_qun_shuangxiong": {
+            "uses": 5,
+            "offers": 2,
+            "declines": 0,
+            "events": {
+              "gz_qun_shuangxiong": 2,
+              "gz_qun_shuangxiong_convert": 3
+            },
+            "ambiguous": 0
+          }
+        }
+      },
+      "callbacks": 507,
+      "omitted": 0,
+      "windows": null
+    }
+  ]
+}

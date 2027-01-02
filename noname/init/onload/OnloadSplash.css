@@ -1,0 +1,85 @@
+
+.academy-badge[data-v-66822f57] {position:absolute;bottom:16px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:6px 9px;color:#34240d;background:#efcf91;border-radius:5px;font: bold clamp(12px, 2vw, 15px) system-ui;z-index:3}
+#splash > div:has(.academy-badge) > .splashtext[data-v-66822f57] {bottom:60px}
+.home-settings[data-v-66822f57],.adjust[data-v-66822f57] {
+  position: absolute;
+  z-index: 3;
+  min-height: 46px;
+  padding: 6px 14px;
+  touch-action: manipulation;
+  color: #fff1ce;
+  background: #191e20ed;
+  border: 1px solid #b59c68;
+  border-radius: 8px;
+  font: 16px/1.3 system-ui, sans-serif;
+  cursor: pointer;
+}
+.home-settings[data-v-66822f57] { top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
+}
+.home-settings[data-v-66822f57]::before { content: "⚙" / ""; margin-right: 5px;
+}
+.adjust[data-v-66822f57] {
+  bottom: 8px;
+  left: 8px;
+  width: calc(100% - 16px);
+  min-height: 52px;
+  padding: 4px 0;
+  font-weight: 600;
+}
+.adjust span[data-v-66822f57] { display: block; white-space: normal; color: #f7f4ed; font: 14px/1.4 system-ui, sans-serif;
+}
+#splash > div[link="guozhan"] > .splashtext[data-v-66822f57] { bottom: 66px;
+}
+@media (max-height: 540px) and (orientation: portrait), (max-height: 375px) and (orientation: landscape) {
+.adjust[data-v-66822f57] { min-height: 46px; bottom: 5px; padding: 2px 0;
+}
+#splash > div[link="guozhan"] > .splashtext[data-v-66822f57] { bottom: 54px;
+}
+}
+@media (max-width: 695px) and (orientation: landscape) {
+.adjust[data-v-66822f57] { width: 100%; left: 0; bottom: 0;
+}
+.adjust span[data-v-66822f57] { font-size: 12px;
+}
+}
+.build-version[data-v-66822f57] {
+  position: fixed;
+  inset-inline-start: max(8px, env(safe-area-inset-left));
+  inset-block-end: max(8px, env(safe-area-inset-bottom));
+  z-index: 2;
+  box-sizing: border-box;
+  max-width: min(24rem, calc(100vw - 16px));
+  padding: 6px 10px;
+  border: 1px solid #ffffff38;
+  border-radius: 8px;
+  background: #192026ee;
+  color: #f7f5ef;
+  font: 12px/1.35 system-ui, sans-serif;
+  text-align: start;
+  white-space: normal;
+}
+.build-version header[data-v-66822f57] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+.build-version a[data-v-66822f57] {
+  color: #f7f5ef;
+  font-family: monospace;
+}
+.build-version-status[data-v-66822f57] {
+  color: #bbdfc9;
+}
+.build-version p[data-v-66822f57] {
+  display: -webkit-box;
+  margin: 3px 0 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+@media (max-height: 720px), (max-width: 359px) {
+.build-version p[data-v-66822f57] { display: none;
+}
+}

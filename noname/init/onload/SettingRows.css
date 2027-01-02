@@ -1,0 +1,11 @@
+
+span[data-v-ed15fd22] { display: flex; align-items: center; gap: 8px;
+}
+input[data-v-ed15fd22] { accent-color: #dcb476; cursor: pointer;
+}
+input[type=checkbox][data-v-ed15fd22] { width: 22px; height: 22px;
+}
+input[type=range][data-v-ed15fd22] { width: min(42vw, 190px); min-height: 36px;
+}
+output[data-v-ed15fd22] { min-width: 1em;
+}

@@ -1,0 +1,150 @@
+schema_version: 1
+cases:
+  - id: PLAY-001
+    title: 贯石斧对求援追加暗将的强命决策，没有充分考虑潜在队友和身份不确定性
+    file: PLAY-001.md
+    source: 真人试玩日志与玩家意见
+    version: V2.3
+    baseline: "7b6911772227bfbf8cd9a568c3f5dee8e8125b5f"
+    group: PLAY-001
+    split: development
+    tags: [Equipment, Identity, Common AI, Resource]
+    diagnosis: [B, D, E, G]
+    priority: P2
+    status: investigating
+    evidence:
+      action: 强，日志记录弃两张杀与两点伤害
+      mechanism: 强，主线静态核对，原局构建未知
+      attribution: 弱，缺态度、血线和可弃牌快照
+    related: []
+    fix_pr: null
+    tests: []
+    retest: null
+    evaluation:
+      regression: []
+      strategy: unscored
+      reason: 仅核过动作和源码，缺少决策时的态度、血线与支付机会成本
+  - id: PLAY-002
+    title: 四人残局中，魏国把乐不思蜀贴给谁
+    file: PLAY-002.md
+    source: 玩家描述，合成座次与公开手牌数对照
+    version: null
+    baseline: "7b6911772227bfbf8cd9a568c3f5dee8e8125b5f"
+    group: PLAY-002
+    split: development
+    tags: [Card, Strategy, Common AI]
+    diagnosis: [D, G]
+    priority: P2
+    status: investigating
+    evidence:
+      action: 合成六局已运行，原局缺出牌前快照
+      mechanism: 目标、实际用牌和判定区已核对
+      attribution: 弱，三牌下家和末位吕布各有压制理由，缺后续收益证据
+    related: []
+    fix_pr: null
+    tests: [tests/guozhan/skills/lebuEndgameAI.test.mjs]
+    retest: 两个入口分别通过 6/6，原局待核
+    evaluation:
+      regression: [合法目标, 实体牌支付或保留, 判定区, 暗牌对照]
+      strategy: unscored
+      reason: 六局属于同一母局，未独立比较选人与保留的后续收益
+
+  - id: PLAY-003
+    title: 张让何时借滔乱明置，如何争取下一次发动
+    file: PLAY-003.md
+    source: 真人观察及张让再次暗置的策略建议
+    version: null
+    baseline: "7b6911772227bfbf8cd9a568c3f5dee8e8125b5f"
+    group: PLAY-003
+    split: development
+    tags: [Skill, Planner, Resource, Information]
+    diagnosis: [B, E]
+    priority: P2
+    status: investigating
+    evidence:
+      action: 原生托管第六回合普通明置张让，仅改一次明置选择后自主用出滔乱。玩家原局待查
+      mechanism: 强，已核对实际收牌、两槽结算和事后合法窗口
+      attribution: 合成明置机会损失较强，多目标取舍和原局归因仍弱
+    related: []
+    fix_pr: null
+    tests: []
+    retest: 刘辩四局跟踪与何进明置对照已运行，既有技能测试通过 3/3
+    evaluation:
+      regression: []
+      strategy: unscored
+      reason: 一组配对已见收益差，缺跨暗牌与多目标对照，限开发观察
+
+  - id: PLAY-004
+    title: 于禁看过五号主将后，要花无懈挡自己的敕令吗
+    file: PLAY-004.md
+    source: 玩家截图、四号单体自保、真人读牌、后置牵制及第四人入伙的反馈
+    version: null
+    baseline: "a0c00a905c4612df022bb2a27e2d0800006a09a1"
+    group: PLAY-004
+    split: development
+    tags: [Card, Strategy, Teamwork, Resource, Information]
+    diagnosis: [D, E, G]
+    priority: P2
+    status: investigating
+    evidence:
+      action: 截图记录看主将及两家用无懈。五号响应窗口已在合成局复现
+      mechanism: 查将与用牌、亮摸与弃装已核。三魏局替七号交无懈后八号抢到第四魏，七号再亮成野
+      attribution: 合成局确定可改变第四席归属，原局身份与真人信号强弱待核
+    related: [PLAY-005]
+    fix_pr: null
+    tests: []
+    retest: 原八条观察加五对席位与势力对照。两条抢位分支实际追加明置，另做暗将替换。历史情报与规则场景 7/7 和 4/4
+    evaluation:
+      regression: []
+      strategy: unscored
+      reason: 同题变体合组，只有合成窗口，尚缺后续集火收益和非亮不可的风险反例
+
+  - id: PLAY-005
+    title: 敕令轮到我，亮哪一将，还是付代价继续藏
+    file: PLAY-005.md
+    source: PLAY-004 后续真人策略分享与受牌人合成分支
+    version: null
+    baseline: "ef56e71595a2b49bb8d3844c5e4ab7da87a7c809"
+    group: PLAY-004
+    split: development
+    tags: [Common AI, Strategy, Identity, Card, Resource, Information]
+    diagnosis: [D, E, G]
+    priority: P2
+    status: investigating
+    evidence:
+      action: 强，合成七号在六号不同选择后分别弃赤兔保暗或亮魏延摸牌。原图未记录五号自行选择
+      mechanism: 强，逐席实测并核对敕令替代成本与公共明置评分
+      attribution: 弱，未比较下一轮协作、受击与保留装备的收益
+    related: [PLAY-004, PLAY-003]
+    fix_pr: null
+    tests: []
+    retest: 旧构建 a0c00a905c 临时探针 23 次，含复跑与受控路径，无修复复验
+    evaluation:
+      regression: []
+      strategy: candidate
+      reason: 明置时机、选将和保暗成本可配对，缺多组后续收益和独立复核。僵局试探仅作观察
+
+  - id: PLAY-006
+    title: 一血徐荣铁索两魏后打丁奉，前后两步如何选人
+    file: PLAY-006.md
+    source: 真人事后截图、玩家回忆和六席合成对照
+    version: null
+    baseline: "d69a509b2103f05610edebe3ca405d601f79e46f"
+    group: PLAY-006
+    split: development
+    tags: [Common AI, Planner, Strategy, Card, Skill]
+    diagnosis: [D, E, G]
+    priority: P2
+    status: needs_evidence
+    evidence:
+      action: 玩家陈述连两魏后攻击丁奉，截图为徐荣阵亡之后
+      mechanism: 较强，已核对攻击距离、传导、剽戮及临时合成结算
+      attribution: 弱，原局攻击牌、合法目标和行动窗口未知
+    related: [PLAY-001]
+    fix_pr: null
+    tests: []
+    retest: 合成局能打魏时选择魏，改变铁索组合可改变阵亡数，原局待核
+    evaluation:
+      regression: []
+      strategy: unscored
+      reason: 原局缺出牌前信息，合成局尚未比较后续局势和生存收益

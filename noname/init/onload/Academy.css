@@ -1,0 +1,222 @@
+
+.academy[data-v-3739aab3] {
+	width: min(840px, 94vw);
+	height: min(680px, 92dvh);
+	overflow: hidden;
+	padding: 0;
+	margin: auto;
+	background: #152529;
+	color: #f6efdb;
+	border: 1px solid #b39a65;
+	border-radius: 14px;
+	font: 18px/1.55 system-ui;
+	text-align: left;
+}
+.academy[open][data-v-3739aab3] {
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr);
+}
+.academy[data-v-3739aab3]::backdrop {
+	background: #050f12c9;
+}
+header[data-v-3739aab3],
+footer[data-v-3739aab3] {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	justify-content: space-between;
+	padding: 8px 14px;
+}
+header[data-v-3739aab3] {
+	border-bottom: 1px solid #ba985755;
+}
+strong[data-v-3739aab3] {
+	margin: 0;
+}
+strong[data-v-3739aab3],
+h2[data-v-3739aab3] {
+	color: #f7d598;
+	font: bold 1.45em serif;
+	letter-spacing: 0.1em;
+}
+main[data-v-3739aab3] {
+	display: grid;
+	grid-template-columns: minmax(185px, 32%) minmax(0, 1fr);
+	grid-template-rows: minmax(0, 1fr);
+}
+nav[data-v-3739aab3],
+section[data-v-3739aab3],
+.lesson article[data-v-3739aab3] {
+	min-width: 0;
+	min-height: 0;
+	overflow: auto;
+	touch-action: pan-y;
+	padding: 12px;
+}
+small[data-v-3739aab3],
+header span[data-v-3739aab3],
+b[data-v-3739aab3] {
+	color: #dbc397;
+}
+small[data-v-3739aab3] {
+	display: block;
+	padding: 6px 10px;
+}
+button[data-v-3739aab3] {
+	background: #ffffff09;
+	border: 1px solid #ffffff26;
+	border-radius: 6px;
+	color: inherit;
+	min-height: 44px;
+	font: inherit;
+	padding: 4px 10px;
+	cursor: pointer;
+}
+nav button[data-v-3739aab3] {
+	display: block;
+	text-align: left;
+	width: 100%;
+	margin-bottom: 4px;
+	border-color: transparent;
+}
+button[data-v-3739aab3]:hover,
+button[aria-pressed="true"][data-v-3739aab3] {
+	background: #345651;
+	border-color: #b99c61;
+}
+@media (min-width: 561px) and (min-height: 630px) and (pointer: fine) {
+nav[data-v-3739aab3] {
+		display: grid;
+		grid-template-rows: auto repeat(4, 1fr) auto repeat(4, 1fr) auto repeat(3, 1fr);
+		gap: 2px;
+		padding: 8px 12px;
+}
+nav small[data-v-3739aab3] {
+		padding: 2px 8px;
+		font-size: 15px;
+}
+nav button[data-v-3739aab3] {
+		margin: 0;
+		min-height: 34px;
+		padding: 1px 9px;
+}
+}
+section[data-v-3739aab3] {
+	--inset: clamp(14px, 3vw, 32px);
+	padding: var(--inset);
+	background: linear-gradient(135deg, #263b3d, #17282d);
+}
+.lesson[data-v-3739aab3] {
+	display: grid;
+	grid-template-rows: minmax(0, 1fr) auto;
+	padding: 0;
+}
+.lesson article[data-v-3739aab3] {
+	padding: var(--inset);
+}
+h2[data-v-3739aab3] {
+	margin: 8px 0 16px;
+}
+h3[data-v-3739aab3] {
+	font-size: 1em;
+	color: #e6cd9e;
+	margin: 22px 0 6px;
+	border-top: 1px solid #ffffff24;
+	padding-top: 16px;
+}
+ol[data-v-3739aab3] {
+	margin: 0;
+	padding-left: 1.6em;
+}
+li[data-v-3739aab3]::marker {
+	color: #debd83;
+}
+section small[data-v-3739aab3] {
+	padding: 0;
+}
+li[data-v-3739aab3] {
+	padding: 4px;
+}
+.preview[data-v-3739aab3] {
+	margin: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.preview img[data-v-3739aab3] {
+	min-width: 0;
+	width: clamp(42px, 6vw, 60px);
+	aspect-ratio: 3/4;
+	object-fit: cover;
+	object-position: 50% 12%;
+	border: 1px solid #8e7953;
+	border-radius: 5px;
+}
+.preview img[data-v-3739aab3]:first-child {
+	outline: 2px solid #f5d595;
+}
+@media (max-height: 480px) {
+.preview img[data-v-3739aab3] {
+		height: 48px;
+		width: 40px;
+}
+section[data-v-3739aab3] {
+		--inset: 12px;
+}
+h2[data-v-3739aab3] {
+		margin: 4px 0 8px;
+		font-size: 1.2em;
+}
+h3[data-v-3739aab3] {
+		margin-top: 10px;
+		padding-top: 8px;
+}
+}
+footer[data-v-3739aab3] {
+	border-top: 1px solid #ba985755;
+	justify-content: flex-end;
+	padding: 10px var(--inset);
+}
+.academy footer .primary[data-v-3739aab3] {
+	padding-inline: 20px;
+	text-shadow: none;
+	-webkit-text-fill-color: currentColor;
+	background: #eac98c;
+	color: #32230f;
+	font-weight: bold;
+}
+.academy footer .primary[data-v-3739aab3]:hover {
+	background: #ffdf9f;
+}
+.academy button[data-v-3739aab3]:focus-visible {
+	outline: 2px solid #ffe3a7;
+	outline-offset: 2px;
+}
+@media (max-width: 560px) {
+footer[data-v-3739aab3] {
+		gap: 4px;
+}
+.academy footer button[data-v-3739aab3],
+	.academy footer .primary[data-v-3739aab3] {
+		padding-inline: 6px;
+}
+.preview img[data-v-3739aab3] {
+		width: 40px;
+}
+.academy[data-v-3739aab3] {
+		font-size: 16px;
+}
+main[data-v-3739aab3] {
+		grid-template-columns: 1fr;
+		grid-template-rows: 32% 68%;
+}
+header[data-v-3739aab3] {
+		padding: 8px 4px;
+}
+strong[data-v-3739aab3] {
+		font-size: 18px;
+}
+nav[data-v-3739aab3] {
+		padding: 4px;
+}
+}

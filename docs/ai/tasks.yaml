@@ -1,0 +1,589 @@
+# 编号只标识任务。depends_on 是直接合并依赖，phase 仅用于排期。
+# 状态为人工快照。启动或交接前核实 main、PR、分支和进行中的线程。
+schema_version: 1
+# 保留初始项目基线。V2.3 状态随 #337 合入生效。phase 5 为 V2.3，phase 6 为 V2.4。
+baseline: "ee66cfcdd3062db3b8fb6e808d6e74db7be3d70c"
+tasks:
+  - id: AI-01
+    title: "智能选将"
+    type: ai
+    phase: 1
+    doc: AI-01-strategy.md
+    depends_on: []
+    migration: entrypoints
+    optional: false
+    status: merged
+    pr: 160
+  - id: AI-01B
+    title: "单将基础评分与增量校准"
+    type: ai
+    phase: 1
+    doc: AI-01B-strategy.md
+    depends_on: []
+    migration: capability
+    optional: false
+    status: merged
+    pr: 167
+  - id: AI-02
+    title: "可复现实验与决策日志"
+    type: evaluation
+    phase: 1
+    doc: AI-02-strategy.md
+    depends_on: []
+    migration: tooling
+    optional: false
+    status: merged
+    pr: 162
+  - id: AI-03
+    title: "决策上下文与公共判断"
+    type: ai
+    phase: 1
+    doc: AI-03-strategy.md
+    depends_on: []
+    migration: pilot
+    optional: false
+    status: merged
+    pr: 161
+  - id: AI-02B
+    title: "基础 Benchmark · 固定场景与 1v1"
+    type: evaluation
+    phase: 1
+    doc: AI-02B-strategy.md
+    depends_on: [AI-02, AI-03]
+    migration: tooling
+    optional: false
+    status: merged
+    pr: 180
+  - id: AI-04
+    title: "组合协同与动态估值"
+    type: ai
+    phase: 1
+    doc: AI-04-strategy.md
+    depends_on: [AI-01, AI-01B, AI-02B]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 186
+  - id: AI-05
+    title: "统领印牌与翼从分配"
+    type: ai
+    phase: 2
+    doc: AI-05-strategy.md
+    depends_on: [AI-04]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 202
+  - id: AI-06
+    title: "暗将身份推断与稳定态度"
+    type: ai
+    phase: 2
+    doc: AI-06-strategy.md
+    depends_on: [AI-02B]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 211
+  - id: AI-02C
+    title: "多人小局 · 目标选择与团队协作"
+    type: evaluation
+    phase: 2
+    doc: AI-02C-strategy.md
+    depends_on: [AI-02B]
+    migration: tooling
+    optional: false
+    status: merged
+    pr: 213
+  - id: AI-02E
+    title: "技能机会与结算试点"
+    type: evaluation
+    phase: 2
+    doc: AI-02E-strategy.md
+    depends_on: [AI-02B]
+    migration: tooling
+    optional: false
+    status: merged
+    pr: 218
+  - id: AI-07
+    title: "势力平衡与集火"
+    type: ai
+    phase: 2
+    doc: AI-07-strategy.md
+    depends_on: [AI-04, AI-06, AI-02C]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 221
+  - id: AI-07B
+    title: "技能局势取舍复核"
+    type: ai
+    phase: 2
+    doc: AI-02E-strategy.md
+    depends_on: [AI-02E, AI-07]
+    migration: capability
+    optional: true
+    status: planned
+    pr: null
+  - id: AI-09
+    title: "已知牌记忆与响应概率"
+    type: ai
+    phase: 3
+    doc: AI-09-strategy.md
+    depends_on: [AI-02B]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 227
+  - id: AI-08
+    title: "主副将明置时机"
+    type: ai
+    phase: 3
+    doc: AI-08-strategy.md
+    depends_on: [AI-07]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 226
+  - id: AI-10
+    title: "有限深度出牌规划"
+    type: ai
+    phase: 3
+    doc: AI-10-strategy.md
+    depends_on: [AI-07, AI-09]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 235
+  - id: AI-02D
+    title: "八人国战 · 配对对照与 Shadow"
+    type: evaluation
+    phase: 3
+    doc: AI-02D-strategy.md
+    depends_on: [AI-07]
+    migration: tooling
+    optional: false
+    status: merged
+    pr: 257
+  - id: AI-12
+    title: "离线调参与发布评估"
+    type: evaluation
+    phase: 4
+    doc: AI-12-strategy.md
+    depends_on: [AI-05, AI-10, AI-02D]
+    migration: tooling
+    optional: false
+    status: merged
+    pr: 279
+  - id: AI-12B
+    title: "无人值守夜间实验"
+    type: evaluation
+    phase: 4
+    doc: AI-12B-nightly.md
+    depends_on: [AI-12]
+    migration: tooling
+    optional: false
+    status: merged
+    pr: 293
+  - id: AI-13
+    title: "可选研究 · 真实局面分叉"
+    type: evaluation
+    phase: 4
+    doc: AI-13-strategy.md
+    depends_on: [AI-02D, AI-10]
+    migration: tooling
+    optional: true
+    status: planned
+    pr: null
+  - id: AI-11
+    title: "性格与难度"
+    type: ai
+    phase: 4
+    doc: AI-11-strategy.md
+    depends_on: [AI-01, AI-07, AI-08]
+    migration: capability
+    optional: true
+    status: planned
+    pr: null
+  - id: AI-12C
+    title: "统一能力成绩单与版本基线"
+    type: evaluation
+    phase: 4
+    doc: AI-12C-scorecard.md
+    depends_on: [AI-02B, AI-02C, AI-02D, AI-12]
+    migration: tooling
+    optional: false
+    status: merged
+    pr: 294
+  - id: AI-12D
+    title: "变体题库与机会评分"
+    type: evaluation
+    phase: 4
+    doc: AI-12D-variants.md
+    depends_on: [AI-12C, AI-02E]
+    migration: tooling
+    optional: false
+    status: merged
+    pr: 295
+  - id: AI-12E
+    title: "参数有效性与实验预算"
+    type: evaluation
+    phase: 4
+    doc: AI-12E-budget.md
+    depends_on: [AI-12C, AI-12]
+    migration: tooling
+    optional: false
+    status: merged
+    pr: 296
+  - id: ARCH-01
+    title: "公共 AI 全量迁移"
+    type: architecture
+    phase: null
+    doc: ARCH-01-migration.md
+    depends_on: [AI-03]
+    migration: migration
+    optional: false
+    status: merged
+    pr: 181
+  - id: ARCH-02
+    title: "重复代码清理与持续检查"
+    type: architecture
+    phase: null
+    doc: ARCH-02-cleanup.md
+    depends_on: [ARCH-01]
+    migration: cleanup
+    optional: false
+    status: merged
+    pr: 261
+  - id: ARCH-02B
+    title: "构建与回归提速"
+    type: architecture
+    phase: null
+    doc: ../test/shared-regression-proposal.md
+    depends_on: []
+    migration: cleanup
+    optional: false
+    status: merged
+    pr: 230
+  # 排期在 AI-12B 之后，夜报仅作审计线索。
+  - id: ARCH-03
+    title: "全局 AI 架构最终审计"
+    type: architecture
+    phase: null
+    doc: ARCH-03-audit.md
+    depends_on: [ARCH-02, AI-05, AI-10]
+    migration: audit
+    optional: false
+    status: planned
+    pr: null
+  - id: SKILL-01
+    title: "全库技能 AI 语义审查"
+    type: evaluation
+    phase: null
+    doc: SKILL-01.md
+    depends_on: [AI-02E, AI-07]
+    migration: audit
+    optional: false
+    status: merged
+    pr: 223
+  - id: SKILL-02
+    title: "按机制分批增强技能 AI"
+    type: ai
+    phase: null
+    doc: SKILL-02.md
+    depends_on: [SKILL-01, AI-08, AI-09]
+    migration: migration
+    optional: false
+    status: merged
+    pr: 273
+  - id: SKILL-03
+    title: "全池技能 AI 复核"
+    type: evaluation
+    phase: null
+    doc: SKILL-03.md
+    depends_on: [SKILL-02, AI-10, AI-02D]
+    migration: audit
+    optional: false
+    status: merged
+    pr: 289
+  - id: SKILL-04
+    title: "逐将与搭档的实战托管增强"
+    type: ai
+    phase: null
+    doc: SKILL-04.md
+    depends_on: [SKILL-03]
+    migration: migration
+    optional: false
+    status: in_progress
+    pr: 302
+  - id: AI-12F
+    title: "V2.2 实验基线与五轮复算"
+    type: evaluation
+    phase: 4
+    doc: AI-14-strategy.md
+    depends_on: [AI-12]
+    migration: tooling
+    optional: false
+    status: merged
+    pr: 309
+  - id: AI-14
+    title: "战场局势评估"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-07, AI-09]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 311
+  - id: AI-14B
+    title: "团队核心与救援取舍（真人队友濒死优先）"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-14, AI-05]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 312
+  - id: AI-15
+    title: "动态制衡与临时合作"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-14B]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 313
+  - id: EVAL-01
+    title: "整套策略按席切换"
+    type: evaluation
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-02D, AI-15]
+    migration: tooling
+    optional: false
+    status: merged
+    pr: 318
+  - id: EVAL-02
+    title: "同版复现与首个分歧诊断"
+    type: evaluation
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [EVAL-01]
+    migration: tooling
+    optional: false
+    status: merged
+    pr: 327
+  - id: LOOP-01
+    title: "限定技回调兼容与历史复算"
+    type: evaluation
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-12F]
+    migration: tooling
+    optional: false
+    status: merged
+    pr: 319
+  # AI-16～19 为汇总里程碑。B 批 PR 同时验收原编号，合入后两行登记同一 PR，无第三个实现 PR。
+  - id: AI-16A
+    title: "当前意图与目标选择"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-15]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 315
+  - id: AI-16B
+    title: "出牌、响应与连续转向"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-16A]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 316
+  - id: AI-16
+    title: "战略意图与切换"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-16B]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 316
+  - id: AI-17A
+    title: "使用、响应与弃牌的保留成本"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-16, AI-10]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 320
+  - id: AI-17B
+    title: "自然跨轮验证与止损"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-17A]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 326
+  - id: AI-17
+    title: "跨回合资源规划"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-17B]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 326
+  - id: AI-18A
+    title: "拆防、连环与酒杀序列"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-17]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 330
+  - id: AI-18B
+    title: "群伤、传导与中途改招"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-18A]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 332
+  - id: AI-18
+    title: "爆发组合与战略牌"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-18B]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 332
+  - id: AI-19A
+    title: "实体牌、印牌与移除成本"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-14B]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 317
+  - id: AI-19B
+    title: "真实支付、翼从与后续救援"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-19A]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 323
+  - id: AI-19
+    title: "不可逆资源与统领印"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-19B]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 323
+  - id: PERF-01
+    title: "100 ms 规划预算与超时回退"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [AI-18, AI-19]
+    migration: capability
+    optional: false
+    status: merged
+    pr: 338
+  - id: PACE-01
+    title: "电脑出牌节奏、中央文字条与自动化极速"
+    type: ai
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: []
+    migration: entrypoints
+    optional: false
+    status: merged
+    pr: 336
+  - id: EVAL-03
+    title: "B2 策略登记与先导复核"
+    type: evaluation
+    phase: 5
+    doc: AI-14-strategy.md
+    depends_on: [EVAL-02, AI-18, AI-19]
+    migration: tooling
+    optional: false
+    status: merged
+    pr: 337
+  # V2.4 先冻结错误判据并复算基线，再扩题、调参、验证候选。
+  - id: QUALITY-01
+    title: "决策错误率基线与势力诊断"
+    type: evaluation
+    phase: 6
+    doc: AI-14-strategy.md
+    depends_on: [AI-12D, EVAL-03, PERF-01, PACE-01]
+    migration: tooling
+    optional: false
+    status: planned
+    pr: null
+  - id: BANK-01
+    title: "多方局势与救援题"
+    type: evaluation
+    phase: 6
+    doc: AI-14-strategy.md
+    depends_on: [AI-16, AI-19, LOOP-01, QUALITY-01]
+    migration: tooling
+    optional: false
+    status: planned
+    pr: null
+  - id: BANK-02
+    title: "组合与不可逆资源题"
+    type: evaluation
+    phase: 6
+    doc: AI-14-strategy.md
+    depends_on: [AI-18, AI-19, LOOP-01, QUALITY-01]
+    migration: tooling
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-12G
+    title: "双牌堆题库与 Loop 3.0"
+    type: evaluation
+    phase: 6
+    doc: AI-14-strategy.md
+    depends_on: [AI-12B, AI-12D, AI-12E, AI-12F, LOOP-01, AI-18, AI-19, BANK-01, BANK-02]
+    migration: tooling
+    optional: false
+    status: planned
+    pr: null
+  - id: AI-12H
+    title: "八人配对验收"
+    type: evaluation
+    phase: 6
+    doc: AI-14-strategy.md
+    depends_on: [AI-12G, EVAL-02, EVAL-03, PERF-01]
+    migration: tooling
+    optional: false
+    status: planned
+    pr: null

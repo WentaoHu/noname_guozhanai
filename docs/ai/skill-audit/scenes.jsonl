@@ -1,0 +1,818 @@
+{"ref":1,"file":"bianAI.test.mjs","index":1,"name":"变包AI 凶算 队友自选重置雄异","bots":"all"}
+{"ref":2,"file":"bianAI.test.mjs","index":2,"name":"变包AI 散谣 唯一桃能完成击杀","bots":"all"}
+{"ref":3,"file":"bianAI.test.mjs","index":3,"name":"变包AI 挽危 不用最后一桃代替暗牌","bots":"all"}
+{"ref":4,"file":"bianAI.test.mjs","index":4,"name":"变包AI 挽危 首次放弃后仍能保护队友","bots":"all"}
+{"ref":5,"file":"bianAI.test.mjs","index":5,"name":"变包AI 挽危 保护残血友军装备","bots":"all"}
+{"ref":6,"file":"bianAI.test.mjs","index":6,"name":"变包AI 调度 转交白银后接收者摸牌","bots":"all"}
+{"ref":7,"file":"bianAI.test.mjs","index":7,"name":"变包AI 挠袭 上限一不能自杀","bots":"all"}
+{"ref":8,"file":"bianAI.test.mjs","index":8,"name":"变包AI 挠袭 拆完没有目标","bots":"all"}
+{"ref":9,"file":"bianAI.test.mjs","index":9,"name":"变包AI 挠袭 无中不能再次选自己","bots":"all"}
+{"ref":10,"file":"bianAI.test.mjs","index":10,"name":"变包AI 挠袭 复制拆第二家","bots":"all"}
+{"ref":11,"file":"bianAI.test.mjs","index":11,"name":"变包AI 竭缘 弃红闪保桃","bots":"all"}
+{"ref":12,"file":"bianAI.test.mjs","index":12,"name":"变包AI 竭缘 只有红装备也能自救","bots":"all"}
+{"ref":13,"file":"bianAI.test.mjs","index":13,"name":"变包AI 竭缘 主动决斗完成击杀","bots":"all"}
+{"ref":14,"file":"bianAI.test.mjs","index":14,"name":"变包AI 心疾 印闪不能移除自救将","bots":"all"}
+{"ref":15,"file":"bianAI.test.mjs","index":15,"name":"变包AI 心疾 交换主副后除奸仍反伤","bots":"all"}
+{"ref":16,"file":"bianAI.test.mjs","index":16,"name":"变包AI 心疾 上限耗尽允许印闪","bots":"all"}
+{"ref":17,"file":"bianAI.test.mjs","index":17,"name":"变包AI 除奸 失去自救不冒险","bots":"all"}
+{"ref":18,"file":"bianAI.test.mjs","index":18,"name":"变包AI 除奸 一血明敌有三张牌但三血一闪能承受","bots":"all"}
+{"ref":19,"file":"bianAI.test.mjs","index":19,"name":"变包AI 除奸 三张牌的一血明敌也不能无防冒死","bots":"all"}
+{"ref":20,"file":"bianAI.test.mjs","index":20,"name":"变包AI 除奸 桃不能替代闪抵挡连杀","bots":"all"}
+{"ref":21,"file":"bianAI.test.mjs","index":21,"name":"变包AI 除奸 三张牌的健康敌人不值得赌","bots":"all"}
+{"ref":22,"file":"bianAI.test.mjs","index":22,"name":"变包AI 除奸 空手明敌仍发动","bots":"all"}
+{"ref":23,"file":"bianAI.test.mjs","index":23,"name":"变包AI 制蛮 致命散谣","bots":"all"}
+{"ref":24,"file":"bianAI.test.mjs","index":24,"name":"变包AI 制蛮 换座换将保留击杀","bots":"all"}
+{"ref":25,"file":"bianAI.test.mjs","index":25,"name":"变包AI 制蛮 友方保留涅槃","bots":"all"}
+{"ref":26,"file":"bianAI.test.mjs","index":26,"name":"变包AI 散谣 非致命保最后一桃","bots":"all"}
+{"ref":27,"file":"bianAI.test.mjs","index":27,"name":"变包AI 散谣 有其他牌时仍发动","bots":"all"}
+{"ref":28,"file":"bianAI.test.mjs","index":28,"name":"变包AI 化形 主动积累魂","bots":"all"}
+{"ref":29,"file":"bianAI.test.mjs","index":29,"name":"变包AI 化形 空池跳过","bots":"all"}
+{"ref":30,"file":"bianAI.test.mjs","index":30,"name":"变包AI 凶算 自伤补牌并重置","bots":"all"}
+{"ref":31,"file":"bianAI.test.mjs","index":31,"name":"变包AI 凶算 双方残血不发动","bots":"all"}
+{"ref":32,"file":"bianAI.test.mjs","index":32,"name":"变包AI 调度 不移走残血友军八卦","bots":"all"}
+{"ref":33,"file":"bianAI.test.mjs","index":33,"name":"变包AI 调度 白银离装回血","bots":"all"}
+{"ref":34,"file":"bianAI.test.mjs","index":34,"name":"变包AI 调度 同人两件仅摸一次","bots":"all"}
+{"ref":35,"file":"bianAI.test.mjs","index":35,"name":"变包AI 焚心 保留心疾","bots":"all"}
+{"ref":36,"file":"bianAI.test.mjs","index":36,"name":"变包AI 智愚 空手不逼友军弃桃","bots":"all"}
+{"ref":37,"file":"bianAI.test.mjs","index":37,"name":"变包AI 智愚 对敌人仍摸牌弃牌","bots":"all"}
+{"ref":38,"file":"bianAI.test.mjs","index":38,"name":"变包AI 奇策 救援压力留桃","bots":"all"}
+{"ref":39,"file":"bianAI.test.mjs","index":39,"name":"变包AI 奇策 没有救援压力可转化","bots":"all"}
+{"ref":40,"file":"bianAI.test.mjs","index":42,"name":"变包AI 印火攻 四花色可复制击杀","bots":"all"}
+{"ref":41,"file":"bianAI.test.mjs","index":43,"name":"变包AI 挽危 替明友承担一次拆牌","bots":"all"}
+{"ref":42,"file":"bianAI.test.mjs","index":44,"name":"变包AI 挽危 本人同回合也只能一次","bots":"all"}
+{"ref":43,"file":"bianAI.test.mjs","index":45,"name":"变包AI 挽危 顺手实际获得替代牌","bots":"all"}
+{"ref":44,"file":"bianAI.test.mjs","index":46,"name":"变包AI 挽危 同势力来拆不触发","bots":"all"}
+{"ref":45,"file":"bianAI.test.mjs","index":47,"name":"变包AI 挽危 直接获得改从卞夫人拿牌","bots":"all"}
+{"ref":46,"file":"bianAI.test.mjs","index":48,"name":"变包AI 挽危 直接弃置由卞夫人承担","bots":"all"}
+{"ref":47,"file":"bianAI.test.mjs","index":49,"name":"变包AI 挽危 队友暗牌改成杀仍保护","bots":"all"}
+{"ref":48,"file":"bianAI.test.mjs","index":50,"name":"变包AI 挽危 不代未明势力角色失牌","bots":"all"}
+{"ref":49,"file":"bianAI.test.mjs","index":51,"name":"变包AI 挽危 跨回合恢复次数","bots":"all"}
+{"ref":50,"file":"bianAI.test.mjs","index":52,"name":"变包AI 调度 同回合不同角色分别摸牌","bots":"all"}
+{"ref":51,"file":"bianAI.test.mjs","index":53,"name":"变包AI 调度 跨回合重置首次装备","bots":"all"}
+{"ref":52,"file":"bianAI.test.mjs","index":54,"name":"变包AI 心疾 关闭统领两杀后仍存活","bots":"all"}
+{"ref":53,"file":"bianAI.test.mjs","index":55,"name":"变包AI 化形 四档颜良文丑不换三档曹操","bots":"all"}
+{"ref":54,"file":"bianAI.test.mjs","index":56,"name":"变包AI 化形 有明显升级时更换弱副将","bots":"all"}
+{"ref":55,"file":"bianAI.test.mjs","index":57,"name":"变包AI 凶算 分壁郭汜同样可重置","bots":"all"}
+{"ref":56,"file":"bingqingShiAI.test.mjs","index":1,"name":"矢包AI 唆令 不因友方暗杀而误伤","bots":true}
+{"ref":57,"file":"bingqingShiAI.test.mjs","index":2,"name":"矢包AI 袭阵 尚能留闪时可同意被拆","bots":"all"}
+{"ref":58,"file":"bingqingShiAI.test.mjs","index":3,"name":"矢包AI 献州 危急时选无法反伤自己的敌人","bots":"all"}
+{"ref":59,"file":"bingqingShiAI.test.mjs","index":4,"name":"矢包AI 法恩 放逐叠置时额外摸一张","bots":true}
+{"ref":60,"file":"bingqingShiAI.test.mjs","index":5,"name":"矢包AI 度断 一血保留龙胆转闪","bots":"all"}
+{"ref":61,"file":"bingqingShiAI.test.mjs","index":6,"name":"矢包AI 度断 无闪可转时摸二","bots":"all"}
+{"ref":62,"file":"bingqingShiAI.test.mjs","index":7,"name":"矢包AI 唆令 藤甲暗牌 sha:club","bots":true}
+{"ref":63,"file":"bingqingShiAI.test.mjs","index":8,"name":"矢包AI 唆令 藤甲暗牌 shan:diamond","bots":true}
+{"ref":64,"file":"bingqingShiAI.test.mjs","index":9,"name":"矢包AI 唆令 不让一血空手队友面对反杀","bots":"all"}
+{"ref":65,"file":"bingqingShiAI.test.mjs","index":10,"name":"矢包AI 唆令 有两黑可打空手敌人","bots":"all"}
+{"ref":66,"file":"bingqingShiAI.test.mjs","index":11,"name":"矢包AI 品第 受伤不送空手敌人牌","bots":"all"}
+{"ref":67,"file":"bingqingShiAI.test.mjs","index":12,"name":"矢包AI 品第 受伤可令敌人弃牌","bots":"all"}
+{"ref":68,"file":"bingqingShiAI.test.mjs","index":13,"name":"矢包AI 品第 可拆唯一明装八卦","bots":"all"}
+{"ref":69,"file":"bingqingShiAI.test.mjs","index":14,"name":"矢包AI 品第 低血保留唯一闪","bots":"all"}
+{"ref":70,"file":"bingqingShiAI.test.mjs","index":15,"name":"矢包AI 醇义 先酒后杀","bots":"all"}
+{"ref":71,"file":"bingqingShiAI.test.mjs","index":16,"name":"矢包AI 醇义 队友无杀不空喝","bots":"all"}
+{"ref":72,"file":"bingqingShiAI.test.mjs","index":17,"name":"矢包AI 醇义 濒死仍能自救","bots":"all"}
+{"ref":73,"file":"bingqingShiAI.test.mjs","index":18,"name":"矢包AI 袭阵 留唯一杀进攻","bots":"all"}
+{"ref":74,"file":"bingqingShiAI.test.mjs","index":19,"name":"矢包AI 袭阵 不白弃桃","bots":"all"}
+{"ref":75,"file":"bingqingShiAI.test.mjs","index":20,"name":"矢包AI 袭阵 两杀可弃一进攻","bots":"all"}
+{"ref":76,"file":"bingqingShiAI.test.mjs","index":21,"name":"矢包AI 袭阵 攻击者已空手时保桃","bots":true}
+{"ref":77,"file":"bingqingShiAI.test.mjs","index":22,"name":"矢包AI 窃听 留友方八卦并摸牌","bots":"all"}
+{"ref":78,"file":"bingqingShiAI.test.mjs","index":23,"name":"矢包AI 窃听 取敌方八卦","bots":"all"}
+{"ref":79,"file":"bingqingShiAI.test.mjs","index":24,"name":"矢包AI 秉壹 杂色不亮牌","bots":"all"}
+{"ref":80,"file":"bingqingShiAI.test.mjs","index":25,"name":"矢包AI 秉壹 同色队友摸牌","bots":"all"}
+{"ref":81,"file":"bingqingShiAI.test.mjs","index":26,"name":"矢包AI 径出 拆后先杀再移出","bots":"all"}
+{"ref":82,"file":"bingqingShiAI.test.mjs","index":27,"name":"矢包AI 献州 选择可攻击敌人的队友","bots":"all"}
+{"ref":83,"file":"bingqingShiAI.test.mjs","index":28,"name":"矢包AI 献州 敌人能反伤时不送两装备","bots":"all"}
+{"ref":84,"file":"bingqingShiAI.test.mjs","index":29,"name":"矢包AI 献州 一血交友方回血","bots":"all"}
+{"ref":85,"file":"bingqingShiAI.test.mjs","index":30,"name":"矢包AI 胆戾 保留重要副将","bots":"all"}
+{"ref":86,"file":"bingqingShiAI.test.mjs","index":31,"name":"矢包AI 胆戾 残血可移除副将回血","bots":"all"}
+{"ref":87,"file":"bingqingShiAI.test.mjs","index":32,"name":"矢包AI 脱先 曹操换回明置张郃","bots":"all"}
+{"ref":88,"file":"bingqingShiAI.test.mjs","index":33,"name":"矢包AI 脱先 张郃暗置时不盲换曹操","bots":"all"}
+{"ref":89,"file":"bingqingShiAI.test.mjs","index":34,"name":"矢包AI 脱先 保留濒死者的明将","bots":"all"}
+{"ref":90,"file":"bingqingShiAI.test.mjs","index":35,"name":"矢包AI 法恩 横置时摸牌","bots":"all"}
+{"ref":91,"file":"bingqingShiAI.test.mjs","index":36,"name":"矢包AI 法恩 解除横置不再摸牌","bots":"all"}
+{"ref":92,"file":"bingqingShiAI.test.mjs","index":37,"name":"矢包AI 法恩 叠置时摸牌","bots":"all"}
+{"ref":93,"file":"bingqingShiAI.test.mjs","index":38,"name":"矢包AI 法恩 平置不再摸牌","bots":"all"}
+{"ref":94,"file":"buchen.test.mjs","index":1,"name":"不臣·上 寄篱每回合防止第二次伤害","bots":false}
+{"ref":95,"file":"buchen.test.mjs","index":2,"name":"不臣·上 寄篱令同一张红杀额外结算","bots":false}
+{"ref":96,"file":"buchen.test.mjs","index":3,"name":"不臣·上 达显每回合首次成为锦囊目标摸一张","bots":false}
+{"ref":97,"file":"buchen.test.mjs","index":4,"name":"不臣·上 向秀弃牌阶段没有装备时跳过空吟","bots":false}
+{"ref":98,"file":"buchen.test.mjs","index":5,"name":"不臣·上 雉盗指定目标后可连续获得两张牌","bots":false}
+{"ref":99,"file":"buchenAI.test.mjs","index":1,"name":"不臣托管 恃力不与友方拼点","bots":true}
+{"ref":100,"file":"buchenAI.test.mjs","index":2,"name":"不臣托管 避乱一件装备使相邻敌人距离为二","bots":true}
+{"ref":101,"file":"buchenAI.test.mjs","index":3,"name":"不臣托管 浪迹被指定前双向加一后还原","bots":true}
+{"ref":102,"file":"buchenAI.test.mjs","index":4,"name":"不臣托管 逐流连续三张非伤害装备失去体力","bots":true}
+{"ref":103,"file":"buchenAI.test.mjs","index":5,"name":"不臣托管 利动首杀被当顺手牵羊使用","bots":true}
+{"ref":104,"file":"buchenAI.test.mjs","index":6,"name":"不臣托管 数荐第三次队友交三牌救苏飞","bots":true}
+{"ref":105,"file":"buchenAI.test.mjs","index":7,"name":"不臣托管 数荐满血苏飞不收三张牌","bots":true}
+{"ref":106,"file":"buchenAI.test.mjs","index":8,"name":"不臣托管 观微同花色让队友摸牌再出牌","bots":true}
+{"ref":107,"file":"buchenAI.test.mjs","index":9,"name":"不臣托管 观微异色给空手队友摸牌","bots":true}
+{"ref":108,"file":"buchenAI.test.mjs","index":10,"name":"不臣托管 观微不资敌","bots":true}
+{"ref":109,"file":"buchenAI.test.mjs","index":11,"name":"不臣托管 观微保留桃","bots":true}
+{"ref":110,"file":"buchenAI.test.mjs","index":12,"name":"不臣托管 数荐给当前回合队友补牌","bots":true}
+{"ref":111,"file":"buchenAI.test.mjs","index":13,"name":"不臣托管 数荐不帮敌人过牌","bots":true}
+{"ref":112,"file":"buchenAI.test.mjs","index":14,"name":"不臣托管 数荐不弃桃过牌","bots":true}
+{"ref":113,"file":"buchenAI.test.mjs","index":15,"name":"不臣托管 烈节以红色废牌换牌","bots":true}
+{"ref":114,"file":"buchenAI.test.mjs","index":16,"name":"不臣托管 烈节伤害来源宁弃低价牌也不让敌人多摸","bots":true}
+{"ref":115,"file":"buchenAI.test.mjs","index":17,"name":"不臣托管 烈节友方来源让卫兹多摸","bots":true}
+{"ref":116,"file":"buchenAI.test.mjs","index":18,"name":"不臣托管 烈节保留桃","bots":true}
+{"ref":117,"file":"buchenAI.test.mjs","index":19,"name":"不臣托管 袭射对残血敌人出杀","bots":true}
+{"ref":118,"file":"buchenAI.test.mjs","index":20,"name":"不臣托管 袭射没有装备不发动","bots":true}
+{"ref":119,"file":"buchenAI.test.mjs","index":21,"name":"不臣托管 袭射保留装备不杀队友","bots":true}
+{"ref":120,"file":"buchenAI.test.mjs","index":22,"name":"不臣托管 恃力由敌方大点数发起","bots":true}
+{"ref":121,"file":"buchenAI.test.mjs","index":23,"name":"不臣托管 恃力有大点桃也保留","bots":true}
+{"ref":122,"file":"buchenAI.test.mjs","index":24,"name":"不臣托管 恃力小点不送牌","bots":true}
+{"ref":123,"file":"buchenAI.test.mjs","index":25,"name":"不臣托管 雁行没有队列时保留原牌","bots":true}
+{"ref":124,"file":"buchenAI.test.mjs","index":26,"name":"不臣托管 雁行队友转交并补牌","bots":true}
+{"ref":125,"file":"buchenAI.test.mjs","index":27,"name":"不臣托管 雁行保留濒危时最后一闪","bots":true}
+{"ref":126,"file":"buchenAI.test.mjs","index":28,"name":"不臣托管 众矢重置同势力并增伤","bots":true}
+{"ref":127,"file":"buchenAI.test.mjs","index":29,"name":"不臣托管 众矢独自横置也增伤","bots":true}
+{"ref":128,"file":"buchenAI.test.mjs","index":30,"name":"不臣托管 异变两点火伤不足","bots":true}
+{"ref":129,"file":"buchenAI.test.mjs","index":31,"name":"不臣托管 异变三点火伤后攻击敌人","bots":true}
+{"ref":130,"file":"buchenAI.test.mjs","index":32,"name":"不臣托管 异变不攻击队友","bots":true}
+{"ref":131,"file":"buchenCost.test.mjs","index":1,"name":"不臣按钮 纵玄确认","bots":false}
+{"ref":132,"file":"buchenCost.test.mjs","index":2,"name":"不臣按钮 纵玄取消","bots":false}
+{"ref":133,"file":"buchenCost.test.mjs","index":3,"name":"不臣按钮 流转确认","bots":false}
+{"ref":134,"file":"buchenCost.test.mjs","index":4,"name":"不臣按钮 流转取消","bots":false}
+{"ref":135,"file":"buchenCost.test.mjs","index":5,"name":"不臣按钮 续传确认","bots":false}
+{"ref":136,"file":"buchenCost.test.mjs","index":6,"name":"不臣按钮 续传取消","bots":false}
+{"ref":137,"file":"buchenCost.test.mjs","index":7,"name":"不臣按钮 踵乂确认","bots":false}
+{"ref":138,"file":"buchenCost.test.mjs","index":8,"name":"不臣按钮 踵乂取消","bots":false}
+{"ref":139,"file":"buchenLixia.test.mjs","index":1,"name":"不臣礼下 装备区为空时回合结束仍可摸牌","bots":false}
+{"ref":140,"file":"buchenLixia.test.mjs","index":2,"name":"不臣礼下 量反失去最后体力后中止弃装备","bots":false}
+{"ref":141,"file":"buchenLixia.test.mjs","index":3,"name":"不臣礼下 弃置装备扣体力","bots":false}
+{"ref":142,"file":"buchenLixia.test.mjs","index":4,"name":"不臣礼下 放弃弃置双方摸牌","bots":false}
+{"ref":143,"file":"buchenLixia.test.mjs","index":5,"name":"不臣礼下 拒绝摸牌","bots":false}
+{"ref":144,"file":"buchenLixia.test.mjs","index":6,"name":"不臣礼下 弃牌事件无结果不顺延至下一人","bots":false}
+{"ref":145,"file":"buchenLixia.test.mjs","index":7,"name":"不臣礼下 弃装备后的体力流失可致死","bots":false}
+{"ref":146,"file":"buchenShangAI.test.mjs","index":3,"name":"不臣上托管 导运 只对远位单向生效并接杀","bots":"all"}
+{"ref":147,"file":"buchenShangAI.test.mjs","index":4,"name":"不臣上托管 导运 回合结束恢复原距离","bots":"all"}
+{"ref":148,"file":"buchenShangAI.test.mjs","index":5,"name":"不臣上托管 导运 换位近目标免费接杀","bots":"all"}
+{"ref":149,"file":"buchenShangAI.test.mjs","index":6,"name":"不臣上托管 礼下 一血不为拆马送命","bots":"all"}
+{"ref":150,"file":"buchenShangAI.test.mjs","index":7,"name":"不臣上托管 礼下 换将仍保命","bots":"all"}
+{"ref":151,"file":"buchenShangAI.test.mjs","index":8,"name":"不臣上托管 礼下 安全时仍能拆装备","bots":"all"}
+{"ref":152,"file":"buchenShangAI.test.mjs","index":9,"name":"不臣上托管 诛害 一血弃杀出闪","bots":"all"}
+{"ref":153,"file":"buchenShangAI.test.mjs","index":10,"name":"不臣上托管 诛害 双闪可以完成两步防御","bots":"all"}
+{"ref":154,"file":"buchenShangAI.test.mjs","index":11,"name":"不臣上托管 诛害 单闪无法完成防御时保留","bots":"all"}
+{"ref":155,"file":"buchenShangAI.test.mjs","index":12,"name":"不臣上托管 扶霄 受令者拒绝致死军令三 800","bots":"all"}
+{"ref":156,"file":"buchenShangAI.test.mjs","index":13,"name":"不臣上托管 扶霄 受令者拒绝致死军令三 803","bots":"all"}
+{"ref":157,"file":"buchenShangAI.test.mjs","index":14,"name":"不臣上托管 扶霄 换将后拒令并让董昭队友补一张","bots":"all"}
+{"ref":158,"file":"buchenShangAI.test.mjs","index":15,"name":"不臣上托管 锋势 自己用杀拆马斩杀","bots":"all"}
+{"ref":159,"file":"buchenShangAI.test.mjs","index":16,"name":"不臣上托管 锋势 换将仍能斩杀","bots":"all"}
+{"ref":160,"file":"buchenShangAI.test.mjs","index":17,"name":"不臣上托管 锋势 敌人用杀时仍由敌人决定","bots":"all"}
+{"ref":161,"file":"buchenShangAI.test.mjs","index":18,"name":"不臣上托管 浮海 左右皆敌不送甲","bots":"all"}
+{"ref":162,"file":"buchenShangAI.test.mjs","index":19,"name":"不臣上托管 浮海 移相邻敌方的弩给自己","bots":"all"}
+{"ref":163,"file":"buchenShangAI.test.mjs","index":20,"name":"不臣上托管 问计 一血不拿唯一桃换马","bots":"all"}
+{"ref":164,"file":"buchenShangAI.test.mjs","index":21,"name":"不臣上托管 问计 空手仍能索牌回血","bots":"all"}
+{"ref":165,"file":"buchenShangAI.test.mjs","index":22,"name":"不臣上托管 导运 不弃唯一桃打远位","bots":"all"}
+{"ref":166,"file":"buchenShangAI.test.mjs","index":23,"name":"不臣上托管 导运 换座仍优先免费目标","bots":"all"}
+{"ref":167,"file":"buchenShangAI.test.mjs","index":24,"name":"不臣上托管 易械 先置闪电仍保留桃","bots":"all"}
+{"ref":168,"file":"buchenShangAI.test.mjs","index":25,"name":"不臣上托管 易械 反序取甲仍交闪电","bots":"all"}
+{"ref":169,"file":"buchenShangAI.test.mjs","index":26,"name":"不臣上托管 义叱 已知同色必输保八卦","bots":"all"}
+{"ref":170,"file":"buchenShangAI.test.mjs","index":27,"name":"不臣上托管 义叱 大点仍拼","bots":"all"}
+{"ref":171,"file":"buchenShangAI.test.mjs","index":28,"name":"不臣上托管 米教 一张低值牌换队友一血","bots":"all"}
+{"ref":172,"file":"buchenShangAI.test.mjs","index":29,"name":"不臣上托管 米教 敌人摸一张换雷伤","bots":"all"}
+{"ref":173,"file":"buchenShangAI.test.mjs","index":30,"name":"不臣上托管 米教 摸两张换普通一点伤害不主动资敌","bots":"all"}
+{"ref":174,"file":"buchenShangAI.test.mjs","index":31,"name":"不臣上托管 米教 保护队友已展示的唯一桃","bots":"all"}
+{"ref":175,"file":"buchenShangAI.test.mjs","index":32,"name":"不臣上托管 米教 仍给友方补牌不雷击","bots":"all"}
+{"ref":176,"file":"buchenShangAI.test.mjs","index":33,"name":"不臣上托管 直言 孙皓以残蚀替换摸牌后不展示也不回复","bots":"all"}
+{"ref":177,"file":"buchenShangAI.test.mjs","index":34,"name":"不臣上托管 直言 已知八卦优先救一血队友","bots":"all"}
+{"ref":178,"file":"buchenShangAI.test.mjs","index":35,"name":"不臣上托管 直言 纵玄牌已被摸走不再推断牌顶","bots":"all"}
+{"ref":179,"file":"buchenShangAI.test.mjs","index":36,"name":"不臣上托管 直言 自己一血仍能自救","bots":"all"}
+{"ref":180,"file":"buchenShangAI.test.mjs","index":37,"name":"不臣上托管 兴武 一血不盲交桃闪","bots":"all"}
+{"ref":181,"file":"buchenShangAI.test.mjs","index":38,"name":"不臣上托管 兴武 不偷看队友手中的杀","bots":"all"}
+{"ref":182,"file":"buchenShangAI.test.mjs","index":39,"name":"不臣上托管 兴武 可交杀时仍发动并回补","bots":"all"}
+{"ref":183,"file":"buchenXia.test.mjs","index":1,"name":"BCX 不臣·下 恃才单点伤害摸两张","bots":false}
+{"ref":184,"file":"buchenXia.test.mjs","index":2,"name":"BCX 不臣·下 恃才多点伤害弃全部手牌","bots":false}
+{"ref":185,"file":"buchenXia.test.mjs","index":3,"name":"BCX 不臣·下 公清保留伤害","bots":false}
+{"ref":186,"file":"buchenXia.test.mjs","index":4,"name":"BCX 不臣·下 忠绝未横置不防伤","bots":false}
+{"ref":187,"file":"buchenXia.test.mjs","index":5,"name":"BCX 不臣·下 祸埋取消杀","bots":false}
+{"ref":188,"file":"buchenXia.test.mjs","index":6,"name":"BCX 不臣·下 彰定摸牌阶段增加三张","bots":false}
+{"ref":189,"file":"buchenXia.test.mjs","index":7,"name":"BCX 不臣·下 袭射弃装备后无响应","bots":false}
+{"ref":190,"file":"buchenXia.test.mjs","index":8,"name":"BCX 不臣·下 血路红色基本牌补牌","bots":false}
+{"ref":191,"file":"buchenXia.test.mjs","index":9,"name":"BCX 不臣·下 公清保留屏江横置但无视防伤","bots":false}
+{"ref":192,"file":"buchenXia.test.mjs","index":10,"name":"BCX 不臣·下 血路黑色基本牌不补牌","bots":false}
+{"ref":193,"file":"buchenXiaAI.test.mjs","index":1,"name":"BCXAI 拒役不替敌人挡决斗甲","bots":"all"}
+{"ref":194,"file":"buchenXiaAI.test.mjs","index":2,"name":"BCXAI 拒役救友反杀应绶摸牌甲","bots":"all"}
+{"ref":195,"file":"buchenXiaAI.test.mjs","index":3,"name":"BCXAI 急陷一血不杀队友甲","bots":"all"}
+{"ref":196,"file":"buchenXiaAI.test.mjs","index":4,"name":"BCXAI 犷骜不追加一血友方甲","bots":"all"}
+{"ref":197,"file":"buchenXiaAI.test.mjs","index":5,"name":"BCXAI 矜才决斗不追加队友甲","bots":"all"}
+{"ref":198,"file":"buchenXiaAI.test.mjs","index":6,"name":"BCXAI 矜才无中保留队友桃闪并摸二甲","bots":"all"}
+{"ref":199,"file":"buchenXiaAI.test.mjs","index":7,"name":"BCXAI 袭射不弃三装备打藤甲甲","bots":"all"}
+{"ref":200,"file":"buchenXiaAI.test.mjs","index":8,"name":"BCXAI 袭射无甲首杀击杀甲","bots":"all"}
+{"ref":201,"file":"buchenXiaAI.test.mjs","index":9,"name":"BCXAI 拒役不替敌人挡决斗乙","bots":"all"}
+{"ref":202,"file":"buchenXiaAI.test.mjs","index":10,"name":"BCXAI 拒役救友反杀应绶摸牌乙","bots":"all"}
+{"ref":203,"file":"buchenXiaAI.test.mjs","index":11,"name":"BCXAI 急陷一血不杀队友乙","bots":"all"}
+{"ref":204,"file":"buchenXiaAI.test.mjs","index":12,"name":"BCXAI 犷骜不追加一血友方乙","bots":"all"}
+{"ref":205,"file":"buchenXiaAI.test.mjs","index":13,"name":"BCXAI 矜才决斗不追加队友乙","bots":"all"}
+{"ref":206,"file":"buchenXiaAI.test.mjs","index":14,"name":"BCXAI 矜才无中保留队友桃闪并摸二乙","bots":"all"}
+{"ref":207,"file":"buchenXiaAI.test.mjs","index":15,"name":"BCXAI 袭射不弃三装备打藤甲乙","bots":"all"}
+{"ref":208,"file":"buchenXiaAI.test.mjs","index":16,"name":"BCXAI 袭射无甲首杀击杀乙","bots":"all"}
+{"ref":209,"file":"buchenXiaAI.test.mjs","index":17,"name":"BCXAI 踵乂无救放弃","bots":"all"}
+{"ref":210,"file":"buchenXiaAI.test.mjs","index":18,"name":"BCXAI 踵乂自救后仍有素材","bots":"all"}
+{"ref":211,"file":"buchenXiaAI.test.mjs","index":19,"name":"BCXAI 犷骜他人不追加文钦","bots":"all"}
+{"ref":212,"file":"buchenXiaAI.test.mjs","index":20,"name":"BCXAI 犷骜偶数摸牌免伤","bots":"all"}
+{"ref":213,"file":"buchenXiaAI.test.mjs","index":21,"name":"BCXAI 忿傲保桃自救","bots":"all"}
+{"ref":214,"file":"buchenXiaAI.test.mjs","index":22,"name":"BCXAI 忿傲转低值牌摸桃","bots":"all"}
+{"ref":215,"file":"buchenXiaAI.test.mjs","index":23,"name":"BCXAI 矜才反制只取消追加者","bots":true}
+{"ref":216,"file":"buchenXiaAI.test.mjs","index":24,"name":"BCXAI 血路拆敌甲","bots":"all"}
+{"ref":217,"file":"buchenXiaAI.test.mjs","index":25,"name":"BCXAI 血路换座拆敌甲","bots":"all"}
+{"ref":218,"file":"buchenXiaAI.test.mjs","index":26,"name":"BCXAI 血路先杀再拆","bots":"all"}
+{"ref":219,"file":"buchenXiaAI.test.mjs","index":27,"name":"BCXAI 血路弃红闪补杀","bots":"all"}
+{"ref":220,"file":"buchenXiaAI.test.mjs","index":28,"name":"BCXAI 流转不向敌方分牌","bots":"all"}
+{"ref":221,"file":"buchenXiaAI.test.mjs","index":29,"name":"BCXAI 流转收两币分给队友","bots":"all"}
+{"ref":222,"file":"buchenXiaAI.test.mjs","index":30,"name":"BCXAI 秉节执行军令二自保","bots":"all"}
+{"ref":223,"file":"buchenXiaAI.test.mjs","index":31,"name":"BCXAI 续传拒敌","bots":"all"}
+{"ref":224,"file":"buchenXiaAI.test.mjs","index":32,"name":"BCXAI 续传助友","bots":"all"}
+{"ref":225,"file":"buchenXiaAI.test.mjs","index":33,"name":"BCXAI 勘镇保两桃","bots":"all"}
+{"ref":226,"file":"buchenXiaAI.test.mjs","index":34,"name":"BCXAI 勘镇少牌有收益","bots":"all"}
+{"ref":227,"file":"buchenXiaAI.test.mjs","index":35,"name":"BCXAI 豹烈拆弩","bots":"all"}
+{"ref":228,"file":"buchenXiaAI.test.mjs","index":36,"name":"BCXAI 豹烈换座拆弩","bots":"all"}
+{"ref":229,"file":"buchenXiaAI.test.mjs","index":37,"name":"BCXAI 黩武避开涅槃802","bots":"all"}
+{"ref":230,"file":"buchenXiaAI.test.mjs","index":38,"name":"BCXAI 黩武涅槃换座802","bots":"all"}
+{"ref":231,"file":"buchenXiaAI.test.mjs","index":39,"name":"BCXAI 黩武无自救照常击杀802","bots":"all"}
+{"ref":232,"file":"buchenXiaAI.test.mjs","index":40,"name":"BCXAI 黩武避开涅槃804","bots":"all"}
+{"ref":233,"file":"buchenXiaAI.test.mjs","index":41,"name":"BCXAI 黩武涅槃换座804","bots":"all"}
+{"ref":234,"file":"buchenXiaAI.test.mjs","index":42,"name":"BCXAI 黩武无自救照常击杀804","bots":"all"}
+{"ref":235,"file":"buchenXiaAI.test.mjs","index":43,"name":"BCXAI 急陷避开藤甲反噬","bots":"all"}
+{"ref":236,"file":"buchenXiaAI.test.mjs","index":44,"name":"BCXAI 拒役有杀也不救敌","bots":"all"}
+{"ref":237,"file":"buchenXiaAI.test.mjs","index":45,"name":"BCXAI 流转两批五币仍只收一枚","bots":"all"}
+{"ref":238,"file":"buchenXiaAI.test.mjs","index":46,"name":"BCXAI 血路低血保唯一闪","bots":"all"}
+{"ref":239,"file":"buchenXiaAI.test.mjs","index":47,"name":"BCXAI 勘镇不向空手敌人送闪","bots":"all"}
+{"ref":240,"file":"buchenXiaAI.test.mjs","index":48,"name":"BCXAI 黩武二血可承担反噬","bots":"all"}
+{"ref":241,"file":"buchenZhong.test.mjs","index":1,"name":"BCZ 不臣·中 叠浪等体力加伤","bots":false}
+{"ref":242,"file":"buchenZhong.test.mjs","index":2,"name":"BCZ 不臣·中 叠浪不同体力不加伤","bots":false}
+{"ref":243,"file":"buchenZhong.test.mjs","index":3,"name":"BCZ 不臣·中 靖德无暗将不减伤","bots":false}
+{"ref":244,"file":"buchenZhong.test.mjs","index":4,"name":"BCZ 不臣·中 清忠可以选择自己","bots":false}
+{"ref":245,"file":"buchenZhong.test.mjs","index":5,"name":"BCZ 不臣·中 忠勤无疏时不干预伤害","bots":false}
+{"ref":246,"file":"buchenZhong.test.mjs","index":6,"name":"BCZ 不臣·中 逐流连续伤害牌仅回复一次","bots":false}
+{"ref":247,"file":"buchenZhong.test.mjs","index":7,"name":"BCZ 不臣·中 居丧拼点结束取回牌","bots":false}
+{"ref":248,"file":"buchenZhong.test.mjs","index":8,"name":"BCZ 不臣·中 靖德明置来源后减伤","bots":false}
+{"ref":249,"file":"buchenZhong.test.mjs","index":9,"name":"BCZ 不臣·中 荐极保留每势力一张荐并摸差额","bots":false}
+{"ref":250,"file":"buchenZhong.test.mjs","index":10,"name":"BCZ 不臣·中 贿生无用牌记录不防止伤害","bots":false}
+{"ref":251,"file":"buchenZhongAI.test.mjs","index":1,"name":"不臣中复核 逐塞 不追杀一血队友","bots":"all"}
+{"ref":252,"file":"buchenZhongAI.test.mjs","index":2,"name":"不臣中复核 逐塞 唯一邻座是友方时不赌对手交桃","bots":"all"}
+{"ref":253,"file":"buchenZhongAI.test.mjs","index":3,"name":"不臣中复核 逐塞 追击敌人并保住友方","bots":"all"}
+{"ref":254,"file":"buchenZhongAI.test.mjs","index":4,"name":"不臣中复核 逐塞 受伤者借杀敌人并保桃","bots":"all"}
+{"ref":255,"file":"buchenZhongAI.test.mjs","index":5,"name":"不臣中复核 扰袭 放过队友","bots":"all"}
+{"ref":256,"file":"buchenZhongAI.test.mjs","index":6,"name":"不臣中复核 扰袭 击杀敌人","bots":"all"}
+{"ref":257,"file":"buchenZhongAI.test.mjs","index":7,"name":"不臣中复核 诡法 有敌人可雷击时不选队友","bots":"all"}
+{"ref":258,"file":"buchenZhongAI.test.mjs","index":8,"name":"不臣中复核 摄诏 无荐则选敌失血","bots":"all"}
+{"ref":259,"file":"buchenZhongAI.test.mjs","index":9,"name":"不臣中复核 地载 不致死代挡","bots":"all"}
+{"ref":260,"file":"buchenZhongAI.test.mjs","index":10,"name":"不臣中复核 地载 满血代挡","bots":"all"}
+{"ref":261,"file":"buchenZhongAI.test.mjs","index":11,"name":"不臣中复核 逐流 先出伤害牌回血","bots":"all"}
+{"ref":262,"file":"buchenZhongAI.test.mjs","index":12,"name":"不臣中复核 劫君 不救敌人","bots":"all"}
+{"ref":263,"file":"buchenZhongAI.test.mjs","index":13,"name":"不臣中复核 诫言 不阻止队友击杀","bots":"all"}
+{"ref":264,"file":"buchenZhongAI.test.mjs","index":14,"name":"不臣中复核 居丧 救命拼点保留K","bots":"all"}
+{"ref":265,"file":"buchenZhongAI.test.mjs","index":15,"name":"不臣中复核 寝情 一血队友仅一牌","bots":"all"}
+{"ref":266,"file":"buchenZhongAI.test.mjs","index":16,"name":"不臣中复核 寝情 重铸后保留涅槃","bots":"all"}
+{"ref":267,"file":"buchenZhongAI.test.mjs","index":17,"name":"不臣中复核 督运 末端不送敌桃","bots":"all"}
+{"ref":268,"file":"buchenZhongAI.test.mjs","index":18,"name":"不臣中复核 督运 逆向取敌牌","bots":"all"}
+{"ref":269,"file":"buchenZhongAI.test.mjs","index":19,"name":"不臣中复核 横恣 拆开藤甲屏障才能打到后座低血敌人","bots":"all"}
+{"ref":270,"file":"buchenZhongAI.test.mjs","index":20,"name":"不臣中复核 横恣 等血也要绕藤甲抢击杀","bots":"all"}
+{"ref":271,"file":"buchenZhongAI.test.mjs","index":21,"name":"不臣中复核 横恣 移人后仍隔着防御马就保留前座","bots":"all"}
+{"ref":272,"file":"buchenZhongAI.test.mjs","index":22,"name":"不臣中复核 横恣 前座藤甲挡不住火杀就直接打","bots":"all"}
+{"ref":273,"file":"buchenZhongAI.test.mjs","index":23,"name":"不臣中复核 横恣 等血能直接用杀不移人","bots":"all"}
+{"ref":274,"file":"buchenZhongAI.test.mjs","index":24,"name":"不臣中复核 横恣 后座是队友时不为此移人","bots":"all"}
+{"ref":275,"file":"buchenZhongAI.test.mjs","index":25,"name":"不臣中复核 横恣 没有后续用途","bots":"all"}
+{"ref":276,"file":"buchenZhongAI.test.mjs","index":26,"name":"不臣中复核 维谷 弃杀后仍能闪","bots":"all"}
+{"ref":277,"file":"buchenZhongAI.test.mjs","index":27,"name":"不臣中复核 举义 全明仍保留队友","bots":"all"}
+{"ref":278,"file":"buchenZhongAI.test.mjs","index":28,"name":"不臣中复核 举义 仍有未定势力可以摸牌","bots":"all"}
+{"ref":279,"file":"buchenZhongAI.test.mjs","index":29,"name":"不臣中复核 贿生 致命时仍可交桃保命","bots":"all"}
+{"ref":280,"file":"buchenZhongAI.test.mjs","index":30,"name":"不臣中复核 贿生 满血不送桃","bots":"all"}
+{"ref":281,"file":"buchenZhongAI.test.mjs","index":31,"name":"不臣中复核 贿生 交杀留桃","bots":"all"}
+{"ref":282,"file":"buchenZhongAI.test.mjs","index":32,"name":"不臣中复核 兴筑 低血保甲","bots":"all"}
+{"ref":283,"file":"buchenZhongAI.test.mjs","index":33,"name":"不臣中复核 兴筑 枭姬联动","bots":"all"}
+{"ref":284,"file":"buchenZhongAI.test.mjs","index":34,"name":"不臣中复核 许名 走上家避开两敌","bots":"all"}
+{"ref":285,"file":"buchenZhongAI.test.mjs","index":35,"name":"不臣中复核 归信 放行队友远交","bots":"all"}
+{"ref":286,"file":"buchenZhongAI.test.mjs","index":36,"name":"不臣中复核 归信 取消敌人远交","bots":"all"}
+{"ref":287,"file":"buchenZhongAI.test.mjs","index":37,"name":"不臣中复核 劫君 首张锦囊不取消下次暗置","bots":"all"}
+{"ref":288,"file":"buchenZhongAI.test.mjs","index":38,"name":"不臣中复核 劫君 再次成为锦囊目标则保持明置","bots":"all"}
+{"ref":289,"file":"buchenZhongAI.test.mjs","index":39,"name":"不臣中复核 众矢 独自横置也加伤","bots":"all"}
+{"ref":290,"file":"buchenZhongAI.test.mjs","index":40,"name":"不臣中复核 众矢 未横置不加伤","bots":"all"}
+{"ref":291,"file":"buchenZhongAI.test.mjs","index":41,"name":"不臣中复核 众矢 未横置时不解除队友铁索","bots":"all"}
+{"ref":292,"file":"buchenZhongAI.test.mjs","index":42,"name":"不臣中复核 众矢 队友先解链免于传导","bots":"all"}
+{"ref":293,"file":"buchenZhongAI.test.mjs","index":43,"name":"不臣中复核 众矢 他人传来的火伤不加伤","bots":"all"}
+{"ref":294,"file":"buchenZhongAI.test.mjs","index":44,"name":"不臣中复核 谏疏 交换其他槽位不带走疏","bots":"all"}
+{"ref":295,"file":"buchenZhongAI.test.mjs","index":45,"name":"不臣中复核 谏疏 拒换高价值武将时疏随变更弃置","bots":"all"}
+{"ref":296,"file":"buchenZhongAI.test.mjs","index":46,"name":"不臣中复核 谏疏 留低价值牌并随将转移","bots":"all"}
+{"ref":297,"file":"buchenZhongAI.test.mjs","index":47,"name":"不臣中复核 谏疏 换将后忠勤实际救命","bots":"all"}
+{"ref":298,"file":"buchenZhongAI.test.mjs","index":48,"name":"不臣中复核 谏疏 魏身份队友也能获得忠勤","bots":"all"}
+{"ref":299,"file":"buchenZhongAI.test.mjs","index":49,"name":"不臣中复核 谏疏 两次换将疏归同席","bots":"all"}
+{"ref":300,"file":"faAI.test.mjs","index":1,"name":"发AI 伤怜 保留唯一桃","bots":"all"}
+{"ref":301,"file":"faAI.test.mjs","index":2,"name":"发AI 近宠 不把队友的胜局换掉","bots":"all"}
+{"ref":302,"file":"faAI.test.mjs","index":3,"name":"发AI 近宠 不为再拿高点换掉队友胜局","bots":"all"}
+{"ref":303,"file":"faAI.test.mjs","index":4,"name":"发AI 伤怜 明牌选人","bots":"all"}
+{"ref":304,"file":"faAI.test.mjs","index":5,"name":"发AI 伤怜 明牌选人换座","bots":"all"}
+{"ref":305,"file":"faAI.test.mjs","index":6,"name":"发AI 兴宫 敌人公开火杀时避免同亡","bots":"all"}
+{"ref":306,"file":"faAI.test.mjs","index":7,"name":"发AI 兴宫 安全时横置补牌","bots":"all"}
+{"ref":307,"file":"faAI.test.mjs","index":8,"name":"发AI 兴宫 重置自己","bots":"all"}
+{"ref":308,"file":"faAI.test.mjs","index":9,"name":"发AI 恢廓 满体力取消","bots":"all"}
+{"ref":309,"file":"faAI.test.mjs","index":10,"name":"发AI 恢廓 队友手牌少","bots":"all"}
+{"ref":310,"file":"faAI.test.mjs","index":11,"name":"发AI 恢廓 队友缺血","bots":"all"}
+{"ref":311,"file":"faAI.test.mjs","index":12,"name":"发AI 陷嗣 用逆取胜 空手","bots":"all"}
+{"ref":312,"file":"faAI.test.mjs","index":13,"name":"发AI 陷嗣 用逆取胜 shan:club:3","bots":"all"}
+{"ref":313,"file":"faAI.test.mjs","index":14,"name":"发AI 陷嗣 用逆取胜 sha:club:7","bots":"all"}
+{"ref":314,"file":"faAI.test.mjs","index":15,"name":"发AI 陷嗣 用逆取胜 tao:heart:5","bots":"all"}
+{"ref":315,"file":"faAI.test.mjs","index":16,"name":"发AI 陷嗣 准备阶段不凑公开同色","bots":"all"}
+{"ref":316,"file":"faAI.test.mjs","index":17,"name":"发AI 陷嗣 异色装备两张都拿","bots":"all"}
+{"ref":317,"file":"faAI.test.mjs","index":18,"name":"发AI 陷嗣 不给残血敌人拆白银回血","bots":"all"}
+{"ref":318,"file":"faAI.test.mjs","index":19,"name":"发AI 陷嗣 暗牌换色shan:club:3","bots":"all"}
+{"ref":319,"file":"faAI.test.mjs","index":20,"name":"发AI 陷嗣 暗牌换色shan:heart:11","bots":"all"}
+{"ref":320,"file":"faAI.test.mjs","index":21,"name":"发AI 残蚀 不提前用掉空手替换","bots":"all"}
+{"ref":321,"file":"faAI.test.mjs","index":22,"name":"发AI 残蚀 下次能拿两张","bots":"all"}
+{"ref":322,"file":"faAI.test.mjs","index":23,"name":"发AI 残蚀 放弃一张取得两件装备","bots":"all"}
+{"ref":323,"file":"faAI.test.mjs","index":24,"name":"发AI 残蚀 给队友补闪","bots":"all"}
+{"ref":324,"file":"faAI.test.mjs","index":25,"name":"发AI 残蚀 队友不取核心装备","bots":"all"}
+{"ref":325,"file":"faAI.test.mjs","index":26,"name":"发AI 残蚀 敌人判定牌留在场上","bots":"all"}
+{"ref":326,"file":"faAI.test.mjs","index":27,"name":"发AI 残蚀 给队友解判定","bots":"all"}
+{"ref":327,"file":"faAI.test.mjs","index":28,"name":"发AI 残蚀 六张摸牌不换两张","bots":"all"}
+{"ref":328,"file":"faAI.test.mjs","index":29,"name":"发AI 残蚀 优先拆玉玺八卦换座","bots":"all"}
+{"ref":329,"file":"faAI.test.mjs","index":30,"name":"发AI 残蚀 优先拆玉玺八卦","bots":"all"}
+{"ref":330,"file":"faAI.test.mjs","index":31,"name":"发AI 内伐 保留唯一能打的杀","bots":"all"}
+{"ref":331,"file":"faAI.test.mjs","index":32,"name":"发AI 内伐 混合锦囊手牌保留出牌自由","bots":"all"}
+{"ref":332,"file":"faAI.test.mjs","index":33,"name":"发AI 内伐 弃闪后连续出杀","bots":"all"}
+{"ref":333,"file":"faAI.test.mjs","index":34,"name":"发AI 内伐 低血保桃 chitu:heart","bots":"all"}
+{"ref":334,"file":"faAI.test.mjs","index":35,"name":"发AI 内伐 低血保桃 zhuge:club","bots":"all"}
+{"ref":335,"file":"faAI.test.mjs","index":36,"name":"发AI 内伐 低血保桃 wuxie:club:2","bots":"all"}
+{"ref":336,"file":"faAI.test.mjs","index":37,"name":"发AI 内伐 低血保桃 shunshou:spade","bots":"all"}
+{"ref":337,"file":"faAI.test.mjs","index":38,"name":"发AI 伤怜 换随机种子仍为残血队友留桃","bots":"all"}
+{"ref":338,"file":"faAI.test.mjs","index":39,"name":"发AI 近宠 交换能令队友反胜","bots":"all"}
+{"ref":339,"file":"faAI.test.mjs","index":40,"name":"发AI 恢廓 满体力天妒可获得判定牌","bots":"all"}
+{"ref":340,"file":"faAI.test.mjs","index":41,"name":"发AI 兴宫 残血队友独立拒绝横置","bots":"all"}
+{"ref":341,"file":"faAI.test.mjs","index":42,"name":"发AI 兴宫 已横置队友受属性杀时防连环","bots":"all"}
+{"ref":342,"file":"faAI.test.mjs","index":43,"name":"发AI 陷嗣 暗手牌换色仍只取一张","bots":"all"}
+{"ref":343,"file":"faAI.test.mjs","index":44,"name":"发AI 陷嗣 一张旧逆后避开同色","bots":"all"}
+{"ref":344,"file":"faAI.test.mjs","index":45,"name":"发AI 陷嗣 先取一张后挑异色装备","bots":"all"}
+{"ref":345,"file":"faAI.test.mjs","index":46,"name":"发AI 陷嗣 首牌取红则改拿黑色装备","bots":"all"}
+{"ref":346,"file":"faAI.test.mjs","index":47,"name":"发AI 陷嗣 友军刘封不出杀","bots":"all"}
+{"ref":347,"file":"faAI.test.mjs","index":48,"name":"发AI 陷嗣 优先用逆保留手牌杀","bots":"all"}
+{"ref":348,"file":"faAI.test.mjs","index":49,"name":"发AI 陷嗣 异色逆不可用","bots":"all"}
+{"ref":349,"file":"faAI.test.mjs","index":50,"name":"发AI 残蚀 延时锦囊和装备权衡","bots":"all"}
+{"ref":350,"file":"faAI.test.mjs","index":51,"name":"发AI 残蚀 不替敌人白银回血","bots":"all"}
+{"ref":351,"file":"faAI.test.mjs","index":52,"name":"发AI 残蚀 帮队友拆判定时不拿关键装备","bots":"all"}
+{"ref":352,"file":"faAI.test.mjs","index":53,"name":"发AI 残蚀 大摸牌保留五张","bots":"all"}
+{"ref":353,"file":"faAI.test.mjs","index":54,"name":"发AI 内伐 连用装备时弃非基本","bots":"all"}
+{"ref":354,"file":"faAI.test.mjs","index":55,"name":"发AI 内伐 摸到闪先吃桃","bots":"all"}
+{"ref":355,"file":"fenbiAI.test.mjs","index":1,"name":"分壁AI 悯泽 一血先吃桃","bots":"all"}
+{"ref":356,"file":"fenbiAI.test.mjs","index":2,"name":"分壁AI 悯泽 有余牌也保留最后的闪","bots":"all"}
+{"ref":357,"file":"fenbiAI.test.mjs","index":3,"name":"分壁AI 悯泽 先照顾空手残友","bots":"all"}
+{"ref":358,"file":"fenbiAI.test.mjs","index":4,"name":"分壁AI 悯泽 先照顾空手残友换座","bots":"all"}
+{"ref":359,"file":"fenbiAI.test.mjs","index":5,"name":"分壁AI 皆兵 仅两色闪挡住致命决斗","bots":"all"}
+{"ref":360,"file":"fenbiAI.test.mjs","index":6,"name":"分壁AI 皆兵 手少时可抵消普通决斗","bots":"all"}
+{"ref":361,"file":"fenbiAI.test.mjs","index":7,"name":"分壁AI 皆兵 两色自救","bots":"all"}
+{"ref":362,"file":"fenbiAI.test.mjs","index":8,"name":"分壁AI 皆兵 保护濒危队友","bots":"all"}
+{"ref":363,"file":"fenbiAI.test.mjs","index":10,"name":"分壁AI 皆兵 暗置的骆俊不能提供响应","bots":"all"}
+{"ref":364,"file":"fenbiAI.test.mjs","index":11,"name":"分壁AI 皆兵 副将明置仍能响应","bots":"all"}
+{"ref":365,"file":"fenbiAI.test.mjs","index":12,"name":"分壁AI 皆兵 同色不能转化","bots":"all"}
+{"ref":366,"file":"fenbiAI.test.mjs","index":13,"name":"分壁AI 皆兵 低价值进攻留四张闪","bots":"all"}
+{"ref":367,"file":"fenbiAI.test.mjs","index":14,"name":"分壁AI 皆兵 一般进攻保留桃闪","bots":"all"}
+{"ref":368,"file":"fenbiAI.test.mjs","index":15,"name":"分壁AI 皆兵 仅两张闪收掉空手残敌","bots":"all"}
+{"ref":369,"file":"fenbiAI.test.mjs","index":16,"name":"分壁AI 皆兵 一血不裸奔打满血敌人","bots":"all"}
+{"ref":370,"file":"fenbiAI.test.mjs","index":17,"name":"分壁AI 说善 优先能从拼点受益的队友","bots":"all"}
+{"ref":371,"file":"fenbiAI.test.mjs","index":18,"name":"分壁AI 说善 双方满血等牌不空拼","bots":"all"}
+{"ref":372,"file":"fenbiAI.test.mjs","index":19,"name":"分壁AI 说善 满血不浪费最后一张闪","bots":"all"}
+{"ref":373,"file":"fenbiAI.test.mjs","index":20,"name":"分壁AI 说善 一张对一张为队友回血","bots":"all"}
+{"ref":374,"file":"fenbiAI.test.mjs","index":21,"name":"分壁AI 说善 用小点为自己回血","bots":"all"}
+{"ref":375,"file":"fenbiAI.test.mjs","index":22,"name":"分壁AI 说善 自己缺牌用小点","bots":"all"}
+{"ref":376,"file":"fenbiAI.test.mjs","index":23,"name":"分壁AI 说善 既有小点又有大点时让一血队友回血","bots":"all"}
+{"ref":377,"file":"fenbiAI.test.mjs","index":24,"name":"分壁AI 说善 队友缺牌用大点","bots":"all"}
+{"ref":378,"file":"fenbiAI.test.mjs","index":25,"name":"分壁AI 说善 平点按发起者未赢","bots":"all"}
+{"ref":379,"file":"fenbiAI.test.mjs","index":26,"name":"分壁AI 雅俊 选择放弃时仍多摸一张","bots":true}
+{"ref":380,"file":"fenbiAI.test.mjs","index":27,"name":"分壁AI 雅俊 一点不拿手牌上限冒险","bots":"all"}
+{"ref":381,"file":"fenbiAI.test.mjs","index":28,"name":"分壁AI 雅俊 无人可拼照常多摸","bots":"all"}
+{"ref":382,"file":"fenbiAI.test.mjs","index":29,"name":"分壁AI 雅俊 有人可拼时一血留桃","bots":"all"}
+{"ref":383,"file":"fenbiAI.test.mjs","index":30,"name":"分壁AI 雅俊 手牌过多向敌人拼点","bots":"all"}
+{"ref":384,"file":"fenbiAI.test.mjs","index":31,"name":"分壁AI 雅俊 有队友时仍选敌人","bots":"all"}
+{"ref":385,"file":"fenbiAI.test.mjs","index":32,"name":"分壁AI 雅俊 高点时留桃","bots":"all"}
+{"ref":386,"file":"fenbiAI.test.mjs","index":33,"name":"分壁AI 雅俊 敌方暗牌变化仍保桃小点","bots":"all"}
+{"ref":387,"file":"fenbiAI.test.mjs","index":34,"name":"分壁AI 雅俊 敌方暗牌变化仍保桃大点","bots":"all"}
+{"ref":388,"file":"fenbiAI.test.mjs","index":35,"name":"分壁AI 雅俊 只换敌方暗牌仍出同一张高点小点","bots":"all"}
+{"ref":389,"file":"fenbiAI.test.mjs","index":36,"name":"分壁AI 雅俊 只换敌方暗牌仍出同一张高点大点","bots":"all"}
+{"ref":390,"file":"fenbiAI.test.mjs","index":37,"name":"分壁AI 雅俊 平点降上限","bots":"all"}
+{"ref":391,"file":"fenbiAI.test.mjs","index":38,"name":"分壁AI 备武 有甲有坐骑时用旧坐骑","bots":"all"}
+{"ref":392,"file":"fenbiAI.test.mjs","index":39,"name":"分壁AI 备武 一血弃牌前保住八卦","bots":"all"}
+{"ref":393,"file":"fenbiAI.test.mjs","index":40,"name":"分壁AI 备武 白银回血","bots":"all"}
+{"ref":394,"file":"fenbiAI.test.mjs","index":41,"name":"分壁AI 备武 空手时可消耗坐骑","bots":"all"}
+{"ref":395,"file":"fenbiAI.test.mjs","index":42,"name":"分壁AI 留驻 多个敌方装备时取马并留下白银","bots":"all"}
+{"ref":396,"file":"fenbiAI.test.mjs","index":43,"name":"分壁AI 留驻 来源受限时不能绕到其他敌人","bots":"all"}
+{"ref":397,"file":"fenbiAI.test.mjs","index":44,"name":"分壁AI 留驻 跳过一血敌人的白银","bots":"all"}
+{"ref":398,"file":"fenbiAI.test.mjs","index":45,"name":"分壁AI 留驻 仍取敌人八卦","bots":"all"}
+{"ref":399,"file":"fenbiAI.test.mjs","index":46,"name":"分壁AI 伺盗 一血保留救命桃","bots":"all"}
+{"ref":400,"file":"fenbiAI.test.mjs","index":47,"name":"分壁AI 伺盗 最后一杀留给空手残敌","bots":"all"}
+{"ref":401,"file":"fenbiAI.test.mjs","index":48,"name":"分壁AI 伺盗 不帮一血敌人回血","bots":"all"}
+{"ref":402,"file":"fenbiAI.test.mjs","index":49,"name":"分壁AI 伺盗 满血敌人可取白银","bots":"all"}
+{"ref":403,"file":"fenbiAI.test.mjs","index":50,"name":"分壁AI 伺盗 优先拿其他装备","bots":"all"}
+{"ref":404,"file":"fenbiAI.test.mjs","index":51,"name":"分壁AI 伺盗 不替敌人拆乐","bots":"all"}
+{"ref":405,"file":"gz_bc_sunlang.test.mjs","index":1,"name":"BCX 拒役：反击被闪后自己仍免受南蛮伤害且只询问一次","bots":false}
+{"ref":406,"file":"gz_bc_sunlang.test.mjs","index":2,"name":"BCX 拒役：先保护一体力角色再放弃保护自己，仅自己受到伤害","bots":false}
+{"ref":407,"file":"gz_bc_sunlang.test.mjs","index":3,"name":"BCX 拒役：分别保护一体力角色和自己，第二次不出杀仅失去一点体力","bots":false}
+{"ref":408,"file":"gz_bq_caifuren.test.mjs","index":1,"name":"矢·窃听：其他人未使用手牌，结束阶段摸一张","bots":false}
+{"ref":409,"file":"gz_bq_caifuren.test.mjs","index":2,"name":"矢·窃听：直接选择装备","bots":false}
+{"ref":410,"file":"gz_bq_caifuren.test.mjs","index":3,"name":"矢·窃听：直接选择摸牌","bots":false}
+{"ref":411,"file":"gz_bq_caifuren.test.mjs","index":4,"name":"矢·窃听：直接选择取消","bots":false}
+{"ref":412,"file":"gz_bq_caifuren.test.mjs","index":5,"name":"矢·献州：送出全部装备，回复一点，获得者对指定目标造成一点伤害","bots":false}
+{"ref":413,"file":"gz_bq_caochun.test.mjs","index":1,"name":"弩·曹纯：同势力造成不足两点伤害时不发动","bots":false}
+{"ref":414,"file":"gz_bq_caorui.test.mjs","index":1,"name":"发·曹叡：同势力队友横置后双方各摸一张","bots":false}
+{"ref":415,"file":"gz_bq_caorui.test.mjs","index":2,"name":"发·曹叡：同势力单回合受两点伤害，红色判定回复一点","bots":false}
+{"ref":416,"file":"gz_bq_caozhen.test.mjs","index":1,"name":"弩·曹真：放弃响应不追加杀","bots":false}
+{"ref":417,"file":"gz_bq_chengjichengcui.test.mjs","index":1,"name":"矢·养刀：借用场上攻击范围最长的武器，装备区仍为空","bots":false}
+{"ref":418,"file":"gz_bq_chengjichengcui.test.mjs","index":2,"name":"矢·养刀：实体武器优先，不再借用他人更长的武器","bots":false}
+{"ref":419,"file":"gz_bq_chengjichengcui.test.mjs","index":3,"name":"矢·畜鸣：有杀的其他人可发动，自己不是合法目标","bots":false}
+{"ref":420,"file":"gz_bq_chengjichengcui.test.mjs","index":4,"name":"矢·畜鸣：无武器也能借刀，被借刀者拒杀后保留杀与酒","bots":false}
+{"ref":421,"file":"gz_bq_chengpu.test.mjs","index":1,"name":"矢·醇义：持有阴阳鱼的敌方不能用此标记当酒","bots":false}
+{"ref":422,"file":"gz_bq_chengpu.test.mjs","index":2,"name":"矢·醇义：持有阴阳鱼的同势力可使用酒","bots":false}
+{"ref":423,"file":"gz_bq_chengpu.test.mjs","index":3,"name":"矢·铁脊：两张牌作火杀指定两人，累计伤害二，已有鱼不叠加","bots":false}
+{"ref":424,"file":"gz_bq_chengpu.test.mjs","index":4,"name":"矢·醇义：孙策选第二枚阴阳鱼当酒，保留先驱","bots":false}
+{"ref":425,"file":"gz_bq_chengyu.test.mjs","index":1,"name":"矢·胆戾：手牌差六张也只摸五张","bots":false}
+{"ref":426,"file":"gz_bq_chengyu.test.mjs","index":2,"name":"矢·胆戾：移除副将后回复，伤害来源弃至等量","bots":false}
+{"ref":427,"file":"gz_bq_chengyu.test.mjs","index":3,"name":"矢·脱先：濒死武将换出，濒死角色在交换后继续求桃","bots":false}
+{"ref":428,"file":"gz_bq_chengyu.test.mjs","index":4,"name":"矢·脱先：周泰酒杀一血曹操，典韦直接换将后原座位仍需两桃","bots":false}
+{"ref":429,"file":"gz_bq_chengyu.test.mjs","index":5,"name":"矢·脱先：有第三名同势力角色时，程昱可交由队友决定是否交换","bots":false}
+{"ref":430,"file":"gz_bq_chenqun.test.mjs","index":1,"name":"矢·品第法恩：先令受伤者摸一张并横置自己，再用锦囊让第三人摸两张","bots":false}
+{"ref":431,"file":"gz_bq_dongguiren.test.mjs","index":1,"name":"发·董贵人：只观看相邻拼点牌，胜者令董贵人摸一张","bots":false}
+{"ref":432,"file":"gz_bq_dongguiren.test.mjs","index":2,"name":"发·董贵人：替换对方拼点牌后原牌归董贵人，败者不补牌","bots":false}
+{"ref":433,"file":"gz_bq_dongguiren.test.mjs","index":3,"name":"发·董贵人：伤怜令受伤的董贵人与伤害来源拼点，获胜后弃其一张牌","bots":false}
+{"ref":434,"file":"gz_bq_dongyun.test.mjs","index":1,"name":"矢·秉正：回合结束时令手牌不足的角色摸牌，等于体力后自己也摸牌","bots":false}
+{"ref":435,"file":"gz_bq_dongyun.test.mjs","index":2,"name":"矢·舍宴：首张锦囊增加目标，两次仅能增加一次","bots":false}
+{"ref":436,"file":"gz_bq_gaolan.test.mjs","index":1,"name":"矢·袭阵：对手拒绝被弃牌，阶段结束后仍保留手牌","bots":false}
+{"ref":437,"file":"gz_bq_guyong.test.mjs","index":1,"name":"矢·密重：体力三，手牌3，受到两点伤害","bots":false}
+{"ref":438,"file":"gz_bq_guyong.test.mjs","index":2,"name":"矢·密重：体力三，手牌2，受到两点伤害","bots":false}
+{"ref":439,"file":"gz_bq_guyong.test.mjs","index":3,"name":"矢·秉壹：弃置装备后手牌同色，选择一名角色摸一张","bots":false}
+{"ref":440,"file":"gz_bq_handang.test.mjs","index":1,"name":"弩·韩当：弃置手牌发动弓骑，本回合攻击范围加四","bots":false}
+{"ref":441,"file":"gz_bq_hufen.test.mjs","index":1,"name":"矢·交换：胡奋主副互换，保留体力和手牌，主将上限改为副将范围","bots":false}
+{"ref":442,"file":"gz_bq_hufen.test.mjs","index":2,"name":"矢·交换：跨角色主副将交换，获得主将技能并在提交后摸一张","bots":false}
+{"ref":443,"file":"gz_bq_hufen.test.mjs","index":3,"name":"矢·转征：完整结束阶段选择自己，交换后只问一次练战","bots":false}
+{"ref":444,"file":"gz_bq_hufen.test.mjs","index":4,"name":"矢·转征：同势力拒绝交换副将，双方原位","bots":false}
+{"ref":445,"file":"gz_bq_hufen.test.mjs","index":5,"name":"矢·暗将交换：先明置再交换，先询问原槽位，再询问新槽位","bots":false}
+{"ref":446,"file":"gz_bq_liufeng.test.mjs","index":1,"name":"发·刘封：准备阶段将另一角色的武器收为逆","bots":false}
+{"ref":447,"file":"gz_bq_liufeng.test.mjs","index":2,"name":"发·刘封：两张同色逆允许其他角色对刘封使用杀","bots":false}
+{"ref":448,"file":"gz_bq_lixiu.test.mjs","index":1,"name":"弩·李秀：单目标杀也能摸一张","bots":false}
+{"ref":449,"file":"gz_bq_mengguan.test.mjs","index":1,"name":"弩·孟观：连续两次黑色判定时可摸一张","bots":false}
+{"ref":450,"file":"gz_bq_simazhong.test.mjs","index":2,"name":"发·司马衷：同势力出牌阶段先造成伤害才可以交换司马衷","bots":false}
+{"ref":451,"file":"gz_bq_sunhao.test.mjs","index":1,"name":"发·孙皓：残蚀用他人手牌和装备替代摸牌","bots":false}
+{"ref":452,"file":"gz_bq_sunhao.test.mjs","index":4,"name":"发·孙皓：没有手牌的其他角色替换其摸牌，两种方向互不占用","bots":false}
+{"ref":453,"file":"gz_bq_sunhao.test.mjs","index":5,"name":"发·孙皓：同一轮孙皓两次摸牌只替换第一次","bots":false}
+{"ref":454,"file":"gz_bq_tianchou.test.mjs","index":1,"name":"矢·锋引：相邻角色不能响应队友的普通杀","bots":false}
+{"ref":455,"file":"gz_bq_tianchou.test.mjs","index":2,"name":"矢·锋引：属性杀仍询问是否出闪","bots":false}
+{"ref":456,"file":"gz_bq_tianchou.test.mjs","index":3,"name":"矢·径出：移出第三人，摸二给剩余角色一张，回合结束恢复在场","bots":false}
+{"ref":457,"file":"gz_bq_yangfenghanxian.test.mjs","index":1,"name":"弩·杨奉与韩暹：汉势力明置时获得场上装备","bots":false}
+{"ref":458,"file":"gz_bq_yangyi.test.mjs","index":1,"name":"矢·孤忿：手牌中只有方片锦囊改为酒","bots":false}
+{"ref":459,"file":"gz_bq_yangyi.test.mjs","index":2,"name":"矢·度断：需要闪时禁闪摸二，即使摸到闪也无法打出","bots":false}
+{"ref":460,"file":"gz_bq_yangyi.test.mjs","index":3,"name":"矢·孤忿：非桃回复，队友暗副将与杨仪交换","bots":false}
+{"ref":461,"file":"gz_bq_yuantanyuanxiyuanshang.test.mjs","index":1,"name":"发·袁谭&袁尚&袁熙：弃基本牌后攻击范围加一","bots":false}
+{"ref":462,"file":"gz_bq_yuantanyuanxiyuanshang.test.mjs","index":2,"name":"发·袁谭&袁尚&袁熙：弃非基本牌后使用装备摸两张牌","bots":false}
+{"ref":463,"file":"gz_bq_yuantanyuanxiyuanshang.test.mjs","index":3,"name":"发·袁谭&袁尚&袁熙：非基本牌分支前两张群体锦囊只保留两个目标","bots":false}
+{"ref":464,"file":"gz_bq_yuanwei.test.mjs","index":1,"name":"矢·唆令：不足两黑时只能反杀，交牌后多于收牌者可趋奉","bots":false}
+{"ref":465,"file":"gz_bq_yuanwei.test.mjs","index":2,"name":"矢·唆令：不足两黑时只能反杀，交牌后等量不触发","bots":false}
+{"ref":466,"file":"gz_bq_zhangyi.test.mjs","index":1,"name":"弩·张嶷：满体力选择零张，原有闪不能响应","bots":false}
+{"ref":467,"file":"gz_bq_zhangyi.test.mjs","index":2,"name":"弩·越险：取消仍可用原有的闪","bots":false}
+{"ref":468,"file":"gz_bq_zhangyì.test.mjs","index":1,"name":"弩·张翼：当前回合首次扣减体力后选择回复","bots":false}
+{"ref":469,"file":"gz_feiyi.test.mjs","index":1,"name":"守成：无当飞军死亡清理最后一张手牌，不触发费祎守成","bots":false}
+{"ref":470,"file":"gz_feiyi.test.mjs","index":2,"name":"守成：队友回合外被拆掉最后一张闪，费祎可使其摸二弃一","bots":false}
+{"ref":471,"file":"gz_guohuai.test.mjs","index":1,"name":"疲攻：卢植有五张手牌，分给三位汉势力队友后剩两张","bots":false}
+{"ref":472,"file":"gz_guohuai.test.mjs","index":2,"name":"疲攻：只明置唐姬的空手队友也能收到一张牌","bots":false}
+{"ref":473,"file":"gz_guosi.test.mjs","index":1,"name":"郭汜伺盗：同色但改换目标不触发","bots":false}
+{"ref":474,"file":"gz_guosi.test.mjs","index":2,"name":"郭汜伺盗：红桃联军盛宴和红桃火杀均指定孙权，结算后直接用闪顺走孙权摸的牌","bots":false}
+{"ref":475,"file":"gz_guosi.test.mjs","index":3,"name":"郭汜伺盗：顺手牵羊后再次同色指定有牌的孙权，本回合不再发动","bots":false}
+{"ref":476,"file":"gz_guosi.test.mjs","index":4,"name":"郭汜伺盗：首次取消后第三张同色牌仍可发动","bots":false}
+{"ref":477,"file":"gz_guosi.test.mjs","index":5,"name":"郭汜伺盗：两张黑牌指定远处有绝影的孙权，选闪后直接顺走绝影","bots":false}
+{"ref":478,"file":"gz_guosi.test.mjs","index":6,"name":"郭汜伺盗：两张红牌结算后可以取消，保留手牌","bots":false}
+{"ref":479,"file":"gz_guosi.test.mjs","index":7,"name":"郭汜伺盗：异色不触发","bots":false}
+{"ref":480,"file":"gz_guosi.test.mjs","index":8,"name":"郭汜伺盗：共同目标无牌可取时不询问","bots":false}
+{"ref":481,"file":"gz_han_luojun.test.mjs","index":1,"name":"悯泽：双方均非最少，交牌后不能再次发动","bots":false}
+{"ref":482,"file":"gz_han_luojun.test.mjs","index":2,"name":"悯泽：受赠者原先最少可再用，第二次满足条件也不能第三次发动","bots":false}
+{"ref":483,"file":"gz_han_luojun.test.mjs","index":3,"name":"悯泽：交两张后自己并列最少，摸一张并解锁第二次","bots":false}
+{"ref":484,"file":"gz_han_luojun.test.mjs","index":4,"name":"悯泽：同回合第二个出牌阶段恢复限一次","bots":false}
+{"ref":485,"file":"gz_han_tangji.test.mjs","index":1,"name":"哀舞：唐姬满血，队友仍有两血时即使有普通牌也不发动","bots":false}
+{"ref":486,"file":"gz_han_tangji.test.mjs","index":2,"name":"哀舞：唐姬满血，伏皇后受伤后还有两血，保留无懈和桃","bots":false}
+{"ref":487,"file":"gz_han_tangji.test.mjs","index":3,"name":"哀舞：双方受伤，只有桃和无懈时不凑数","bots":false}
+{"ref":488,"file":"gz_han_tangji.test.mjs","index":4,"name":"哀舞：双方受伤，唐姬只出一张低价值牌并保留桃和无懈","bots":false}
+{"ref":489,"file":"gz_han_tangji.test.mjs","index":5,"name":"哀舞：唐姬满血，队友仅余一血时用两张普通牌救援","bots":false}
+{"ref":490,"file":"gz_han_wuqiongzhongji.test.mjs","index":1,"name":"除奸：伏皇后仅一张手牌，队友不发动","bots":false}
+{"ref":491,"file":"gz_han_wuqiongzhongji.test.mjs","index":2,"name":"除奸：敌人两张手牌，出牌阶段结束时造成伤害","bots":false}
+{"ref":492,"file":"gz_han_wuqiongzhongji.test.mjs","index":3,"name":"除奸：敌人三张手牌，放弃发动","bots":false}
+{"ref":493,"file":"gz_han_wuqiongzhongji.test.mjs","index":4,"name":"除奸：未明势力时不发动","bots":false}
+{"ref":494,"file":"gz_jiangwan.test.mjs","index":1,"name":"黄盖使用南蛮入侵，蒋琬空装备区用手牌无懈可击抵消，不能点备武","bots":false}
+{"ref":495,"file":"gz_jiangwan.test.mjs","index":2,"name":"蒋琬装备区为空，手中有玉玺也不能发动备武","bots":false}
+{"ref":496,"file":"gz_jiangwan.test.mjs","index":3,"name":"蒋琬有旧装备，响应无懈可击时仍不能发动备武","bots":false}
+{"ref":497,"file":"gz_jiangwan.test.mjs","index":4,"name":"蒋琬出牌阶段有旧装备，备武仅提供无中生有和决斗","bots":false}
+{"ref":498,"file":"gz_jiangwan.test.mjs","index":5,"name":"备武：AI 决斗排除同势力无当飞军，保留敌人","bots":false}
+{"ref":499,"file":"gz_lvmeng.test.mjs","index":1,"name":"吕蒙发动涉猎，取两张异花色牌并放弃其余牌","bots":false}
+{"ref":500,"file":"gz_lvmeng.test.mjs","index":2,"name":"吕蒙放弃涉猎，正常摸两张","bots":false}
+{"ref":501,"file":"gz_sunshangxiang.test.mjs","index":1,"name":"孙尚香在他人回合失去装备，发动枭姬摸两张牌","bots":false}
+{"ref":502,"file":"gz_sunshangxiang.test.mjs","index":2,"name":"孙尚香在自己的回合发动枭姬，只摸一张","bots":false}
+{"ref":503,"file":"gz_xuhuang.test.mjs","index":1,"name":"徐晃 断粮 跳过摸牌阶段后直接选人补牌","bots":false}
+{"ref":504,"file":"gz_xuhuang.test.mjs","index":2,"name":"徐晃 断粮 取消选人视为未发动","bots":false}
+{"ref":505,"file":"gz_zhangjiao.test.mjs","index":1,"name":"鬼道：乐不思蜀判出方片三尖两刃刀，黑桃挟天子能改判","bots":false}
+{"ref":506,"file":"gz_zhangjiao.test.mjs","index":2,"name":"鬼道：乐不思蜀判出方片三尖两刃刀，仅有方片挟天子时不询问","bots":false}
+{"ref":507,"file":"gz_zhangliao.test.mjs","index":1,"name":"张辽突袭展示桃，本回合当杀，正常摸的闪保留原名","bots":false}
+{"ref":508,"file":"gz_zhangliao.test.mjs","index":2,"name":"张辽回合结束，突袭展示的桃恢复原名并清除标记","bots":false}
+{"ref":509,"file":"gz_zhangren.test.mjs","index":1,"name":"庞德与张任穿心，目标拒换副将，伤害加一","bots":false}
+{"ref":510,"file":"gz_zhangren.test.mjs","index":2,"name":"庞德与张任穿心，目标改换副将，仅受一点伤害","bots":false}
+{"ref":511,"file":"gz_zhangxiu.test.mjs","index":1,"name":"附敌：法正和甘夫人同为三血，交牌后张绣必须二选一，选甘夫人受两点伤害","bots":false}
+{"ref":512,"file":"gz_zhangxiu.test.mjs","index":2,"name":"附敌：法正唯一最高，自动受两点伤害，其他势力四血不参与","bots":false}
+{"ref":513,"file":"gz_zhangxiu.test.mjs","index":3,"name":"附敌：来源手牌已收，来源体力不足，队友等于受伤后的张绣仍可受伤","bots":false}
+{"ref":514,"file":"gz_zhangxiu.test.mjs","index":4,"name":"附敌：来源与队友都低于张绣，交牌后无伤害","bots":false}
+{"ref":515,"file":"gz_zhangxiu.test.mjs","index":5,"name":"附敌：可放弃交牌，手牌保留","bots":false}
+{"ref":516,"file":"gz_zhangxiu.test.mjs","index":6,"name":"附敌：张绣回合内其他人伤害加一，附敌反伤仅一点","bots":false}
+{"ref":517,"file":"gz_zhangxiu.test.mjs","index":7,"name":"附敌：AI给牌后，黄忠孟获档位和为十且多一牌，优先于黄月英姜维","bots":false}
+{"ref":518,"file":"gz_zhangxiu.test.mjs","index":8,"name":"附敌：AI给牌后，同体力优先高威胁敌人，不选先进入列表的低威胁敌人","bots":false}
+{"ref":519,"file":"gz_zhangxiu.test.mjs","index":9,"name":"附敌：AI没有合格伤害目标时保留手牌","bots":false}
+{"ref":520,"file":"gz_zhangxiu.test.mjs","index":10,"name":"附敌：AI不为打击唯一符合的队友而交牌","bots":false}
+{"ref":521,"file":"gz_zhugeliang.test.mjs","index":1,"name":"诸葛亮使用最后一张手牌后自动发动空城","bots":false}
+{"ref":522,"file":"gz_zhugeliang.test.mjs","index":2,"name":"诸葛亮使用装备后仍有手牌，不发动空城","bots":false}
+{"ref":523,"file":"gz_zuoci.test.mjs","index":1,"name":"化形：首次自动取得三张，移去一张后剩两魂","bots":false}
+{"ref":524,"file":"gz_zuoci.test.mjs","index":2,"name":"化形：移去的魂回到公池，下一次不重新抽中","bots":false}
+{"ref":525,"file":"gz_zuoci.test.mjs","index":3,"name":"化形：变更副将后再次更换，曾任副将的魂不再抽中","bots":false}
+{"ref":526,"file":"gz_zuoci.test.mjs","index":4,"name":"化形：出牌阶段只能主动发动一次","bots":false}
+{"ref":527,"file":"gz_zuoci.test.mjs","index":5,"name":"化形：候选不足三张时排除在场、士兵、重复和关闭分包，单魂无需选将","bots":false}
+{"ref":528,"file":"gz_zuoci.test.mjs","index":6,"name":"化形：将池为空且没有魂，不弹出选将或处理菜单","bots":false}
+{"ref":529,"file":"gz_zuoci.test.mjs","index":7,"name":"化形：首次剩余四名随机取三名，第二次只补一名","bots":false}
+{"ref":530,"file":"jinEvents.test.mjs","index":1,"name":"晋时机 通法：残躯和富甲都不满足时只选改雷，不能再追加目标","bots":false}
+{"ref":531,"file":"jinEvents.test.mjs","index":2,"name":"晋时机 乘流：原牌残躯未满足，富甲不会让原杀追加目标","bots":false}
+{"ref":532,"file":"jinEvents.test.mjs","index":3,"name":"晋时机 扼绝：失去伤逝后交换主将，失技随将牌移动","bots":false}
+{"ref":533,"file":"jinEvents.test.mjs","index":4,"name":"晋时机 慈威：不发动不会横置装备使用者","bots":false}
+{"ref":534,"file":"jinEvents.test.mjs","index":5,"name":"晋时机 兴图：对手未满足应变条件仍计入用牌史","bots":false}
+{"ref":535,"file":"jinEvents.test.mjs","index":6,"name":"晋时机 前驱：空巢只触发原杀的应变，追加的助战仍独立询问","bots":false}
+{"ref":536,"file":"jinEvents.test.mjs","index":7,"name":"晋时机 前驱：回合角色为队友时由队友获得实际材料","bots":false}
+{"ref":537,"file":"jinEvents.test.mjs","index":8,"name":"晋时机 伤逝：结束阶段开始而非回合结束时补牌","bots":false}
+{"ref":538,"file":"jinEvents.test.mjs","index":9,"name":"晋时机 牌移动：使用装备失去最后一张该花色手牌只询问一次","bots":false}
+{"ref":539,"file":"jinEvents.test.mjs","index":10,"name":"晋时机 宜室：同批弃牌只有一张时仅交还，不能再获得","bots":false}
+{"ref":540,"file":"jinEvents.test.mjs","index":11,"name":"晋时机 乘流：被闪抵消的伤害牌不能横置目标","bots":false}
+{"ref":541,"file":"jinEvents.test.mjs","index":12,"name":"晋时机 乘流：富甲改雷后触发顺流，再按实际受伤角色横置","bots":false}
+{"ref":542,"file":"jinEvents.test.mjs","index":13,"name":"晋时机 柔克：首杀造成伤害后不询问横置","bots":false}
+{"ref":543,"file":"jinEvents.test.mjs","index":14,"name":"晋时机 柔克：首杀被闪后才横置","bots":false}
+{"ref":544,"file":"jinEvents.test.mjs","index":15,"name":"晋时机 复礼：选牌者受到限制，获得者不受限制","bots":false}
+{"ref":545,"file":"jinEvents.test.mjs","index":16,"name":"晋时机 权变：轮到第二次相同花色使用时不再询问","bots":false}
+{"ref":546,"file":"jinEvents.test.mjs","index":17,"name":"晋时机 慈威：第二张牌为装备，横置使用者","bots":false}
+{"ref":547,"file":"jinEvents.test.mjs","index":18,"name":"晋时机 前驱：伤害归本次使用，回合角色收杀并摸牌","bots":false}
+{"ref":548,"file":"jinEvents.test.mjs","index":19,"name":"晋时机 前驱：未造成伤害时不回收","bots":false}
+{"ref":549,"file":"jinEvents.test.mjs","index":20,"name":"晋时机 乘流：原杀未应变也能横置实际受伤者","bots":false}
+{"ref":550,"file":"jinEvents.test.mjs","index":21,"name":"晋时机 复礼：队友额外摸牌，展示后交给张华","bots":false}
+{"ref":551,"file":"jinEvents.test.mjs","index":22,"name":"晋时机 王元姬：明置数相同时不触发恤下","bots":false}
+{"ref":552,"file":"jinEvents.test.mjs","index":23,"name":"晋时机 泰然：同回合两个出牌阶段分别记录，按次回复","bots":false}
+{"ref":553,"file":"jinEvents.test.mjs","index":24,"name":"晋时机 克清：重新发动只惩罚新目标","bots":false}
+{"ref":554,"file":"jinEvents.test.mjs","index":25,"name":"晋时机 克清：来源死亡后停止弃牌","bots":false}
+{"ref":555,"file":"jinEvents.test.mjs","index":26,"name":"晋时机 宜室：拒绝一次后仍可发动，发动后不重复","bots":false}
+{"ref":556,"file":"jinEvents.test.mjs","index":27,"name":"晋时机 慈威：用牌前打出的闪不计入第二张，第三张装备不再触发","bots":false}
+{"ref":557,"file":"jinEvents.test.mjs","index":28,"name":"晋时机 顺流：非属性伤害不触发","bots":false}
+{"ref":558,"file":"jinEvents.test.mjs","index":29,"name":"晋时机 复礼：摸牌后选花色，回合结束解除","bots":false}
+{"ref":559,"file":"jinEvents.test.mjs","index":30,"name":"晋时机 克清：移除主将仍对使用和打出分别生效","bots":false}
+{"ref":560,"file":"jinEvents.test.mjs","index":31,"name":"晋时机 克清：重置暂停再横置恢复","bots":false}
+{"ref":561,"file":"jinEvents.test.mjs","index":32,"name":"晋时机 宜室：自己弃置自己的牌","bots":false}
+{"ref":562,"file":"jinEvents.test.mjs","index":33,"name":"晋时机 宜室：同势力弃敌牌后归操作者","bots":false}
+{"ref":563,"file":"jinEvents.test.mjs","index":34,"name":"晋时机 宜室：敌方弃友方牌不触发","bots":false}
+{"ref":564,"file":"jinEvents.test.mjs","index":35,"name":"晋时机 宜室：跨两人批量弃置只询问一次，先交再取","bots":false}
+{"ref":565,"file":"jinEvents.test.mjs","index":36,"name":"晋时机 慈威：第二张杀空巢应变追加目标，只排除新增目标","bots":false}
+{"ref":566,"file":"jinStandard.test.mjs","index":1,"name":"晋标准 张华：复礼令同势力角色额外摸牌","bots":false}
+{"ref":567,"file":"jinStandard.test.mjs","index":2,"name":"晋标准 司马师：拒绝限定技时伤害不增加","bots":false}
+{"ref":568,"file":"jinStandard.test.mjs","index":3,"name":"晋标准 张春华：空手失去伤逝增伤","bots":false}
+{"ref":569,"file":"jinStandard.test.mjs","index":4,"name":"晋标准 司马师：泰然回合末回复","bots":false}
+{"ref":570,"file":"jinStandard.test.mjs","index":5,"name":"晋标准 司马师：夷灭只能翻倍一次","bots":false}
+{"ref":571,"file":"jinStandard.test.mjs","index":6,"name":"晋标准 文鸯：造成伤害后补足手牌","bots":false}
+{"ref":572,"file":"jinStandard.test.mjs","index":8,"name":"晋标准 文鸯：受伤后不触发膂力","bots":false}
+{"ref":573,"file":"jinStandard.test.mjs","index":9,"name":"晋标准 司马炎：普通回合不触发兴图","bots":false}
+{"ref":574,"file":"jinStandard.test.mjs","index":11,"name":"晋标准 司马师：限定技夷灭伤害翻倍","bots":false}
+{"ref":575,"file":"jinStandard.test.mjs","index":12,"name":"晋标准 司马懿：空过阶段不触发权变","bots":false}
+{"ref":576,"file":"jinYidu.test.mjs","index":1,"name":"不臣下 郭槐遗毒 一次用牌只排除实际受伤目标","bots":"all"}
+{"ref":577,"file":"jinYidu.test.mjs","index":2,"name":"不臣下 郭槐遗毒 同色两张一起弃置","bots":"all"}
+{"ref":578,"file":"jinYidu.test.mjs","index":3,"name":"不臣下 郭槐遗毒 异色展示后保留","bots":"all"}
+{"ref":579,"file":"jinYidu.test.mjs","index":4,"name":"不臣下 郭槐遗毒 仅展示一张也同色","bots":"all"}
+{"ref":580,"file":"lingtongGuanxingAI.test.mjs","index":1,"name":"凌统诸葛亮AI 观星 结束阶段压低敌方下家摸牌","bots":"all"}
+{"ref":581,"file":"lingtongGuanxingAI.test.mjs","index":2,"name":"凌统诸葛亮AI 勇进 不搬明牌队友的双马和宝物","bots":"all"}
+{"ref":582,"file":"lingtongGuanxingAI.test.mjs","index":3,"name":"凌统诸葛亮AI 观星 解不了乐也要保住后面的兵","bots":"all"}
+{"ref":583,"file":"lingtongGuanxingAI.test.mjs","index":4,"name":"凌统诸葛亮AI 勇进 暗将的双马与定澜夜明珠移到己方空栏","bots":"all"}
+{"ref":584,"file":"lingtongGuanxingAI.test.mjs","index":5,"name":"凌统诸葛亮AI 勇进 同一空栏不能重复算作三次收益","bots":"all"}
+{"ref":585,"file":"lingtongGuanxingAI.test.mjs","index":6,"name":"凌统诸葛亮AI 观星 按顺序解兵乐并摸到桃和无中","bots":"all"}
+{"ref":586,"file":"lingtongGuanxingAI.test.mjs","index":7,"name":"凌统诸葛亮AI 观星 自己摸两张后让敌方下家乐不思蜀","bots":"all"}
+{"ref":587,"file":"lingtongGuanxingAI.test.mjs","index":8,"name":"凌统诸葛亮AI 观星 全放底后结束阶段给队友解兵并送桃","bots":"all"}
+{"ref":588,"file":"nuAI.test.mjs","index":1,"name":"弩AI 弓骑 主动弃装备无人有牌仍加射程","bots":true}
+{"ref":589,"file":"nuAI.test.mjs","index":2,"name":"弩AI 弓骑 拆敌方玉玺","bots":"all"}
+{"ref":590,"file":"nuAI.test.mjs","index":3,"name":"弩AI 弓骑 拆敌不拆友","bots":"all"}
+{"ref":591,"file":"nuAI.test.mjs","index":4,"name":"弩AI 弓骑 拆敌不拆友换座","bots":"all"}
+{"ref":592,"file":"nuAI.test.mjs","index":5,"name":"弩AI 弓骑 为远处的杀弃低价值牌","bots":"all"}
+{"ref":593,"file":"nuAI.test.mjs","index":6,"name":"弩AI 闪击 拆敌方玉玺并取回","bots":"all"}
+{"ref":594,"file":"nuAI.test.mjs","index":7,"name":"弩AI 弓骑 无牌可拆时不空放","bots":"all"}
+{"ref":595,"file":"nuAI.test.mjs","index":8,"name":"弩AI 弓骑 保留自己的防具和队友的闪","bots":"all"}
+{"ref":596,"file":"nuAI.test.mjs","index":9,"name":"弩AI 弓骑 不为无用射程弃闪","bots":"all"}
+{"ref":597,"file":"nuAI.test.mjs","index":10,"name":"弩AI 拔驾 一血不主动换掉舆","bots":"all"}
+{"ref":598,"file":"nuAI.test.mjs","index":11,"name":"弩AI 拔驾 分开选来源也不拆白银","bots":"all"}
+{"ref":599,"file":"nuAI.test.mjs","index":12,"name":"弩AI 拔驾 同一来源优先拿马","bots":"all"}
+{"ref":600,"file":"nuAI.test.mjs","index":13,"name":"弩AI 擐甲 火杀不换藤甲","bots":"all"}
+{"ref":601,"file":"nuAI.test.mjs","index":14,"name":"弩AI 擐甲 普通杀可以借藤甲","bots":"all"}
+{"ref":602,"file":"nuAI.test.mjs","index":15,"name":"弩AI 擐甲 敌人满体力时借走藤甲","bots":"all"}
+{"ref":603,"file":"nuAI.test.mjs","index":16,"name":"弩AI 擐甲 不拆白银救敌","bots":"all"}
+{"ref":604,"file":"nuAI.test.mjs","index":17,"name":"弩AI 越险 有闪防致命杀","bots":"all"}
+{"ref":605,"file":"nuAI.test.mjs","index":18,"name":"弩AI 越险 换牌堆仍保留已有闪","bots":"all"}
+{"ref":606,"file":"nuAI.test.mjs","index":19,"name":"弩AI 越险 无闪摸牌自救","bots":"all"}
+{"ref":607,"file":"nuAI.test.mjs","index":20,"name":"弩AI 驰援 仅一人能供牌时保留限定技","bots":"all"}
+{"ref":608,"file":"nuAI.test.mjs","index":21,"name":"弩AI 闪击 一血不拆自己的八卦换敌方玉玺","bots":"all"}
+{"ref":609,"file":"nuAI.test.mjs","index":22,"name":"弩AI 闪击 一血有廉价牌时不拆自己的防具","bots":"all"}
+{"ref":610,"file":"nuAI.test.mjs","index":23,"name":"弩AI 闪击 一血仍能拆白银狮子回复","bots":"all"}
+{"ref":611,"file":"nuAI.test.mjs","index":24,"name":"弩AI 闪击 一血不拿唯一闪换未知手牌","bots":"all"}
+{"ref":612,"file":"nuAI.test.mjs","index":25,"name":"弩AI 闪击 有其他装备时只取玉玺","bots":"all"}
+{"ref":613,"file":"nuAI.test.mjs","index":26,"name":"弩AI 闪击 敌人只有白银时保留闪","bots":"all"}
+{"ref":614,"file":"nuAI.test.mjs","index":27,"name":"弩AI 驰援 空手残友在3","bots":"all"}
+{"ref":615,"file":"nuAI.test.mjs","index":28,"name":"弩AI 州忧 空手残友在3","bots":"all"}
+{"ref":616,"file":"nuAI.test.mjs","index":29,"name":"弩AI 驰援 空手残友在4","bots":"all"}
+{"ref":617,"file":"nuAI.test.mjs","index":30,"name":"弩AI 州忧 空手残友在4","bots":"all"}
+{"ref":618,"file":"nuAI.test.mjs","index":31,"name":"弩AI 抗锐 弃牌前取消仍按体力弃牌","bots":"all"}
+{"ref":619,"file":"nuAI.test.mjs","index":32,"name":"弩AI 抗锐 同势力优先回血","bots":"all"}
+{"ref":620,"file":"nuAI.test.mjs","index":33,"name":"弩AI 抗锐 弃牌前手选回复","bots":true}
+{"ref":621,"file":"nuAI.test.mjs","index":34,"name":"弩AI 抗锐 弃牌前手选上限归零","bots":true}
+{"ref":622,"file":"nuAI.test.mjs","index":35,"name":"弩AI 抗锐 弃牌前手选取消","bots":true}
+{"ref":623,"file":"nuAI.test.mjs","index":36,"name":"弩AI 抗锐 绝决在弃牌开始扣血","bots":"all"}
+{"ref":624,"file":"nuAI.test.mjs","index":37,"name":"弩AI 抗锐 结束阶段厉治扣血不送增伤","bots":"all"}
+{"ref":625,"file":"nuAI.test.mjs","index":38,"name":"弩AI 解烦卫 满血队友有已用限定技可复原","bots":"all"}
+{"ref":626,"file":"quanAI.test.mjs","index":1,"name":"权包AI 决堰 一血无救","bots":true}
+{"ref":627,"file":"quanAI.test.mjs","index":2,"name":"权包AI 决堰 避开吕布的无双并选队友","bots":true}
+{"ref":628,"file":"quanAI.test.mjs","index":3,"name":"权包AI 决堰 只有吕布且仅一闪时放弃","bots":true}
+{"ref":629,"file":"quanAI.test.mjs","index":4,"name":"权包AI 决堰 两闪可应对吕布的无双","bots":true}
+{"ref":630,"file":"quanAI.test.mjs","index":5,"name":"权包AI 决堰 先拆乐","bots":true}
+{"ref":631,"file":"quanAI.test.mjs","index":6,"name":"权包AI 决堰 只剩桃不发动","bots":true}
+{"ref":632,"file":"quanAI.test.mjs","index":7,"name":"权包AI 补益 拒绝致命军令","bots":true}
+{"ref":633,"file":"quanAI.test.mjs","index":8,"name":"权包AI 补益 执行无损军令","bots":true}
+{"ref":634,"file":"quanAI.test.mjs","index":9,"name":"权包AI 庸肆 拒令原样收回","bots":true}
+{"ref":635,"file":"quanAI.test.mjs","index":10,"name":"权包AI 定军 队友出杀收掉残敌","bots":true}
+{"ref":636,"file":"quanAI.test.mjs","index":11,"name":"权包AI 奉迎 队友空手","bots":true}
+{"ref":637,"file":"quanAI.test.mjs","index":12,"name":"权包AI 奉迎 队友满手","bots":true}
+{"ref":638,"file":"quanAI.test.mjs","index":13,"name":"权包AI 征辟 空手跳过","bots":true}
+{"ref":639,"file":"quanAI.test.mjs","index":14,"name":"权包AI 征辟 两张基本","bots":true}
+{"ref":640,"file":"quanAI.test.mjs","index":15,"name":"权包AI 征辟 一张非基本","bots":true}
+{"ref":641,"file":"quanAI.test.mjs","index":16,"name":"权包AI 征辟 空手有装备","bots":true}
+{"ref":642,"file":"quanAI.test.mjs","index":17,"name":"权包AI 征辟 两种都合法保留桃","bots":true}
+{"ref":643,"file":"quanAI.test.mjs","index":18,"name":"权包AI 征辟 只剩非基本不原样送回","bots":true}
+{"ref":644,"file":"quanAI.test.mjs","index":19,"name":"权包AI 悬壶 弃一回血","bots":true}
+{"ref":645,"file":"quanAI.test.mjs","index":20,"name":"权包AI 悬壶 摸一回血","bots":true}
+{"ref":646,"file":"quanAI.test.mjs","index":21,"name":"权包AI 守玺 保护队友","bots":true}
+{"ref":647,"file":"quanAI.test.mjs","index":22,"name":"权包AI 守玺 一血保桃","bots":true}
+{"ref":648,"file":"quanAI.test.mjs","index":23,"name":"权包AI 鬻爵 敌方出牌","bots":true}
+{"ref":649,"file":"quanAI.test.mjs","index":24,"name":"权包AI 鬻爵 队友出牌","bots":true}
+{"ref":650,"file":"quanAI.test.mjs","index":25,"name":"权包AI 鬻爵 一血不执行伤害军令","bots":true}
+{"ref":651,"file":"quanAI.test.mjs","index":26,"name":"权包AI 恪守 普通杀留双桃","bots":true}
+{"ref":652,"file":"quanAI.test.mjs","index":27,"name":"权包AI 恪守 致命杀出闪","bots":true}
+{"ref":653,"file":"quanAI.test.mjs","index":28,"name":"权包AI 恪守 廉价牌出闪","bots":true}
+{"ref":654,"file":"quanAI.test.mjs","index":29,"name":"权包AI 节钺 一血保桃","bots":true}
+{"ref":655,"file":"quanAI.test.mjs","index":30,"name":"权包AI 节钺 低价牌给健康敌人","bots":true}
+{"ref":656,"file":"quanAI.test.mjs","index":31,"name":"权包AI 节钺 留下桃送杀","bots":true}
+{"ref":657,"file":"shiAI.test.mjs","index":15,"name":"势包AI 董卓横征收到队友的桃后保留","bots":true}
+{"ref":658,"file":"shiAI.test.mjs","index":16,"name":"势包AI 横征没有一血同伴时正常回复","bots":true}
+{"ref":659,"file":"shiAI.test.mjs","index":17,"name":"势包AI 潜袭 留杀优先封红","bots":true}
+{"ref":660,"file":"shiAI.test.mjs","index":18,"name":"势包AI 潜袭 跳过队友选择有牌的敌人","bots":true}
+{"ref":661,"file":"shiAI.test.mjs","index":19,"name":"势包AI 潜袭 只有队友和空手角色时不封队友","bots":true}
+{"ref":662,"file":"shiAI.test.mjs","index":20,"name":"势包AI 奋命 主动横置两个敌人并拆牌","bots":true}
+{"ref":663,"file":"shiAI.test.mjs","index":21,"name":"势包AI 奋命 空手已横置时拆横置敌人","bots":true}
+{"ref":664,"file":"shiAI.test.mjs","index":22,"name":"势包AI 奋命 只会损失己方牌时跳过","bots":true}
+{"ref":665,"file":"shiAI.test.mjs","index":25,"name":"势包AI 横江 队友空手时发动并补至上限","bots":true}
+{"ref":666,"file":"shiAI.test.mjs","index":26,"name":"势包AI 横江 队友需要额外弃牌时放弃","bots":true}
+{"ref":667,"file":"shiAI.test.mjs","index":27,"name":"势包AI 勇决 满体力保留闺秀到结束阶段","bots":true}
+{"ref":668,"file":"shiAI.test.mjs","index":28,"name":"势包AI 勇决 能立即出杀时先获得存嗣并收回杀","bots":true}
+{"ref":669,"file":"shiAI.test.mjs","index":29,"name":"势包AI 勇决 交给危急的队友","bots":true}
+{"ref":670,"file":"shiAI.test.mjs","index":30,"name":"势包AI 存嗣 回合外救人后收回桃","bots":true}
+{"ref":671,"file":"shiAI.test.mjs","index":31,"name":"势包AI 恂恂 回合外受伤先取桃","bots":true}
+{"ref":672,"file":"shiAI.test.mjs","index":32,"name":"势包AI 恂恂 两张颠倒仍取桃","bots":true}
+{"ref":673,"file":"shiAI.test.mjs","index":33,"name":"势包AI 绥抚 指定第1席实际先选","bots":true}
+{"ref":674,"file":"shiAI.test.mjs","index":34,"name":"势包AI 绥抚 指定第2席实际先选","bots":true}
+{"ref":675,"file":"shiAI.test.mjs","index":35,"name":"势包AI 绥抚 指定第3席实际先选","bots":true}
+{"ref":676,"file":"shiAI.test.mjs","index":36,"name":"势包AI 绥抚 指定第4席实际先选","bots":true}
+{"ref":677,"file":"shiAI.test.mjs","index":37,"name":"势包AI 绥抚 指定第5席实际先选","bots":true}
+{"ref":678,"file":"shiChoices.test.mjs","index":1,"name":"势包决策 蛊毒 暗闪","bots":true}
+{"ref":679,"file":"shiChoices.test.mjs","index":2,"name":"势包决策 蛊毒 暗桃","bots":true}
+{"ref":680,"file":"shiChoices.test.mjs","index":3,"name":"势包决策 蛊毒 已轮过的队友无法再救","bots":true}
+{"ref":681,"file":"shiChoices.test.mjs","index":4,"name":"势包决策 蛊毒 暗置五张","bots":true}
+{"ref":682,"file":"shiChoices.test.mjs","index":5,"name":"势包决策 蛊毒 禁救下的已知桃","bots":true}
+{"ref":683,"file":"shiChoices.test.mjs","index":6,"name":"势包决策 蛊毒 五张都展示为普通牌","bots":true}
+{"ref":684,"file":"shiChoices.test.mjs","index":7,"name":"势包决策 蛊毒 已知桃","bots":true}
+{"ref":685,"file":"shiChoices.test.mjs","index":8,"name":"势包决策 蛊毒 火攻公开桃后仍可追踪","bots":true}
+{"ref":686,"file":"shiChoices.test.mjs","index":9,"name":"势包决策 蛊毒 自己有公开酒","bots":true}
+{"ref":687,"file":"shiChoices.test.mjs","index":10,"name":"势包决策 蛊毒 公开酒只救自己","bots":true}
+{"ref":688,"file":"shiChoices.test.mjs","index":11,"name":"势包决策 蛊毒 已明置涅槃","bots":true}
+{"ref":689,"file":"shiChoices.test.mjs","index":12,"name":"势包决策 蛊毒 未明置涅槃","bots":true}
+{"ref":690,"file":"shiChoices.test.mjs","index":13,"name":"势包决策 蛊毒 涅槃已用过再拦桃","bots":true}
+{"ref":691,"file":"shiChoices.test.mjs","index":14,"name":"势包决策 蛊毒 回合末换牌后弱化囤牌","bots":true}
+{"ref":692,"file":"shiChoices.test.mjs","index":15,"name":"势包决策 蛊毒 仅剩一张未知牌时拦截自用桃","bots":true}
+{"ref":693,"file":"shiChoices.test.mjs","index":16,"name":"势包决策 蛊毒 回合末囤牌","bots":true}
+{"ref":694,"file":"shiChoices.test.mjs","index":17,"name":"势包决策 穿心 满血郭嘉","bots":true}
+{"ref":695,"file":"shiChoices.test.mjs","index":18,"name":"势包决策 穿心 一血仅一桃时换将减少求桃数","bots":true}
+{"ref":696,"file":"shiChoices.test.mjs","index":19,"name":"势包决策 穿心 两血郭嘉","bots":true}
+{"ref":697,"file":"shiChoices.test.mjs","index":20,"name":"势包决策 穿心 郭嘉拒绝时张任取青州","bots":true}
+{"ref":698,"file":"shiChoices.test.mjs","index":21,"name":"势包决策 穿心 同队列共享青州","bots":true}
+{"ref":699,"file":"shiChoices.test.mjs","index":22,"name":"势包决策 穿心 暗置副将甲","bots":true}
+{"ref":700,"file":"shiChoices.test.mjs","index":23,"name":"势包决策 穿心 暗置副将乙","bots":true}
+{"ref":701,"file":"shiChoices.test.mjs","index":24,"name":"势包决策 穿心 有自救桃时保留郭嘉","bots":true}
+{"ref":702,"file":"shiChoices.test.mjs","index":25,"name":"势包决策 穿心 暗牌队友杀时仍以自救为先","bots":true}
+{"ref":703,"file":"shiChoices.test.mjs","index":26,"name":"势包决策 穿心 暗牌队友桃时仍以自救为先","bots":true}
+{"ref":704,"file":"shiChoices.test.mjs","index":27,"name":"势包决策 穿心 明桃队友可救时保郭嘉","bots":true}
+{"ref":705,"file":"shiChoices.test.mjs","index":28,"name":"势包决策 穿心 细分后明许褚换虎卫","bots":true}
+{"ref":706,"file":"shiChoices.test.mjs","index":29,"name":"势包决策 穿心 低收益副将换取有用翼从","bots":true}
+{"ref":707,"file":"shiChoices.test.mjs","index":30,"name":"势包决策 穿心 同势力不发动","bots":true}
+{"ref":708,"file":"shiChoices.test.mjs","index":31,"name":"势包决策 穿心 连携有收益时保留副将","bots":true}
+{"ref":709,"file":"shiChoices.test.mjs","index":32,"name":"势包决策 穿心 保命涅槃","bots":true}
+{"ref":710,"file":"shiChoices.test.mjs","index":33,"name":"势包决策 绥抚 敌方四牌","bots":true}
+{"ref":711,"file":"shiChoices.test.mjs","index":34,"name":"势包决策 绥抚 敌方仅留一牌时放弃","bots":true}
+{"ref":712,"file":"shiChoices.test.mjs","index":35,"name":"势包决策 绥抚 友方四牌","bots":true}
+{"ref":713,"file":"shiChoices.test.mjs","index":36,"name":"势包决策 绥抚 队友在四号位","bots":true}
+{"ref":714,"file":"shiChoices.test.mjs","index":37,"name":"势包决策 绥抚 队友在五号位","bots":true}
+{"ref":715,"file":"skillPrompts.test.mjs","index":1,"name":"简化询问 留驻 多来源仅选移出角色","bots":false}
+{"ref":716,"file":"skillPrompts.test.mjs","index":2,"name":"简化询问 定军 取消第二步也不交牌","bots":false}
+{"ref":717,"file":"skillPrompts.test.mjs","index":3,"name":"简化询问 定军 取消不送牌","bots":false}
+{"ref":718,"file":"skillPrompts.test.mjs","index":4,"name":"简化询问 留驻 固定两端直接移动装备","bots":false}
+{"ref":719,"file":"skillPrompts.test.mjs","index":5,"name":"简化询问 尚义 确认后直接互看","bots":true}
+{"ref":720,"file":"skillPrompts.test.mjs","index":6,"name":"简化询问 固政 先选交还的牌再取得余牌","bots":false}
+{"ref":721,"file":"skillPrompts.test.mjs","index":7,"name":"简化询问 设变 直接进入移牌界面并可取消","bots":false}
+{"ref":722,"file":"skillPrompts.test.mjs","index":8,"name":"简化询问 再起 直接选择受益角色","bots":false}
+{"ref":723,"file":"skillPrompts.test.mjs","index":9,"name":"简化询问 劲弩 出完杀直接选目标","bots":false}
+{"ref":724,"file":"skillPrompts.test.mjs","index":10,"name":"简化询问 破军 直接扣置目标的装备","bots":false}
+{"ref":725,"file":"skillPrompts.test.mjs","index":11,"name":"简化询问 千幻 直接放牌再移去取消杀","bots":false}
+{"ref":726,"file":"skillPrompts.test.mjs","index":12,"name":"简化询问 决堰 一次选判定牌和使用者","bots":false}
+{"ref":727,"file":"skillPrompts.test.mjs","index":13,"name":"简化询问 调度 取消选人不移动装备","bots":false}
+{"ref":728,"file":"skillPrompts.test.mjs","index":14,"name":"简化询问 留驻 唯一来源直接选牌并可取消","bots":false}
+{"ref":729,"file":"skillPrompts.test.mjs","index":15,"name":"简化询问 烈节 伤害来源直接弃牌","bots":false}
+{"ref":730,"file":"skillPrompts.test.mjs","index":16,"name":"简化询问 烈节 伤害来源取消弃牌令卫兹摸牌","bots":false}
+{"ref":731,"file":"standardAI.test.mjs","index":1,"name":"标准包AI 01 度势两红由受令者烧实际下家及同行","bots":"all"}
+{"ref":732,"file":"standardAI.test.mjs","index":2,"name":"标准包AI 01 度势换暗牌后不能支付","bots":"all"}
+{"ref":733,"file":"standardAI.test.mjs","index":3,"name":"标准包AI 02 伪溃不在一血自杀","bots":"all"}
+{"ref":734,"file":"standardAI.test.mjs","index":4,"name":"标准包AI 02 伪溃不拆明友的桃","bots":"all"}
+{"ref":735,"file":"standardAI.test.mjs","index":5,"name":"标准包AI 02 伪溃能拆敌牌","bots":"all"}
+{"ref":736,"file":"standardAI.test.mjs","index":9,"name":"标准包AI 03 张辽突袭转杀先应决斗再用杀","bots":"all"}
+{"ref":737,"file":"standardAI.test.mjs","index":10,"name":"标准包AI 03 吕布有杀时利用无双","bots":"all"}
+{"ref":738,"file":"standardAI.test.mjs","index":11,"name":"标准包AI 04 铁骑无法应闪保桃自救","bots":"all"}
+{"ref":739,"file":"standardAI.test.mjs","index":12,"name":"标准包AI 04 铁骑支付后可用异色闪","bots":"all"}
+{"ref":740,"file":"standardAI.test.mjs","index":13,"name":"标准包AI 05 天命有闪留桃","bots":"all"}
+{"ref":741,"file":"standardAI.test.mjs","index":14,"name":"标准包AI 05 天命空手仍换牌","bots":"all"}
+{"ref":742,"file":"standardAI.test.mjs","index":15,"name":"标准包AI 06 铸典保留最后一闪","bots":"all"}
+{"ref":743,"file":"standardAI.test.mjs","index":16,"name":"标准包AI 06 铸典重铸黑牌追加摸牌","bots":"all"}
+{"ref":744,"file":"standardAI.test.mjs","index":17,"name":"标准包AI 06 蔡邕满血留闪承伤后博通回血","bots":"all"}
+{"ref":745,"file":"standardAI.test.mjs","index":20,"name":"标准包AI 07 集兵无输出保命","bots":"all"}
+{"ref":746,"file":"standardAI.test.mjs","index":21,"name":"标准包AI 07 集兵有两伤仍发动","bots":"all"}
+{"ref":747,"file":"standardAI.test.mjs","index":22,"name":"标准包AI 08 惴恐不拼最后一桃","bots":"all"}
+{"ref":748,"file":"standardAI.test.mjs","index":23,"name":"标准包AI 08 惴恐高点拼赢防伤","bots":"all"}
+{"ref":749,"file":"standardAI.test.mjs","index":24,"name":"标准包AI 09 结姻不弃桃奶敌","bots":"all"}
+{"ref":750,"file":"standardAI.test.mjs","index":25,"name":"标准包AI 09 结姻回复队友","bots":"all"}
+{"ref":751,"file":"standardAI.test.mjs","index":26,"name":"标准包AI 10 反间不送自救桃","bots":"all"}
+{"ref":752,"file":"standardAI.test.mjs","index":27,"name":"标准包AI 10 反间送闪完成击杀","bots":"all"}
+{"ref":753,"file":"standardAI.test.mjs","index":28,"name":"标准包AI 11 突袭保留桃和无中","bots":"all"}
+{"ref":754,"file":"standardAI.test.mjs","index":29,"name":"标准包AI 12 轻辎不拆已有神速的甲","bots":"all"}
+{"ref":755,"file":"standardAI.test.mjs","index":30,"name":"标准包AI 12 轻辎拆白银狮子回复","bots":"all"}
+{"ref":756,"file":"standardAI.test.mjs","index":31,"name":"标准包AI 13 狼顾保留队友防具","bots":"all"}
+{"ref":757,"file":"standardAI.test.mjs","index":32,"name":"标准包AI 13 狼顾拿敌装备","bots":"all"}
+{"ref":758,"file":"standardAI.test.mjs","index":33,"name":"标准包AI 14 奋迅缩距击杀远敌","bots":"all"}
+{"ref":759,"file":"standardAI.test.mjs","index":34,"name":"标准包AI 15 双刃不拼唯一小点杀","bots":"all"}
+{"ref":760,"file":"standardAI.test.mjs","index":35,"name":"标准包AI 15 双刃高点获胜","bots":"all"}
+{"ref":761,"file":"standardAI.test.mjs","index":36,"name":"标准包AI 16 双雄同色不弃","bots":"all"}
+{"ref":762,"file":"standardAI.test.mjs","index":37,"name":"标准包AI 16 双雄混色转决斗","bots":"all"}
+{"ref":763,"file":"standardAI.test.mjs","index":38,"name":"标准包AI 17 短兵两暗闪","bots":"all"}
+{"ref":764,"file":"standardAI.test.mjs","index":39,"name":"标准包AI 17 短兵换暗牌不改变选人","bots":"all"}
+{"ref":765,"file":"standardAI.test.mjs","index":40,"name":"标准包AI 18 何进谋诛获得桃后保将","bots":"all"}
+{"ref":766,"file":"standardAI.test.mjs","index":47,"name":"标准包AI 19 骁果保留唯一桃","bots":"all"}
+{"ref":767,"file":"standardAI.test.mjs","index":48,"name":"标准包AI 19 骁果能击杀时放宽","bots":"all"}
+{"ref":768,"file":"standardAI.test.mjs","index":49,"name":"标准包AI 20 倾城等量保桃","bots":"all"}
+{"ref":769,"file":"standardAI.test.mjs","index":50,"name":"标准包AI 21 狂斧保留一血队友甲","bots":"all"}
+{"ref":770,"file":"standardAI.test.mjs","index":51,"name":"标准包AI 21 狂斧改拆敌装再杀","bots":"all"}
+{"ref":771,"file":"standardAI.test.mjs","index":52,"name":"标准包AI 22 直谏低血保甲","bots":"all"}
+{"ref":772,"file":"standardAI.test.mjs","index":53,"name":"标准包AI 22 直谏从手牌直接转让","bots":"all"}
+{"ref":773,"file":"standardAI.test.mjs","index":54,"name":"标准包AI 23 国色先解下家队友的乐","bots":"all"}
+{"ref":774,"file":"standardAI.test.mjs","index":55,"name":"标准包AI 23 国色先解手牌多的队友的乐","bots":"all"}
+{"ref":775,"file":"standardAI.test.mjs","index":56,"name":"标准包AI 24 承诏不浪费低点桃","bots":"all"}
+{"ref":776,"file":"standardAI.test.mjs","index":57,"name":"标准包AI 24 承诏高点拼赢出杀","bots":"all"}
+{"ref":777,"file":"standardAI.test.mjs","index":58,"name":"标准包AI 25 驱虎保留安全节命补牌","bots":"all"}
+{"ref":778,"file":"standardAI.test.mjs","index":61,"name":"标准包AI 27 不屈首创后回一血","bots":"all"}
+{"ref":779,"file":"standardAI.test.mjs","index":62,"name":"标准包AI 27 不屈重复花色不能再回","bots":"all"}
+{"ref":780,"file":"standardAI.test.mjs","index":63,"name":"标准包AI 28 突阵红杀被闪伤第三人","bots":"all"}
+{"ref":781,"file":"standardAI.test.mjs","index":64,"name":"标准包AI 28 突阵红锦囊被本人无懈","bots":"all"}
+{"ref":782,"file":"standardAI.test.mjs","index":65,"name":"标准包AI 29 酣战拼点取杀继续出牌","bots":"all"}
+{"ref":783,"file":"standardAI.test.mjs","index":66,"name":"标准包AI 30 博通三类救友并交牌","bots":"all"}
+{"ref":784,"file":"standardAI.test.mjs","index":67,"name":"标准包AI 30 博通四色救友并交牌","bots":"all"}
+{"ref":785,"file":"standardAI.test.mjs","index":68,"name":"标准包AI 30 博通濒死自救","bots":"all"}
+{"ref":786,"file":"standardAI.test.mjs","index":69,"name":"标准包AI 30 博通使用木牛流马凑三类并交牌","bots":"all"}
+{"ref":787,"file":"standardAI.test.mjs","index":70,"name":"标准包AI 30 博通使用两件装备凑四色并交牌","bots":"all"}
+{"ref":788,"file":"standardAI.test.mjs","index":71,"name":"标准包AI 30 博通花色和类别不足时退出","bots":"all"}
+{"ref":789,"file":"standardAI.test.mjs","index":72,"name":"标准包AI 30 博通在鏖战出牌阶段消耗木牛流马","bots":"all"}
+{"ref":790,"file":"standardAI.test.mjs","index":73,"name":"标准包AI 30 博通持牌者在鏖战仍能将单张桃当闪","bots":"all"}
+{"ref":791,"file":"standardAI.test.mjs","index":74,"name":"标准包AI 31 伪溃失血后不再弃救援桃","bots":true}
+{"ref":792,"file":"standardAI.test.mjs","index":76,"name":"标准包AI 32 披肝沥胆受赠后用陷嗣出杀","bots":"all"}
+{"ref":793,"file":"zhenAI.test.mjs","index":1,"name":"阵包AI 剽戮 优先拆敌方坐骑","bots":true}
+{"ref":794,"file":"zhenAI.test.mjs","index":2,"name":"阵包AI 剽戮 只有敌人有马也能加伤","bots":true}
+{"ref":795,"file":"zhenAI.test.mjs","index":3,"name":"阵包AI 剽戮 仅有己方坐骑可换取致命伤害","bots":true}
+{"ref":796,"file":"zhenAI.test.mjs","index":4,"name":"阵包AI 剽戮 双方坐骑互换仍拆敌马","bots":true}
+{"ref":797,"file":"zhenAI.test.mjs","index":5,"name":"阵包AI 剽戮 伤害敌人时保留自己的坐骑","bots":true}
+{"ref":798,"file":"zhenAI.test.mjs","index":6,"name":"阵包AI 剽戮 白银狮子限伤不浪费自己的坐骑","bots":true}
+{"ref":799,"file":"zhenAI.test.mjs","index":7,"name":"阵包AI 尚义 选择有手牌的敌人","bots":true}
+{"ref":800,"file":"zhenAI.test.mjs","index":8,"name":"阵包AI 尚义 明将空手不交换信息","bots":true}
+{"ref":801,"file":"zhenAI.test.mjs","index":9,"name":"阵包AI 尚义 响应空手明将跳过","bots":true}
+{"ref":802,"file":"zhenAI.test.mjs","index":10,"name":"阵包AI 尚义 响应有手牌的敌人可弃黑牌","bots":true}
+{"ref":803,"file":"zhenAI.test.mjs","index":11,"name":"阵包AI 尚义 响应友军保留手牌","bots":true}
+{"ref":804,"file":"zhenAI.test.mjs","index":12,"name":"阵包AI 屏御 队友自有闪时保留最后一闪","bots":true}
+{"ref":805,"file":"zhenAI.test.mjs","index":13,"name":"阵包AI 屏御 队友无闪时仍援助","bots":true}
+{"ref":806,"file":"zhenAI.test.mjs","index":14,"name":"阵包AI 屏御 自有闪由队友自己打出","bots":true}
+{"ref":807,"file":"zhenAI.test.mjs","index":15,"name":"阵包AI 屏御 援助后消耗郭淮的闪","bots":true}
+{"ref":808,"file":"zhenAI.test.mjs","index":16,"name":"阵包AI 挑衅 只够挡一次时不挑两人","bots":true}
+{"ref":809,"file":"zhenAI.test.mjs","index":17,"name":"阵包AI 挑衅 单人可安全拆牌","bots":true}
+{"ref":810,"file":"zhenAI.test.mjs","index":18,"name":"阵包AI 挑衅 没有防御不冒死挑人","bots":true}
+{"ref":811,"file":"zhenAI.test.mjs","index":19,"name":"阵包AI 摧破 先杀再拆","bots":true}
+{"ref":812,"file":"zhenAI.test.mjs","index":20,"name":"阵包AI 摧破 敌有防具可先拆再杀","bots":true}
+{"ref":813,"file":"zhenAI.test.mjs","index":21,"name":"阵包AI 用良 优先令残血目标失去体力","bots":true}
+{"ref":814,"file":"zhenAI.test.mjs","index":22,"name":"阵包AI 用良 交换座位仍选空手明将","bots":true}
+{"ref":815,"file":"zhenAI.test.mjs","index":23,"name":"阵包AI 用良 低血量角色有装备时选择无装备敌人","bots":true}
+{"ref":816,"file":"zhenAI.test.mjs","index":24,"name":"阵包AI 疲攻 不给残血敌人补牌","bots":true}
+{"ref":817,"file":"zhenAI.test.mjs","index":25,"name":"阵包AI 疲攻 不为敌方无收益调牌","bots":true}
+{"ref":818,"file":"zhenAI.test.mjs","index":26,"name":"阵包AI 疲攻 有收益时打散敌方集中的手牌","bots":true}

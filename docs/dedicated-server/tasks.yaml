@@ -1,0 +1,157 @@
+# 仅列可执行任务。DS-01F、DS-03 为分组。depends_on 是直接合并依赖，phase 只作排期。
+# merged 指实现已合入，不等于实机验收。开工前核实 main、在途 PR 和验收报告。
+# 2 手机与恢复，3 私人单房上线，4 多房扩展，5 独立远期任务。DS-02 依赖 DS-07 以落实排期。
+schema_version: 1
+baseline: "b283c9a0b21405bdd8d73155aa455679bbf298fc"
+tasks:
+  - id: DS-00
+    title: "主机与座位审计"
+    doc: DS-00.md
+    phase: 1
+    depends_on: []
+    model: "Astra High"
+    status: merged
+    pr: 237
+  - id: DS-01A
+    title: "本地启动与资源基线"
+    doc: DS-01A.md
+    phase: 1
+    depends_on: []
+    model: "Sol High"
+    status: merged
+    pr: 239
+  - id: DS-01B
+    title: "无界面主机与真人入座"
+    doc: DS-01B.md
+    phase: 1
+    depends_on: [DS-00]
+    model: "Astra High"
+    status: merged
+    pr: 247
+  - id: DS-01C
+    title: "对局循环与提前结束"
+    doc: DS-01C.md
+    phase: 1
+    depends_on: [DS-00]
+    model: "Astra Medium"
+    status: merged
+    pr: 245
+  - id: DS-01D
+    title: "双客机黑盒验收"
+    doc: DS-01D.md
+    phase: 1
+    depends_on: []
+    model: "Sol High"
+    status: merged
+    pr: 240
+  - id: DS-01E
+    title: "接线、连续两局与发布验收"
+    doc: DS-01E.md
+    phase: 1
+    depends_on: [DS-01A, DS-01B, DS-01C, DS-01D]
+    model: "Astra High"
+    status: merged
+    pr: 256
+  - id: DS-01F1
+    title: "联机选项审计与 CLI 映射"
+    doc: DS-01F1.md
+    phase: 2
+    depends_on: [DS-01E]
+    model: "Astra High"
+    status: merged
+    pr: 268
+  - id: DS-01F2
+    title: "配置合并与文件持久化"
+    doc: DS-01F2.md
+    phase: 2
+    depends_on: [DS-01F1]
+    model: "Sol High"
+    status: merged
+    pr: 271
+  - id: DS-01F3
+    title: "CLI 设房、主机应用与跨局继承"
+    doc: DS-01F3.md
+    phase: 2
+    depends_on: [DS-01F2]
+    model: "Astra High"
+    status: merged
+    pr: 275
+  - id: DS-03A
+    title: "单房管理员与开局控制"
+    doc: DS-03A.md
+    phase: 2
+    depends_on: [DS-01F3]
+    model: "Astra High"
+    status: merged
+    pr: 285
+  - id: DS-03B
+    title: "手机复用传统设置菜单"
+    doc: DS-03B.md
+    phase: 2
+    depends_on: [DS-01F1]
+    model: "Astra High"
+    status: merged
+    pr: 272
+  - id: DS-03C
+    title: "手机配置集成与实机验收"
+    doc: DS-03C.md
+    phase: 2
+    depends_on: [DS-03A, DS-03B]
+    model: "Sol High"
+    status: planned
+  - id: DS-04
+    title: "断线、临时托管与恢复"
+    doc: DS-04.md
+    phase: 2
+    depends_on: [DS-03C]
+    model: "Sol High"
+    status: planned
+  - id: DS-06
+    title: "单房间邀请与鉴权"
+    doc: DS-06.md
+    phase: 3
+    depends_on: [DS-04]
+    model: "Sol High"
+    status: planned
+  - id: DS-07
+    title: "Azure 单房部署与 GitHub Pages 接入"
+    doc: DS-07.md
+    phase: 3
+    depends_on: [DS-06]
+    model: "Sol High"
+    status: planned
+  - id: DS-02
+    title: "多房间与会话隔离"
+    doc: DS-02.md
+    phase: 4
+    depends_on: [DS-07]
+    model: "Sol High"
+    status: planned
+  - id: DS-03D
+    title: "多房间管理权限隔离"
+    doc: DS-03D.md
+    phase: 4
+    depends_on: [DS-02]
+    model: "Sol Medium"
+    status: planned
+  - id: DS-05
+    title: "多房间容量评测与资源回收"
+    doc: DS-05.md
+    phase: 4
+    depends_on: [DS-02]
+    model: "Sol Medium"
+    status: planned
+  - id: DS-08
+    title: "无座位主机与八真人"
+    doc: DS-08.md
+    phase: 5
+    depends_on: [DS-04]
+    model: "Astra High"
+    status: planned
+  - id: DS-09
+    title: "快照与进程重启恢复"
+    doc: DS-09.md
+    phase: 5
+    depends_on: [DS-04, DS-08]
+    model: "Astra High"
+    status: planned

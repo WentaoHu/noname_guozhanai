@@ -1,0 +1,17 @@
+batch,valid,assigned,missing0,missing1,delta,low,high,completePairs,completeDelta,completeLow,completeHigh,planned,timeout,observedPlans,elapsedMs,errors
+normal-B1-frozen,2,2,0,0,0,0,0,2,0,0,0,168,0,194,56749,0
+normal-B2-frozen,2,2,0,0,0,0,0,2,0,0,0,242,0,270,40238,0
+hanjin-B1-frozen,2,2,0,0,0,0,0,2,0,0,0,160,0,234,46829,0
+hanjin-B2-frozen,2,2,0,0,0,0,0,2,0,0,0,254,0,292,42271,0
+normal-B1-wall,0,1,0,0,,,,1,0,0,0,40,40,94,30759,0
+normal-B2-wall,0,1,0,0,,,,1,0,0,0,122,21,156,31385,0
+hanjin-B1-wall,0,1,0,0,,,,1,0.625,0.625,0.625,24,68,134,34202,0
+hanjin-B2-wall,0,1,0,0,,,,1,0,0,0,55,57,150,31374,0
+normal-mixed-frozen,4,4,0,0,0,0,0,4,0,0,0,396,0,469,104583,0
+normal-focal-frozen,8,8,0,0,0,0,0,8,0,0,0,949,0,1177,229058,0
+hanjin-mixed-frozen,4,4,0,0,-0.125,-0.25,0,4,-0.125,-0.25,0,555,0,637,123436,0
+hanjin-focal-frozen,8,8,0,0,0.125,0,0.375,8,0.125,0,0.375,804,0,1077,240026,0
+normal-mixed-wall,1,1,0,0,0.25,0.25,0.25,1,0.25,0.25,0.25,64,102,193,44977,0
+normal-focal-wall,1,1,0,0,0,0,0,1,0,0,0,28,88,124,33028,0
+hanjin-mixed-wall,1,1,0,0,0.125,0.125,0.125,1,0.125,0.125,0.125,42,29,90,29463,0
+hanjin-focal-wall,1,1,0,0,0,0,0,1,0,0,0,35,36,98,24794,0

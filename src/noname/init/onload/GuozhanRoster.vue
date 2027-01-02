@@ -1,0 +1,544 @@
+<template>
+  <dialog
+    ref="dialog" class="roster-dialog" aria-labelledby="roster-title"
+    @touchstart.stop @touchmove.stop @touchend.stop @touchcancel.stop @wheel.stop
+    @pointerdown.stop @pointermove.stop @pointerup.stop @pointercancel.stop @click.stop
+    @close="selected = null"
+  >
+    <header class="roster-header">
+      <button v-if="selected" type="button" @click="selected = null">返回列表</button>
+      <h2 id="roster-title">{{ selected ? "武将详情" : "国战将池" }}</h2>
+      <button type="button" @click="dialog?.close()">关闭</button>
+    </header>
+    <p v-if="loading" role="status">正在加载武将</p>
+    <p v-else-if="!roster" role="status">将池加载失败，请关闭后重试</p>
+    <template v-else>
+      <button v-if="!selected" type="button" class="pool-settings" @click="dialog?.close(); emit('settings')">将池配置</button>
+      <nav v-if="!selected" class="roster-tabs" aria-label="武将分类">
+        <button
+          v-for="item in guozhanCategories"
+          :key="item.label"
+          type="button"
+          :aria-pressed="category === item"
+          @click="chooseCategory(item)"
+        >{{ item.label }}</button>
+      </nav>
+      <div v-if="!selected" class="roster-summary">
+        <small>单机 · 自动保存，下局生效</small>
+      </div>
+      <section ref="body" class="roster-body" :aria-label="selected ? '武将详情' : '武将列表'">
+        <section v-if="category.museum" :ref="mountMuseum" class="guozhan-museum" aria-label="历史博物馆"></section>
+        <div v-else-if="selected" class="profile">
+          <img :key="selected" class="portrait" :src="portrait(selected)" :alt="characterName(selected)" @error="usePlaceholder" />
+          <div class="identity-row">
+            <h3>{{ characterName(selected) }} · {{ factions(selected) }}</h3>
+            <strong v-if="commander" class="commander">统领</strong>
+            <button v-if="!category.followers" type="button" role="switch" :disabled="blocked(selected)" :aria-checked="!blocked(selected) && !banned.includes(selected)"
+              @click="toggleCharacter(selected)">{{ status(selected) }}</button>
+          </div>
+          <div class="abilities">
+            <article v-for="{ skill, name, files } in details" :key="skill">
+              <header class="skill-heading">
+                <h4>{{ name }}</h4>
+                <button
+                  v-for="(file, index) in files"
+                  :key="file"
+                  type="button"
+                  class="skill-voice"
+                  :aria-label="name + '配音 ' + (index + 1)"
+                  :aria-pressed="playing === file"
+                  @click="preview(skill, file)"
+                >配音 {{ index + 1 }}</button>
+              </header>
+              <small v-if="failed === skill" role="status">{{ notice }}</small>
+              <p>{{ skillDescription(skill) }}</p>
+            </article>
+            <section v-if="commander" class="retinue">
+              <header class="skill-heading">
+                <img :src="portrait(commander.follower)" alt="" @error="usePlaceholder" />
+                <div>
+                  <h4>{{ commander.unique ? "偏将（限一）" : "翼从" }} · {{ commander.name }}</h4>
+                  <small>印牌【{{ commander.cardName }}】{{ commander.ignoreDistance ? "（无距离限制）" : "" }}</small>
+                </div>
+              </header>
+              <p v-for="skill in commander.skills" :key="skill">
+                <b>{{ skillTranslation(skill) || translate(skill) }}</b>{{ skillDescription(skill) }}
+              </p>
+            </section>
+            <section v-if="rating" class="rating">
+              <details :key="selected" class="rating-info">
+                <summary>
+                  <h4>单将基础分 <strong>{{ rating.baseScore }}</strong> / 100 <span aria-label="评分说明">ⓘ</span><small>各项满分 10 分</small></h4>
+                </summary>
+                <p>{{ rating.explanation }}</p>
+              </details>
+              <div class="dimensions">
+                <span v-for="{ label, value } in rating.dimensions" :key="label">
+                  {{ label }}
+                  <meter min="0" max="10" :value="value" :aria-label="label" />
+                  {{ value }}
+                </span>
+              </div>
+            </section>
+          </div>
+        </div>
+        <template v-else>
+          <p v-if="!sections.length">此分类暂无可浏览的武将</p>
+          <section v-for="section in sections" :key="section.label" class="roster-section">
+            <div class="skill-heading">
+              <h3>{{ translate(section.label) }}</h3>
+              <button v-if="category.followers" type="button" role="switch" :aria-checked="guozhanCommandersEnabled(settings)"
+                @click="saveOption('', 'commanders', !guozhanCommandersEnabled(settings))">启用统领</button>
+              <template v-else>
+                <button type="button" role="switch" :aria-checked="packEnabled(section.ids[0])"
+                  @click="togglePack(section.ids[0])">{{ packLabel(section.ids[0]) }}</button>
+                <small>入池 {{ section.ids.filter(available).length }} / {{ section.ids.length }}</small>
+              </template>
+            </div>
+            <ul class="roster-grid">
+              <li v-for="id in section.ids" :key="id">
+                <button type="button" :data-character="id" @click="chooseCharacter(id)">
+                  <strong v-if="roster.commanderInfo(id)" class="commander">统领</strong>
+                  <img :src="portrait(id)" alt="" loading="lazy" @error="usePlaceholder" />
+                  <span>{{ characterName(id) }}</span>
+                  <small>{{ factions(id) }}</small>
+                </button>
+                <button v-if="!category.followers" type="button" role="switch" :aria-label="characterName(id)"
+                  :disabled="blocked(id)" :aria-checked="!blocked(id) && !banned.includes(id)" @click="toggleCharacter(id)">{{ status(id) }}</button>
+              </li>
+            </ul>
+          </section>
+        </template>
+      </section>
+    </template>
+  </dialog>
+</template>
+
+<script setup lang="ts">
+import { computed, onUnmounted, ref, shallowRef, watch } from "vue";
+import { rosterVoices } from "./rosterVoices";
+import { game, get, lib } from "noname";
+import { renderGuozhanMuseum } from "../../../mode/guozhan/src/museum.js";
+import {
+  guozhanCharacterFactions, guozhanCharacterEnabled, guozhanCommandersEnabled, rosterExpansionSwitches, guozhanPackEnabled,
+  guozhanCategories, guozhanCategoryPacks, rosterFactions, rosterFactionOrder, guozhanPackMembership,
+  canEnableJin, guozhanRosterCharacterVisible, readGuozhanPoolSettings,
+} from "../../../mode/guozhan/src/pool.js";
+
+import { saveLocalMatchSetting } from "../../ui/create/menu/localMatchSettings.js";
+
+type Category = (typeof guozhanCategories)[number];
+type Character = { group: string; doubleGroup?: string[]; skills: string[]; isUnseen?: boolean; img?: string; hasSkinInGuozhan?: boolean };
+type GetRating = typeof import("../../../mode/guozhan/src/info/baseRank.js").guozhanRating;
+type Roster = {
+  commanderInfo: typeof import("../../../mode/guozhan/src/commanders.js").getCommanderInfo;
+  getRating?: GetRating;
+  characters: Record<string, Character>;
+  membership: Record<string, string>;
+  translations: Record<string, string>;
+  skills: Record<string, Skill>;
+};
+
+const dialog = ref<HTMLDialogElement>();
+const body = ref<HTMLElement>();
+const roster = shallowRef<Roster>();
+const loading = ref(false);
+const emit = defineEmits(["settings"]);
+const banned = shallowRef<string[]>([]);
+const settings = shallowRef(readGuozhanPoolSettings(false));
+const deckMode = ref("normal");
+const jinLocked = computed(() => !canEnableJin(settings.value, deckMode.value));
+function blocked(key: string) {
+  if (!jinLocked.value) return false;
+  const info = roster.value?.characters[key];
+  return !!info && guozhanCharacterFactions(info).includes("jin");
+}
+const category = shallowRef<Category>(guozhanCategories[0]);
+const selected = ref<string | null>(null);
+const commander = computed(() => {
+  const pack = roster.value;
+  if (!selected.value || !pack) return;
+  const entry = pack.commanderInfo(selected.value);
+  const follower = entry && pack.characters[entry.follower];
+  return follower && guozhanRosterCharacterVisible(follower) ? entry : undefined;
+});
+const rating = computed(() => selected.value && roster.value?.getRating?.(selected.value));
+const sections = computed(() => {
+  if (!roster.value || category.value.museum) return [];
+  const { characters, membership } = roster.value;
+  const current = category.value;
+  const ids = Object.keys(characters).filter(id => {
+    const info = characters[id];
+    if (!guozhanRosterCharacterVisible(info, id)) return false;
+    if (current.followers) return id.startsWith("gz_shibing_");
+    return !info.isUnseen && !id.startsWith("gz_shibing");
+  }).sort((a, b) => rosterFactionOrder(characters[a]) - rosterFactionOrder(characters[b]));
+  if (current.followers) return [{ label: current.label, ids }];
+  if (current.standard || current.byFaction) {
+    return rosterFactions.map(label => ({
+      label,
+      ids: ids.filter(id => current.packs?.includes(membership[id]) && characters[id].group === label),
+    })).filter(section => section.ids.length);
+  }
+  return guozhanCategoryPacks(current, membership, ids).map(pack => ({
+    label: pack === "guozhan_other" ? "其他" : pack,
+    ids: ids.filter(id => (membership[id] || "guozhan_other") === pack),
+  })).filter(section => section.ids.length);
+});
+
+function saveOption(field: string, key: string, value: boolean) {
+  const path = field ? field + "." + key : key;
+  saveLocalMatchSetting("guozhanPool." + path, value);
+  settings.value = readGuozhanPoolSettings(false);
+}
+
+function factions(id: string) {
+  return guozhanCharacterFactions(roster.value!.characters[id]).map(translate).join(" / ");
+}
+
+function packKey(id: string) {
+  return category.value.standard ? "guozhan_default" : roster.value!.membership[id] || "guozhan_other";
+}
+
+function packLabel(id: string) {
+  return rosterExpansionSwitches.find(([, key]) => key === packKey(id))?.[0] || "启用分包";
+}
+
+function packEnabled(id: string) {
+  return guozhanPackEnabled(settings.value, packKey(id));
+}
+
+function togglePack(id: string) {
+  saveOption("packs", packKey(id), !packEnabled(id));
+}
+
+function available(id: string) {
+  return !banned.value.includes(id) && guozhanCharacterEnabled(settings.value, id, roster.value!.characters[id], packKey(id), deckMode.value);
+}
+
+function status(id: string) {
+  if (blocked(id)) return "需应变";
+  if (banned.value.includes(id)) return "已禁用";
+  if (!packEnabled(id)) return "分包关";
+  if (available(id)) return "已启用";
+  if (id.startsWith("gz_jun_") && !settings.value.jun) return "君主关";
+  if (roster.value!.characters[id].group === "ye" && !settings.value.wild) return "野心关";
+  return "势力关";
+}
+
+function toggleCharacter(id: string) {
+  if (blocked(id)) return;
+  banned.value = banned.value.includes(id) ? banned.value.filter(name => name !== id) : [...banned.value, id];
+  game.saveConfig("guozhan_banned", banned.value);
+}
+
+async function open() {
+  selected.value = null;
+  banned.value = lib.config.guozhan_banned || [];
+  settings.value = readGuozhanPoolSettings(false);
+  deckMode.value = lib.config.mode_config.guozhan?.guozhan_mode || "normal";
+  dialog.value?.showModal();
+  if (roster.value || loading.value) return;
+  loading.value = true;
+  try {
+    // 静态网页的 getFileList 复用 web-files.json，只读目录，不预载语音。
+    if (game.getFileList) {
+      game.promises.getFileList("audio/skill").then(([, files]) => {
+        if (files.length) voiceFiles.value = new Set(files.map(file => "skill/" + file));
+      }).catch(() => { /* 离线时按技能配置尝试试听 */ });
+    }
+    const url = new URL("mode/guozhan/index.js", document.baseURI).href;
+    const { default: mode, getCommanderInfo } = await import(/* @vite-ignore */ url);
+    roster.value = {
+      commanderInfo: getCommanderInfo,
+      getRating: mode.get.guozhanRating,
+      characters: mode.characterPack.mode_guozhan,
+      membership: guozhanPackMembership(mode.characterSort.mode_guozhan),
+      translations: mode.translate,
+      skills: Object.assign({}, ...Object.values(lib.imported.character || {}).map(pack => pack.skill), lib.skill, mode.skill),
+    };
+  } catch {
+    roster.value = undefined;
+  } finally {
+    loading.value = false;
+  }
+}
+
+defineExpose({ open });
+
+function chooseCategory(next: Category) {
+  category.value = next;
+  selected.value = null;
+  body.value?.scrollTo(0, 0);
+}
+
+function chooseCharacter(id: string) {
+  selected.value = id;
+  body.value?.scrollTo(0, 0);
+}
+
+function mountMuseum(host: unknown) {
+  if (host instanceof HTMLElement && !host.hasChildNodes() && roster.value) {
+    renderGuozhanMuseum(host, roster.value.characters, roster.value.membership, translate, roster.value.skills);
+  }
+}
+
+function lookupTranslation(key: string) {
+  return roster.value?.translations[key] || lib.translate[key]
+    || Object.values(lib.imported.character || {}).find(pack => pack.translate?.[key])?.translate?.[key];
+}
+
+function translate(key: string) {
+  return lookupTranslation(key) || get.translation(key);
+}
+
+// 将池在国战 startBefore 之前打开，按国战同样的顺序优先使用专属名，再查原武将。
+function characterName(id: string) {
+  return lookupTranslation(id) || translate(id.replace(/^gz_/, ""));
+}
+
+function skillTranslation(skill: string, suffix = "") {
+  const inherited = roster.value?.skills[skill]?.inherit;
+  return lookupTranslation(skill + suffix) || (inherited && lookupTranslation(inherited + suffix));
+}
+
+const voiceFiles = shallowRef<Set<string>>();
+const details = computed(() => {
+  const id = selected.value;
+  const pack = roster.value;
+  if (!id || !pack) return [];
+  return pack.characters[id].skills.map(skill => ({
+    skill,
+    name: skillTranslation(skill) || get.translation(skill),
+    files: rosterVoices(skill, id, pack.skills).filter(path => !voiceFiles.value || voiceFiles.value.has(path)),
+  }));
+});
+
+const playing = ref("");
+const failed = ref("");
+const notice = ref("");
+let voice: HTMLAudioElement | undefined;
+
+function stopVoice() {
+  voice?.pause();
+  voice = undefined;
+  playing.value = "";
+  failed.value = "";
+}
+
+watch(selected, stopVoice);
+onUnmounted(stopVoice);
+
+function preview(skill: string, file: string) {
+  const wasPlaying = playing.value === file;
+  stopVoice();
+  if (wasPlaying) return;
+  if (!lib.config.background_speak || !lib.config.volumn_audio) {
+    failed.value = skill;
+    notice.value = "请先开启技能语音并调高音效音量";
+    return;
+  }
+  // 主页还没有对局的 ui.window，试听使用独立的播放器。
+  const audio = new Audio(lib.assetURL + "audio/" + file);
+  voice = audio;
+  audio.volume = lib.config.volumn_audio / 8;
+  playing.value = file;
+  audio.onended = () => {
+    if (voice === audio) stopVoice();
+  };
+  audio.play().catch(() => {
+    if (voice !== audio) return;
+    stopVoice();
+    failed.value = skill;
+    notice.value = "配音暂时无法播放";
+  });
+}
+
+function skillDescription(skill: string) {
+  const description = skillTranslation(skill, "_info");
+  if (!description) return "暂无技能说明";
+  return new DOMParser().parseFromString(description, "text/html").body.textContent;
+}
+
+function portrait(id: string) {
+  const info = roster.value!.characters[id];
+  const original = info.hasSkinInGuozhan && get.config("guozhanSkin", "guozhan") !== false ? id : id.slice(3);
+  return lib.assetURL + (info.img || `image/character/${original}.jpg`);
+}
+
+function usePlaceholder(event: Event) {
+  const image = event.target as HTMLImageElement;
+  if (!image.src.endsWith("/default_silhouette_male.jpg")) {
+    image.src = lib.assetURL + "image/character/default_silhouette_male.jpg";
+  }
+}
+</script>
+
+<style scoped>
+.roster-dialog button {
+  border: 1px solid #a68451;
+  border-radius: 6px;
+  background: #493a2a;
+  color: #fff2d6;
+  font: inherit;
+  cursor: pointer;
+}
+
+.roster-dialog {
+  box-sizing: border-box;
+  width: min(60rem, calc(100vw - 20px));
+  height: min(45rem, calc(100dvh - 20px));
+  padding: 14px;
+  border: 1px solid #a68451;
+  border-radius: 10px;
+  background: #28221c;
+  color: #f7ead1;
+  font: 14px/1.45 system-ui, sans-serif;
+  text-align: start;
+  white-space: normal;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* 手势到达列表边缘时仍由将池接收，不能拖动背后的首页。 */
+:global(html:has(.roster-dialog[open])) { overflow: hidden; overscroll-behavior: none; }
+.roster-dialog[open] { display: flex; flex-direction: column; gap: 8px; }
+.roster-dialog::backdrop { background: #0009; }
+.roster-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.roster-header h2, .roster-dialog h3, .roster-dialog h4 { margin: 0; }
+.roster-dialog p { margin: 4px 0 10px; }
+.roster-dialog button { min-height: 34px; padding: 4px 10px; }
+.skill-heading { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 6px; }
+.skill-heading h4 { margin-inline-end: 4px; font-size: 15px; }
+.roster-body .skill-voice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 4px 10px;
+  color: #ffdfaa;
+  white-space: nowrap;
+}
+.skill-voice::before {
+  content: "";
+  border-block: 5px solid transparent;
+  border-left: 8px solid currentColor;
+}
+.skill-voice[aria-pressed="true"] { background: #805f30; color: #fff4db; border-color: #ffe0a0; }
+.skill-voice[aria-pressed="true"]::before {
+  width: 8px;
+  height: 8px;
+  border: 0;
+  background: currentColor;
+}
+.roster-dialog .pool-settings {
+  flex-shrink: 0;
+  min-height: 44px;
+  border-color: #e0bd7e;
+  background: #795c35;
+  font-weight: 600;
+}
+.roster-tabs { display: flex; flex-wrap: wrap; gap: 5px; }
+.roster-tabs button[aria-pressed="true"] { background: #795c35; border-color: #e0bd7e; }
+.roster-summary { position: static; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+.roster-summary small { color: #dfc597; }
+.roster-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+.profile, .identity-row, .abilities, .retinue div, .dimensions { position: static; }
+.profile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36%;
+  grid-template-rows: auto 1fr;
+  gap: 10px 20px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.identity-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.identity-row h3 { font-size: 18px; }
+.portrait {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  position: sticky;
+  top: 0;
+  width: 100%;
+  max-height: calc(100dvh - 110px);
+  object-fit: contain;
+  object-position: top;
+  border-radius: 8px;
+}
+.commander {
+  padding: 1px 6px;
+  background: #853d27;
+  border: 1px solid #d69959;
+  border-radius: 4px;
+  font-size: 13px;
+  color: #ffedbe;
+}
+.roster-grid [data-character] { position: relative; }
+.roster-grid .commander { position: absolute; top: 3px; left: 3px; z-index: 1; }
+.retinue, .rating { margin-top: 14px; border-top: 1px solid #745738; padding-top: 8px; }
+.retinue img { width: 48px; height: 58px; object-fit: cover; object-position: top; border-radius: 4px; }
+.retinue h4, .retinue b, .rating strong { color: #f3d297; }
+.retinue b { margin-inline-end: 1em; }
+.rating strong { font-size: 20px; }
+.rating-info summary { display: block; cursor: pointer; }
+.rating-info h4 span { color: #dfc597; }
+.rating-info p { margin: 4px 0 8px; font-size: 14px; line-height: 1.55; }
+.rating small { margin-inline-start: 1em; color: #dfc597; font-weight: normal; white-space: nowrap; }
+.dimensions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(146px, 100%), 1fr)); gap: 5px 14px; }
+.dimensions span { display: grid; grid-template-columns: 4.5em minmax(0, 1fr) 2ch; gap: 6px; align-items: center; font-family: "shousha", sans-serif; font-size: 13px; white-space: nowrap; }
+.dimensions meter { width: 100%; min-width: 0; }
+.dimensions meter::-webkit-meter-bar { background: #504334; border: none; }
+.dimensions meter::-webkit-meter-optimum-value { background: #d3aa69; }
+.roster-section + .roster-section { margin-top: 12px; }
+.roster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(77px, 1fr));
+  gap: 7px;
+  list-style: none;
+  margin: 5px 0 0;
+  padding: 0;
+}
+.roster-grid [data-character] { display: flex; flex-direction: column; width: 100%; padding: 0; overflow: hidden; }
+.roster-grid img { width: 100%; aspect-ratio: 5 / 6; object-fit: cover; object-position: top; }
+.roster-grid span { align-self: center; padding: 4px; }
+.roster-header h2 { margin-right: auto; font-size: 18px; }
+.roster-dialog [role="switch"] { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 6px; background: #362e26; }
+.roster-dialog [role="switch"]:disabled { opacity: .55; cursor: not-allowed; }
+.roster-dialog [role="switch"]::before {
+  content: ""; width: 24px; height: 14px; border-radius: 8px; flex: none;
+  background: radial-gradient(circle at 7px center, #eee 5px, transparent 6px) #766c61;
+}
+.roster-dialog [aria-checked="true"]::before {
+  background: radial-gradient(circle at 17px center, #fff 5px, transparent 6px) #428466;
+}
+.roster-grid li { display: flex; flex-direction: column; gap: 3px; }
+.roster-grid [data-character] { flex: 1; }
+.roster-grid small { align-self: center; color: #f3d297; margin: auto 0 4px; }
+.roster-grid [role="switch"] { font-size: 12px; padding-inline: 2px; }
+.roster-grid li:has([aria-checked="false"]) img { filter: grayscale(1); opacity: .55; }
+@media (max-width: 540px), (max-height: 480px) {
+  .roster-dialog { padding: 8px; }
+  .roster-tabs { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; flex-shrink: 0; }
+}
+@media (max-width: 600px) {
+  .profile { grid-template-columns: 42% 1fr; gap: 12px; }
+  .portrait { position: static; grid-area: 1 / 1; max-height: 40dvh; }
+  .identity-row { align-content: center; flex-direction: column; align-items: flex-start; justify-content: center; }
+  .abilities { grid-column: 1 / -1; }
+  .roster-header { gap: 5px; }
+  .roster-header button { padding-inline: 6px; flex-shrink: 0; }
+  .roster-header h2 { font-size: 16px; }
+}
+@media (max-width: 370px) {
+  .roster-header h2 { position: absolute; width: 1px; overflow: hidden; clip-path: inset(50%); }
+  .roster-header button:last-child { margin-left: auto; }
+}
+</style>

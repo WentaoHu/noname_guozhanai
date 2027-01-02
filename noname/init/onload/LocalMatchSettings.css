@@ -1,0 +1,17 @@
+
+.local-match-settings .settings-browse {
+	display: block;
+	margin: 10px 0 0 auto;
+	color: var(--gold);
+}
+.local-match-settings .panel footer {
+	flex-wrap: nowrap;
+}
+.local-match-settings .panel footer small {
+	width: auto;
+	text-align: start;
+}
+.local-match-settings .panel footer button {
+	flex: 0 0 auto;
+	min-width: 88px;
+}

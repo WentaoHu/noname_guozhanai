@@ -1,0 +1,82 @@
+
+.general-preview[data-v-71f7dee3] {
+  position: relative;
+  flex: none;
+  width: 43%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.general-card[data-v-71f7dee3] {
+  position: relative;
+  width: min(calc(100% - 10px), calc(var(--card-width) * 1px));
+  width: min(calc(100% - 10px), calc((100cqh - 10px) * var(--card-width) / var(--card-height)), calc(var(--card-width) * 1px));
+  aspect-ratio: var(--card-width) / var(--card-height);
+  background: #27251f center / cover;
+  box-shadow: 0 1px 6px #0008;
+}
+.portraits[data-v-71f7dee3] {
+  position: absolute;
+  inset: var(--portrait-inset);
+  overflow: hidden;
+  border-radius: inherit;
+}
+.portraits img[data-v-71f7dee3] {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  object-fit: cover;
+}
+.main-general[data-v-71f7dee3] { left: 0;
+}
+.deputy-general[data-v-71f7dee3] { right: 0;
+}
+[data-card-layout="nova"] img[data-v-71f7dee3] { object-position: center top;
+}
+[data-card-layout="long2"] img[data-v-71f7dee3] { width: 100%; height: 56%; object-position: center top;
+}
+[data-card-layout="long2"] .main-general[data-v-71f7dee3] { clip-path: polygon(0 0, 100% 0, 100% 81%, 0 100%);
+}
+[data-card-layout="long2"] .deputy-general[data-v-71f7dee3] {
+  top: 44%;
+  clip-path: polygon(0 21%, 100% 2%, 100% 100%, 0 100%);
+}
+.general-card > span[data-v-71f7dee3] {
+  position: absolute;
+  top: 9%;
+  writing-mode: vertical-rl;
+  font-size: clamp(12px, 13cqw, 20px);
+  line-height: 1;
+  color: white;
+  text-shadow: 0 1px 2px black, 0 0 5px #528a13;
+}
+.main-name[data-v-71f7dee3] { left: 9%;
+}
+.deputy-name[data-v-71f7dee3] { left: 53%;
+}
+[data-card-layout="long2"] .deputy-name[data-v-71f7dee3] { left: auto; right: 9%;
+}
+[data-card-layout="mobile"] .main-name[data-v-71f7dee3], [data-card-layout="long"] .main-name[data-v-71f7dee3] { left: 4%;
+}
+[data-card-layout="mobile"] .deputy-name[data-v-71f7dee3], [data-card-layout="long"] .deputy-name[data-v-71f7dee3] { left: 57%;
+}
+.general-card > .hp[data-v-71f7dee3] {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  left: auto;
+  right: 10%;
+  top: auto;
+  bottom: 9%;
+  width: auto;
+}
+.general-card > .hp > div[data-v-71f7dee3] {
+  width: clamp(6px, 7cqw, 10px);
+  height: clamp(6px, 7cqw, 10px);
+  margin: 0;
+}
+.preview-frame[data-v-71f7dee3] { position: absolute; inset: 0; background-size: 100% 100%;
+}

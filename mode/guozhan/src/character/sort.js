@@ -1,0 +1,53 @@
+import jinStandard from "./jinStandard.js";
+import buchenZhong from "./buchenZhong.js";
+import bingqing from "./bingqing.js";
+import bingqingNu from "./bingqingNu.js";
+import buchen from "./buchen.js";
+import buchenXia from "./buchenXia.js";
+import bingqingFa from "./bingqingFa.js";
+import han from "./han.js";
+import { hanExpansionSort } from "./hanExpansions.js";
+import normal, { sort as normalSort } from "./normal.js";
+import zhen, { sort as zhenSort } from "./zhen.js";
+import shi, { sort as shiSort } from "./shi.js";
+import bian, { sort as bianSort } from "./bian.js";
+import quan, { sort as quanSort } from "./quan.js";
+import sp, { sort as spSort } from "./sp.js";
+
+export default {
+	[normalSort]: Object.keys(normal).filter(name => name !== "gz_zhanghong"),
+	guozhan_han: Object.keys(han).filter(name => name !== "gz_han_luojun"),
+	guozhan_hanjin_jin: Object.keys(jinStandard),
+	guozhan_bingqing_shi: Object.keys(bingqing),
+	guozhan_bingqing_nu: Object.keys(bingqingNu),
+	guozhan_bingqing_fa: Object.keys(bingqingFa),
+	guozhan_fenbi: ["gz_han_luojun", "gz_jiangwan", "gz_zhanghong", "gz_hulie", "gz_guosi", "gz_cuiyan"],
+	[zhenSort]: [
+		...Object.keys(zhen).filter(name => name !== "gz_jiangwan"),
+		"gz_guohuai",
+		"gz_xurong",
+		"gz_hj_duyu",
+		"gz_hj_malong",
+		...hanExpansionSort[zhenSort],
+	],
+	[shiSort]: [...Object.keys(shi).filter(name => name !== "gz_hulie"), ...hanExpansionSort[shiSort]],
+	[bianSort]: [...Object.keys(bian).filter(name => name !== "gz_guosi" && !bian[name].isUnseen), ...hanExpansionSort[bianSort]],
+	[quanSort]: [...Object.keys(quan).filter(name => name !== "gz_cuiyan" && !quan[name].isUnseen), ...hanExpansionSort[quanSort]],
+	[spSort]: Object.keys(sp),
+	guozhan_jun: ["gz_jun_caocao", "gz_jun_sunquan", "gz_jun_liubei", "gz_jun_zhangjiao", ...hanExpansionSort.guozhan_jun],
+	guozhan_buchen_shang: Object.keys(buchen),
+	guozhan_buchen_zhong: Object.keys(buchenZhong),
+	guozhan_buchen_xia: Object.keys(buchenXia),
+	// 野心家
+	guozhan_yexinjia: ["gz_zhonghui", "gz_simazhao", "gz_gongsunyuan", "gz_sunchen", "gz_zhugedan", "gz_pot_weiyan", "gz_sb_lvbu", "gz_yl_yuanshu", "gz_jsrg_liuyan"],
+
+	guozhan_decade: ["gz_pk_sp_duyu", "gz_wangling", "gz_yanyan", "gz_xin_zhuran", "gz_gaoshun"],
+	guozhan_wushuang: ["gz_zhangyao", "gz_caochun", "gz_mizhu", "gz_yj_zhanghe", "gz_gaolan", "gz_caoang", "gz_zhangxingcai", "gz_quyi", "gz_ws_caoying", "gz_ws_guansuo", "gz_zhangxuan", "gz_guanyinping", "gz_xinxianying"],
+	guozhan_shen: ["gz_shen_zhugeliang", "gz_shen_liubei", "gz_shen_zhangliao", "gz_shen_ganning", "gz_shen_luxun", "gz_shen_simayi", "gz_shen_zhouyu", "gz_shen_caocao", "gz_shen_lvbu", "gz_shen_lvmeng", "gz_shen_guanyu", "gz_shen_zhaoyun"],
+	guozhan_qunxiong: ["gz_guanqiujian", "gz_zhujun", "gz_chengong", "gz_re_xugong"],
+	guozhan_mobile: ["gz_caoying", "gz_guansuo", "gz_sp_duyu", "gz_mb_luxun"],
+	guozhan_online: ["gz_re_lvbu", "gz_ol_yuanshao", "gz_re_menghuo", "gz_ol_sp_zhugeliang", "gz_re_ganning", "gz_re_zhangliao", "gz_ol_wangrong", "gz_sp_ol_zhanghe", "gz_zhugezhan", "gz_sunhao", "gz_ol_xuyou", "gz_ol_wuyi", "gz_ol_zhonghui", "gz_chengpu", "gz_liaohua", "gz_caochong", "gz_liuyan", "gz_re_xusheng", "gz_ol_sb_sunjian", "gz_re_huanggai", "gz_re_xuzhu", "gz_ol_weiyan", "gz_ol_yanwen", "gz_zhangsong", "gz_re_huangyueying", "gz_re_caocao", "gz_re_zhangjiao", "gz_re_luxun"],
+	guozhan_decade2: ["gz_huaxin", "gz_luyusheng", "gz_zongyu", "gz_miheng", "gz_fengxi", "gz_dengzhi", "gz_re_xunchen", "gz_dc_yanghu", "gz_lvlingqi", "gz_jianggan", "gz_re_nanhualaoxian"],
+	guozhan_tw: ["gz_tw_tianyu", "gz_tw_liufuren", "gz_tw_xiahoushang", "gz_fuwan", "gz_old_huaxiong", "gz_yangxiu"],
+	guozhan_others: ["gz_ol_lisu", "gz_mazhong", "gz_bulianshi", "gz_caozhen", "gz_maliang", "gz_re_panshu", "gz_tengyin", "gz_xianglang", "gz_zumao", "gz_zhugejin", "gz_zhouyi", "gz_lingcao", "gz_beimihu", "gz_yangwan", "gz_chendao", "gz_lifeng", "gz_wangyi"],
+};

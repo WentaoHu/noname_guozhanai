@@ -1,0 +1,11 @@
+
+.deck-art[data-v-f4e22485] { display: inline-flex; position: relative; flex: none; align-items: center; justify-content: center;
+}
+.deck-art[data-v-f4e22485] .card { margin: 0; transition: none; flex: none;
+}
+.deck-art[data-v-f4e22485] .card > .intro { display: none;
+}
+.deck-art.oblong[data-v-f4e22485] .card { height: 120px;
+}
+.deck-art.oblong[data-v-f4e22485] .card:not(.complete-face) > .image { height: 110px; top: 8px; background-position-x: -3px;
+}
