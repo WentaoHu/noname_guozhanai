@@ -7,12 +7,12 @@
 			<nav>
 				<template v-for="(item, i) in chapters" :key="item.title">
 					<small v-if="i === 0 || i === 4 || i === 8">{{ i === 0 ? "入门篇" : i === 4 ? "实战篇" : "出师篇" }}</small>
-					<button :aria-pressed="current === i + 1" @click="current = i + 1">{{ String(i + 1).padStart(2, "0") }}　{{ item.title }} {{ saved.done.includes(i + 1) ? "✓" : "" }}</button>
+					<button :aria-pressed="current === i + 1" @click="current = i + 1">{{ String(i + 1).padStart(2, "0") }} {{ item.title }} {{ saved.done.includes(i + 1) ? "✓" : "" }}</button>
 				</template>
 				<button :aria-pressed="!current" @click="current = 0">新手手册 · 联机</button>
 			</nav>
 			<section v-if="lesson" :key="current">
-				<small>第 {{ current }} 章　·　{{ lessonSeats(current, resume).length }} 人局　·　约 {{ lesson.time }} 分钟</small>
+				<small>第 {{ current }} 章 · {{ lessonSeats(current, resume).length }} 人局 · 约 {{ lesson.time }} 分钟</small>
 				<h2>{{ lesson.title }}</h2>
 				<div class="preview" aria-label="预设阵容">
 					<img v-for="[main] in lessonSeats(current, resume)" :key="main" :src="lib.assetURL + 'image/guozhan/character/' + main + '.jpg'" alt="" />

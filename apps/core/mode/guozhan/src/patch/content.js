@@ -249,7 +249,7 @@ export const chooseCharacterContent = async (event, _trigger, _player) => {
 		 * @param {Button} button
 		 */
 		function filterButton(button) {
-			if (lesson) return lesson.pairs[0].includes(button.link);
+			if (_status.academy) return _status.academy.pairs[0].includes(button.link);
 			if (ui.dialog.buttons.length <= 10) {
 				let perfectPairs = [];
 				for (var i = 0; i < ui.dialog.buttons.length; i++) {

@@ -174,8 +174,9 @@ export async function runLesson(lesson) {
 			.chooseToUse({
 				prompt: false,
 				forced: !independent,
-				filterCard: c => c.name === name,
-				filterTarget: (c, p, t) => (!target || independent || target === t) && lib.filter.filterTarget(c, p, t),
+				filterCard: { name },
+				lessonTarget: independent ? null : target,
+				filterTarget: (c, p, t) => (!_status.event.lessonTarget || _status.event.lessonTarget === t) && lib.filter.filterTarget(c, p, t),
 			})
 			.forResult();
 		return result.bool && (!target || result.targets?.includes(target));
