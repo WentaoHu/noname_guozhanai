@@ -25,7 +25,7 @@ export HARNESS_BROWSER=chromium
 node --test tests/guozhan/dedicated/runtime.test.mjs
 ```
 
-测试分配临时端口。T13 在调用系统监听前拦截默认值，避免连接玩家的 8082。T14、T15 用原网页预览和两份大厅，在同一房间键下建立两组独立连接，并验证双向停服后的消息转发。完整游戏验证见[验收协议](acceptance.md)。
+测试分配临时端口。T13 在调用系统监听前拦截默认值，避免占用玩家的 8083。T14、T15 用原网页预览和两份大厅，在同一房间键下建立两组独立连接，并验证双向停服后的消息转发。完整游戏验证见[验收协议](acceptance.md)。
 
 在根目录运行以下命令可单独启动基础服务，按 Ctrl+C 退出。启动前请确认所选端口空闲。示例按默认窗口采集一次空闲数据，保持服务直到中止。
 
@@ -33,7 +33,7 @@ node --test tests/guozhan/dedicated/runtime.test.mjs
 node --input-type=module -e "import {parseOptions,startRuntime} from './packages/dedicated-server/runtime/index.mjs'; const controller = new AbortController(); process.once('SIGINT', () => controller.abort()); const runtime = await startRuntime({options:parseOptions([]),signal:controller.signal,emit:console.log}); try { console.log(await runtime.sample()); if (!controller.signal.aborted) await new Promise(resolve => controller.signal.addEventListener('abort', resolve, {once:true})); } finally { await runtime.stop(); }"
 ```
 
-网页监听所有 IPv4 接口，大厅沿用旧服务的通配监听。手机连接同一局域网，在终端列出的网卡中选择电脑的 Wi-Fi 或有线地址，例如网页 `http://192.168.1.20:8090/` 和大厅 `192.168.1.20:8083`。Windows 防火墙提示时选择专用网络。无局域网地址时可通过回环地址在本机验证。旧客户端的 local 仍指向 8082。
+网页监听所有 IPv4 接口，大厅沿用旧服务的通配监听。手机连接同一局域网，在终端列出的网卡中选择电脑的 Wi-Fi 或有线地址，例如网页 `http://192.168.1.20:8090/` 和大厅 `192.168.1.20:8083`。Windows 防火墙提示时选择专用网络。无局域网地址时可通过回环地址在本机验证。`local` 使用当前网页的主机名和默认大厅端口 8083。
 
 ## 接入 DS-01E
 
@@ -41,7 +41,7 @@ node --input-type=module -e "import {parseOptions,startRuntime} from './packages
 
 - `parseOptions(argv)` 接收去掉 Node 和脚本路径的参数。默认 `--humans 2 --max-ai 6 --web-port 8090 --lobby-port 8083`。三人局可传 `--humans 3 --max-ai 5`。
 - `startRuntime({ options, signal, emit })` 在静态网页可读、大厅回报所选端口并完成 roomlist 握手、浏览器连接后同步调用 `emit({ type: "ready", origin, lobby })`。手机地址写到 stderr。主机使用 `origin` 和 `lobby` 的 127.0.0.1 地址。
-- 每代在同一 `runtime.browser` 上创建独立上下文并在 finally 关闭。浏览器用私有管道。大厅由 Node 24 直接运行 `packages/server/src/index.ts`，端口变量只传给子进程。旧大厅保持默认 8082，测试地址优先，显式 `LOBBY_PORT` 取 1 至 65535。
+- 每代在同一 `runtime.browser` 上创建独立上下文并在 finally 关闭。浏览器用私有管道。大厅由 Node 24 直接运行 `packages/server/src/index.ts`，端口变量只传给子进程。普通大厅默认 8083，测试地址优先，显式 `LOBBY_PORT` 取 1 至 65535。
 - 启动异常自动回滚。中止信号会取消大厅就绪和握手等待。若中止时 Playwright 正在启动，运行环境等启动返回后关闭已取得的浏览器。运行时中止、浏览器断开或大厅退出触发清理，意外退出写到 stderr。E 在 finally 中始终 `await runtime.stop()`，多次调用共享关闭操作。大厅仅终止持有的子进程，浏览器通过 Playwright 关闭。上层将服务断开视为中断。
 - 静态资源只来自 `dist/web`。网页或大厅冲突时更换对应端口再启动。Chromium 缺失时检查 Edge 安装及 `HARNESS_BROWSER`。
 

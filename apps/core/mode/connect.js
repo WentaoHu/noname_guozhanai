@@ -51,10 +51,10 @@ export default () => {
 				node.spellcheck = false;
 				node.autocomplete = "off";
 				node.autocapitalize = "off";
-				node.placeholder = "主机 IP:8082";
-				node.value = lib.config.last_ip || lib.hallURL || "";
+				node.placeholder = "主机 IP:8083";
+				node.value = lib.config.last_ip || lib.hallURL || "local";
 				const hint = document.createElement("small");
-				hint.textContent = "同一局域网可输入房主的 IP 和端口，连接本机可填 local。";
+				hint.textContent = "local 使用当前网页的主机名和默认大厅端口，也可直接输入大厅的 IP 和端口。";
 				const text = event.textnode;
 				text.className = "online-message";
 				text.setAttribute("role", "status");
@@ -67,7 +67,7 @@ export default () => {
 				var resolveConnectAddress = function (ip) {
 					var address = (ip || "").trim();
 					if (address.toLowerCase() == "local") {
-						address = (location.hostname || "localhost") + ":8082";
+						address = (location.hostname || "localhost") + ":8083";
 					}
 					return address;
 				};
@@ -150,7 +150,7 @@ export default () => {
 				ui.hall_button.type = "button";
 				ui.hall_button.textContent = "联机大厅";
 				ui.hall_button.addEventListener("click", () => {
-					node.value = get.config("hall_ip") || lib.hallURL;
+					node.value = get.config("hall_ip") || lib.hallURL || "local";
 					connect();
 				});
 				actions.prepend(ui.hall_button);
