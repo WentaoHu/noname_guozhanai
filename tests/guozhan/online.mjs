@@ -24,7 +24,7 @@ const { host, existing } = values;
 const timeout = Number(values.timeout);
 if (!isIPv4(host) || host === "0.0.0.0") throw Error("--host 需要可访问的本机 IPv4 地址");
 if (!Number.isSafeInteger(timeout) || timeout < 1) throw Error("--timeout 需要正整数秒");
-let lobby = host + ":8082";
+let lobby = host + ":8083";
 const started = Date.now();
 const output = "test-results/online";
 await mkdir(output, { recursive: true });

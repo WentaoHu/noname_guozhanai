@@ -33,7 +33,7 @@
           <input v-model.trim="nickname" maxlength="12" @change="saveNickname" />
         </label>
         <label>联机大厅
-          <input v-model.trim="hall" placeholder="IP:8082" @change="saveHall" />
+          <input v-model.trim="hall" placeholder="IP:8083" @change="saveHall" />
         </label>
         <label>显示大厅按钮
           <input type="checkbox" role="switch" :checked="get.config('hall_button', 'connect')" @change="toggleHall" />

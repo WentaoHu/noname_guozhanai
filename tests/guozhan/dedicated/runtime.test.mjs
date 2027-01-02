@@ -86,7 +86,7 @@ test("T13 在绑定前核对旧默认端口，避免触碰玩家大厅", async t
 		)],
 	});
 	t.after(() => child.kill());
-	assert.equal((await once(child, "message", { signal: AbortSignal.timeout(10000) }))[0], 8082);
+	assert.equal((await once(child, "message", { signal: AbortSignal.timeout(10000) }))[0], 8083);
 });
 
 test("T13 非法端口直接失败，测试地址优先并回报临时端口", async t => {
