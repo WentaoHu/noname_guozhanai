@@ -27,6 +27,8 @@ const rows = props.fields.map(key => {
   const config = mode ? rules[key] : general.config[key] ?? view.config[key] ?? audio.config[key] ?? appearance[key];
   const saved = mode ? lib.config.mode_config.guozhan : lib.config;
   values[key] = saved?.[key] ?? config.init;
+  // 旧版手机可能已开启流畅模式，此时动画实际不播放。
+  if (key === "animation" && lib.config.low_performance) values[key] = false;
   // 自定义图片仍由旧版菜单导入，保留已在使用的自定义项。
   const options = { ...config.item };
   if (config.visualBar && values[key] !== "custom") delete options.custom;
@@ -35,6 +37,7 @@ const rows = props.fields.map(key => {
 
 function save(key: string, value: string | boolean | number, mode: boolean) {
   values[key] = value;
+  if (key === "animation" && value && lib.config.low_performance) general.config.low_performance.onclick(false);
   if (key.startsWith("volumn_")) game.setGameVolume(key, Number(value));
   else if (appearance[key]?.onclick) {
     // 样式切换需同时刷新样式表或桌面节点，复用旧版菜单的应用逻辑。

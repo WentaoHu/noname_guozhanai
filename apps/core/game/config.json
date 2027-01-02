@@ -213,6 +213,7 @@
 	"vertical_scroll": false,
 	"handcard_scroll": 0,
 	"animation": true,
+	"low_performance": false,
 	"skill_animation_type": "default",
 	"paused": false,
 	"title": false,

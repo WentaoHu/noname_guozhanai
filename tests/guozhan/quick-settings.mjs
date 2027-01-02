@@ -123,6 +123,10 @@ try {
 	assert.equal(await panel.getByRole("heading", { name: "高级设置" }).count(), 1);
 	await tap("返回");
 	await tap("显示与操作");
+	const effects = panel.getByRole("switch", { name: "游戏特效" });
+	assert.equal(await effects.isChecked(), true);
+	await effects.tap();
+	assert.equal(await page.evaluate(async () => (await import("/noname.js")).lib.config.animation), false);
 	await panel.getByRole("combobox", { name: /^游戏速度/ }).selectOption("fast");
 	const interval = panel.getByRole("combobox", { name: /^电脑出牌间隔/ });
 	assert.equal(await interval.inputValue(), "standard");
@@ -231,6 +235,9 @@ try {
 	}
 	await page.setViewportSize({ width: 844, height: 390 });
 	await tap("操作设置");
+	assert.equal(await effects.isChecked(), false);
+	await effects.tap();
+	assert.equal(await page.evaluate(async () => (await import("/noname.js")).lib.config.animation), true);
 	assert.equal(await panel.getByRole("combobox", { name: /^游戏速度/ }).inputValue(), "fast");
 	assert.equal(await interval.inputValue(), "medium");
 	assert.equal(await bar.isChecked(), false);
