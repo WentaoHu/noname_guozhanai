@@ -11,15 +11,18 @@
 				</template>
 				<button :aria-pressed="!current" @click="current = 0">新手手册 · 联机</button>
 			</nav>
-			<section v-if="lesson" :key="current">
-				<small>第 {{ current }} 章 · {{ lessonSeats(current, resume).length }} 人局 · 约 {{ lesson.time }} 分钟</small>
-				<h2>{{ lesson.title }}</h2>
-				<div class="preview" aria-label="预设阵容">
-					<img v-for="[main] in lessonSeats(current, resume)" :key="main" :src="lib.assetURL + 'image/guozhan/character/' + main + '.jpg'" alt="" />
-				</div>
-				<ol>
-					<li v-for="s in lesson.steps" :key="s">{{ s }}</li>
-				</ol>
+			<section v-if="lesson" :key="current" class="lesson">
+				<article>
+					<small>第 {{ current }} 章 · {{ lessonSeats(current, resume).length }} 人局 · 约 {{ lesson.time }} 分钟</small>
+					<h2>{{ lesson.title }}</h2>
+					<figure class="preview" aria-label="预设阵容">
+						<img v-for="[main] in lessonSeats(current, resume)" :key="main" :src="lib.assetURL + 'image/guozhan/character/' + main + '.jpg'" alt="" />
+					</figure>
+					<h3>本章练习</h3>
+					<ol>
+						<li v-for="s in lesson.steps" :key="s">{{ s }}</li>
+					</ol>
+				</article>
 				<footer>
 					<button v-if="resume" @click="start(0)">从头练习</button>
 					<button class="primary" @click="start(resume)">{{ resume ? "继续第 " + (resume + 1) + " 节" : saved.done.includes(current) ? "再练一次" : "开始学习" }} ›</button>
@@ -59,7 +62,8 @@ defineExpose({ open });
 <style scoped>
 .academy {
 	width: min(840px, 94vw);
-	height: min(590px, 92dvh);
+	height: min(680px, 92dvh);
+	overflow: hidden;
 	padding: 0;
 	margin: auto;
 	background: #152529;
@@ -68,6 +72,10 @@ defineExpose({ open });
 	border-radius: 14px;
 	font: 18px/1.55 system-ui;
 	text-align: left;
+}
+.academy[open] {
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr);
 }
 .academy::backdrop {
 	background: #050f12c9;
@@ -83,20 +91,25 @@ footer {
 header {
 	border-bottom: 1px solid #ba985755;
 }
+strong {
+	margin: 0;
+}
 strong,
 h2 {
 	color: #f7d598;
 	font: bold 1.45em serif;
 	letter-spacing: 0.1em;
-	margin: 0.4em 0;
 }
 main {
 	display: grid;
-	grid-template-columns: minmax(185px, 34%) 1fr;
-	height: calc(100% - 64px);
+	grid-template-columns: minmax(185px, 32%) minmax(0, 1fr);
+	grid-template-rows: minmax(0, 1fr);
 }
 nav,
-section {
+section,
+.lesson article {
+	min-width: 0;
+	min-height: 0;
 	overflow: auto;
 	touch-action: pan-y;
 	padding: 12px;
@@ -132,9 +145,52 @@ button[aria-pressed="true"] {
 	background: #345651;
 	border-color: #b99c61;
 }
+@media (min-width: 561px) and (min-height: 630px) and (pointer: fine) {
+	nav {
+		display: grid;
+		grid-template-rows: auto repeat(4, 1fr) auto repeat(4, 1fr) auto repeat(3, 1fr);
+		gap: 2px;
+		padding: 8px 12px;
+	}
+	nav small {
+		padding: 2px 8px;
+		font-size: 15px;
+	}
+	nav button {
+		margin: 0;
+		min-height: 34px;
+		padding: 1px 9px;
+	}
+}
 section {
-	padding: clamp(12px, 3vw, 38px);
+	--inset: clamp(14px, 3vw, 32px);
+	padding: var(--inset);
 	background: linear-gradient(135deg, #263b3d, #17282d);
+}
+.lesson {
+	display: grid;
+	grid-template-rows: minmax(0, 1fr) auto;
+	padding: 0;
+}
+.lesson article {
+	padding: var(--inset);
+}
+h2 {
+	margin: 8px 0 16px;
+}
+h3 {
+	font-size: 1em;
+	color: #e6cd9e;
+	margin: 22px 0 6px;
+	border-top: 1px solid #ffffff24;
+	padding-top: 16px;
+}
+ol {
+	margin: 0;
+	padding-left: 1.6em;
+}
+li::marker {
+	color: #debd83;
 }
 section small {
 	padding: 0;
@@ -143,13 +199,15 @@ li {
 	padding: 4px;
 }
 .preview {
+	margin: 0;
 	display: flex;
-	gap: 5px;
+	flex-wrap: wrap;
+	gap: 8px;
 }
 .preview img {
 	min-width: 0;
-	width: 60px;
-	height: 74px;
+	width: clamp(42px, 6vw, 60px);
+	aspect-ratio: 3/4;
 	object-fit: cover;
 	object-position: 50% 12%;
 	border: 1px solid #8e7953;
@@ -164,22 +222,48 @@ li {
 		width: 40px;
 	}
 	section {
-		padding: 10px;
+		--inset: 12px;
+	}
+	h2 {
+		margin: 4px 0 8px;
+		font-size: 1.2em;
+	}
+	h3 {
+		margin-top: 10px;
+		padding-top: 8px;
 	}
 }
 footer {
-	position: sticky;
-	bottom: 0;
-	background: #192c30;
+	border-top: 1px solid #ba985755;
 	justify-content: flex-end;
-	padding: 6px;
+	padding: 10px var(--inset);
 }
-.primary {
+.academy footer .primary {
+	padding-inline: 20px;
+	text-shadow: none;
+	-webkit-text-fill-color: currentColor;
 	background: #eac98c;
 	color: #32230f;
 	font-weight: bold;
 }
+.academy footer .primary:hover {
+	background: #ffdf9f;
+}
+.academy button:focus-visible {
+	outline: 2px solid #ffe3a7;
+	outline-offset: 2px;
+}
 @media (max-width: 560px) {
+	footer {
+		gap: 4px;
+	}
+	.academy footer button,
+	.academy footer .primary {
+		padding-inline: 6px;
+	}
+	.preview img {
+		width: 40px;
+	}
 	.academy {
 		font-size: 16px;
 	}

@@ -1,4 +1,4 @@
-import { game, get, lib, ui } from "noname";
+import { game, get, lib, ui, _status } from "noname";
 
 function createNoteList() {
 	const list = document.createElement("div");
@@ -165,7 +165,8 @@ export function createGuozhanSkillLayout(player, rows) {
 	for (const { list } of sections) {
 		if (list.childElementCount === 1) {
 			const empty = document.createElement("p");
-			empty.textContent = "暂无可查看的技能";
+			const chapter = _status.academy?.chapter;
+			empty.textContent = chapter && chapter < 10 ? `教学${chapter}无可用技能` : "暂无可查看的技能";
 			list.append(empty);
 		}
 	}

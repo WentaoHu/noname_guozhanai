@@ -97,10 +97,36 @@
 #gz-academy dialog::backdrop {
 	background: #051216ac;
 }
+@keyframes lesson-pulse {
+	0%,
+	100% {
+		outline-width: 4px;
+		outline-color: #ffae00;
+		box-shadow:
+			0 0 5px 2px #612900,
+			inset 0 0 5px #ffb300;
+	}
+	50% {
+		outline-width: 7px;
+		outline-color: #fffac2;
+		box-shadow:
+			0 0 0 3px #9a4900,
+			0 0 22px 7px #ffbf00,
+			inset 0 0 12px 4px #ffbb00;
+	}
+}
 .lesson-focus {
-	outline: 3px solid #ffd16a !important;
-	outline-offset: 2px;
-	box-shadow: 0 0 16px #ffd257 !important;
+	outline: 4px solid #ffd239;
+	outline-offset: -2px;
+	animation: lesson-pulse 1.2s ease-in-out infinite !important;
+}
+@media (prefers-reduced-motion: reduce) {
+	.lesson-focus {
+		animation: none !important;
+		box-shadow:
+			0 0 0 3px #763700,
+			0 0 14px 5px #ffbf00 !important;
+	}
 }
 @media (max-width: 550px) {
 	#gz-academy header {
@@ -147,4 +173,16 @@
 		max-height: 52%;
 		pointer-events: auto !important;
 	}
+}
+.lesson-return {
+	position: absolute;
+	left: 50%;
+	bottom: 8%;
+	transform: translateX(-50%);
+	padding: 10px 18px;
+	border-radius: 8px;
+	background: #142629;
+	color: #fff6de;
+	font: bold 18px system-ui;
+	cursor: pointer;
 }
