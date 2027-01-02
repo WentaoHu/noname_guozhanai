@@ -131,7 +131,9 @@ export async function execute({ type, player: seat, probeIndex, turn = seat, pha
 	} else if (type === "addToExpansion") {
 		const material = actor.getCards("h").find(item => item.name === card);
 		if (!material || !lib.skill[slots[0]]) throw Error("武将牌上的牌无效");
-		await actor.addToExpansion(material, actor, "giveAuto").gaintag.add(slots[0]);
+		const move = actor.addToExpansion(material, actor, "giveAuto");
+		move.gaintag.add(slots[0]);
+		await move;
 	} else if (type === "jinFormationAI") {
 		const { probe } = await import("/tests/skills/jinFormationAI.test.mjs");
 		await probe(probeIndex);
@@ -207,6 +209,12 @@ export async function execute({ type, player: seat, probeIndex, turn = seat, pha
 		if (!chosen) throw Error("缺少预设移动的牌 " + card);
 		if (type === "gainFrom") await actor.gain(chosen, owner, "giveAuto");
 		else await owner.discard(chosen).set("discarder", actor);
+	} else if (type === "equipFromHand" || type === "addJudgeFromHand") {
+		const owner = game.players[target - 1];
+		const material = owner.getCards("h").find(item => item.name === card);
+		if (!material) throw Error("缺少预设移动的手牌 " + card);
+		if (type === "equipFromHand") await actor.equip(material);
+		else await actor.addJudge(material);
 	} else if (type === "checkCardPermission") {
 		const sample = actor.getCards("h").find(c => c.name === card);
 		if (!sample) throw Error("缺少要检查的手牌 " + card);
