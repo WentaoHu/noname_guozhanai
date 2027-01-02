@@ -77,7 +77,7 @@ cases:
   - id: PLAY-004
     title: 于禁看过五号主将后，要花无懈挡自己的敕令吗
     file: PLAY-004.md
-    source: 玩家截图、语音反馈及四号国无懈只保自己的补充
+    source: 玩家截图、四号单体自保、真人读牌、后置牵制及第四人入伙的反馈
     version: null
     baseline: "a0c00a905c4612df022bb2a27e2d0800006a09a1"
     group: PLAY-004
@@ -88,13 +88,13 @@ cases:
     status: investigating
     evidence:
       action: 截图记录看主将及两家用无懈。五号响应窗口已在合成局复现
-      mechanism: 合成局于禁合法获知同势力，敕令的目标基础收益固定为负，另一席不能读取私有结果
-      attribution: 成对确认保留无懈后可亮摸或弃马保暗，真人可由查后相保推断同势力。原局及信号强度待核
+      mechanism: 查将与用牌、亮摸与弃装已核。三魏局替七号交无懈后八号抢到第四魏，七号再亮成野
+      attribution: 合成局确定可改变第四席归属，原局身份与真人信号强弱待核
     related: []
     fix_pr: null
     tests: []
-    retest: 原五组加赤兔三分支。放行后五号自主亮魏摸一。指定弃马也能保持暗置。已有场景 7/7 和 4/4
+    retest: 原八条观察加五对席位与势力对照。两条抢位分支实际追加明置，另做暗将替换。历史情报与规则场景 7/7 和 4/4
     evaluation:
       regression: []
       strategy: unscored
-      reason: 八条分支来自同一合成母局。真人推断和亮将偏好仅有反馈，缺原局响应链与高风险反例
+      reason: 同题变体合组，只有合成窗口，尚缺后续集火收益和非亮不可的风险反例
