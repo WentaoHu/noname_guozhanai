@@ -1658,7 +1658,11 @@ export default {
 				player.removeMaxHp();
 			}
 		},
-		trigger: { player: ["loseAfter", "loseAsyncAfter"] },
+		trigger: {
+			player: "loseAfter",
+			// 移牌事件的失牌方可能不是事件的发起者，由外层事件汇总失牌记录。
+			global: ["equipAfter", "addJudgeAfter", "gainAfter", "loseAsyncAfter", "addToExpansionAfter"],
+		},
 		filter(event, player) {
 			if (player.countCards("h") || player.hasSkill("gz_kongcheng_active")) return false;
 			return event.getl?.(player)?.hs?.length > 0;
