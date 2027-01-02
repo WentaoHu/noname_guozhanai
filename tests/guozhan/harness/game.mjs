@@ -139,9 +139,20 @@ export async function runScenario(event) {
 				return popup.call(this, text, ...args);
 			};
 		}
+		const skillPortraits = [];
+		if (scenario.expectSkillPortraits) {
+			const addVideo = game.addVideo;
+			game.addVideo = function (type, actor, data) {
+				if (type === "skillPortrait" && actor === player) skillPortraits.push(data[0]);
+				return addVideo.call(this, type, actor, data);
+			};
+		}
 		await execute(scenario.action);
 		if (scenario.expectPopup && !popups.includes(scenario.expectPopup)) {
 			throw Error("缺少头像提示 " + scenario.expectPopup + "，实际 " + JSON.stringify(popups));
+		}
+		if (scenario.expectSkillPortraits && JSON.stringify(skillPortraits) !== JSON.stringify(scenario.expectSkillPortraits)) {
+			throw Error("技能特效标题应为 " + JSON.stringify(scenario.expectSkillPortraits) + "，实际 " + JSON.stringify(skillPortraits));
 		}
 		if (window.report?.error) return;
 		const actual = snapshot(player);

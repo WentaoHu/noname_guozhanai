@@ -96,11 +96,16 @@ export const scenarios = [
 		hasSkills: { gz_hj_qianxi_block: false },
 	}),
 
-	check(scene("奋命 主动横置两个敌人并拆牌", { ...chendong, hp: 2 }, [weiEnemy, { ...shu, hand: cards }, qun], phaseUse), 3, { linked: true, handNames: ["sha", "shan"] }),
-	check(scene("奋命 空手已横置时拆横置敌人", { ...chendong, hp: 1 }, [weiEnemy, { ...shu, hand: cards }, qun], seq(link(2), link(3), link(4), phaseUse)), 4, {
-		linked: true,
-		handNames: ["sha", "shan"],
-	}),
+	{
+		...check(scene("奋命 主动横置两个敌人并拆牌", { ...chendong, hp: 2 }, [weiEnemy, { ...shu, hand: cards }, qun], phaseUse), 2, { linked: true }),
+		expectSeats: { 3: { linked: true, handNames: ["sha", "shan"] } },
+		expectSkillPortraits: ["奋命", "奋命"],
+	},
+	{
+		...check(scene("奋命 空手已横置时拆横置敌人", { ...chendong, hp: 1 }, [weiEnemy, { ...shu, hand: cards }, qun], seq(link(2), link(3), link(4), phaseUse)), 2, { linked: true }),
+		expectSeats: { 4: { linked: true, handNames: ["sha", "shan"] } },
+		expectSkillPortraits: ["奋命"],
+	},
 	check(scene("奋命 只会损失己方牌时跳过", { ...chendong, hp: 1, hand: ["shan:heart"] }, [wei, wuAlly, qun], seq(link(2), link(4), phaseUse)), 2, { linked: true, handNames: ["shan"] }),
 
 	check({

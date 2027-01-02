@@ -51,7 +51,11 @@ jobs:
         name: 打包脚本与页面，排除固定题会拦截的媒体
         run: |
           node -e "require('node:assert/strict').equal(require('./dist/web/build-version.json').commit, process.env.GITHUB_SHA)"
-          tar --exclude=dist/web/audio --exclude=dist/web/image --exclude=dist/web/font -cf skill-web.tar dist/web
+          # Vite 把部分立绘引用编译成 image 目录下的 JS 模块，浏览器启动时仍需加载。
+          find dist/web -type f \( \
+            \( ! -path 'dist/web/audio/*' ! -path 'dist/web/image/*' ! -path 'dist/web/font/*' \) \
+            -o -name '*.js' \
+          \) -print0 | tar --null -T - -cf skill-web.tar
           du -h skill-web.tar
           echo "checksum=$(sha256sum skill-web.tar | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
