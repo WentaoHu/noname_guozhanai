@@ -1,4 +1,4 @@
-import { game, lib, ui, _status } from "noname";
+import { game, ui, _status } from "noname";
 import { setup } from "./game.mjs";
 
 export async function runScenario(event) {
@@ -20,7 +20,6 @@ export async function runScenario(event) {
 		hand: index ? ["shan:diamond:3"] : ["sha:spade:7", "tao:heart:6", "tao:heart:10"],
 	}));
 	await setup(event, { players, commanders: false, deck: Array(100).fill("sha:club:8") });
-	lib.config.animation = true;
 	_status.gameStarted = true;
 	_status.currentPhase = game.me;
 	ui.updatex();

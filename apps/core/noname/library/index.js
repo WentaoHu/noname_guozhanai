@@ -1035,9 +1035,9 @@ export class Library {
 					onclick(bool) {
 						game.saveConfig("low_performance", bool);
 						if (bool) {
-							ui.window.classList.add("low_performance");
+							ui.window?.classList.add("low_performance");
 						} else {
-							ui.window.classList.remove("low_performance");
+							ui.window?.classList.remove("low_performance");
 						}
 					},
 				},
@@ -3796,7 +3796,7 @@ export class Library {
 				},
 				animation: {
 					name: "游戏特效",
-					intro: "开启后出现属性伤害、回复体力等情况时会显示动画",
+					intro: "控制普通技能、装备、势力锦囊等动画。开启流畅模式会停用这些动画。",
 					init: false,
 					unfrequent: true,
 				},

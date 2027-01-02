@@ -65,7 +65,6 @@ export async function boot() {
 		if (!config.get("totouched")) {
 			game.saveConfig("totouched", true);
 			if (typeof lib.device != "undefined") {
-				game.saveConfig("low_performance", true);
 				game.saveConfig("confirm_exit", true);
 				game.saveConfig("touchscreen", true);
 				game.saveConfig("fold_mode", false);
