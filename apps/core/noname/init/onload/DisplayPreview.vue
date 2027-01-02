@@ -138,8 +138,8 @@ const backdrop = computed(() => {
   inset: auto 0 4% calc(var(--seat-width) + 4px);
   height: min(20%, 30px);
 }
-.mini-hand > span { display: flex; min-width: 0; justify-content: center; }
-.mini-hand .card { margin: 0 1px; height: 100%; width: auto; aspect-ratio: 0.7; min-width: 0; }
+.mini-hand > span { display: flex; flex: 1; min-width: 0; justify-content: center; }
+.mini-hand .card { flex: 0 1 20px; margin: 0 1px; width: 20px; min-width: 8px; height: 100%; }
 [data-layout="newlayout"] .mini-hand { inset-inline: 0; justify-content: space-around; gap: var(--seat-width); }
 @media (max-height: 540px) {
   .display-preview { height: min(44dvh, 185px); }
