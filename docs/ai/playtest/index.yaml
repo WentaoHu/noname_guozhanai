@@ -20,6 +20,10 @@ cases:
     fix_pr: null
     tests: []
     retest: null
+    evaluation:
+      regression: []
+      strategy: unscored
+      reason: 仅核过动作和源码，缺少决策时的态度、血线与支付机会成本
   - id: PLAY-002
     title: 四人残局中，魏国把乐不思蜀贴给谁
     file: PLAY-002.md
@@ -35,8 +39,37 @@ cases:
     evidence:
       action: 合成六局已运行，原局缺出牌前快照
       mechanism: 目标、实际用牌和判定区已核对
-      attribution: 弱，三牌玩家先动仍压制吕布，策略存疑
+      attribution: 弱，三牌下家和末位吕布各有压制理由，缺后续收益证据
     related: []
     fix_pr: null
     tests: [tests/guozhan/skills/lebuEndgameAI.test.mjs]
     retest: 两个入口分别通过 6/6，原局待核
+    evaluation:
+      regression: [合法目标, 实体牌支付或保留, 判定区, 暗牌对照]
+      strategy: unscored
+      reason: 六局属于同一母局，未独立比较选人与保留的后续收益
+
+  - id: PLAY-003
+    title: 张让何时借滔乱明置，如何争取下一次发动
+    file: PLAY-003.md
+    source: 真人观察及张让再次暗置的策略建议
+    version: null
+    baseline: "7b6911772227bfbf8cd9a568c3f5dee8e8125b5f"
+    group: PLAY-003
+    split: development
+    tags: [Skill, Planner, Resource, Information]
+    diagnosis: [B, E]
+    priority: P2
+    status: investigating
+    evidence:
+      action: 原生托管第六回合普通明置张让，仅改一次明置选择后自主用出滔乱。玩家原局待查
+      mechanism: 强，已核对实际收牌、两槽结算和事后合法窗口
+      attribution: 合成明置机会损失较强，多目标取舍和原局归因仍弱
+    related: []
+    fix_pr: null
+    tests: []
+    retest: 刘辩四局跟踪与何进明置对照已运行，既有技能测试通过 3/3
+    evaluation:
+      regression: []
+      strategy: unscored
+      reason: 一组配对已见收益差，缺跨暗牌与多目标对照，限开发观察

@@ -50,7 +50,10 @@ const indices = scenarioIndices(scenarios.length, values.shard);
 if (values.shard) console.log("技能固定场景分片", values.shard, "全量", scenarios.length, "本片", indices.length);
 const browser = await launchBrowser();
 
-async function run(scenario, index) {
+async function run(scenario, index, captureUse = false) {
+	// 分片或按名称单跑时，对照可能在另一个进程。先在同一槽位独立跑一次母局。
+	const { sameUseAs, ...input } = scenario;
+	const control = sameUseAs && await run(sameUseAs, index, true);
 	const errors = [];
 	const diagnostics = createDiagnostics(stackFrames);
 	const page = await browser.newPage({ serviceWorkers: "block" });
@@ -59,7 +62,12 @@ async function run(scenario, index) {
 		// Keep the normal splash entry for the first bot scenario and for
 		// rule/benchmark protocols. Each page still gets a fresh context.
 		const direct = skillAI && !scenario.benchmark && index > 1;
-		const report = await runPage(page, scenario, errors, diagnostics, skillAI ? 45_000 : undefined, direct, freezePlanner);
+		const report = await runPage(page, input, errors, diagnostics, skillAI ? 45_000 : undefined, direct, freezePlanner);
+		if (captureUse) return report.state.useTargets;
+		if (sameUseAs) {
+			assert.ok(control, "缺少暗牌对照的母局动作");
+			assert.deepEqual(report.state.useTargets, control, "仅换未知手牌后，用牌或目标改变");
+		}
 		if (scenario.benchmark?.team) {
 			const { evaluate, validateWindow } = await import("./team-report.mjs");
 			const row = { ...scenario.benchmark, ...report.experimentCheck };
@@ -96,7 +104,7 @@ async function run(scenario, index) {
 		const debug = await page.evaluate(() => ({ trace: window.trace?.slice(-50), actual: window.report?.state })).catch(() => null);
 		const failure = { scenario, errors, ...debug, ...diagnostics, runnerError: error.stack || error.message };
 		await mkdir(output, { recursive: true });
-		const file = resolve(output, "scenario-" + index + ".json");
+		const file = resolve(output, "scenario-" + index + (captureUse ? "-control.json" : ".json"));
 		await writeFile(file, JSON.stringify(failure, null, 2));
 		console.error("FAIL", scenario.name, error.message, JSON.stringify(failure, null, 2), "\nReport:", file);
 	} finally {
