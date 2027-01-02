@@ -1710,6 +1710,9 @@ div.select-all:not(.card):not(.player) {
 .dialog .buttons > .card > .name.long {
 	top: 3px;
 }
+.dialog .buttons > .card > .name.guozhan-print-ranged {
+	font-size: 12px;
+}
 .card.center {
 	top: calc(50% - 52px);
 	left: calc(50% - 52px);
@@ -2555,6 +2558,25 @@ div.select-all:not(.card):not(.player) {
 }
 .button.card {
 	font-size: 14px;
+}
+.button.card > .guozhan-print-source {
+	position: absolute;
+	z-index: 1;
+	right: 3px;
+	bottom: 3px;
+	left: 3px;
+	padding: 3px 2px;
+	border-radius: 3px;
+	background: rgba(33, 25, 20, 0.94);
+	color: #fff3d9;
+	font-size: 14px;
+	line-height: 1.25;
+	text-align: center;
+	text-shadow: none;
+	pointer-events: none;
+}
+.guozhan-print-source > span {
+	white-space: nowrap;
 }
 .button.character > .name {
 	left: 5px;
